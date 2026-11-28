@@ -17,8 +17,8 @@ function prvPut(x,a){prvRead(x);x.amount=a;if(prvIsCK(x))CK.pre=0}
 function prvRun(x,u,k){if(!prvFor(x)||!u)return;if(PRVB){toastBg('بررسی رسید قبلی هنوز تمام نشده');return}PRVB=1;prvGo(x,u,k).catch(()=>{rcvPill('');toastBg('بررسی رسید انجام نشد؛ مبلغ را خودتان با عکس مقایسه کنید')}).finally(()=>{PRVB=0;rcvPill('')})}
 async function prvGo(x,u,k){prvRead(x);const A0=+x.amount||0,pre=prvIsCK(x)&&!!CK.pre,A=pre?0:A0;
   rcvPill('بررسی رسید…');
-  const ev=(text,P)=>{const N=rcvNums(text),pa=+(P&&P.amount)||0,pc=(P&&P.conf&&P.conf.amount)||0,has=v=>v>0&&(N.has(v*10)||N.has(v)||pa===v),tn=P&&P.tn&&((P.conf&&P.conf.tn)||0)>=.8?String(P.tn):'';
-    if(A&&has(A))return {t:'ok',a:A,c:1,tn};if(!A&&pre&&has(A0))return {t:'ok',a:A0,c:1,tn,pf:1};let R=pc>=.6?pa:0,c=pc;if(!R){const o=prvAmtLine(text)||(typeof ocrPick==='function'?ocrPick(text):0);if(o>=1000){R=o;c=.7}}if(R)return {t:A?'bad':'fill',a:R,c,tn};return {t:'unk',a:0,c:0,tn}};
+  const ev=(text,P,F)=>{const N=rcvNums(text),pa=+(P&&P.amount)||0,pc=(P&&P.conf&&P.conf.amount)||0,has=v=>v>0&&(N.has(v*10)||N.has(v)||pa===v),tn=P&&P.tn&&((P.conf&&P.conf.tn)||0)>=.8?String(P.tn):'';
+    if(A&&has(A))return {t:'ok',a:A,c:1,tn};if(!A&&pre&&has(A0))return {t:'ok',a:A0,c:1,tn,pf:1};if(A&&rcvAlt(F,A))return {t:'unk',a:0,c:0,tn,alt:1};let R=pc>=.6?pa:0,c=pc;if(!R){const o=prvAmtLine(text)||(typeof ocrPick==='function'?ocrPick(text):0);if(o>=1000){R=o;c=.5}}if(R)return {t:A?'bad':'fill',a:R,c,tn};return {t:'unk',a:0,c:0,tn}};
   const r=await rcvOne(u,ev,n=>rcvPill(n?'بررسی رسید · چرخاندن عکس…':'بررسی رسید…'));rcvPill('');
   /* ردیف دیگر باز است (کاربر رفت سراغ کار دیگری) → فقط پیام */
   const live=prvIsCK(x)?CK===x:(typeof phT==='function'&&phT()===x);if(!live){toastBg(r.t==='ok'?'رسید درست بود':'رسید بررسی شد؛ ردیف را باز کنید و مبلغ را نگاه کنید');return}

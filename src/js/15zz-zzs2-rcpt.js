@@ -344,14 +344,21 @@ async function rcpRead(source,worker,opts){const t0=rcpNow(),o=opts||{},tries=[]
   try{const cv=await rcpLoad(source),an=rcpAnalyze(cv);
     const plan=o.plan||(an.dark?[{id:'inv',inv:1},{id:'inv+thr',inv:1,thr:1}]:an.shot?[{id:'plain'},{id:'thr',thr:1}]:[{id:'thr',thr:1},{id:'plain'}]),max=o.maxTries||2,good=o.good||7,budget=o.budgetMs||30000;
     for(const v of plan){if(tries.length>=max||(tries.length&&rcpNow()-t0>budget*.55))break;const t1=rcpNow();let text='',cf=0,err='';
-      try{const img=rcpPrep(cv,an,v),r=await worker.recognize(img,{},{text:true,blocks:false,hocr:false,tsv:false});text=(r&&r.data&&r.data.text)||'';cf=(r&&r.data&&r.data.confidence)||0}catch(e){err=String(e&&e.message||e)}
+      let lines=[];try{const img=rcpPrep(cv,an,v),r=await worker.recognize(img,{},{text:true,blocks:true,hocr:false,tsv:false});text=(r&&r.data&&r.data.text)||'';cf=(r&&r.data&&r.data.confidence)||0;lines=rcpLines(r,img.width/an.W)}catch(e){err=String(e&&e.message||e)}
       const parsed=rcpParse(text,o);tries.push({variant:v.id,ms:Math.round(rcpNow()-t1),score:parsed.score||0,ocrConf:cf,chars:text.length,err});all.push({text,parsed});
-      if(!best||(parsed.score||0)>(best.parsed.score||0))best={text,parsed};if((parsed.score||0)>=good&&(parsed.conf.amount||0)>=.85)break}
+      if(!best||(parsed.score||0)>(best.parsed.score||0))best={text,parsed,lines};if((parsed.score||0)>=good&&(parsed.conf.amount||0)>=.85)break}
     if(!best)return {ok:false,why:'no-ocr',text:'',parsed:rcpEmpty('no-ocr'),tries,ms:Math.round(rcpNow()-t0),image:an};
     const P=best.parsed;/* second opinion from the other tries: agreement raises, disagreement lowers the confidence; missing fields are filled in */
     for(const x of all){const q=x.parsed;if(q===P||!q.ok||!P.ok)continue;
       for(const f of ['amountRaw','tn']){const k=f==='amountRaw'?'amount':'tn';if(P[f]&&q[f]){if(P[f]===q[f])P.conf[k]=Math.min(.99,(P.conf[k]||0)+.05);else{P.conf[k]=+((P.conf[k]||0)*.6).toFixed(2);P.warn.push(k+'-tries-differ')}}}
       for(const f of ['tn','date','time','fromCard','toCard','toIban','toName']){if(!P[f]&&q[f]){P[f]=q[f];P.conf[f]=+((q.conf[f]||.5)*.8).toFixed(2);if(f==='date')P.dateFa=q.dateFa;if(f==='tn')P.tnAll=q.tnAll}}
       if(!P.amount&&q.amount){P.amount=q.amount;P.amountRaw=q.amountRaw;P.unit=q.unit;P.conf.amount=+((q.conf.amount||.5)*.8).toFixed(2)}}
-    P.score=rcpScore(P);return {ok:!!P.ok,text:best.text,parsed:P,tries,ms:Math.round(rcpNow()-t0),image:{w:an.W,h:an.H,dark:an.dark,shot:an.shot}}}
+    /* v110.0 رقم‌های فارسی: خواننده خودمان (15zz-zzy) روی همان عکس؛ tesseract رقم فارسی رسید کارتخوان را جا می‌اندازد */
+    let text=best.text,F=null;if(typeof fdScan==='function'&&o.fd!==false){try{if(typeof FDT!=='undefined'&&!FDT&&document.fonts)await Promise.all(['400','700','900'].map(w=>document.fonts.load(w+' 40px Vazirmatn').catch(()=>0)));F=fdScan(cv,best.lines||[]);const pe=(text.match(/[۰-۹٠-٩]/g)||[]).length,la=(text.match(/[0-9]/g)||[]).length,fa=pe>=la;F.fa=fa;
+      if(F.amt){const pc=P.conf.amount||0;if(!P.amount||pc<.6||(fa&&P.amount!==F.amt)){P.amount=F.amt;P.amountRaw=F.raw;P.unit=F.unit;P.conf.amount=fa?F.c:+(F.c*.7).toFixed(2);P.warn.push('fd-amount');if(!P.ok&&P.conf.amount>=.6)P.ok=true}
+        else if(P.amount===F.amt)P.conf.amount=Math.min(.99,pc+.05)}
+      text+=fdText(F)}catch(e){F=null}}
+    P.score=rcpScore(P);return {ok:!!P.ok,text,parsed:P,fd:F,tries,ms:Math.round(rcpNow()-t0),image:{w:an.W,h:an.H,dark:an.dark,shot:an.shot}}}
   catch(e){return {ok:false,why:String(e&&e.message||e),text:'',parsed:rcpEmpty('error'),tries,ms:Math.round(rcpNow()-t0)}}}
+/* خط‌های tesseract با جای عمودی، در مختصات عکس اصلی */
+function rcpLines(r,sc){const L=[];try{for(const b of (r&&r.data&&r.data.blocks)||[])for(const p of b.paragraphs||[])for(const l of p.lines||[]){const bb=l.bbox||{};L.push({t:rcpNorm(l.text||''),y0:(bb.y0||0)/sc,y1:(bb.y1||0)/sc,x0:(bb.x0||0)/sc,x1:(bb.x1||0)/sc})}}catch(e){}return L}

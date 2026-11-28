@@ -35,13 +35,16 @@ function rcvAxis(im){try{const W=im.naturalWidth||im.width,H=im.naturalHeight||i
   const r=sv(R,h)/w,cc=sv(C,w)/h;return cc>r*1.12?1:0}catch(e){return 0}}
 function rcvRot(im,deg){const W=im.naturalWidth||im.width,H=im.naturalHeight||im.height,s=deg%180!==0,c=document.createElement('canvas');c.width=s?H:W;c.height=s?W:H;const g=c.getContext('2d');g.translate(c.width/2,c.height/2);g.rotate(deg*Math.PI/180);g.drawImage(im,-W/2,-H/2);return c.toDataURL('image/jpeg',.92)}
 /* ارزیابی یک متن خوانده‌شده برای یک ردیف لیست */
-function rcvEval(q,text,P){const it=q.it,A=+it.amount||0,N=rcvNums(text),DS=rcvDS(text),pa=+(P&&P.amount)||0,pc=(P&&P.conf&&P.conf.amount)||0;
+/* v110.0 عدد رقم‌فارسی با یک رقم دودل (مثلاً ۳/۴) همان مبلغ مورد انتظار است → «خوانا نبود، نگاه کنید»، نه «اشتباه» */
+const rcvAlt=(F,v)=>!!F&&v>0&&(F.nums||[]).some(n=>(n.alt||[]).includes(String(v*10))||(n.alt||[]).includes(String(v)));
+function rcvEval(q,text,P,F){const it=q.it,A=+it.amount||0,N=rcvNums(text),DS=rcvDS(text),pa=+(P&&P.amount)||0,pc=(P&&P.conf&&P.conf.amount)||0;
   const has=v=>v>0&&(N.has(v*10)||N.has(v)||pa===v);const ib=rcvIbOf(it),ibHit=rcvIbT(ib,text);
   const tI=P&&P.toIban&&typeof rcpIbanOk==='function'&&rcpIbanOk(P.toIban)?P.toIban:'',ibBad=!!(ib&&!ibHit&&tI&&rcvIbHit(tI,rcvDS(ib))===0);
   const G=q.b.closed?[]:q.b.items.map((x,j)=>({x,j})).filter(o=>o.j!==q.i&&o.x.st!=='ok'&&o.x.st!=='fail'&&rcvIbOf(o.x)&&rcvIbT(rcvIbOf(o.x),text));
   const S=A+G.reduce((s,o)=>s+(+o.x.amount||0),0);
   if(G.length&&(has(S)||(has(A)&&G.every(o=>has(+o.x.amount)))))return {t:'grp',a:S,G:G.map(o=>o.j),ib:ibHit,c:1};
   if(has(A))return {t:ibBad?'ibx':'ok',a:A,ib:ibHit,tI,c:1};
+  if(rcvAlt(F,A))return {t:'unk',a:0,ib:ibHit,tI,c:0,alt:1};
   const R=pc>=.6?pa:0;
   /* مبلغ رسید = این واریزی + چند واریزی تأییدنشده دیگر همین لیست و همین منبع (شبایشان ناخوانا) → یک گروه پیشنهادی؛ فقط وقتی یک جواب دارد */
   if(R>A&&!ibBad&&!q.b.closed){const O=q.b.items.map((x,j)=>({x,j})).filter(o=>o.j!==q.i&&o.x.st!=='ok'&&o.x.st!=='fail'&&o.x.src===it.src&&+o.x.amount>0).slice(0,14),need=R-A,F=[];
@@ -56,8 +59,8 @@ const rcvKw=t=>(String(t||'').match(RCVKW)||[]).length;
 async function rcvOne(u,ev,tick){let im;try{im=new Image();await new Promise((r,j)=>{im.onload=r;im.onerror=j;im.src=u})}catch(e){return {t:'unk',a:0,c:0}}
   const ax=rcvAxis(im),ord=ax?[270,90,0]:[0,270,90];let best={t:'unk',a:0,c:0};const W=await ocrWorker();
   for(let n=0;n<ord.length;n++){tick&&tick(n);const d=ord[n];let R;try{R=await rcpRead(d?rcvRot(im,d):u,W,{maxTries:n?1:2,budgetMs:20000})}catch(e){continue}
-    const r=ev(R.text||'',R.parsed||{});r.deg=d;r.kw=rcvKw(R.text);if(RCVP[r.t]>RCVP[best.t]||(RCVP[r.t]===RCVP[best.t]&&(r.c>best.c||(r.c===best.c&&(r.ib||0)>(best.ib||0)))))best=r;
-    /* متن در همین جهت درست خوانده شد (چند کلمه رسید) → چرخاندن بی‌فایده است */if(r.kw>=3&&RCVP[best.t]<=RCVP[r.t])break;
+    const r=ev(R.text||'',R.parsed||{},R.fd);r.deg=d;r.kw=rcvKw(R.text);if(RCVP[r.t]>RCVP[best.t]||(RCVP[r.t]===RCVP[best.t]&&(r.c>best.c||(r.c===best.c&&(r.ib||0)>(best.ib||0)))))best=r;
+    /* متن در همین جهت درست خوانده شد (چند کلمه رسید) → چرخاندن بی‌فایده است */if(r.kw>=3&&RCVP[best.t]<=RCVP[r.t]&&!(r.t==='fill'&&r.c<.8))break;
     if(best.t==='ok'||best.t==='grp'||best.t==='ibx'||best.t==='grq'||(best.c>=.85&&RCVP[best.t]>=3))break}
   return best}
 const rcvQ=eid=>{const e=entries.find(z=>String(z.id)===String(eid));return e?entBI(e):null};
@@ -66,7 +69,7 @@ function rcvRun(eid,keys,urls){if(!keys||!keys.length||!can('track'))return;if(R
 function rcvPill(s){let p=$('rcvp');if(!s){if(p)p.remove();return}if(!p){p=document.createElement('div');p.id='rcvp';p.setAttribute('role','status');document.body.appendChild(p)}p.innerHTML=`<i class="rcvsp"></i><span>${s}</span>`}
 async function rcvGo(eid,keys,urls){const q0=rcvQ(eid);if(!q0)return;const nm=q0.it.name||'';const out=[];
   for(let i=0;i<keys.length;i++){const lab='بررسی رسید «'+esc(nm)+'»'+(keys.length>1?' · '+toFa(i+1)+' از '+toFa(keys.length):'');rcvPill(lab+'…');
-    const r=await rcvOne(urls[i],(t,P)=>{const q=rcvQ(eid);return q?rcvEval(q,t,P):{t:'unk',a:0,c:0}},n=>rcvPill(lab+(n?' · چرخاندن عکس':'')+'…'));out.push({k:keys[i],u:urls[i],r})}
+    const r=await rcvOne(urls[i],(t,P,F)=>{const q=rcvQ(eid);return q?rcvEval(q,t,P,F):{t:'unk',a:0,c:0}},n=>rcvPill(lab+(n?' · چرخاندن عکس':'')+'…'));out.push({k:keys[i],u:urls[i],r})}
   rcvPill('');rcvDecide(eid,out)}
 /* تصمیم: ثبت نتیجه هر عکس در it.rv، بعد تأیید / هشدار / سپردن به کاربر */
 function rcvDecide(eid,out){const q=rcvQ(eid);if(!q)return;const it=q.it,A=+it.amount||0,rv=it.rv&&typeof it.rv==='object'?it.rv:{},now=new Date().toISOString();
