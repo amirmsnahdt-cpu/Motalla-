@@ -6002,3 +6002,6 @@ small.bccd{direction:ltr;text-align:right;font-family:ui-monospace,monospace;let
 #sheet .scvi{padding:6px 10px 5px}
 #sheet .scvw input{height:52px!important;min-height:0!important;line-height:52px}
 #sheet .scvt input{height:40px!important;min-height:0!important;line-height:40px;border-radius:0}
+/* v109.8 بانک مشتری در همان خط دوم (کنار تلفن و گروه)، بدون خط اضافه */
+.c6r .tx>small .c6ib,:is(#cures,.cuLs) .cuL .c6r .tx>small .c6ib{flex:none;margin:0;padding:1px 8px 1px 3px;font-size:11px;gap:4px;line-height:1.6}
+.c6r .tx>small .c6ib bdi{font-weight:800}
