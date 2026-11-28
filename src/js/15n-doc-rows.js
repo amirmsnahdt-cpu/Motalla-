@@ -148,7 +148,7 @@ function oweSplit(c,a,skip){const R=[];let r=Math.round(a);const f=Math.min(r,cu
   for(const [x,l] of cuDeps(c,skip)){if(r<=0)break;const v=Math.min(r,l);R.push({m:'dep',amount:v,entId:x.id,entName:fullName(x)});r-=v}return {R,rest:r}}
 /* گزینه‌های پله «طرف حواله» وقتی مشتری سند پول را به شخص دیگری داده (dir:'in') */
 function peerInOpts(q,skip){const nq=nzName(toEn(q||''));
-  const A=oweAccts(q,skip).map(o=>({v:o.c.id,t:cuName(o.c),sub:oweSub(o).replace(/<[^>]+>/g,''),amt:fmt(o.a),lab:'بدهکاریم',ico:'user',cls:'c'}));
+  const A=oweAccts(q,skip).map(o=>({v:o.c.id,t:cuName(o.c),sub:[oweSub(o).replace(/<[^>]+>/g,''),typeof cuIbTx==='function'?cuIbTx(o.c):''].filter(Boolean).join(' · '),amt:fmt(o.a),lab:'بدهکاریم',ico:'user',cls:'c'}));
   const D2=oweDeps(q,skip).map(([x,r])=>({v:'d'+x.id,t:fullName(x),sub:['واریزی '+payLab(PD(x)),x.bankShow||(x.iban?ibanBank(x.iban):'')||''].filter(Boolean).join('، '),amt:fmt(r),lab:'بدهکاریم',ico:'bank',bk:x.iban?ibanBank(x.iban):'',cls:'c'}));
   /* با جستجو: بقیه مشتری‌ها هم (بدون طلب)، تا حواله به هر حسابی ممکن باشد */
   const O=nq?CU().filter(c=>String(c.id)!==String(sv.cuId)&&!A.some(z=>String(z.v)===String(c.id))&&cuHit(c,nq,pDig(q||''))&&!cuDeps(c,skip).length&&!cuDepPend(c)).slice(0,8).map(c=>{const r=cuBal(c).R;return {v:c.id,t:cuName(c),sub:[c.grp||'',c.phone?toFa(c.phone):''].filter(Boolean).join('، ')||'حساب مشتری',amt:r?fmt(Math.abs(r)):'۰',lab:ourLab(r),ico:'user',cls:r<0?'d':'z'}}):[];
