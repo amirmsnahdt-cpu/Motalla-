@@ -271,7 +271,7 @@ function invDoc(c,t,o){o=o||{};const PF=o.prof||invProf(t),S=o.S?invClean({...IN
   /* یک تاریخ: اگر جا شود همه در یک خط؛ با عددهای خیلی بلند جمله نتیجه به خط دوم می‌رود (پهنا با همان برآورد tw، ضریب از اندازه‌گیری واقعی) */
   /* v109.0 (صاحب اپ): به جای «به حساب مشتری» اسم صاحب حساب(های) مقصد؛ اسم بلند کوتاه می‌شود، بیش از دو حساب = «و N حساب دیگر» */
   const wdHn=(x,L)=>{const H=(x&&x.h)||[];if(!H.length)return 'به حساب مشتری';const q=n=>{n=String(n);return `«<b>${esc(n.length>L?n.slice(0,L-1)+'…':n)}</b>»`};
-    return H.length===1?`به حساب ${q(H[0])}`:H.length===2?`به حساب‌های ${q(H[0])} و ${q(H[1])}`:`به حساب‌های ${q(H[0])}، ${q(H[1])} و ${toFa(H.length-2)} حساب دیگر`};
+    const bk=x.b?(/بانک/.test(x.b)?` ${esc(x.b)}`:` بانک ${esc(x.b)}`):'';return H.length===1?`به حساب ${q(H[0])}${bk}`:H.length===2?`به حساب‌های ${q(H[0])} و ${q(H[1])}`:`به حساب‌های ${q(H[0])}، ${q(H[1])} و ${toFa(H.length-2)} حساب دیگر`};
   const wdHf=(x,mk)=>{for(const L of [40,24,16,10]){const l=mk(wdHn(x,L));if(tw(l)*.95<=181)return l}return mk(wdHn(x,8))};
   let WL=[];if(WS0.length===1){const a1=wdHf(WS0[0],h=>`${DIA}مبلغ ${wdA(WS0[0].a)} ${h} ${wdD(WS0[0])}`),a2=`پس از این واریز، ${wdE}`;WL=tw(a1+' · '+a2)*.95<=181?[a1+'<s>·</s>'+a2]:[a1,'<span class="wsp"></span>'+a2]}
   else if(WS0.length){const L3=WS0.length>3?WS0.slice(0,2):WS0,RS=WS0.slice(L3.length);/* v109.1: یک خط برای هر حساب (مبلغ · حساب · روز)؛ وقتی همه یک روزند، روز فقط یک‌بار در خط آخر */const sd=WS0.every(x=>x.d===WS0[0].d);
