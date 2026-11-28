@@ -30,7 +30,7 @@ function cuMakeBy(o,why){const now=ns(),iban=o.iban&&ibanOk(o.iban)?o.iban:'',c=
 const cuOf=(o,why)=>cuFindBy(o)||cuMakeBy(o,why);
 
 /* ---------- ساخت سند با همان سازوکار سند دستی (svCommit)، بدون دست زدن به سند باز کاربر ---------- */
-function docMake(c,set){const S0=sv;let R=null;try{sv=svBlank(c.id);sv.rate=0;sv.mz=0;set(sv);R=svCommit()}finally{sv=S0}return R}
+function docMake(c,set){const S0=sv;let R=null;window.__docMk=(window.__docMk||0)+1;try{sv=svBlank(c.id);sv.rate=0;sv.mz=0;set(sv);R=svCommit()}finally{sv=S0;window.__docMk--}return R}
 const depDoc=e=>{if(!e||!e.wd)return null;const c=custs.find(z=>!z.del&&String(z.id)===String(e.wd.cu)),t=c&&(c.txs||[]).find(t=>!t.del&&t.type==='inv'&&String(t.no)===String(e.wd.no));return t?{c,t}:null};
 /* سند خرید فروشنده برای یک واریزی (e باید در entries باشد) */
 /* v71.0: سند خرید همان شماره سیستمی خرید (e.sno) را می‌گیرد تا هر خرید یک شماره داشته باشد (اگر آن شماره قبلاً سند دیگری است، شماره بعدی) */
@@ -78,7 +78,10 @@ ACT.depGapFix=d=>{const e=entries.find(z=>String(z.id)===String(d.id)),G=depGap(
 ACT.depGapOk=d=>{const e=entries.find(z=>String(z.id)===String(d.id)),G=depGap(e);if(!G)return;e.wd.gk=G.P+'|'+G.F;saveE();render();toast('ثبت شد؛ این اختلاف دیگر نشان داده نمی‌شود')};
 /* ترمیم سندی که با همان باگ کوچک شده: واریزی اصلی «مانده» زنده دارد و مبلغ خرید ثبت‌شده درست برابر مبلغ خود واریزی اصلی شده
    (یعنی بعد از جدا شدن مانده یک بار با مبلغ کم‌شده دوباره ساخته شده) → مبلغ مانده به سند برمی‌گردد. در حالت سالم این دو هیچ‌وقت برابر نیستند */
-function depDocHeal(e){try{if(!e||!e.wd||e.splitOf!=null)return 0;const D=depDoc(e);if(!D||D.t.auto!=='dep'||String(D.t.entId)!==String(e.id))return 0;
+/* v110.1: ترمیم خودکار خاموش شد — هیچ سندی بی‌صدا بزرگ نمی‌شود (همین نوع «ترمیم» با داده‌ای که از دو گوشی رسیده بود می‌توانست بدهی را دو برابر کند).
+   اختلاف خرید و واریزی را کارت depGap (و فهرست dupL) نشان می‌دهد و با تأیید کاربر اصلاح می‌شود */
+function depDocHeal(e){return 0}
+function depDocHeal0(e){try{if(!e||!e.wd||e.splitOf!=null)return 0;const D=depDoc(e);if(!D||D.t.auto!=='dep'||String(D.t.entId)!==String(e.id))return 0;
     const rm=entries.filter(z=>!z.del&&z.rem&&z.splitOf===e.id).reduce((a,z)=>a+(+z.amount||0),0);if(!(rm>0)||Math.round(+e.wd.amt||0)!==Math.round(+e.amount||0))return 0;
     depDocFix(e,rm);return rm}catch(_){return 0}}
 /* سند «دریافت» پرداخت‌کننده: ردیف حواله به فروشنده همین واریزی → تسویه byInv روی واریزی (ckDepApply در svCommit) */
@@ -108,7 +111,7 @@ function depDocBack(L){const S=new Set(L.map(e=>String(e.id))),now=ns();let n=0;
 
 /* ---------- جزئیات واریزی: پیوند به سند مشتری ---------- */
 function entDocLink(x){const e=entries.find(z=>z.id===famRoot(x))||x,D=depDoc(e);
-  if(D)return `<button class="py7doc" data-act="depDocGo" data-id="${e.id}"><span class="py7di">${ic('inv')}</span><span class="tx"><b>${esc(invTitle(D.t))}</b><small>در حساب «${esc(cuName(D.c)||('حساب شماره '+toFa(D.c.cno||'')))}» · ${(b=>b.R?balLab(b.R)+' '+fmt(Math.abs(b.R))+' تومان':'حساب تسویه است')(cuBal(D.c))}</small></span>${ic('back').replace('class="i"','class="i flip"')}</button>`+depGapHTML(e);
+  if(D)return `<button class="py7doc" data-act="depDocGo" data-id="${e.id}"><span class="py7di">${ic('inv')}</span><span class="tx"><b>${esc(invTitle(D.t))}</b><small>در حساب «${esc(cuName(D.c)||('حساب شماره '+toFa(D.c.cno||'')))}» · ${(b=>b.R?balLab(b.R)+' '+fmt(Math.abs(b.R))+' تومان':'حساب تسویه است')(cuBal(D.c))}</small></span>${ic('back').replace('class="i"','class="i flip"')}</button>`+depGapHTML(e)+(typeof dupEntHTML==='function'?dupEntHTML(e):'');
   return can('edit')&&!x.splitOf?`<button class="py7doc nw" data-act="depDocNew" data-id="${e.id}"><span class="py7di">${ic('plus')}</span><span class="tx"><small>این واریزی هنوز سند ندارد</small><b>ساخت حساب و سند در حساب مشتری</b></span></button>`:''}
 ACT.depDocGo=d=>{const e=entries.find(z=>String(z.id)===String(d.id)),D=depDoc(e);if(D)invOpen(D.c.id,D.t.id)};
 ACT.depDocNew=d=>{const e=entries.find(z=>String(z.id)===String(d.id));if(!e||depDoc(e))return;

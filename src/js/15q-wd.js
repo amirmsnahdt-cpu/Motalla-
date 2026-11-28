@@ -171,14 +171,26 @@ function wdAdj(e,d){d=Math.round(+d||0);if(!e||!e.wd||!d)return 0;const now=ns()
   if(e.sentBid==null&&!(depNet(e)>0)&&!(e.settles||[]).length&&!wdFam(e).some(z=>z.id!==e.id)){wdPartRm(e.id);trashIds([e.id],'مبلغ سند کم شد')}
   return got}
 const wdOwe=c=>{memoClear();return Math.max(0,Math.round(cuBal(c).R||0))};
-function wdFit(c,no,R0,D0){if(!c||c.grp==='بانک')return '';const L=wdPendL(c);if(!L.length)return '';const R1=wdOwe(c),D=L.reduce((s,o)=>s+o.S.pend,0);let msg='';
+/* v110.1 (صاحب اپ: «مبلغ واریزی ۳۸۵ بوده، نرم‌افزار خودش کرده ۷۷۰؛ واریزی‌های امروز ۹ میلیارد بوده، شده ۱۸»). ریشه (بازسازی‌شده در scratch dbl/d4):
+   خرید دستی ۳۸۵ (سند خودکار + واریزی) و بعد همان خرید دوباره به‌صورت ردیف در همان سند → بدهی سند ۷۷۰ می‌شد و این تابع (v98.6) چون واریزی پیش‌تر
+   کل بدهی را پوشانده بود، بی‌صدا واریزی را هم ۷۷۰ می‌کرد (وزن و هر گرم تمام‌شده همان ۱۵٫۲ و ۲۵٫۳ م ماند) → بانک ۷۷۰ می‌پرداخت.
+   حالا: (۱) بزرگ شدن واریزی هرگز خودکار نیست — فقط پرسیده می‌شود (wdGrowAsk)، و فقط وقتی کاربر خودش همین سند را ویرایش کرده (نه سندهای خودکار docMake
+   یا کارهای پس‌زمینه)، به اندازه افزایش بدهی خود همین سند (o.dR) و نه بیشتر از بدهی خود سند (o.own)؛ (۲) کوچک شدن (بدهی کمتر از واریزی) مثل قبل خودکار است
+   چون جلوی پرداخت اضافه را می‌گیرد؛ (۳) ردیف تکراری پیش از ثبت هشدار می‌گیرد (xrDupOf در 15zz-warn) */
+function wdFit(c,no,R0,D0,o){o=o||{};if(!c||c.grp==='بانک')return '';const L=wdPendL(c);if(!L.length)return '';const R1=wdOwe(c),D=L.reduce((s,o)=>s+o.S.pend,0);let msg='';
   if(D>R1+1){if(!remCan())return 'واریزی‌های در راه این حساب '+fmt(D-R1)+' تومان از مانده بیشتر است؛ حساب شما اجازه تغییر واریزی ندارد';
     let need=D-R1;const O=L.slice().sort((a,b)=>(String(b.e.wd.no)===String(no))-(String(a.e.wd.no)===String(no))||b.e.id-a.e.id);
     for(const o of O){if(need<=0)break;need-=wdAdj(entries.find(z=>z.id===o.e.id),-Math.min(need,o.S.pend))}
     msg=need>0?'واریزی در راه '+fmt(need)+' تومان از مانده بیشتر است (بخش ارسال‌شده عوض نمی‌شود)':'واریزی در لیست '+fmt(D-R1)+' تومان کم شد · '+fmt(R1)+' تومان مانده'}
-  else if(no!=null&&D0>0&&D0>=Math.max(0,R0)-1&&R1>Math.max(0,R0)&&remCan()){const own=L.filter(o=>String(o.e.wd.no)===String(no)),add=R1-D;
-    if(own.length&&add>0){wdAdj(entries.find(z=>z.id===own[own.length-1].e.id),add);msg='واریزی در لیست '+fmt(add)+' تومان بیشتر شد · '+fmt(R1)+' تومان'}}
+  else if(no!=null&&!o.auto&&o.dR>0&&D0>0&&D0>=Math.max(0,R0)-1&&R1>Math.max(0,R0)&&remCan()){const own=L.filter(q=>String(q.e.wd.no)===String(no)),op=own.reduce((s,q)=>s+q.S.pend,0),add=Math.min(R1-D,o.dR,Math.max(0,(o.own||0)-op));
+    if(own.length&&add>0){const eid=own[own.length-1].e.id;setTimeout(()=>wdGrowAsk(c.id,no,eid,add),window.__wauto?700:350)}}
   if(msg){saveE();saveD();memoClear();alloc=null;logA('split','هماهنگی واریزی با مانده سند',cuName(c)+' | سند '+toFa(no)+' | '+msg)}return msg}
+/* پرسش: بدهی همین سند بیشتر شد، به واریزی در راهش اضافه شود؟ پیش‌فرض «نه» (مانده «نرفته به لیست» قرمز دیده می‌شود و هر وقت خواستید با «واریز به مشتری» یا «مبلغ و روز» می‌رود) */
+function wdGrowAsk(cu,no,eid,add){const c=custs.find(z=>String(z.id)===String(cu)),e=entries.find(z=>z.id===eid&&!z.del);if(!c||!e||!e.wd)return;const S=wdState(e);
+  askWarn({kind:'info',ico:'info',t:'بدهی سند '+toFa(no)+' '+fmt(add)+' تومان بیشتر شد',h:'واریزی این سند الان <b>'+fmt(S.pend)+'</b> تومان است. این '+fmt(add)+' تومان هم به همان واریزی اضافه شود (مبلغی که بانک می‌پردازد بیشتر می‌شود)؟<small>اگر ردیفی را دو بار زده‌اید (مثلاً همان خرید دستی)، «نه» را بزنید و ردیف تکراری را از سند پاک کنید.</small>',
+    ok:'نه، اضافه نشود',goT:'بله، '+fmt(add)+' به واریزی',go:()=>{const x=entries.find(z=>z.id===eid&&!z.del);if(!x)return;const got=wdAdj(x,add);saveE();saveD();memoClear();alloc=null;
+      logA('split','هماهنگی واریزی با مانده سند',cuName(c)+' | سند '+toFa(no)+' | واریزی '+fmt(got)+' تومان بیشتر شد (با تأیید)',{ids:[x.id]});render();toast('واریزی '+fmt(got)+' تومان بیشتر شد')}})}
+
 /* ---------- فرم واریز ---------- */
 let WD=null;
 function wdBank(c){if(c.bk&&c.bk.iban)return {...c.bk,from:'c'};const k=nzName(cuName(c)),k2=nzName(c.name||''),p=bzPeople().find(z=>String(z.cuId)===String(c.id)&&z.iban)||bzPeople().find(z=>(z.k===k||z.k===k2)&&z.iban);return p?{iban:p.iban,card:p.card||'',holder:p.holder||'',from:'e'}:{iban:'',card:'',holder:''}}
