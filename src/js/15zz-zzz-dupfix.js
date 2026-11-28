@@ -10,9 +10,13 @@ function dupRows(t){const X=(t&&t.xr)||[],first=new Map(),D=[];
     if(!first.has(k)){first.set(k,i);return}const j=first.get(k);/* ردیف نشان‌دار واریزی (dpr) می‌ماند، نسخه دیگر برداشته می‌شود */if(x.dpr&&!X[j].dpr){D.push(j);first.set(k,i)}else D.push(i)});return D}
 function dupL(){const sig=(DVN.m_entries||0)+'|'+(DVN.m_custs||0)+'|'+entries.length+'|'+custs.length+'|'+todayISO();if(window.__dupc&&window.__dupc.s===sig)return window.__dupc.L;
   const from=isoAdd(todayISO(),-20),L=[];
-  for(const e of entries){if(!e||e.del||e.splitOf!=null||!e.wd||String(e.entryDate||'')<from)continue;let D=null;try{D=depDoc(e)}catch(_){D=null}if(!D)continue;const R=dupRows(D.t);if(!R.length)continue;
-    L.push({e,D,R,amt:R.reduce((s,i)=>s+Math.round(+((D.t.xr||[])[i]||{}).amount||0),0)})}
+  for(const e of entries){if(!e||e.del||e.splitOf!=null||!e.wd||String(e.entryDate||'')<from)continue;let D=null;try{D=depDoc(e)}catch(_){D=null}if(!D)continue;const R=dupRows(D.t);if(R.length){L.push({e,D,R,amt:R.reduce((s,i)=>s+Math.round(+((D.t.xr||[])[i]||{}).amount||0),0)});continue}
+    /* همان خرید به‌صورت سند جدای دیگری در همان حساب (همان ردیف‌های خرید، تا ۳ روز فاصله) */const T2=dupDocOf(D);if(T2)L.push({e,D,R:[],dd:T2,amt:dupBuySum(T2)})}
   window.__dupc={s:sig,L};return L}
+const dupSig=t=>(t.xr||[]).filter(x=>x&&x.t==='buy').map(x=>x.a+'|'+(x.a==='gold'?+x.w||0:+x.q||0)+'|'+Math.round(+x.amount||0)).sort().join(',');
+const dupBuySum=t=>(t.xr||[]).filter(x=>x&&x.t==='buy').reduce((s,x)=>s+Math.round(+x.amount||0),0);
+function dupDocOf(D){const sg=dupSig(D.t);if(!sg)return null;const d0=String(D.t.date||'');
+  return (D.c.txs||[]).find(t=>t&&!t.del&&t.type==='inv'&&t.id!==D.t.id&&!t.lk&&!t.pd&&!t.bl&&!t.bd&&dupSig(t)===sg&&Math.abs((new Date(String(t.date||d0)+'T12:00:00')-new Date(d0+'T12:00:00'))/864e5)<=3)||null}
 const dupSt=e=>{const F=entries.filter(z=>!z.del&&(z.id===e.id||z.splitOf===e.id)),fam=F.reduce((s,z)=>s+(+z.amount||0),0),sent=F.filter(z=>z.sentBid!=null),ok=sent.some(z=>{const q=entBI(z);return q&&q.it.st==='ok'});
   return {fam,sent:sent.length>0,ok}};
 /* واریزی بعد از اصلاح: تأییدشده همان می‌ماند؛ وگرنه حداکثر بدهی خود سند بعد از برداشتن ردیف تکراری */
@@ -21,6 +25,9 @@ function dupHomeCard(){if(!can('edit')&&!can('debt'))return '';const L=dupL();if
   return `<button class="dupc" data-act="dupOpen"><span class="dupi">${ic('alert')}</span><span class="tx"><b>${toFa(L.length)} سند خرید، ردیف تکراری دارد</b><small>ردیف‌های تکراری ${fmt(s)} تومان · بررسی و اصلاح</small></span>${ic('back').replace('class="i"','class="i flip"')}</button>`}
 function dupRowH(o){const {e,D,amt}=o,S=dupSt(e),x=(D.t.xr||[])[o.R[0]]||{},q=x.a==='gold'?wFmt(+x.w)+' گرم':toFa(String(x.q||''))+' '+esc((XA[x.a]||{}).u||'');
   const st=S.ok?'<em class="dupk r">بانک پرداخت کرده</em>':S.sent?'<em class="dupk y">در لیست بانک</em>':'<em class="dupk g">هنوز به بانک نرفته</em>';
+  if(o.dd)return `<div class="dupr"><div class="duph"><b>${esc(fullName(e))}</b>${st}</div><small>احتمالاً همین خرید دو بار سند خورده (همان وزن و مبلغ): ${esc(invTitle(D.t))} و ${esc(invTitle(o.dd))} · هر کدام ${fmt(amt)} تومان</small>
+  <small class="dupw">اگر واقعاً دو خرید جدا نیست، سند اضافه را باز کنید و «حذف» را بزنید؛ واریزیِ هنوز نرفته به بانک خودکار درست می‌شود.</small>
+  <span class="dupb"><button class="dupg" data-act="dupDoc" data-id="${e.id}" data-dd="1">${ic('inv')}<span>دیدن سند اضافه ${esc(toFa(String(o.dd.no)))}</span></button></span></div>`;
   return `<div class="dupr"><div class="duph"><b>${esc(fullName(e))}</b>${st}</div><small>${esc(invTitle(D.t))} · ردیف تکراری ${esc(xrLab(x))} ${q} · ${fmt(amt)} تومان</small>
   <div class="dupn"><span>واریزی الان <b>${fmt(S.fam)}</b></span><span>بعد از اصلاح <b>${fmt(dupAfter(o))}</b></span></div>
   ${S.ok&&S.fam>Math.max(0,Math.round(txD(D.t).r||0)+S.fam-amt)?`<small class="dupw">بانک ${fmt(S.fam)} پرداخت کرده؛ بعد از اصلاح سند، اضافه‌پرداخت به‌صورت طلب ما از این مشتری دیده می‌شود.</small>`:S.ok?'':S.sent?'<small class="dupw">بخشی که به بانک رفته عوض نمی‌شود؛ پیامش بعد از اصلاح می‌آید.</small>':''}
@@ -28,12 +35,12 @@ function dupRowH(o){const {e,D,amt}=o,S=dupSt(e),x=(D.t.xr||[])[o.R[0]]||{},q=x.
 function dupHTML(){const L=dupL();return `<div class="sh-h"><div><b>خرید دو بار ثبت‌شده</b><small class="shsub">همان خرید یک بار با خرید دستی و یک بار در سند</small></div><button class="x" data-act="close" aria-label="بستن">×</button></div>
   <div class="dupl">${L.length?L.map(dupRowH).join(''):'<div class="muted dupe">موردی نمانده ✓</div>'}</div>`}
 /* کارت همان واریزی در صفحه جزئیات */
-function dupEntHTML(e){if(!e||(!can('edit')&&!can('debt')))return '';const o=dupL().find(z=>z.e.id===e.id);if(!o)return '';
+function dupEntHTML(e){if(!e||(!can('edit')&&!can('debt')))return '';const o=dupL().find(z=>z.e.id===e.id);if(!o)return '';if(o.dd)return `<div class="dgap dupx"><div class="dgh"><i>${ic('alert')}</i><span><b>احتمالاً این خرید دو بار سند خورده</b><small>${esc(invTitle(o.D.t))} و ${esc(invTitle(o.dd))} · هر کدام ${fmt(o.amt)} تومان</small></span></div><div class="dgb"><button class="dgp" data-act="dupDoc" data-id="${e.id}" data-dd="1">${ic('inv')}<span>دیدن سند اضافه</span></button></div></div>`;
   return `<div class="dgap dupx"><div class="dgh"><i>${ic('alert')}</i><span><b>این خرید دو بار در سند آمده</b><small>${esc(invTitle(o.D.t))} · ردیف تکراری ${fmt(o.amt)} تومان${dupAfter(o)<dupSt(e).fam?' · واریزی '+fmt(dupSt(e).fam-dupAfter(o))+' تومان بیشتر از خرید است':''}</small></span></div>
   <div class="dgb"><button class="dgp" data-act="dupFix" data-id="${e.id}">${ic('trash')}<span>حذف ردیف تکراری</span></button></div></div>`}
 ACT.dupOpen=()=>{sheet(dupHTML())};
-ACT.dupDoc=d=>{const o=dupL().find(z=>String(z.e.id)===String(d.id));if(o){closeSheet();invOpen(o.D.c.id,o.D.t.id)}};
-ACT.dupFix=d=>{const o=dupL().find(z=>String(z.e.id)===String(d.id));if(!o)return;if(!can('debt')&&!can('edit')){toast('دسترسی اصلاح سند برای حساب شما فعال نیست',true);return}
+ACT.dupDoc=d=>{const o=dupL().find(z=>String(z.e.id)===String(d.id));if(o){closeSheet();invOpen(o.D.c.id,(d.dd&&o.dd?o.dd:o.D.t).id)}};
+ACT.dupFix=d=>{const o=dupL().find(z=>String(z.e.id)===String(d.id));if(!o||o.dd)return;if(!can('debt')&&!can('edit')){toast('دسترسی اصلاح سند برای حساب شما فعال نیست',true);return}
   const {e,D,R,amt}=o,S0=dupSt(e),no=D.t.no,inSheet=!!document.querySelector('#sheet .dupl');
   askConfirm('ردیف تکراری ('+fmt(amt)+' تومان) از '+invTitle(D.t)+' حذف شود؟ واریزی «'+fullName(e)+'» به اندازه خرید واقعی برمی‌گردد.','حذف ردیف تکراری',()=>{
     const X=dupL().find(z=>z.e.id===e.id);if(!X){toast('این سند همین حالا عوض شد؛ دوباره نگاه کنید',true);return}
