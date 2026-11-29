@@ -6,10 +6,10 @@
 let CIBC=null;
 const ibD=i=>String(i||'').replace(/^IR/i,'').replace(/\D/g,'').slice(-24);
 function cuIbMap(){const sig=[DVN.m_entries||0,DVN.m_custs||0,entries.length,custs.length].join('|');if(CIBC&&CIBC.s===sig)return CIBC.m;const M=new Map();
-  const add=(cu,iban,holder,card,at,nm)=>{const d=ibD(iban);if(d.length<20)return;const k=String(cu);let L=M.get(k);if(!L)M.set(k,L=new Map());const o=L.get(d);
-    if(o){o.n++;if(at&&at>o.at){o.at=at;if(holder)o.h=holder;if(card)o.cd=card}else if(!o.h&&holder)o.h=holder}else L.set(d,{d,h:holder||'',cd:card||'',at:at||'',n:1,nm:nm||''})};
-  for(const c of custs)if(!c.del&&!c.sys&&c.bk&&c.bk.iban)add(c.id,c.bk.iban,clean(c.bk.holder||''),c.bk.card||'','9',cuName(c));
-  for(const e of entries){if(e.del||!e.iban)continue;const cu=mgCu(e);if(cu==null||cu==='')continue;add(cu,e.iban,clean(e.holder||''),e.card||'',e.payDate||e.entryDate||String(e.createdAt||'').slice(0,10),clean(e.name||''))}
+  const add=(cu,iban,holder,card,at,nm,pf)=>{const d=ibD(iban);if(d.length<20)return;const k=String(cu);let L=M.get(k);if(!L)M.set(k,L=new Map());const o=L.get(d);
+    if(o){if(!pf)o.n++;if(at&&at>o.at){o.at=at;if(holder)o.h=holder;if(card)o.cd=card}else if(!o.h&&holder)o.h=holder}else L.set(d,{d,h:holder||'',cd:card||'',at:at||'',n:pf?0:1,nm:nm||''})};
+  for(const c of custs)if(!c.del&&!c.sys&&c.bk&&c.bk.iban)add(c.id,c.bk.iban,clean(c.bk.holder||''),c.bk.card||'','9',cuName(c),1);
+  for(const e of entries){if(e.del||!e.iban||e.splitOf!=null)continue;/* v111.5: بخش‌های یک واریزی یک بار شمرده می‌شوند */const cu=mgCu(e);if(cu==null||cu==='')continue;add(cu,e.iban,clean(e.holder||''),e.card||'',e.payDate||e.entryDate||String(e.createdAt||'').slice(0,10),clean(e.name||''))}
   const R=new Map();M.forEach((L,k)=>R.set(k,[...L.values()].sort((a,b)=>String(b.at).localeCompare(String(a.at))||b.n-a.n)));CIBC={s:sig,m:R};return R}
 const cuIbL=c=>c?(cuIbMap().get(String(c.id))||[]):[];
 const ibHold=(o,c)=>o.h||o.nm||(c?cuName(c):'');
@@ -20,10 +20,28 @@ function cuIbTx(c,sh){const L=cuIbL(c);if(!L.length)return '';const o=L[0];retur
 /* ردیف فهرست مشتری‌ها (فقط وقتی بدهکاریم): یک خط فشرده؛ زدنش پنجره همه حساب‌ها را باز می‌کند (رویداد خودش، نه باز کردن حساب) */
 function cuIbRow(c,b){if(!b||!(+b.R>0)||c.grp==='بانک')return '';const L=cuIbL(c);if(!L.length)return '';const o=L[0];
   return `<span class="c6ib" role="button" tabindex="0" data-act="cuIbs" data-id="${c.id}" aria-label="حساب‌های بانکی ${esc(cuName(c))}">${bankBadge(ibBk(o))||`<i class="c6ibx">${ic('bank')}</i>`}<bdi dir="ltr">${ibTail(o)}</bdi>${L.length>1?`<u>+${toFa(L.length-1)}</u>`:''}</span>`}
-function cuIbsHTML(c){const L=cuIbL(c),R=cuBal(c).R;
-  return `<div class="sh-h"><div><b>حساب‌های بانکی</b><small class="shsub">${esc(cuName(c))}${R>0?' · بدهکاریم '+fmt(R)+' تومان':''}</small></div><button class="x" data-act="close" aria-label="بستن">×</button></div>
-  <div class="cibw">${L.length?L.map((o,i)=>{const bk=ibBk(o),h=ibHold(o,c),ib='IR'+o.d;return `<div class="cib${i?'':' f'}"><div class="cibh">${bankBadge(bk)||`<i class="c6ibx">${ic('bank')}</i>`}<span><b>${esc(h||'صاحب حساب نامشخص')}</b><small>${bk?'بانک '+esc(bk):'بانک نامشخص'}${o.at&&o.at!=='9'?' · آخرین واریز '+esc(dates(o.at).fa):''}${o.n>1?' · '+toFa(o.n)+' بار':''}</small></span>${i?'':'<em>تازه‌ترین</em>'}</div>
-    <button type="button" class="cibv cp" data-cp="${esc(ib)}" aria-label="کپی شبا"><bdi dir="ltr">${esc(ibanSp(ib))}</bdi><span class="kcp">${ic('copy')}</span></button>
-    ${o.cd?`<button type="button" class="cibv cp" data-cp="${esc(o.cd)}" aria-label="کپی کارت"><bdi dir="ltr">${esc(toFa(String(o.cd).replace(/(\d{4})(?=\d)/g,'$1 ')))}</bdi><span class="kcp">${ic('copy')}</span></button>`:''}
-    <button type="button" class="cibc cp" data-cp="${esc((h?h+'\n':'')+ib)}">${ic('copy')} کپی شبا و نام برای فرستادن</button></div>`}).join(''):`<div class="cibn">برای این حساب هنوز شبایی ثبت نشده است.</div>`}</div>`}
+/* v111.5 (صاحب اپ، عکس همین پنجره: «این قسمت به درد نمی‌خورد، باید درست شود»): پنجره «پرداخت به …»
+   بالا: بدهکاریم · در راه بانک · نرفته به لیست (همان رنگ‌های مسیر پرداخت). هر حساب بانکی یک کارت: لوگو، صاحب حساب، بانک، چند واریزی تا حالا،
+   شبا و کارت با کپی، «در راه به این حساب» = واریزی‌های ارسال‌نشده همین شبا با روز و وضعیت (زدن = صفحه واریزی)،
+   و دکمه «واریز X به این حساب» (مانده نرفته به لیست) که سند تازه همین مشتری و پنجره «واریز به مشتری» را با همین شبا و صاحب حساب باز می‌کند. */
+function cibPend(c){const A=allocMap();return wdPendL(c).map(o=>{let f=0;wdParts(o.e,o.S,A).forEach(q=>{if(q.fr)f+=q.a});const fr=Math.min(f,o.S.pend);return {e:o.e,p:o.S.pend,fr,al:o.S.pend-fr}})}
+function cuIbsHTML(c){const L=cuIbL(c),R=Math.max(0,Math.round(cuBal(c).R)),P=cibPend(c),pend=P.reduce((s2,o)=>s2+o.p,0),free=Math.max(0,R-pend),ed=can('debt');
+  const dRow=o=>`<button type="button" class="cibd ${o.al&&!o.fr?'a':'l'}" data-act="depGo" data-e="${o.e.id}"><i></i><span class="tx"><b>${fmt(o.p)} تومان</b><small>${esc(payLab(PD(o.e))||dates(PD(o.e)).fa)} · سند ${toFa(String(o.e.wd.no))}</small></span><em>${o.al&&o.fr?'بخشی تخصیص‌شده':o.al?'تخصیص‌شده':'در لیست'}</em>${ic('back').replace('class="i"','class="i flip"')}</button>`;
+  const used=new Set();
+  const cards=L.map((o,i)=>{const bk=ibBk(o),h=ibHold(o,c),ib='IR'+o.d,D=P.filter(x=>ibD(x.e.iban)===o.d);D.forEach(x=>used.add(x.e.id));
+    return `<div class="cib2${i?'':' f'}"><div class="cibh">${bankBadge(bk)||`<i class="c6ibx">${ic('bank')}</i>`}<span><b>${esc(h||'صاحب حساب نامشخص')}</b><small>${bk?'بانک '+esc(bk):'بانک نامشخص'}${o.n?'، '+toFa(o.n)+' واریزی تا حالا':''}${o.at&&o.at!=='9'?'، آخرین '+esc(payLab(o.at)||dates(o.at).fa):''}</small></span>${i?'':'<em>تازه‌ترین</em>'}</div>
+    <div class="cibr"><button type="button" class="cibv cp" data-cp="${esc(ib)}" aria-label="کپی شبا"><small>شبا</small><bdi dir="ltr">${esc(ibanSp(ib))}</bdi><span class="kcp">${ic('copy')}</span></button>
+    ${o.cd?`<button type="button" class="cibv cp" data-cp="${esc(o.cd)}" aria-label="کپی کارت"><small>کارت</small><bdi dir="ltr">${esc(toFa(String(o.cd).replace(/(\d{4})(?=\d)/g,'$1 ')))}</bdi><span class="kcp">${ic('copy')}</span></button>`:''}</div>
+    ${D.length?`<div class="cibp"><small>در راه به این حساب · ${fmt(D.reduce((s2,x)=>s2+x.p,0))} تومان</small>${D.map(dRow).join('')}</div>`:''}
+    <div class="cibb">${free>0&&ed?`<button type="button" class="cibgo" data-act="cibPay" data-id="${c.id}" data-i="${esc(o.d)}">${ic('bank')}<span>واریز ${fmt(free)} به این حساب</span></button>`:''}<button type="button" class="cibcp cp" data-cp="${esc((h?h+'\n':'')+(bk?'بانک '+bk+'\n':'')+ibanSp(ib)+(o.cd?'\nکارت '+o.cd:''))}" aria-label="کپی همه">${ic('copy')}<span>کپی</span></button></div></div>`}).join('');
+  const rest=P.filter(o=>!used.has(o.e.id));
+  return `<div class="sh-h"><div><b>پرداخت به «${esc(cuName(c))}»</b><small class="shsub">حساب‌های بانکی و واریزی‌های در راه</small></div><button class="x" data-act="close" aria-label="بستن">×</button></div>
+  <div class="cibw2"><div class="cibs"><div class="t"><small>بدهکاریم</small><b>${fmt(R)}</b></div><div class="w"><small>در راه بانک</small><b>${pend?fmt(pend):'—'}</b></div><div class="${free?'f':'z'}"><small>نرفته به لیست</small><b>${free?fmt(free):'—'}</b></div></div>
+  ${cards||`<div class="cibn">${ic('bank')}<span>برای این مشتری هنوز شبایی ثبت نشده است.</span></div>`}
+  ${rest.length?`<div class="cib2 o"><div class="cibp"><small>واریزی‌های در راه به حساب‌های دیگر</small>${rest.map(dRow).join('')}</div></div>`:''}
+  ${free>0&&ed?`<button type="button" class="cibnew" data-act="cibPay" data-id="${c.id}" data-i="">${ic('plus')}<span>واریز به حساب تازه</span></button>`:''}</div>`}
+/* سند تازه همین مشتری + پنجره «واریز به مشتری» با همین شبا و صاحب حساب (همان مسیر v81.6: سند خالی لنگر واریزی می‌شود) */
+ACT.cibPay=d=>{const c=custs.find(x=>String(x.id)===String(d.id));if(!c)return;const o=d.i?cuIbL(c).find(z=>z.d===d.i):null;closeSheet();
+  ACT.svNew({cu:c.id,fresh:1});setTimeout(()=>{if(cur!=='sell'||!sv||String(sv.cuId)!==String(c.id))return;wdOpen();if(!WD)return;
+    if(o){WD.iban=o.d;WD.holder=ibHold(o,c);WD.card=o.cd?String(o.cd).replace(/\D/g,'').slice(0,16):''}else{WD.iban='';WD.card=''}wdShow()},450)};
 ACT.cuIbs=d=>{const c=custs.find(x=>String(x.id)===String(d.id));if(!c)return;sheet(cuIbsHTML(c))};
