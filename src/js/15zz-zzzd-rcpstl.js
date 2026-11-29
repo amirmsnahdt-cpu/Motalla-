@@ -20,8 +20,14 @@ function rsConv(cuId,tid,quiet){try{if(!can('edit')&&!can('debt'))return 0;const
     const R=docMake(c,s=>{Object.assign(s,invSv(c,t));s.edit={tx:t.id,no:t.no};const n0=(s.pays||[]).length;s.pays=(s.pays||[]).filter(q=>!S.has(rsSig(q)));gone=n0-s.pays.length});
     if(!R||!gone)return 0;let n=0,sum=0;
     for(const {p,bk} of C){const e=entries.find(z=>z.id===e0.id);if(!e)break;const a=-Math.round(pAmt(p));if(!(a>0))continue;
-      wdAdj(e,a);const im=(p.imgs&&p.imgs.length?p.imgs:[p.img]).filter(Boolean);
-      payDocMake(e,bk,a,{tn:p.tn||'',imgs:im,note:'حواله '+(bk.name||'بانک')+' · '+invTitle(R.t),st:'ok'});n++;sum+=a}
+      /* v110.8: همان حواله یک بار تسویه می‌شود (گوشی دیگری با داده کهنه آن را دوباره پیدا کند فقط ردیف از سند برداشته می‌شود) */
+      const k=rsSig(p),dup=(e.settles||[]).some(z=>z&&!z.del&&z.rsk===k);
+      /* واریزی فقط تا جای خالی بدهی سند بزرگ می‌شود (مانده سند بدون ردیف‌های «واریز» − جمع واریزی‌های همین سند) */
+      {const tt=(c.txs||[]).find(x=>!x.del&&String(x.id)===String(R.t.id))||R.t,gap=Math.round(txD({...tt,pays:(tt.pays||[]).filter(q=>q.m!=='wd')}).r||0)
+        -entries.filter(z=>!z.del&&z.splitOf==null&&z.wd&&String(z.wd.cu)===String(c.id)&&String(z.wd.no)===String(tt.no)).reduce((s2,z)=>s2+wdFamAmt(z),0);
+        const g=Math.min(a,Math.max(0,gap));if(g>0)wdAdj(e,g)}
+      if(dup)continue;const im=(p.imgs&&p.imgs.length?p.imgs:[p.img]).filter(Boolean);
+      const r=payDocMake(e,bk,a,{tn:p.tn||'',imgs:im,note:'حواله '+(bk.name||'بانک')+' · '+invTitle(R.t),st:'ok'});if(r&&r.z)r.z.rsk=k;n++;sum+=a}
     memoClear();saveE();saveCu();
     if(n){logA('stl','حواله با رسید = تسویه واریزی',cuName(c)+' | '+invTitle(R.t)+' | '+fmt(sum)+' تومان',{cu:c.id,tx:R.t.id,ids:[e0.id]});
       if(!quiet)toast('حواله '+fmt(sum)+' تومان با رسید، تسویهٔ واریزی شد · به بانک '+fmt(Math.max(0,depNet(entries.find(z=>z.id===e0.id)||e0)))+' تومان می‌رود')}

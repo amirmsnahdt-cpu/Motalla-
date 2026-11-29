@@ -5,10 +5,11 @@
    و مانده سند میان واریزی‌های همان سند (این واریزی، واریزی‌های دیگر، نرفته به لیست) چطور تقسیم شده. فقط نمایش؛ هیچ عددی ذخیره نمی‌شود. */
 function depAccH(x){try{
   const e0=entries.find(z=>z.id===famRoot(x))||x;if(!e0||!e0.wd)return '';const D=depDoc(e0);if(!D)return '';const t=D.t,c=D.c;
-  const base={...t,pays:(t.pays||[]).filter(p=>p.m==='wd')},G=Math.round(txD(base).r||0),R=Math.round(txD(t).r||0);
-  /* اثر هر پرداخت روی بدهی ما = تفاوت سند با و بی آن ردیف (همان حساب txD؛ ردیف‌های نمایشی واریزی اثری ندارند) */
-  const L=(t.pays||[]).filter(p=>p.m!=='wd').map(p=>({p,v:Math.round((txD({...base,pays:[...base.pays,p]}).r||0)-G)})).filter(o=>o.v);
-  if(!L.length)return '';
+  /* v110.8: پایه = سند بدون هیچ ردیف پرداخت. ردیف‌های «واریز» (m:'wd') که wdSync برای بخش‌های تأییدشده و تسویه‌ها می‌نویسد هم بدهی را کم می‌کنند؛
+     قبلاً در پایه بودند و «خرید و کالاهای سند» بعد از هر تأیید بانک کوچک‌تر نشان داده می‌شد. مانده سند برای واریز = پایه ± پرداخت‌های غیرواریزی. */
+  const base={...t,pays:[]},G=Math.round(txD(base).r||0);
+  const L=(t.pays||[]).filter(p=>p.m!=='wd').map(p=>({p,v:Math.round((txD({...base,pays:[p]}).r||0)-G)})).filter(o=>o.v);
+  if(!L.length)return '';const R=G+L.reduce((s,o)=>s+o.v,0);
   const W=entries.filter(z=>!z.del&&z.splitOf==null&&z.wd&&String(z.wd.cu)===String(c.id)&&String(z.wd.no)===String(t.no)),me=W.find(z=>z.id===e0.id),oth=W.filter(z=>z.id!==e0.id);
   const amM=me?wdFamAmt(me):0,amO=oth.reduce((s,z)=>s+wdFamAmt(z),0),rest=Math.max(0,R-amM-amO);
   const sg=v=>v<0?'−':'+',row=(ic,cls,t1,t2,v,s)=>`<div class="eitr dac ${cls}"><span class="ei">${ic}</span><span class="tx"><b>${t1}</b>${t2?`<small>${t2}</small>`:''}</span><b class="am">${s||''}${fmt(Math.abs(v))} <i>تومان</i></b></div>`;

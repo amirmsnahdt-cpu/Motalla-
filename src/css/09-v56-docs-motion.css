@@ -6032,3 +6032,23 @@ small.bccd{direction:ltr;text-align:right;font-family:ui-monospace,monospace;let
 .dacc .eitr.dsm{background:var(--card);font-weight:800}.dacc .eitr.dsm .ei{background:var(--ink);color:var(--card)}.dacc .eitr.dme .ei{background:var(--blu);color:#fff}.dacc .eitr.dot .ei{background:var(--hair);color:var(--ink)}
 .dacc .eitr.drs .ei{background:#fdf1d6;color:#b07a10}.dacc .eitr .tx{min-width:0;flex:1}.dacc .eitr .tx b{display:block;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dacc .eitr .tx small{display:block;font-size:11.5px;color:var(--mut)}.dacc .eitr .am{white-space:nowrap;flex:none}
 .dacc .rsgo{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:10px;min-height:46px;border-radius:14px;border:0;background:var(--blu);color:#fff;font:inherit;font-weight:800;font-size:14px}.dacc .rsgo .i{width:18px;height:18px}
+/* v110.8 «حساب سند»: نام پرداخت‌های بلند (حواله · بانک …) تا دو خط، نه بریده */
+.dacc .eitr .tx b{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.35}
+.dacc .eitr{align-items:center}
+/* v110.8 «پرداخت این واریزی» در اندروید: عنوان یک خط، چیپ‌ها کنارش، جمع زیرش در عرض کامل (قبلاً عنوان و جمع در ستون باریک کنار چیپ‌ها چند خط می‌شد) */
+.py7h{align-items:center;flex-wrap:nowrap;margin-bottom:4px}
+.py7h>b.py7t{flex:0 1 auto;min-width:0;font-size:16px;font-weight:850;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.py7h .py7hc{display:flex;align-items:center;gap:6px;flex:none}
+.py7h .py7hc .stladd.sh{margin:0;white-space:nowrap}
+.py7h .py7hc .py7st{white-space:nowrap}
+small.py7sb{display:block;font-size:12.5px;color:var(--mut);font-weight:600;margin:0 2px 12px;line-height:1.5}
+.py7k .k.w::before{background:var(--warn)}
+@media (max-width:380px){.py7h>b.py7t{font-size:15px}.py7h .py7hc .stladd.sh{padding-inline:10px}}
+/* نام پرداخت‌کننده در ردیف‌ها تا دو خط، نه «مشتری …» */
+.py7b .tx b{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.3}
+/* پنجره رسید: «ذخیره» و «اشتراک» کوچک نمی‌شوند و روی هم نمی‌روند؛ عنوان و توضیح جا را می‌دهند */
+#sheet .sh-h:has(>.galsv)>.xgo.xtop{flex:none;max-width:none;overflow:visible}
+#sheet .sh-h:has(>.galsv)>div:first-child{flex:1 1 0;min-width:0}
+#sheet .sh-h:has(>.galsv)>div:first-child>b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#sheet .sh-h>.xgo.xtop.galsv{flex:none}
+@media (max-width:400px){#sheet .sh-h:has(>.galsv)>.xgo.xtop{padding:0;width:38px;justify-content:center}#sheet .sh-h:has(>.galsv)>.xgo.xtop span{display:none}}
