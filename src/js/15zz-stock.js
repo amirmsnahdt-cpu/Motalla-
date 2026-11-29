@@ -22,7 +22,7 @@ const gdCnt=k=>!!k&&(!!(gdC().gcnt||{})[k]||k==='سکه پارسیان');
 const feeTx=v=>!(+v>0)?'':+v<=100?toFa(String(Math.round(+v*100)/100))+'٪':fmt(Math.round(+v));
 const gdNamed=x=>!!(x&&x.a==='gold'&&!x.pul&&x.cat&&!GDNOFEE.includes(x.cat)&&goodsList().includes(x.cat));
 function gdStockAll(){if(window.__gsc)return window.__gsc;const M=new Map(),B=gdC().gstk||{};
-  const mv=(k,w,n,at,rc)=>{if(!k)return;const b=B[k];if(b&&b.at&&String(at||'')<=String(b.at))return;let o=M.get(k);if(!o)M.set(k,o={w:0,n:0,rc:0});o.w+=w||0;o.n+=n||0;if(rc)o.rc++};
+  const mv=(k,w,n,at,rc)=>{if(!k)return;const b=B[k];if(b&&b.at&&String(at||'')<=String(b.at))return;let o=M.get(k);if(!o)M.set(k,o={w:0,n:0,rc:0});o.w+=w||0;o.n+=n||0;if(rc)o.rc++;if(at&&(!o.la||String(at)>o.la))o.la=String(at)};
   for(const c of custs){if(!c||c.del||c.sys)continue;for(const t of c.txs||[]){if(!t||t.del||t.type!=='inv')continue;const at=t.at0||t.at;
     for(const it of t.items||[])mv(it.k,-(+it.w||0),-(+it.cnt||0),at,0);
     for(const x of t.xr||[]){if(!x||x.pul)continue;const s=x.t==='buy'||x.t==='in'?1:-1;
@@ -86,32 +86,42 @@ function stkAll(){xaSync();const M=gdStockAll(),RAW=['آبشده',STK_SH,'متف
   for(const k of M.keys())if(k&&!seen.has(k)&&!XA[k]&&!gd.includes(k)&&k!=='سکه'&&!['سکه','ارز'].includes(gCat(k)))gd.push(k);
   gd.forEach(k=>{if(seen.has(k))return;seen.add(k);L.push([k,k,gCat(k)==='سایر'?'o':'m'])});
   for(const k in XA)L.push([k,XA[k].t||k,XA[k].k==='f'?'f':'c']);
-  return L.map(([k,t,g])=>{const o=M.get(k)||{w:0,n:0},isX=g==='c'||g==='f'||g==='o';return {k,t,g,isX,cn:isX||gdCnt(k),w:isX?0:o.w,n:o.n,v:isX?o.n:o.w,base:!!o.base}})}
+  return L.map(([k,t,g])=>{const o=M.get(k)||{w:0,n:0},isX=g==='c'||g==='f'||g==='o';return {k,t,g,isX,cn:isX||gdCnt(k),w:isX?0:o.w,n:o.n,v:isX?o.n:o.w,base:!!o.base,la:o.la||''}})}
 const stkDay=at=>{const d=new Date(at);if(isNaN(d))return '';const [,jm,jd]=g2j(d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate()));return toFa(jd)+' '+JM[jm-1]};
 const stkLast=k=>((gdC().gstkL||[]).find(z=>z.k===k))||null;
 const stkVal=r=>r.isX?gdSgn(r.n,qFmt)+' <i>'+esc((XA[r.k]||{}).u||'عدد')+'</i>':gdSgn(r.w,wFmt)+' <i>گرم</i>';
 const stkIc=r=>ic(r.g==='o'?'tag':r.g==='f'?'usd':r.g==='c'||r.k==='سکه پارسیان'||r.k==='آبشده'||r.k===STK_SH||r.k==='متفرقه'?'coin':'ring');
-function stkRow(r,i){const L=stkLast(r.k),sub=(L?'اصلاح '+stkDay(L.at)+(L.by?' · '+esc(L.by):''):r.base?'موجودی دستی':'از روی سندها')+(r.k===STK_SH?' · با ثبت عیار به آبشده می‌رود':'');
-  return `<button type="button" class="stkr${r.v<0?' ng':!r.v?' zr':''}" data-act="stkFix" data-k="${esc(r.k)}" style="--i:${Math.min(i,14)}"><span class="stki g-${r.g}">${stkIc(r)}</span><span class="tx"><b>${esc(r.t)}</b><small>${sub}${!r.isX&&r.cn&&r.n?' · '+gdSgn(r.n,qFmt)+' عدد':''}</small></span><span class="stkv">${stkVal(r)}</span><span class="cv">${ic('back')}</span></button>`}
+/* v111.0 (صاحب اپ: «طراحی این قسمت بهتر و دلچسب‌تر، شبیه نرم‌افزارهای قوی»): ردیف تمیز — آیکون رنگی گروه، نام، یک خط اطلاعات مفید
+   (آخرین اصلاح یا آخرین حرکت، تعداد)، عدد با ارقام هم‌عرض و واحد ریز؛ منفی = عدد قرمز + برچسب «منفی»، صفر = کم‌رنگ */
+function stkRow(r,i){const L=stkLast(r.k),sub=[L?'اصلاح '+stkDay(L.at)+(L.by?' · '+esc(L.by):''):r.la?'آخرین حرکت '+stkDay(r.la):r.base?'موجودی دستی':'بدون حرکت',!r.isX&&r.cn&&r.n?gdSgn(r.n,qFmt)+' عدد':'',r.k===STK_SH?'با ثبت عیار به آبشده می‌رود':''].filter(Boolean).join(' · ');
+  return `<button type="button" class="sk2r${r.v<0?' ng':!r.v?' zr':''}" data-act="stkFix" data-k="${esc(r.k)}" style="--i:${Math.min(i,14)}"><span class="sk2i g-${r.g}">${stkIc(r)}</span><span class="tx"><b>${esc(r.t)}</b><small>${sub}</small></span><span class="sk2v">${r.v?`<b>${r.isX?gdSgn(r.n,qFmt):gdSgn(r.w,wFmt)}</b><i>${r.v<0?'<em>منفی</em>':''}${r.isX?esc((XA[r.k]||{}).u||'عدد'):'گرم'}</i>`:'<b>—</b><i>ندارد</i>'}</span></button>`}
 function stkListHTML(){const q=nzName(STK.q||''),f=STK.f,A=stkAll(),L=A.filter(r=>(f==='all'||(f==='neg'?r.v<0:r.g===f))&&(!q||nzName(r.t).includes(q)||nzName(r.k).includes(q)));
-  if(!L.length)return `<div class="card empty"><b>${q?'چیزی با این نام پیدا نشد':'موردی نیست'}</b></div>`;
-  let h='',i=0;for(const [g,t] of STKG){const R=L.filter(r=>r.g===g);if(!R.length)continue;const sw=g==='g'||g==='m'?Math.round(R.reduce((a,r)=>a+r.w,0)*1000)/1000:null;h+=`<div class="stkh">${t}<i>${toFa(R.length)} قلم${sw!=null?' · '+gdSgn(sw,wFmt)+' گرم':''}</i></div><div class="stkc">${R.map(r=>stkRow(r,i++)).join('')}</div>`}return h}
+  if(!L.length)return `<div class="sk2e"><span>${ic(q?'search':'check')}</span><b>${q?'چیزی با این نام پیدا نشد':f==='neg'?'موجودی منفی نداریم':'موردی نیست'}</b><small>${q?'نام کالا، سکه یا ارز را کوتاه‌تر بنویسید':'همه چیز مرتب است'}</small></div>`;
+  let h='',i=0;STK.z=STK.z||{};for(const [g,t] of STKG){const R0=L.filter(r=>r.g===g);if(!R0.length)continue;
+    /* v111.0: موجودها اول (بیشترین بالا)، بعد منفی‌ها، بی‌موجودی‌ها آخر؛ بیش از سه قلم بی‌موجودی (بی‌جستجو) در یک ردیف جمع می‌شود */
+    const pos=R0.filter(r=>r.v>0).sort((a2,b2)=>b2.v-a2.v),ngs=R0.filter(r=>r.v<0).sort((a2,b2)=>a2.v-b2.v),zs=R0.filter(r=>!r.v),fold=!q&&f!=='neg'&&zs.length>3&&!STK.z[g],R=[...pos,...ngs,...(fold?[]:zs)];const sw=g==='g'||g==='m'?Math.round(R.reduce((a,r)=>a+r.w,0)*1000)/1000:null;const ng=R0.filter(r=>r.v<0).length;h+=`<section class="sk2g"><div class="sk2gh"><b>${t}</b><span>${toFa(R0.length)} قلم${ng?` · <em>${toFa(ng)} منفی</em>`:''}</span>${sw!=null?`<strong class="${sw<0?'ng':''}">${gdSgn(sw,wFmt)}<i>گرم</i></strong>`:''}</div><div class="sk2c">${R.map(r=>stkRow(r,i++)).join('')}${zs.length>3&&!q&&f!=='neg'?`<button type="button" class="sk2z" data-act="stkZ" data-g="${g}"><span>${ic(fold?'plus':'x')}</span><b>${fold?toFa(zs.length)+' قلم بدون موجودی':'بستن قلم‌های بدون موجودی'}</b><small>${fold?esc(zs.slice(0,3).map(r=>r.t).join('، '))+'…':''}</small></button>`:''}</div></section>`}return h}
+ACT.stkZ=d=>{STK.z=STK.z||{};STK.z[d.g]=!STK.z[d.g];const L=$('stkL');if(L){L.classList.add('noan');L.innerHTML=stkListHTML()}};
 const STKG=[['g','طلای خام'],['m','طلای ساخته'],['o','غیر طلا'],['c','سکه'],['f','ارز']];
-function stkHeroHTML(){const A=stkAll(),G=A.filter(r=>r.g==='g'||r.g==='m'),tw=Math.round(G.reduce((s,r)=>s+r.w,0)*1000)/1000,neg=A.filter(r=>r.v<0).length,has=A.filter(r=>r.v).length;
-  return `<div class="stkhero"><span class="stkwm">${ic('coin')}</span><div class="stkht"><span class="stkhi">${ic('coin')}</span><span class="tx"><b>موجودی طلا</b><small>طلای خام و ساخته با هم</small></span></div>
-  <div class="stkhv${tw<0?' ng':''}"><b>${gdSgn(tw,wFmt)}</b><i>گرم</i></div>
-  <div class="stkhc"><em>${toFa(has)} قلم موجود</em>${neg?`<button type="button" class="ng" data-act="stkF" data-f="neg">${toFa(neg)} قلم منفی · نیاز به اصلاح</button>`:`<em class="ok">${ic('check')} موجودی منفی نداریم</em>`}</div></div>`}
+function stkHeroHTML(){const A=stkAll(),R3=v=>Math.round(v*1000)/1000,gw=R3(A.filter(r=>r.g==='g').reduce((s2,r)=>s2+r.w,0)),mw=R3(A.filter(r=>r.g==='m').reduce((s2,r)=>s2+r.w,0)),tw=R3(gw+mw),
+    neg=A.filter(r=>r.v<0).length,has=A.filter(r=>r.v>0).length,cx=A.filter(r=>(r.g==='c'||r.g==='f')&&r.n>0).length,pg=Math.max(0,gw),pm=Math.max(0,mw),T=pg+pm||1;
+  const bc=typeof bclData==='function'?bclData().filter(x=>!x.s).length:0;
+  return `<div class="sk2h"><div class="sk2ht"><span class="sk2hl">${ic('coin')}<b>موجودی طلا</b></span><button type="button" class="sk2bc" data-act="bcGo" aria-label="اتیکت و بارکد">${ic('bcd')}<span>اتیکت‌ها${bc?' <em>'+toFa(bc)+'</em>':''}</span></button></div>
+  <div class="sk2hv${tw<0?' ng':''}"><b>${gdSgn(tw,wFmt)}</b><i>گرم</i></div><small class="sk2hs">طلای خام و ساخته با هم</small>
+  <div class="sk2bar" aria-hidden="true"><i class="g" style="--w:${(pg/T*100).toFixed(2)}%"></i><i class="m" style="--w:${(pm/T*100).toFixed(2)}%"></i></div>
+  <div class="sk2lg"><button type="button" data-act="stkF" data-tg="1" data-f="g"><span class="d g"></span><span>خام</span><b class="${gw<0?'ng':''}">${gdSgn(gw,wFmt)}</b></button><button type="button" data-act="stkF" data-tg="1" data-f="m"><span class="d m"></span><span>ساخته</span><b class="${mw<0?'ng':''}">${gdSgn(mw,wFmt)}</b></button></div></div>
+  <div class="sk2k"><div><b>${toFa(has)}</b><small>قلم موجود</small></div><button type="button" class="${neg?'ng':'ok'}" data-act="stkF" data-tg="1" data-f="neg"><b>${neg?toFa(neg):ic('check')}</b><small>${neg?'منفی · نیاز به اصلاح':'منفی نداریم'}</small></button><div><b>${toFa(cx)}</b><small>سکه و ارز</small></div></div>`}
 const STKF=[['all','همه'],['g','طلای خام'],['m','ساخته'],['o','غیر طلا'],['c','سکه'],['f','ارز'],['neg','منفی‌ها']];
-function vStock(){return `<div class="stkp">${stkHeroHTML()}${typeof bcStkTile==='function'?bcStkTile():''}
-  <div class="fsearch stkq">${ic('search')}<input id="stkQ" type="search" value="${esc(STK.q||'')}" placeholder="جستجوی کالا، سکه یا ارز…" autocomplete="off" enterkeyhint="search" aria-label="جستجوی کالا"></div>
-  <div class="stkf" role="tablist">${STKF.map(([k,t])=>`<button type="button" role="tab" aria-selected="${STK.f===k}" class="${STK.f===k?'on':''}" data-act="stkF" data-f="${k}">${t}</button>`).join('')}</div>
+function vStock(){const A=stkAll(),cn=f=>f==='all'?A.length:f==='neg'?A.filter(r=>r.v<0).length:A.filter(r=>r.g===f).length;
+  return `<div class="stkp sk2">${stkHeroHTML()}
+  <div class="fsearch stkq sk2q">${ic('search')}<input id="stkQ" type="search" value="${esc(STK.q||'')}" placeholder="جستجوی کالا، سکه یا ارز…" autocomplete="off" enterkeyhint="search" aria-label="جستجوی کالا"></div>
+  <div class="stkf sk2f" role="tablist">${STKF.map(([k,t])=>{const n=cn(k);return k!=='all'&&k!=='neg'&&!n?'':`<button type="button" role="tab" aria-selected="${STK.f===k}" class="${STK.f===k?'on':''}${k==='neg'&&n?' ngf':''}" data-act="stkF" data-f="${k}">${t}<i>${toFa(n)}</i></button>`}).join('')}</div>
   <div id="stkL">${stkListHTML()}</div>
-  <div class="stkn">${stkCan()?'روی هر ردیف بزنید و موجودی واقعی را وارد کنید؛ از همان لحظه موجودی با عدد شما شروع می‌شود و سندهای بعدی رویش می‌نشیند.':'اصلاح موجودی فقط با مدیر است.'}</div></div>`}
+  <div class="stkn">${stkCan()?'روی هر ردیف بزنید: موجودی‌ها، گردش کالا و اصلاح موجودی.':'اصلاح موجودی فقط با مدیر است.'}</div></div>`}
 const aStock=()=>'';
 function bindStock(){const q=$('stkQ');if(!q)return;q.oninput=()=>{STK.q=q.value;const L=$('stkL');if(L){L.classList.add('noan');L.innerHTML=stkListHTML()}};q.onfocus=()=>{STK.foc=1};q.onblur=()=>{STK.foc=0};
   if(STK.foc&&document.activeElement!==q){try{q.focus({preventScroll:true});q.setSelectionRange(q.value.length,q.value.length)}catch(e){}}}
 function stkRe(){if(cur!=='stock')return;const v=$('view'),y=v.scrollTop;render();v.scrollTop=y}
-ACT.stkF=d=>{STK.f=d.f||'all';document.querySelectorAll('#view .stkf button').forEach(b=>{const on=b.dataset.f===STK.f;b.classList.toggle('on',on);b.setAttribute('aria-selected',on)});const L=$('stkL');if(L){L.classList.remove('noan');L.innerHTML=stkListHTML()}};
+ACT.stkF=d=>{STK.f=d.tg&&STK.f===d.f?'all':d.f||'all';if(d.tg){const L0=$('stkL'),v=$('view');if(L0&&v)setTimeout(()=>{const y=L0.getBoundingClientRect().top-v.getBoundingClientRect().top+v.scrollTop-120;v.scrollTo({top:Math.max(0,y),behavior:RM()?'auto':'smooth'})},30)}document.querySelectorAll('#view .sk2lg button,#view .sk2k button').forEach(b=>b.classList.toggle('on',b.dataset.f===STK.f));document.querySelectorAll('#view .stkf button').forEach(b=>{const on=b.dataset.f===STK.f;b.classList.toggle('on',on);b.setAttribute('aria-selected',on)});const L=$('stkL');if(L){L.classList.remove('noan');L.innerHTML=stkListHTML()}};
 /* از «ورود حساب» خانه: برگشت به خانه (بدون باز شدن کشوی تنظیمات) */
 ACT.stkGo=()=>{meRet=null;closeSheet();go('stock')};
 
