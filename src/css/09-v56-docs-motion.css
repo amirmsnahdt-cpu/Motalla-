@@ -6021,3 +6021,8 @@ small.bccd{direction:ltr;text-align:right;font-family:ui-monospace,monospace;let
 .dupe{padding:20px;text-align:center}
 :root[data-theme="dark"] .dupc{background:linear-gradient(135deg,#3a2608,#2b1c06);color:#fcd9a5;box-shadow:0 0 0 1.5px #a3620f inset}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .dupc{background:linear-gradient(135deg,#3a2608,#2b1c06);color:#fcd9a5;box-shadow:0 0 0 1.5px #a3620f inset}}
+
+/* v110.3 «بررسی شد · درست است» */
+.dupr .dupb{flex-wrap:wrap}.dupr .dupo{flex:1;justify-content:center;background:#e7f6ee;color:#0f7a4a}.dupr .dupo.w{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:0;border-radius:12px;padding:9px 12px;font:inherit;font-size:13px;font-weight:700;width:100%}.dupr .dupo .i{width:16px;height:16px}
+:root[data-theme="dark"] .dupr .dupo{background:#123426;color:#7ee2b0}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .dupr .dupo{background:#123426;color:#7ee2b0}}
