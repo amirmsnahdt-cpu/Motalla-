@@ -168,7 +168,9 @@ function peerInSet(p,v){const s=String(v||'');if(s[0]==='d'){const x=validated()
 function depTxt(e,amt,payer){const bk=e.bankShow||e.bank||ibanBank(e.iban)||'';
   return 'مطلا | اطلاعات واریز'+'\nواریز به: '+Bo(accName(e))+(bk?'\nبانک: '+bk:'')+(e.iban?'\nشبا: '+Mo(ibanSp(e.iban)):'')+(e.card?'\nکارت: '+Mo(e.card):'')+'\nمبلغ: '+Bo(N(amt)+' تومان')+(payer?'\nپرداخت‌کننده: '+payer:'')}
 const depBar=(entId,src,i,cu)=>{const a=` data-e="${esc(entId)}" data-s="${src}"${i!=null?` data-i="${esc(i)}"`:''}${cu!=null?` data-cu="${esc(cu)}"`:''}`;
-  return `<span class="depb"><span class="depbb" role="button" data-act="depCp"${a}>${ic('copy')}<span>کپی اطلاعات واریز</span></span><span class="depbb" role="button" data-act="depSh"${a}>${ic('share')}<span>ارسال</span></span><span class="depbb g" role="button" data-act="depGo" data-e="${esc(entId)}">${ic('open')}<span>واریزی</span></span></span>`};
+  /* v111.2: اول «پیام به …» (پنجره پیامک/واتس‌اپ به خود پرداخت‌کننده) */
+  const pc=cu!=null&&cu!==''?custs.find(z=>String(z.id)===String(cu)):(typeof svCu==='function'&&sv?svCu():null);
+  return `<span class="depb"><span class="depbb m" role="button" data-act="dpMsg"${a}>${ic('chat')}<span>${pc?'پیام به «'+esc(cuName(pc).replace(/\s*\(.*?\)\s*/g,' ').trim())+'»':'پیام اطلاعات واریز'}</span></span><span class="depbb" role="button" data-act="depCp"${a}>${ic('copy')}<span>کپی اطلاعات واریز</span></span><span class="depbb" role="button" data-act="depSh"${a}>${ic('share')}<span>ارسال</span></span><span class="depbb g" role="button" data-act="depGo" data-e="${esc(entId)}">${ic('open')}<span>واریزی</span></span></span>`};
 const depActs=(p,k,c)=>depEnt(p)?depBar(p.entId,'p',k,c?c.id:null):'';
 /* مبلغ: فرم تسویه = مبلغ نوشته‌شده؛ ردیف سند = مبلغ همان ردیف؛ سند ثبت‌شده = مبلغ همان ردیف */
 function depAmt(d){if(d.s==='ck'){ckRead();return +CK.amount||0}const k=String(d.i||'');if(k[0]==='s'){const p=sv&&sv.pays[+k.slice(1)];return p?pAmt(p):0}

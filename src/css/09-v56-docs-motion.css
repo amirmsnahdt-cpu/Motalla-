@@ -6139,3 +6139,22 @@ html[data-theme=dark] .sk2i.g-f{background:#13281c;color:#4ade80}html[data-theme
 .sk2z b{font-size:13px;font-weight:850;color:var(--ink)}.sk2z small{flex:1 1 100%;margin-inline-start:52px;margin-top:-4px;font-size:11px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sk2z small:empty{display:none}
 .sk2v i{display:inline-flex;align-items:center;gap:5px}.sk2v i em{margin:0;padding:0 6px;line-height:1.6}
+/* v111.2 پیام اطلاعات واریز به پرداخت‌کننده */
+.depbb.m{background:var(--blu);color:#fff;box-shadow:0 6px 14px -8px var(--blu)}
+.dpm{display:flex;flex-direction:column;gap:10px;padding-bottom:6px}
+.dpmp{display:flex;align-items:center;gap:10px;min-height:54px;padding:0 14px;border-radius:18px;background:var(--card);box-shadow:var(--bfr)}
+.dpmp:focus-within{box-shadow:var(--bfr2)}.dpmp>span{flex:none;color:var(--blu)}.dpmp>span svg{width:20px;height:20px}
+.dpmp input{flex:1;min-width:0;border:0;background:none;font:inherit;font-size:18px;font-weight:850;color:var(--ink);outline:0;letter-spacing:.5px}
+.dpmp em{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center}.dpmp em.ok{background:var(--ok);color:#fff}.dpmp em svg{width:14px;height:14px}
+.dpmn{font-size:11.5px;font-weight:700;color:var(--mut);margin:-4px 6px 0}
+#dpmT{width:100%;min-height:210px;resize:vertical;padding:12px 14px;border:0;border-radius:18px;background:color-mix(in srgb,var(--blu) 5%,var(--card));box-shadow:inset 0 0 0 1.5px var(--line);font:inherit;font-size:14px;line-height:1.85;color:var(--ink);outline:0;box-sizing:border-box}
+#dpmT:focus{box-shadow:inset 0 0 0 2px var(--blu)}
+.dpmb{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.dpmb button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px;border:0;border-radius:16px;font:inherit;font-size:14.5px;cursor:pointer;color:#fff}
+.dpmb button svg{width:19px;height:19px}.dpmb b{font-weight:850}
+.dpmb .s{background:var(--blu);box-shadow:0 8px 18px -10px var(--blu)}.dpmb .w{background:#1fa855;box-shadow:0 8px 18px -10px #1fa855}
+.dpmb .o,.dpmb .c{background:var(--card);color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--line)}
+#sheet .dpmp input{border:0!important;box-shadow:none!important;background:none!important;padding:0 4px!important;height:46px;min-height:0;border-radius:0;outline:0}
+#sheet .dpmb{width:100%;align-self:stretch}#sheet .dpmb button{width:100%;margin:0;max-width:none;flex-direction:row}
+#sheet #dpmT{min-height:190px;max-height:40dvh}
+#sheet .dpm{background:none!important;box-shadow:none!important;padding:0 0 6px!important}#sheet .dpmb button{justify-content:center!important;gap:9px}
