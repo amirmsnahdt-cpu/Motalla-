@@ -17,10 +17,10 @@ const GDSK={'g:ab':'آبشده','g:abs':'آبشده','g:misc':'متفرقه','g:
 const STK_SH='آبشده شرطی';
 const gdKeyOf=(id,d)=>{id=String(id||'');if(id==='g:abs'&&d&&d!=='sell'&&d!=='out')return STK_SH;return GDSK[id]||(id.slice(0,2)==='a:'||id.slice(0,2)==='k:'?id.slice(2):'')};
 const gdC=()=>cfgRec()||{};
-const gdFee=k=>(gdC().gfee||{})[k]||null;
+/* v110.5 (صاحب اپ: «فی خرید در سند آبشده نباید قرار بگیرد») آبشده فی ندارد (قیمتش هر گرم روز است) */const GDNOFEE=['آبشده','آبشده شرطی'],gdFee=k=>GDNOFEE.includes(k)?null:(gdC().gfee||{})[k]||null;
 const gdCnt=k=>!!k&&(!!(gdC().gcnt||{})[k]||k==='سکه پارسیان');
 const feeTx=v=>!(+v>0)?'':+v<=100?toFa(String(Math.round(+v*100)/100))+'٪':fmt(Math.round(+v));
-const gdNamed=x=>!!(x&&x.a==='gold'&&!x.pul&&x.cat&&goodsList().includes(x.cat));
+const gdNamed=x=>!!(x&&x.a==='gold'&&!x.pul&&x.cat&&!GDNOFEE.includes(x.cat)&&goodsList().includes(x.cat));
 function gdStockAll(){if(window.__gsc)return window.__gsc;const M=new Map(),B=gdC().gstk||{};
   const mv=(k,w,n,at,rc)=>{if(!k)return;const b=B[k];if(b&&b.at&&String(at||'')<=String(b.at))return;let o=M.get(k);if(!o)M.set(k,o={w:0,n:0,rc:0});o.w+=w||0;o.n+=n||0;if(rc)o.rc++};
   for(const c of custs){if(!c||c.del||c.sys)continue;for(const t of c.txs||[]){if(!t||t.del||t.type!=='inv')continue;const at=t.at0||t.at;

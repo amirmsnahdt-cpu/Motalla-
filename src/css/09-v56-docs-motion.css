@@ -6026,3 +6026,8 @@ small.bccd{direction:ltr;text-align:right;font-family:ui-monospace,monospace;let
 .dupr .dupb{flex-wrap:wrap}.dupr .dupo{flex:1;justify-content:center;background:#e7f6ee;color:#0f7a4a}.dupr .dupo.w{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:0;border-radius:12px;padding:9px 12px;font:inherit;font-size:13px;font-weight:700;width:100%}.dupr .dupo .i{width:16px;height:16px}
 :root[data-theme="dark"] .dupr .dupo{background:#123426;color:#7ee2b0}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .dupr .dupo{background:#123426;color:#7ee2b0}}
+/* v110.5 «حساب سند» در جزئیات واریزی (15zz-zzzc) */
+.dacc .eitr.dac .ei{font-size:14px}.dacc .eitr.dpd .ei{background:var(--red2,#fde8ea);color:var(--red,#c62835)}.dacc .eitr.dpd .am{color:var(--red,#c62835)}
+.dacc .eitr.drc .ei{background:var(--blu2);color:var(--blu)}.dacc .eitr.dby .ei{background:linear-gradient(135deg,#f8de8c,#d4a845);color:#5a3d06}
+.dacc .eitr.dsm{background:var(--card);font-weight:800}.dacc .eitr.dsm .ei{background:var(--ink);color:var(--card)}.dacc .eitr.dme .ei{background:var(--blu);color:#fff}.dacc .eitr.dot .ei{background:var(--hair);color:var(--ink)}
+.dacc .eitr.drs .ei{background:#fdf1d6;color:#b07a10}.dacc .eitr .tx{min-width:0;flex:1}.dacc .eitr .tx b{display:block;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dacc .eitr .tx small{display:block;font-size:11.5px;color:var(--mut)}.dacc .eitr .am{white-space:nowrap;flex:none}
