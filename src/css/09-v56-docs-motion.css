@@ -6158,3 +6158,6 @@ html[data-theme=dark] .sk2i.g-f{background:#13281c;color:#4ade80}html[data-theme
 #sheet .dpmb{width:100%;align-self:stretch}#sheet .dpmb button{width:100%;margin:0;max-width:none;flex-direction:row}
 #sheet #dpmT{min-height:190px;max-height:40dvh}
 #sheet .dpm{background:none!important;box-shadow:none!important;padding:0 0 6px!important}#sheet .dpmb button{justify-content:center!important;gap:9px}
+/* v111.3 موجودی مثبت سبز با «+»، منفی قرمز با «−» */
+.sk2r.ps .sk2v b{color:var(--ok)}.sk2gh strong.ps{color:var(--ok)}
+.sk2r.ps .sk2v i{color:color-mix(in srgb,var(--ok) 70%,var(--mut))}.sk2r.ng .sk2v i{color:color-mix(in srgb,var(--red) 70%,var(--mut))}
