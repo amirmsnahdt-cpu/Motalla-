@@ -12,7 +12,10 @@ const stMzV=(o,k)=>{const m=+o.mz;return k==='g'?(m?rOfMz(m):+sv.rate||0):(m||sv
 /* v61.25: در خرید طلا مظنه «مظنه خرید» است: مظنه روز × عیار/۷۵۰ (۷۳۵ / ۷۴۰) — مبلغ خرید تبدیل می‌شود، وزن نه.
    ذخیره همان مظنه ۱۸ است (o.mz)؛ فقط نمایش و ورود به شکل خرید. f = ضریب عیار */
 /* v61.60 (خواسته صاحب اپ): در خرید آبشده عیار روی وزن اثر می‌گذارد (وزن ۷۵۰) نه روی قیمت — مظنه همان مظنه روز می‌ماند */
-const stBuyF=x=>x&&x.a==='gold'&&x.t==='buy'&&!x.pul&&x.cat!=='آبشده'?(+x.ay||750)/750:1;
+/* v110.9 (صاحب اپ: «عیار متفرقه وقتی تغییر می‌کند روی قیمت اثر بگذارد؛ ۱٫۹۵۰ گرم به عیار ۹۹۵ با قیمت خریدی که می‌زنم درست حساب شود»):
+   فقط عیار ۷۰۰ تا ۷۴۹ کسر خرید مغازه است (۷۳۵ / ۷۴۰) و نرخ به شکل «هر گرم خرید» زده می‌شود؛ عیار دیگر (۹۹۵، ۸۷۵…) خلوص است:
+   نرخ همان مظنه/هر گرم ۱۸ است و مبلغ = وزن × هر گرم ۱۸ × عیار/۷۵۰ (xrCalc) */
+const stBuyF=x=>{if(!(x&&x.a==='gold'&&x.t==='buy'&&!x.pul&&x.cat!=='آبشده'))return 1;const a=+x.ay||750;return a>=700&&a<750?a/750:1};
 const stMz=(o,f)=>{f=f||1;const B=f!==1,k0=stMzK(o);return stS('mz',(k0==='g'?'هر گرم ':'مظنه ')+(B?'خرید':(k0==='g'?'۱۸':'')),'تومان','num',()=>Math.round((stMzV(o,stMzK(o))||0)*f)||'',v0=>{const v=Math.round((+v0||0)/f);
   const k=v?rtDetect(v,+sv.rate||+ls.get('m_rate',0)||0):stMzK(o);o.mzk=k;const m=v?(k==='mz'?v:mzOf(v)):0,h=+sv.mz||mzOf(sv.rate);const old=+o.mz||'';
   o.mz=!m||Math.abs(m-h)<=Math.max(2,Math.ceil(MZK/f))||(k==='g'&&Math.abs(v-(+sv.rate||0))<=1)?'':m;/* v106.2: نرخ دقیقِ تایپ‌شده (بی‌گرد کردن) — ۱ گرم × ۲۴٬۸۰۰٬۰۰۰ دقیقاً همان مبلغ شود، نه ۲۴٬۷۹۹٬۹۹۹ */o.mzE=o.mz&&v0?(k==='mz'?(+v0)/f:(+v0)/f*MZK):'';if((+o.mz||'')!==old)o.amT=''},{mz:1})};
@@ -99,7 +102,7 @@ function stLive(){const a=sv.qa,K=stKind(),D=[];let am=0;
   if(K==='it'||K==='ab'){const it=qaIt(a),c=sv.rate||+it.mz?itCalc(it,sv.rate,sv.tax):null;am=c&&c.tot||0;
     if(it.w)D.push(wFmt(it.w)+' گرم'+(K==='ab'&&it.ay!=750?' (۷۵۰: '+wFmt(Math.round(it.w*it.ay/750*1000)/1000)+')':''));D.push(c&&c.fx?'سود '+prLab(a)+' ('+fmt(c.pr)+') <b class="own">مبلغ دستی</b>':stMzTx(a))}
   else if(K==='xr'){const x=a.x,C=xrCalc(x,sv.rate),g=x.a==='gold',m=x.t==='sell'||x.t==='buy';
-    if(g&&m){am=C.amount||0;if(C.n)D.push(wFmt(C.n)+' گرم'+(+x.am?' <b class="calc">حساب‌شده</b>':'')+(x.cat==='آبشده'&&!x.pul&&C.q?' · وزن ۷۵۰ <b>'+wFmt(C.q)+'</b>':''));if(C.fx){const B=stBuyF(x)!==1?' خرید':'';D.push('هر گرم'+B+' '+fmt(C.pg)+' (مظنه'+B+' '+fmt(Math.round(C.pg*MZK))+') <b class="own">مبلغ دستی</b>')}else D.push(stMzTx(x,stBuyF(x)))}
+    if(g&&m){am=C.amount||0;if(C.n)D.push(wFmt(C.n)+' گرم'+(+x.am?' <b class="calc">حساب‌شده</b>':'')+(x.cat==='آبشده'&&!x.pul&&C.q?' · وزن ۷۵۰ <b>'+wFmt(C.q)+'</b>':''));if(C.fx){const B=stBuyF(x)!==1?' خرید':'';D.push('هر گرم'+B+' '+fmt(C.pg)+' (مظنه'+B+' '+fmt(Math.round(C.pg*MZK))+') <b class="own">مبلغ دستی</b>')}else{D.push(stMzTx(x,stBuyF(x)));const ay=+x.ay||750;if(stBuyF(x)===1&&ay!==750&&!x.pul&&x.cat!=='آبشده'&&C.pg)D.push('عیار '+toFa(String(ay))+' · هر گرم این طلا <b>'+fmt(C.pg)+'</b>')}}
     else if(g){if(C.n)D.push(wFmt(C.n)+' گرم');if(C.q)D.push('معادل ۷۵۰: '+wFmt(C.q0!=null?C.q0:C.q));const J=xrAjTx(x,C);if(J)D.push(J);
       return `<div class="stam g ${C.n?(stDir()<0?'d':'c'):'z'}"><small>${C.n?(stDir()<0?'طلبکار می‌شویم':'بدهکار می‌شویم'):'وزن را بزنید'}</small><b>${C.q?wFmt(C.q):'—'}<i>گرم ۷۵۰</i></b>${C.amount?`<b class="stam2">${fmt(C.amount)}<i>تومان اجرت</i></b>`:''}${D.length?`<em>${D.join(' · ')}</em>`:''}</div>`}
     else{if(C.n)D.push(qFmt(C.n));if(m&&C.pg)D.push('نرخ '+fmt(C.pg)+(C.fx?' <b class="own">مبلغ دستی</b>':''));am=m?C.amount||0:0;

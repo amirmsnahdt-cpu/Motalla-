@@ -130,7 +130,9 @@ const depLeft=(x,skip)=>Math.max(0,Math.round(depAvail(x)-(sv?sv.pays.filter((p,
 const depAllocSet=()=>{const S=new Set();Object.values(drafts||{}).forEach(L=>(L||[]).forEach(p=>{if(!p.sent)(p.ids||[]).forEach(id=>S.add(String(id)))}));return S};
 /* v84.8: بخشی از همان واریزی که ارسال شده (sentBid) هم یعنی تخصیص خورده */
 const depFreeOk=(x,A)=>!A.has(String(x.id))&&!entries.some(z=>!z.del&&z.splitOf!=null&&String(z.splitOf)===String(x.id)&&(A.has(String(z.id))||z.sentBid!=null));
-const cuDeps=(c,skip,I)=>{if(I)return (I.byCu.get(String(c.id))||[]).map(x=>[x,depLeft(x,skip)]).filter(z=>z[1]>0);const A=depAllocSet();return validated().filter(x=>!x.sentBid&&depFreeOk(x,A)&&x.wd&&String(x.wd.cu)===String(c.id)).map(x=>[x,depLeft(x,skip)]).filter(z=>z[1]>0)};
+/* v110.9: به ترتیب روز لیست (نزدیک‌ترین اول) */
+const cuDeps0=(c,skip,I)=>{if(I)return (I.byCu.get(String(c.id))||[]).map(x=>[x,depLeft(x,skip)]).filter(z=>z[1]>0);const A=depAllocSet();return validated().filter(x=>!x.sentBid&&depFreeOk(x,A)&&x.wd&&String(x.wd.cu)===String(c.id)).map(x=>[x,depLeft(x,skip)]).filter(z=>z[1]>0)};
+const cuDeps=(c,skip,I)=>cuDeps0(c,skip,I).map((z,i)=>[z,i]).sort((a,b)=>{const p=PD(a[0][0])||'',q=PD(b[0][0])||'';return p<q?-1:p>q?1:a[1]-b[1]}).map(z=>z[0]);
 /* v100.9 (ویدیوی صاحب اپ: «حواله به مشتری لگ دارد، دکمه بار اول کار نمی‌کند»): oweAccts برای هر حساب همه واریزی‌ها را دوباره می‌گشت و برای هر واریزی
    دوباره همه را (depFreeOk) — با ۹۰۰ حساب و ۴۰۰۰ واریزی ۱۲ ثانیه روی کامپیوتر. حالا یک بار در هر فراخوانی یک فهرست آماده ساخته می‌شود:
    تخصیص‌ها، ریشه‌هایی که بخشی از آن‌ها تخصیص/ارسال شده، واریزی‌های آزاد هر حساب و «در انتظار» هر حساب (cuDepPend) */
@@ -142,17 +144,19 @@ function oweIx(){const A=depAllocSet(),busy=new Set(),byId=new Map();entries.for
 function oweAccts(q,skip){const dOk=pDig(q||''),nq=nzName(toEn(q||'')),me=String(sv&&sv.cuId),I=oweIx();
   return CU().filter(c=>String(c.id)!==me&&(!nq||cuHit(c,nq,dOk))).map(c=>{const f=cuFree(c,skip,I),D=cuDeps(c,skip,I);return {c,f,D,a:f+D.reduce((s,z)=>s+z[1],0)}}).filter(o=>o.a>0).sort((x,y)=>y.a-x.a)}
 const oweDeps=(q,skip)=>{const dOk=pDig(q||''),nq=nzName(toEn(q||'')),me=String(sv&&sv.cuId),I=oweIx(),CS=new Set(CU().map(c=>String(c.id)));return validated().filter(x=>!x.sentBid&&I.ok(x)&&!(x.wd&&CS.has(String(x.wd.cu)))&&!(x.wd&&String(x.wd.cu)===me)).map(x=>[x,depLeft(x,skip)]).filter(([x,r])=>r>0&&(!nq||nzName(fullName(x)+' '+(x.holder||'')).includes(nq)||dOk([x.phone,x.iban,x.code,x.card].join(' ')))).sort((a,b)=>String(PD(b[0])).localeCompare(String(PD(a[0]))))};
-const oweSub=o=>[o.c.grp?esc(o.c.grp):'',o.D.length?(o.f?'آزاد '+fmt(o.f)+' · ':'')+'واریزی '+fmt(o.D.reduce((s,z)=>s+z[1],0)):'',o.c.phone?'<bdi dir="ltr">'+esc(toFa(o.c.phone))+'</bdi>':''].filter(Boolean).join('، ')||'حساب مشتری';
+const oweSub=o=>[o.c.grp?esc(o.c.grp):'',o.D.length?(o.f?'آزاد '+fmt(o.f)+' · ':'')+'واریزی '+ddTx(o.D):'',o.c.phone?'<bdi dir="ltr">'+esc(toFa(o.c.phone))+'</bdi>':''].filter(Boolean).join('، ')||'حساب مشتری';
 /* مبلغ a از حساب c: ردیف‌های پرداخت (اول طلب آزاد، بعد هر واریزی ارسال‌نشده) */
 function oweSplit(c,a,skip){const R=[];let r=Math.round(a);const f=Math.min(r,cuFree(c,skip));if(f>0){R.push({m:'cust',amount:f,cuId:c.id,cuName:cuName(c)});r-=f}
   for(const [x,l] of cuDeps(c,skip)){if(r<=0)break;const v=Math.min(r,l);R.push({m:'dep',amount:v,entId:x.id,entName:fullName(x)});r-=v}return {R,rest:r}}
 /* گزینه‌های پله «طرف حواله» وقتی مشتری سند پول را به شخص دیگری داده (dir:'in') */
 function peerInOpts(q,skip){const nq=nzName(toEn(q||''));
   const A=oweAccts(q,skip).map(o=>({v:o.c.id,t:cuName(o.c),sub:[oweSub(o).replace(/<[^>]+>/g,''),typeof cuIbTx==='function'?cuIbTx(o.c):''].filter(Boolean).join(' · '),amt:fmt(o.a),lab:'بدهکاریم',ico:'user',cls:'c'}));
-  const D2=oweDeps(q,skip).map(([x,r])=>({v:'d'+x.id,t:fullName(x),sub:['واریزی '+payLab(PD(x)),x.bankShow||(x.iban?ibanBank(x.iban):'')||''].filter(Boolean).join('، '),amt:fmt(r),lab:'بدهکاریم',ico:'bank',bk:x.iban?ibanBank(x.iban):'',cls:'c'}));
+  /* v110.9: واریزی‌های هر حساب با روز لیستشان زیر همان حساب (وقتی بیش از یک انتخاب هست) و واریزی‌های بی‌حساب به ترتیب روز */
+  const A2=[];for(const o of oweAccts(q,skip)){A2.push(A.find(z=>String(z.v)===String(o.c.id)));if(o.D.length>1||(o.D.length&&o.f>0))for(const [x,l] of o.D)A2.push({v:'d'+x.id,t:cuName(o.c)+' · واریزی '+ddLab(ddK(x)),sub:[ddBk(x),o.D.length>1&&fullName(x)!==cuName(o.c)?fullName(x):''].filter(Boolean).join('، ')||'واریزی ارسال‌نشده',amt:fmt(l),lab:'بدهکاریم',ico:'bank',bk:x.iban?ibanBank(x.iban):'',cls:'c'})}
+  const D2=oweDeps(q,skip).slice().sort((a,b)=>ddK(a[0])<ddK(b[0])?-1:ddK(a[0])>ddK(b[0])?1:0).map(([x,r])=>({v:'d'+x.id,t:fullName(x),sub:['واریزی '+payLab(PD(x)),ddBk(x)].filter(Boolean).join('، '),amt:fmt(r),lab:'بدهکاریم',ico:'bank',bk:x.iban?ibanBank(x.iban):'',cls:'c'}));
   /* با جستجو: بقیه مشتری‌ها هم (بدون طلب)، تا حواله به هر حسابی ممکن باشد */
   const O=nq?CU().filter(c=>String(c.id)!==String(sv.cuId)&&!A.some(z=>String(z.v)===String(c.id))&&cuHit(c,nq,pDig(q||''))&&!cuDeps(c,skip).length&&!cuDepPend(c)).slice(0,8).map(c=>{const r=cuBal(c).R;return {v:c.id,t:cuName(c),sub:[c.grp||'',c.phone?toFa(c.phone):''].filter(Boolean).join('، ')||'حساب مشتری',amt:r?fmt(Math.abs(r)):'۰',lab:ourLab(r),ico:'user',cls:r<0?'d':'z'}}):[];
-  return [...A,...D2,...O]}
+  return [...A2.filter(Boolean),...D2,...O]}
 function peerInSet(p,v){const s=String(v||'');if(s[0]==='d'){const x=validated().find(z=>String(z.id)===s.slice(1));if(!x)return;p.m='dep';p.entId=x.id;p.entName=fullName(x);delete p.cuId;delete p.cuName;const r=depLeft(x,p.i);p.amount=Math.min(pyLeft(p)||r,r);return}
   const c=CU().find(z=>String(z.id)===s);if(!c)return;const f=cuFree(c,p.i),D=cuDeps(c,p.i);
   /* طلب آزاد ندارد ولی واریزی ارسال‌نشده دارد → همان واریزی (یک ردیف = یک طرف؛ بقیه در ردیف بعدی) */
