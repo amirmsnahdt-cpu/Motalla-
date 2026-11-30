@@ -110,7 +110,9 @@ let cuLim=60;ACT.cuMore=()=>{if(!liteDone())cuLim+=200;const r=$('cures');if(r){
 document.addEventListener('scroll',()=>{if(cur!=='custs')return;const m=document.querySelector('#cures .cumore');if(m&&!m._b&&m.getBoundingClientRect().top<innerHeight+500){m._b=1;requestAnimationFrame(()=>ACT.cuMore())}},true);
 let cuWP=new Map(),cuWA=new Map(),cuWF=new Map();const cuWPRe=()=>{cuWP=wdMap();cuWA=wdAL;cuWF=wdFR;return cuWP};
 const cuFOk=(k,b,c)=>!k?true:k==='wp'?!!(c&&cuWP.get(String(c.id))):k==='bal'?!!(b.R||b.G||Object.keys(b.X||{}).length):k==='z'?!(b.R||b.G||Object.keys(b.X||{}).length):k==='rd'?b.R<0:k==='rc'?b.R>0:k==='gd'?b.G<0:k==='gc'?b.G>0:true;
-const cuGOk=(g,c)=>!g?true:g==='-'?!c.grp:c.grp===g;
+/* v111.9 (صاحب اپ: «فیلترها همه حساب‌های مخصوص را درست انتخاب نمی‌کند» — بدهکار تومانی ۱۸ ولی فهرست ۳): حساب‌های نوع بانک از v84.3 در فهرست مشتری‌ها پنهان‌اند
+   ولی شمارش‌های پنجره فیلتر، ستون گروه‌ها و کشو آن‌ها را هم می‌شمرد. حالا همین قاعده یک‌جا: بانک فقط وقتی گروه «بانک» انتخاب شده */
+const cuGOk=(g,c)=>c.grp==='بانک'&&g!=='بانک'?false:!g?true:g==='-'?!c.grp:c.grp===g;
 function cuFiltHTML(){const G=groupsList();if(cuF.g&&(!G.length||cuF.g!=='-'&&!G.includes(cuF.g)))cuF.g='';if(!cuF.b)return '';const B=CUFB.find(x=>x[0]===cuF.b);
   return `<div class="cufa">${B&&cuF.b?`<button class="cufp ${B[2]||''}" data-act="cuFB" data-k="${cuF.b}">${B[2]?'<i class="fdot"></i>':''}${B[1]}<span class="cufx">×</span></button>`:''}${cuFN()>1?`<button class="cufclr" data-act="cuFClr">پاک کردن همه</button>`:''}</div>`}
 /* پنجره فیلتر: مانده (یکی) و گروه (یکی)؛ کنار هر گزینه تعداد حساب و برای مانده‌ها جمع همان مانده */
