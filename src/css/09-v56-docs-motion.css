@@ -6281,3 +6281,6 @@ html[data-theme=dark] #app:not(.full) #dock::before{background:#ffffff1c;box-sha
 @keyframes tbClock{0%{transform:rotate(0) scale(1)}35%{transform:rotate(-40deg) scale(.86)}75%{transform:rotate(370deg) scale(1.1)}100%{transform:rotate(360deg) scale(1)}}
 @keyframes tbChart{0%{transform:scaleY(1)}25%{transform:scaleY(.45)}60%{transform:scaleY(1.22)}82%{transform:scaleY(.95)}100%{transform:scaleY(1)}}
 @media (prefers-reduced-motion:reduce){#dock .tb svg.jmp{animation:none}#app:not(.full) #dock::before{transition:none}}
+
+/* v111.8 کیبورد باز (html.kbd، 15k): نوار معلق پایین همان پایین می‌ماند (پشت کیبورد)، با صفحه بالا نمی‌آید. جایش حفظ می‌شود (--botH عوض نمی‌شود) */
+html.kbd #app:not(.full) #bottom{transform:translateY(calc(100% + 40px))!important;opacity:0!important;pointer-events:none!important;transition:none!important}

@@ -241,7 +241,9 @@ let kbBase=0;
 function kbChk(){const vv=window.visualViewport,h=Math.round(vv?vv.height:innerHeight),ae=document.activeElement,
   ed=!!ae&&!ae.readOnly&&((ae.tagName==='INPUT'&&!/^(checkbox|radio|button|submit|file|range)$/i.test(ae.type||''))||ae.tagName==='TEXTAREA'||ae.isContentEditable);
   if(!ed||!kbBase)kbBase=Math.max(h,ed?kbBase:0);const on=ed&&kbBase-h>140&&(cur==='sell'||cur==='inv');
-  document.documentElement.classList.toggle('kbo',on)}
+  document.documentElement.classList.toggle('kbo',on);
+  /* v111.8 (صاحب اپ، اندروید): با باز شدن کیبورد صفحه کوچک می‌شود و نوار معلق پایین (#dock) بالای کیبورد می‌آمد → در هر صفحه‌ای پشت کیبورد پنهان شود */
+  document.documentElement.classList.toggle('kbd',ed&&kbBase-h>140)}
 (()=>{const f=()=>setTimeout(kbChk,60);if(window.visualViewport)visualViewport.addEventListener('resize',kbChk);addEventListener('resize',kbChk);
   addEventListener('orientationchange',()=>{kbBase=0;f()});document.addEventListener('focusin',f);document.addEventListener('focusout',f)})();
 

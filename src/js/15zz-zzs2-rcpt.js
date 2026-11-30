@@ -328,9 +328,9 @@ function rcpLoad(src){return new Promise((res,rej)=>{try{
 /* cheap look at the picture: dark-mode screenshot? flat background (screenshot / shared card) or a camera photo? */
 function rcpAnalyze(cv){const W=cv.width,H=cv.height,k=Math.min(1,180/Math.max(W,H)),w=Math.max(8,Math.round(W*k)),h=Math.max(8,Math.round(H*k)),c=document.createElement('canvas');c.width=w;c.height=h;
   const g=c.getContext('2d');g.imageSmoothingEnabled=false;g.drawImage(cv,0,0,w,h);const p=g.getImageData(0,0,w,h).data,hist=new Uint32Array(32);let sum=0;const n=w*h;
-  for(let i=0;i<p.length;i+=4){const y=(p[i]*299+p[i+1]*587+p[i+2]*114)/1000;sum+=y;hist[y>>3]++}
+  const ex=new Uint32Array(256);for(let i=0;i<p.length;i+=4){const y=(p[i]*299+p[i+1]*587+p[i+2]*114)/1000;sum+=y;hist[y>>3]++;ex[Math.round(y)]++}let em=0;for(let i=0;i<256;i++)if(ex[i]>em)em=ex[i];
   let top=0,ti=0,acc=0,med=0;for(let i=0;i<32;i++){if(hist[i]>top){top=hist[i];ti=i}}for(let i=0;i<32;i++){acc+=hist[i];if(acc>=n/2){med=i*8+4;break}}
-  const flat=(top+(hist[ti-1]||0)+(hist[ti+1]||0))/n;return {W,H,mean:sum/n,median:med,bg:ti*8+4,flat,dark:med<105,shot:flat>=.45,tall:H/W>=1.9}}
+  const flat=(top+(hist[ti-1]||0)+(hist[ti+1]||0))/n;return {W,H,mean:sum/n,median:med,bg:ti*8+4,flat,dark:med<105,/* v111.8: تصویر صفحه = زمینه یکدست با رنگِ دقیقاً یکی؛ عکسِ رسید روی میز تیره هم «یکدست» بود ولی نویز دوربین دارد */shot:flat>=.45&&em/n>=.25,ex:+(em/n).toFixed(2),tall:H/W>=1.9}}
 function rcpPrep(cv,an,v){const long=Math.max(an.W,an.H);let sc=an.shot?Math.max(1,Math.min(2.2,1400/an.W)):(long<1500?Math.min(2.5,1700/long):long>1900?1900/long:1);if(long*sc>3400)sc=3400/long;/* screenshots: text size follows the width; small Persian digits need the upscale */
   const W=Math.round(an.W*sc),H=Math.round(an.H*sc),c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,W,H);g.imageSmoothingQuality='high';g.drawImage(cv,0,0,W,H);
   const d=g.getImageData(0,0,W,H),p=d.data,n=W*H,Y=new Float32Array(n);for(let i=0,k=0;k<n;i+=4,k++){const y=(p[i]*299+p[i+1]*587+p[i+2]*114)/1000;Y[k]=v.inv?255-y:y}
@@ -342,11 +342,14 @@ function rcpPrep(cv,an,v){const long=Math.max(an.W,an.H);let sc=an.shot?Math.max
    opts: {maxTries:2, good:7, budgetMs:30000, now}. Resolves {ok,text,parsed,tries,ms}; never rejects. */
 async function rcpRead(source,worker,opts){const t0=rcpNow(),o=opts||{},tries=[];let best=null;const all=[];
   try{const cv=await rcpLoad(source),an=rcpAnalyze(cv);
-    const plan=o.plan||(an.dark?[{id:'inv',inv:1},{id:'inv+thr',inv:1,thr:1}]:an.shot?[{id:'plain'},{id:'thr',thr:1}]:[{id:'thr',thr:1},{id:'plain'}]),max=o.maxTries||2,good=o.good||7,budget=o.budgetMs||30000;
+    /* v111.8: «تیره» فقط برای تصویر صفحه (حالت تاریک برنامه بانک)؛ عکسِ رسید سفید روی میز تیره هم میانه تیره دارد و برعکس کردنش
+       متن را سفید روی سیاه می‌کرد (tesseract تا ۴۰ ثانیه) → آستانه محلی */
+    const plan=o.plan||(an.dark&&an.shot?[{id:'inv',inv:1},{id:'inv+thr',inv:1,thr:1}]:an.dark?[{id:'thr',thr:1},{id:'inv+thr',inv:1,thr:1}]:an.shot?[{id:'plain'},{id:'thr',thr:1}]:[{id:'thr',thr:1},{id:'plain'}]),max=o.maxTries||2,good=o.good||7,budget=o.budgetMs||30000;
     for(const v of plan){if(tries.length>=max||(tries.length&&rcpNow()-t0>budget*.55))break;const t1=rcpNow();let text='',cf=0,err='';
       let lines=[];try{const img=rcpPrep(cv,an,v),r=await worker.recognize(img,{},{text:true,blocks:true,hocr:false,tsv:false});text=(r&&r.data&&r.data.text)||'';cf=(r&&r.data&&r.data.confidence)||0;lines=rcpLines(r,img.width/an.W)}catch(e){err=String(e&&e.message||e)}
       const parsed=rcpParse(text,o);tries.push({variant:v.id,ms:Math.round(rcpNow()-t1),score:parsed.score||0,ocrConf:cf,chars:text.length,err});all.push({text,parsed});
-      if(!best||(parsed.score||0)>(best.parsed.score||0))best={text,parsed,lines};if((parsed.score||0)>=good&&(parsed.conf.amount||0)>=.85)break}
+      if(!best||(parsed.score||0)>(best.parsed.score||0))best={text,parsed,lines};if((parsed.score||0)>=good&&(parsed.conf.amount||0)>=.85)break;
+      /* v111.8: تصمیم بیرونی (بررسی رسید واریزی: مبلغ و شبا پیدا شد) → خواندن دوم و رقم‌خوان فارسی لازم نیست */if(o.stop){let st=0;try{st=o.stop(text,parsed)}catch(e){}if(st){best={text,parsed,lines};o.stopped=1;break}}}
     if(!best)return {ok:false,why:'no-ocr',text:'',parsed:rcpEmpty('no-ocr'),tries,ms:Math.round(rcpNow()-t0),image:an};
     const P=best.parsed;/* second opinion from the other tries: agreement raises, disagreement lowers the confidence; missing fields are filled in */
     for(const x of all){const q=x.parsed;if(q===P||!q.ok||!P.ok)continue;
@@ -354,7 +357,7 @@ async function rcpRead(source,worker,opts){const t0=rcpNow(),o=opts||{},tries=[]
       for(const f of ['tn','date','time','fromCard','toCard','toIban','toName']){if(!P[f]&&q[f]){P[f]=q[f];P.conf[f]=+((q.conf[f]||.5)*.8).toFixed(2);if(f==='date')P.dateFa=q.dateFa;if(f==='tn')P.tnAll=q.tnAll}}
       if(!P.amount&&q.amount){P.amount=q.amount;P.amountRaw=q.amountRaw;P.unit=q.unit;P.conf.amount=+((q.conf.amount||.5)*.8).toFixed(2)}}
     /* v110.0 رقم‌های فارسی: خواننده خودمان (15zz-zzy) روی همان عکس؛ tesseract رقم فارسی رسید کارتخوان را جا می‌اندازد */
-    let text=best.text,F=null;if(typeof fdScan==='function'&&o.fd!==false){try{if(typeof FDT!=='undefined'&&!FDT&&document.fonts)await Promise.all(['400','700','900'].map(w=>document.fonts.load(w+' 40px Vazirmatn').catch(()=>0)));F=fdScan(cv,best.lines||[]);const pe=(text.match(/[۰-۹٠-٩]/g)||[]).length,la=(text.match(/[0-9]/g)||[]).length,fa=pe>=la;F.fa=fa;
+    let text=best.text,F=null;if(typeof fdScan==='function'&&o.fd!==false&&!o.stopped){try{if(typeof FDT!=='undefined'&&!FDT&&document.fonts)await Promise.all(['400','700','900'].map(w=>document.fonts.load(w+' 40px Vazirmatn').catch(()=>0)));F=fdScan(cv,best.lines||[]);const pe=(text.match(/[۰-۹٠-٩]/g)||[]).length,la=(text.match(/[0-9]/g)||[]).length,fa=pe>=la;F.fa=fa;
       if(F.amt){const pc=P.conf.amount||0;if(!P.amount||pc<.6||(fa&&P.amount!==F.amt)){P.amount=F.amt;P.amountRaw=F.raw;P.unit=F.unit;P.conf.amount=fa?F.c:+(F.c*.7).toFixed(2);P.warn.push('fd-amount');if(!P.ok&&P.conf.amount>=.6)P.ok=true}
         else if(P.amount===F.amt)P.conf.amount=Math.min(.99,pc+.05)}
       text+=fdText(F)}catch(e){F=null}}

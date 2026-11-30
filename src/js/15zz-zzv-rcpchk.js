@@ -36,6 +36,14 @@ function rcvAxis(im){try{const W=im.naturalWidth||im.width,H=im.naturalHeight||i
 function rcvRot(im,deg){const W=im.naturalWidth||im.width,H=im.naturalHeight||im.height,s=deg%180!==0,c=document.createElement('canvas');c.width=s?H:W;c.height=s?W:H;const g=c.getContext('2d');g.translate(c.width/2,c.height/2);g.rotate(deg*Math.PI/180);g.drawImage(im,-W/2,-H/2);return c.toDataURL('image/jpeg',.92)}
 /* ارزیابی یک متن خوانده‌شده برای یک ردیف لیست */
 /* v110.0 عدد رقم‌فارسی با یک رقم دودل (مثلاً ۳/۴) همان مبلغ مورد انتظار است → «خوانا نبود، نگاه کنید»، نه «اشتباه» */
+/* v111.8 (صاحب اپ: «۳۹۳,۰۰۰,۰۰۰,۰۵۰ ریال» برای واریزی ۳۹٫۳ م): خواننده گاهی یک گروه سه‌رقمی بی‌ربط (نقطه‌های «:» یا حرف کنار عدد) ته عدد می‌چسباند.
+   rcvPre: مبلغ واریزی ابتدای یک عدد خوانده‌شده است و فقط گروه‌های سه‌رقمیِ «غیرصفر» اضافه دارد (۰۰۰ اضافه = واقعاً هزار برابر، قبول نیست).
+   rcvNear: عدد خوانده‌شده خیلی شبیه مبلغ است (یکی دو رقم فرق، یا یکی داخل دیگری) → «اشتباه» گفته نمی‌شود، از کاربر پرسیده می‌شود */
+const rcvTg=v=>v>0?[String(v*10),String(v)]:[];
+function rcvPre(N,v){const T=rcvTg(v);for(const n of N){const d=String(n);for(const t of T){if(d.length>t.length&&d.startsWith(t)&&(d.length-t.length)%3===0&&t.length>=7&&!/^0+$/.test(d.slice(t.length)))return 1}}return 0}
+function rcvNear(R,A){if(!(R>0&&A>0))return 0;for(const a of rcvTg(A))for(const r of [String(R*10),String(R)]){if(r.includes(a)||a.includes(r))return 1;
+  if(r.length===a.length){let k=0;for(let i=0;i<r.length;i++)if(r[i]!==a[i])k++;if(k<=2)return 1}
+  if(Math.abs(r.length-a.length)===1){const [L,S]=r.length>a.length?[r,a]:[a,r];for(let i=0;i<L.length;i++)if(L.slice(0,i)+L.slice(i+1)===S)return 1}}return 0}
 const rcvAlt=(F,v)=>!!F&&v>0&&(F.nums||[]).some(n=>(n.alt||[]).includes(String(v*10))||(n.alt||[]).includes(String(v)));
 function rcvEval(q,text,P,F){const it=q.it,A=+it.amount||0,N=rcvNums(text),DS=rcvDS(text),pa=+(P&&P.amount)||0,pc=(P&&P.conf&&P.conf.amount)||0;
   const has=v=>v>0&&(N.has(v*10)||N.has(v)||pa===v);const ib=rcvIbOf(it),ibHit=rcvIbT(ib,text);
@@ -44,21 +52,32 @@ function rcvEval(q,text,P,F){const it=q.it,A=+it.amount||0,N=rcvNums(text),DS=rc
   const S=A+G.reduce((s,o)=>s+(+o.x.amount||0),0);
   if(G.length&&(has(S)||(has(A)&&G.every(o=>has(+o.x.amount)))))return {t:'grp',a:S,G:G.map(o=>o.j),ib:ibHit,c:1};
   if(has(A))return {t:ibBad?'ibx':'ok',a:A,ib:ibHit,tI,c:1};
+  /* مبلغ + یک گروه اضافه ته عدد: با شبای درست = همان مبلغ؛ بی شبا = پرسیدن */
+  if(rcvPre(N,A))return ibHit&&!ibBad?{t:'ok',a:A,ib:ibHit,tI,c:.9,pre:1}:{t:'unk',a:0,ib:ibHit,tI,c:0,alt:1};
   if(rcvAlt(F,A))return {t:'unk',a:0,ib:ibHit,tI,c:0,alt:1};
   const R=pc>=.6?pa:0;
   /* مبلغ رسید = این واریزی + چند واریزی تأییدنشده دیگر همین لیست و همین منبع (شبایشان ناخوانا) → یک گروه پیشنهادی؛ فقط وقتی یک جواب دارد */
   if(R>A&&!ibBad&&!q.b.closed){const O=q.b.items.map((x,j)=>({x,j})).filter(o=>o.j!==q.i&&o.x.st!=='ok'&&o.x.st!=='fail'&&o.x.src===it.src&&+o.x.amount>0).slice(0,14),need=R-A,F=[];
     const dfs=(i,left,pick)=>{if(F.length>1)return;if(left===0&&pick.length){F.push(pick.slice());return}if(i>=O.length||pick.length>=4||left<0)return;pick.push(O[i]);dfs(i+1,left-(+O[i].x.amount),pick);pick.pop();dfs(i+1,left,pick)};dfs(0,need,[]);
     if(F.length===1)return {t:'grq',a:R,G:F[0].map(o=>o.j),ib:ibHit,c:pc}}
-  if(R>0)return {t:R<A&&!ibBad?'part':'bad',a:R,ib:ibHit,tI,c:pc};
+  /* «اشتباه» فقط با خواندن مطمئن و عددی که شبیه مبلغ نیست؛ وگرنه زرد و پرسیدن (قبلاً خواندن نیمه‌مطمئن هم قرمز می‌شد) */
+  if(R>0&&rcvNear(R,A))return {t:'unk',a:0,ib:ibHit,tI,c:0,alt:1,rd:R};
+  if(R>0&&R<A&&!ibBad)return {t:'part',a:R,ib:ibHit,tI,c:pc};
+  if(R>0&&pc>=.85)return {t:'bad',a:R,ib:ibHit,tI,c:pc};
+  if(R>0)return {t:'unk',a:0,ib:ibHit,tI,c:0,rd:R};
   return {t:'unk',a:0,ib:ibHit,tI,c:0}}
 const RCVP={ok:5,grp:5,ibx:4,grq:4,bad:3,part:3,unk:0};
 /* یک عکس: حداکثر سه جهت، تا رسیدن به نتیجه قطعی */
 const RCVKW=/مبلغ|ریال|ريال|تومان|شبا|مقصد|پیگیری|رهگیری|مرجع|تاریخ|انتقال|واریز|کارت|حساب|بانک|موفق|گیرنده|ذینفع|مبدا|تراکنش/g;
 const rcvKw=t=>(String(t||'').match(RCVKW)||[]).length;
+/* v111.8 سرعت (صاحب اپ: «دیر جواب می‌دهد»): عکس دوربین (۴۰۰۰px) یک بار به ۲۰۰۰px کوچک می‌شود (چرخاندن و خواندن روی همان)؛
+   خواندن هر جهت همین که مبلغ و شبا پیدا شد می‌ایستد (stop)؛ کل بررسی یک عکس سقف زمانی دارد (RCVT) و جهت بعدی بعد از آن امتحان نمی‌شود */
+const RCVT=24000;
+function rcvSm(im){const W=im.naturalWidth||im.width,H=im.naturalHeight||im.height,k=Math.min(1,2000/Math.max(W,H));if(k>=1)return im;const c=document.createElement('canvas');c.width=Math.round(W*k);c.height=Math.round(H*k);const g=c.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(im,0,0,c.width,c.height);return c}
 async function rcvOne(u,ev,tick){let im;try{im=new Image();await new Promise((r,j)=>{im.onload=r;im.onerror=j;im.src=u})}catch(e){return {t:'unk',a:0,c:0}}
-  const ax=rcvAxis(im),ord=ax?[270,90,0]:[0,270,90];let best={t:'unk',a:0,c:0};const W=await ocrWorker();
-  for(let n=0;n<ord.length;n++){tick&&tick(n);const d=ord[n];let R;try{R=await rcpRead(d?rcvRot(im,d):u,W,{maxTries:n?1:2,budgetMs:20000})}catch(e){continue}
+  im=rcvSm(im);const t0=performance.now(),ax=rcvAxis(im),ord=ax?[270,90,0]:[0,270,90];let best={t:'unk',a:0,c:0};const W=await ocrWorker();
+  const stop=(t,P)=>{const r=ev(t,P||{},null);return r.t==='ok'&&!r.pre||r.t==='grp'};
+  for(let n=0;n<ord.length;n++){if(n&&performance.now()-t0>RCVT)break;tick&&tick(n);const d=ord[n];let R;try{R=await rcpRead(d?rcvRot(im,d):(im instanceof HTMLCanvasElement?im:u),W,{maxTries:n?1:2,budgetMs:n?9000:14000,stop})}catch(e){continue}
     const r=ev(R.text||'',R.parsed||{},R.fd);r.deg=d;r.kw=rcvKw(R.text);if(RCVP[r.t]>RCVP[best.t]||(RCVP[r.t]===RCVP[best.t]&&(r.c>best.c||(r.c===best.c&&(r.ib||0)>(best.ib||0)))))best=r;
     /* متن در همین جهت درست خوانده شد (چند کلمه رسید) → چرخاندن بی‌فایده است */if(r.kw>=3&&RCVP[best.t]<=RCVP[r.t]&&!(r.t==='fill'&&r.c<.8))break;
     if(best.t==='ok'||best.t==='grp'||best.t==='ibx'||best.t==='grq'||(best.c>=.85&&RCVP[best.t]>=3))break}
@@ -84,7 +103,7 @@ function rcvDecide(eid,out){const q=rcvQ(eid);if(!q)return;const it=q.it,A=+it.a
   if(r.t==='bad')return askWarn({kind:'err',ico:'alert',t:'مبلغ رسید با واریزی یکی نیست',sub:esc(it.name||''),h:`<div class="rcvc">${img}<div class="rcvg"><span>روی رسید</span><b class="rd">${rcvR(r.a)}</b><small>برابر ${fmt(r.a)} تومان</small>${exp}</div></div><button type="button" class="rcvdel" data-act="rcvDel" data-e="${esc(String(eid))}" data-k="${esc(best.k)}">${ic('trash')} حذف این عکس از رسیدها</button>`,ok:'متوجه شدم',goT:'با این حال تأیید',go:()=>rcvOk(eid,best,[],'man')});
   if(r.t==='part'){const rest=A-sum;return askWarn({kind:'info',ico:'info',t:'رسید بخشی از مبلغ است',sub:esc(it.name||''),h:`<div class="rcvc">${img}<div class="rcvg"><span>این رسید</span><b>${fmt(r.a)} تومان</b><small>${rcvR(r.a)}</small><span>جمع رسیدها</span><b>${fmt(sum)} از ${fmt(A)}</b><small>${rest>0?'مانده '+fmt(rest)+' تومان · رسید بعدی را اضافه کنید':'بیشتر از مبلغ واریزی'}</small></div></div>`,ok:'رسید بعدی را می‌زنم',goT:'همین کافی است · تأیید',go:()=>rcvOk(eid,best,[],'man')})}
   /* ناخوانا: تأیید با کاربر */
-  return askWarn({kind:'warn',ico:'info',t:'مبلغ رسید خوانا نبود',sub:r.ib?'شبای مقصد روی رسید درست است؛ فقط مبلغ را روی عکس نگاه کنید':'عکس را نگاه کنید؛ اگر این مبلغ روی رسید هست تأیید کنید',h:`<div class="rcvc">${img}<div class="rcvg">${exp}${it.tn?`<span>پیگیری</span><b class="ltr">${esc(it.tn)}</b>`:''}</div></div>`,ok:'فعلاً نه',goT:'روی رسید همین است · تأیید',goMain:1,go:()=>rcvOk(eid,best,[],'man')})}
+  return askWarn({kind:'warn',ico:'info',t:r.rd||r.alt?'مبلغ رسید را مطمئن نخواندم':'مبلغ رسید خوانا نبود',sub:r.ib?'شبای مقصد روی رسید درست است؛ فقط مبلغ را روی عکس نگاه کنید':'عکس را نگاه کنید؛ اگر این مبلغ روی رسید هست تأیید کنید',h:`<div class="rcvc">${img}<div class="rcvg">${exp}${r.rd?`<span>خوانده شد · مطمئن نیست</span><b>${rcvR(r.rd)}</b>`:''}${it.tn?`<span>پیگیری</span><b class="ltr">${esc(it.tn)}</b>`:''}</div></div>`,ok:'فعلاً نه',goT:'روی رسید همین است · تأیید',goMain:1,go:()=>rcvOk(eid,best,[],'man')})}
 /* تأیید واریزی (و واریزی‌های گروه) + اعلام */
 function rcvOk(eid,best,G,how){const q=rcvQ(eid);if(!q)return;const b=q.b,now=new Date().toISOString(),L=[q.i,...(G||[])],prev=[];
   if(b.closed){toast('رسید درست است · لیست بسته شده و وضعیتش عوض نمی‌شود');return}
