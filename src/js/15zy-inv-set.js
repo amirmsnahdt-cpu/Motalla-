@@ -89,7 +89,7 @@ function ivSecHTML(){if(IS.p==='stm')return stmSecHTML();const S=IS.W[IS.p],k=IS
     +(S.acc?ivSw('ap','سطر «مانده قبلی»','')+ivSw('ad','سطر «این فاکتور»','')+ivPick('ag','مانده طلا','',[['y','همیشه'],['a','فقط وقتی مانده دارد'],['n','هرگز']])+ivPick('ax','مانده سکه و ارز','هر سکه یا ارزی که مشتری مانده دارد یک ستون می‌گیرد',[['a','خودکار'],['n','هرگز']])
       +ivSw('an','توضیح کنار سطرها','پیش از این فاکتور · فروش − خرید − دریافت · …')+ivSw('lg','راهنمای زیر جدول','یک خط که معنی دو طرف حساب را می‌گوید')
       +ivPick('wr','واژه‌های دو طرف حساب','از دید مطلا یا از دید مشتری',[['w','طلبکاریم / بدهکاریم'],['c','بدهکار / بستانکار']]):'')
-    +ivSw('bph','عکس طلاهای خریداری‌شده','زیر جدول، کوچک: عکس ردیف‌های خرید و دریافت طلا از مشتری (تا ۶ عکس)؛ برای همه فاکتورها')
+    +ivSw('bph','عکس کالاها در فاکتور','زیر جدول، کوچک: عکس کالاهای فروخته‌شده، خریداری‌شده و دریافتی (تا ۶ عکس)؛ برای همه فاکتورها')
     +ivSw('wds','واریزی‌های در راه مشتری','زیر جدول: مانده‌ای که در لیست واریز است با تاریخ واریزش، و اینکه پس از آن حساب تسویه است یا چقدر می‌ماند')
     +(S.wds?ivRow('شماره پیگیری واریزی‌ها','زیر واریزی‌ها چاپ می‌شود: «جهت پیگیری واریزی‌های انجام‌شده و دریافت رسید با شماره … تماس بگیرید»؛ برای همه فاکتورها یکی است',`<input class="ivin ltr" id="ivWt" inputmode="tel" value="${esc(S.wdt||'')}" placeholder="خالی = چاپ نمی‌شود" maxlength="40" autocomplete="off" enterkeyhint="done">`,'col'):'');
   else h=ivSw('sgc','جای امضای مشتری','')+ivSw('sgs','جای مهر و امضای فروشنده','')+(S.sgs?ivSw('by','نام ثبت‌کننده کنار امضا','نام کاربری که سند را ثبت کرده'):'')+ivSw('th','«با سپاس از اعتماد شما»','')+ivSw('shp','مشخصات فروشگاه','نام، نشانی، تلفن و صفحه؛ اگر همه خالی باشد «طلا و جواهر مطلا»')
@@ -151,7 +151,7 @@ function bindInvSet(){if(!IS||!isAdmin())return;ivBindIn();ivPrev(1);if(!bindInv
 /* مشخصات فروشگاه تا ذخیره نشده فقط در پیش‌نمایش دیده می‌شود: invDoc از cfg می‌خواند، پس هنگام ساختن پیش‌نمایش موقتاً جایش گذاشته می‌شود */
 const ivWithShop=f=>{const r=cfgRec();if(!r)return f();const o=r.shop;r.shop={...IS.shop};try{return f()}finally{if(o===undefined)delete r.shop;else r.shop=o}};
 ACT.invSet=()=>{if(!isAdmin()){toast('فقط مدیر می‌تواند تنظیمات فاکتور را عوض کند',true);return}if(cur!=='invset')meRet=cur;PARENT.invset='home';ivOpen({from:'me'});go('invset')};
-ACT.invSetDoc=()=>{if(!isAdmin()){toast('فقط مدیر می‌تواند تنظیمات فاکتور را عوض کند',true);return}const X=invGet();if(!X)return;const p=invProf(X.t);PARENT.invset='inv';ivOpen({from:'inv',p,doc:{cu:X.c.id,tx:X.t.id,p}});go('invset')};
+ACT.invSetDoc=()=>{if(!isAdmin()){toast('فقط مدیر می‌تواند تنظیمات فاکتور را عوض کند',true);return}const X=invGet();if(!X)return;const p=invProf(X.t);PARENT.invset='inv';ivOpen({from:'inv',p,doc:{cu:X.c.id,tx:X.t.id,p}});go('invset');/* v113.4 عکس کالاهای همین سند در پیش‌نمایش تنظیمات */invImgLoad(X.t).then(()=>{if(cur==='invset')ivPrev(1)})};
 ACT.ivTab=d=>{if(!IS||IS.p===d.p)return;const sw=(IS.p==='stm')!==(d.p==='stm');IS.p=d.p;if(sw){IS.sec=ivSecs()[0][0];const c=$('ivSc');if(c)c.innerHTML=ivSecBtns()}ivRe({anim:1})};
 ACT.ivSec=d=>{if(!IS||IS.sec===d.s)return;IS.sec=d.s;ivRe({anim:1,noPrev:1});const b=document.querySelector('#ivSc button.on');if(b&&b.scrollIntoView)b.scrollIntoView({inline:'center',block:'nearest',behavior:'smooth'})};
 ACT.ivOx=d=>{if(!IS||IS.p==='stm')return;const S=IS.W[IS.p],v=d.v==='1'?1:0;INVOX.forEach(([q])=>{S[q]=v});ivRe()};
