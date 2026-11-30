@@ -6284,3 +6284,16 @@ html[data-theme=dark] #app:not(.full) #dock::before{background:#ffffff1c;box-sha
 
 /* v111.8 کیبورد باز (html.kbd، 15k): نوار معلق پایین همان پایین می‌ماند (پشت کیبورد)، با صفحه بالا نمی‌آید. جایش حفظ می‌شود (--botH عوض نمی‌شود) */
 html.kbd #app:not(.full) #bottom{transform:translateY(calc(100% + 40px))!important;opacity:0!important;pointer-events:none!important;transition:none!important}
+
+/* v112.0 گزارش: کارت سر = عنوان + عددهای خلاصه روی همان کارت تیره (شیشه‌ای)، دکمه‌ها در سرتیتر */
+.rpp .rphd.hx{flex-wrap:wrap;row-gap:12px}
+.rpp .rphd.hx>.rpsm{flex:1 0 100%;display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:7px!important;background:none!important;box-shadow:none!important;border-radius:0!important;overflow:visible!important;margin:0}
+.rpp .rphd.hx>.rpsm.c1{grid-template-columns:1fr!important}
+.rpp .rphd.hx>.rpsm>div{padding:9px 12px!important;border-radius:14px!important;background:rgba(255,255,255,.075)!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.09)!important;gap:1px}
+.rpp .rphd.hx>.rpsm>div:last-child:nth-child(odd){grid-column:1/-1}
+.rpp .rphd.hx>.rpsm small{color:#b9c0cf!important}.rpp .rphd.hx>.rpsm em{color:#9aa3b5!important}
+.rpp .rphd.hx>.rpsm b{color:#fff!important;font-size:18px!important;font-feature-settings:"tnum";letter-spacing:0}
+.rpp .rphd.hx>.rpsm .r b{color:#ff9b9b!important}.rpp .rphd.hx>.rpsm .b b{color:#9fbcff!important}.rpp .rphd.hx>.rpsm .g b{color:#6ee7a0!important}.rpp .rphd.hx>.rpsm .a b{color:#f2c96b!important}
+.rpp .rphd.hx>.rpsm>div{animation:rpIcoUp .5s cubic-bezier(.3,1.3,.5,1) both}.rpp .rphd.hx>.rpsm>div:nth-child(2){animation-delay:.05s}.rpp .rphd.hx>.rpsm>div:nth-child(3){animation-delay:.1s}.rpp .rphd.hx>.rpsm>div:nth-child(4){animation-delay:.15s}
+@media (prefers-reduced-motion:reduce){.rpp .rphd.hx>.rpsm>div{animation:none}}
+.rpp>.rphd+.stmbar,.rpp>.rphd+*{margin-top:12px}

@@ -93,7 +93,7 @@ function rpTxRow(c,t,nn){let h='';try{h=txRow(c,t)}catch(_){return ''}const a=h.
 const rpCuRow=(c,b,i,note)=>{try{return cuRowH(c,b,i,null,{sw:false,act:'rpCu',note})}catch(_){return ''}};
 const rpAv=c=>`<i class="rpav">${esc((cuName(c)||'؟').trim().slice(0,1))}</i>`;
 const rpEmpty=t=>`<div class="rpem">${ic('info')}<b>${t||'در این بازه چیزی نیست'}</b></div>`;
-const rpHead=(sub)=>{const D=rpDef(RPT.k)||[];return `<div class="rphd t-${D[4]||'b'}"><i>${IC[D[3]]?ic(D[3]):ic('list')}</i><span><b>${D[1]||''}</b><small>${sub||D[2]||''}</small></span></div>`};
+const rpHead=(sub,sm)=>{const D=rpDef(RPT.k)||[];return `<div class="rphd t-${D[4]||'b'}${sm?' hx':''}"><i>${IC[D[3]]?ic(D[3]):ic('list')}</i><span><b>${D[1]||''}</b><small>${sub||D[2]||''}</small></span>${sm||''}</div>`};
 /* ---------- گزارش‌ها ---------- */
 const RPF={
 day(){const L=rpDocs(1).filter(z=>z.t.type==='inv').sort((a,b)=>String(b.t.date+(b.t.at||'')).localeCompare(String(a.t.date+(a.t.at||''))));
@@ -153,7 +153,10 @@ gfx(){let gOwe=0,gDue=0;for(const c of CU()){if(c.grp==='بانک')continue;cons
   return rpSum([['خالص طلای ما',wFmt(Math.abs(net))+' گرم',net>=0?'g':'r',net>=0?'دارایی':'کسری'],['ارزش به قیمت روز',P?fmt(Math.abs(v)):'—',net>=0?'g':'r',P?'هر گرم '+fmt(P):'قیمت روز در دست نیست'],['هر ۱٪ نوسان',P?fmt(p1):'—','a','تومان']])
    +`<div class="rpls">${rpRow({t:'موجودی طلای مغازه',s:'از صفحه موجودی کالاها (وزن خام)',v:`<em class="${st<0?'r':'g'}"><b>${st<0?'−':''}${wFmt(Math.abs(st))}</b><small>گرم${st<0?' · منفی':''}</small></em>`,at:' data-act="rpGo" data-k="stkp"'})}${rpRow({t:'طلبکاریم از مشتری‌ها',s:'طلایی که باید به ما بدهند',v:`<em class="r"><b>${wFmt(gDue)}</b><small>گرم</small></em>`})}${rpRow({t:'بدهکاریم به مشتری‌ها',s:'طلایی که باید تحویل بدهیم',v:`<em class="b"><b>${wFmt(gOwe)}</b><small>گرم</small></em>`})}</div>`
    +(Object.keys((gdC&&gdC().gstk)||{}).length?'':`<div class="rpnote">${ic('info')} موجودی اولیه کالاها هنوز ثبت نشده؛ موجودی مغازه فقط از سندها حساب شده و ممکن است منفی دیده شود. از «موجودی اجناس» اصلاحش کنید.</div>`)+`<div class="rpnote">${ic('info')} ${net>=0?'با هر ۱۰۰٬۰۰۰ تومان بالا رفتن قیمت هر گرم، دارایی شما '+fmt(Math.round(Math.abs(net)*100000))+' تومان بیشتر می‌شود و با پایین آمدنش همین‌قدر کمتر.':'شما طلا کم دارید: با هر ۱۰۰٬۰۰۰ تومان بالا رفتن قیمت هر گرم، '+fmt(Math.round(Math.abs(net)*100000))+' تومان زیان می‌کنید.'}</div>`}};
-function vRpt(){if(PARENT.cust==='rpt')PARENT.cust='custs';const D=rpDef(RPT.k);if(!D||!RPF[RPT.k])return rpEmpty('گزارش پیدا نشد');let b='';try{b=RPF[RPT.k]()}catch(e){console.error(e);b=rpEmpty('این گزارش ساخته نشد')}return `<div class="rpw rpp">${rpHead(D[6]?'':D[2])}<div class="rpex"><button type="button" data-act="rpPdf">${ic('print')}<span>چاپ / PDF</span></button><button type="button" data-act="rpXls">${ic('down')}<span>Excel</span></button></div>${b}</div>`}
+function vRpt(){if(PARENT.cust==='rpt')PARENT.cust='custs';const D=rpDef(RPT.k);if(!D||!RPF[RPT.k])return rpEmpty('گزارش پیدا نشد');let b='';try{b=RPF[RPT.k]()}catch(e){console.error(e);b=rpEmpty('این گزارش ساخته نشد')}/* v112.0 طراحی (صاحب اپ: «طبق حافظه طراحی بهتر و درست‌تر»): خلاصه گزارش (rpSum) داخل همان کارت سرِ گزارش می‌رود —
+     یک کارت تیره با عنوان و عددهای اصلی، بعد جستجو و فیلتر، بعد فهرست. PDF/Excel در سرتیتر صفحه (hdGo) */
+  let sm='';try{const T=document.createElement('template');T.innerHTML=b;const e=[...T.content.children].find(x=>x.classList&&x.classList.contains('rpsm'));if(e){sm=e.outerHTML;e.remove();b=T.innerHTML}}catch(e){}
+  return `<div class="rpw rpp">${rpHead(D[6]?'':D[2],sm)}${b}</div>`}
 /* ---- v102.7 تنظیم‌های «به انتخاب خودم» مثل کیمیا (صاحب اپ، عکس‌های مانده حساب و مدت / دفتر معین / موجودی اجناس / موجودی آبشده و متفرقه) ----
    هر گزارش: چند حالت آماده بالای صفحه (rpPre، همان دکمه‌های بخش‌بندی‌شده برنامه) + «به انتخاب خودم» = پنجره تنظیم (همان ردیف‌های cufr با تیک)
    + «تا تاریخ» (مانده در یک روز) یا «بازه». هیچ چیز ذخیره نمی‌شود؛ تنظیم‌ها تا بستن برنامه می‌مانند (RPC). */

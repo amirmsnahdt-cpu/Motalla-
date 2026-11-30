@@ -11,6 +11,8 @@ function hdGo(){const P=(act,ico,t,o)=>{o=o||{};return `<button type="button" cl
   if(cur==='users'&&isAdmin())return P('userNew','plus','همکار تازه');
   if(cur==='bcl'&&can('debt'))return P('bcNew','plus','قطعه تازه');
   if(cur==='invset'&&isAdmin()&&typeof IS!=='undefined'&&IS)return P('ivSave','check','ذخیره',{dis:!ivDirty(),al:'ذخیره تنظیمات فاکتور'});
+  /* v112.0 (صاحب اپ: «دکمه‌هایی مثل PDF و ارسال باید برود بالا سمت چپ»): گزارش‌ها = Excel (روشن) + «PDF» (آبی) در سرتیتر */
+  if(cur==='rpt'&&typeof RPT!=='undefined'&&rpDef(RPT.k))return P('rpXls','down','Excel',{sec:1,al:'خروجی Excel'})+P('rpPdf','print','PDF',{al:'چاپ / PDF'});
   if(cur==='lday'){const d=hubData(ldKey);if(!d.rows.length)return '';
     /* v82.4 (خواسته صاحب اپ): «تخصیص خودکار» هم بالا، کنار «ارسال» */
     const aa='';/* v86.4: «تخصیص» و «خودکار» در گروه سرتیتر (ldHdr در 06)؛ اینجا فقط «ارسال» */
