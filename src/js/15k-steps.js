@@ -46,15 +46,24 @@ const stDsS=o=>stS('ds','شرح','','text',()=>o.ds,v=>o.ds=clean(v||''),{opt:1,
 const dsKey=o=>!o?'':o.a?'x:'+o.a+':'+(o.pz?'pz':o.a==='gold'?(o.cat||''):''):'i:'+(o.ab?'ab':(o.k||''));
 let DSIX=null;
 function dsIx(){const sig=custs.length+'|'+((typeof DVN!=='undefined'&&DVN.m_custs)||0);if(DSIX&&DSIX.sig===sig&&DSIX.ref===custs)return DSIX;
-  const K=new Map(),A=new Map(),put=(M,k,d,at)=>{let m=M.get(k);if(!m)M.set(k,m=new Map());const o=m.get(d)||{d,n:0,t:''};o.n++;if(at>o.t)o.t=at;m.set(d,o)};
+  const K=new Map(),A=new Map(),put=(M,k,d,at,kk)=>{let m=M.get(k);if(!m)M.set(k,m=new Map());const o=m.get(d)||{d,n:0,t:'',k:kk||k};o.n++;if(at>o.t){o.t=at;o.k=kk||k}m.set(d,o)};
   try{for(const c of CU())for(const t of (c.txs||[])){if(t.del||t.type!=='inv')continue;const at=String(t.at0||t.at||t.date||'');
-    for(const it of (t.items||[])){const d=dsOf(it);if(d){put(K,dsKey(it),d,at);put(A,'',d,at)}}
-    for(const x of (t.xr||[])){const d=dsOf(x);if(d){put(K,dsKey(x),d,at);put(A,'',d,at)}}}}catch(e){}
+    for(const it of (t.items||[])){const d=dsOf(it);if(d){put(K,dsKey(it),d,at);put(A,'',d,at,dsKey(it))}}
+    for(const x of (t.xr||[])){const d=dsOf(x);if(d){put(K,dsKey(x),d,at);put(A,'',d,at,dsKey(x))}}}}catch(e){}
   return DSIX={sig,ref:custs,K,A}}
 function dsSug(o,q){const I=dsIx(),qn=nzName(toEn(clean(q||''))),cur=clean(q||''),srt=m=>[...(m?m.values():[])].sort((a,b)=>b.n-a.n||String(b.t).localeCompare(String(a.t)));
-  const R=[],seen=new Set(),add=(L,own)=>{for(const x of L){if(R.length>=8)return;if(seen.has(x.d)||x.d===cur)continue;if(qn&&!nzName(toEn(x.d)).includes(qn))continue;seen.add(x.d);R.push({...x,own})}};
+  const R=[],seen=new Set(),add=(L,own)=>{for(const x of L){if(R.length>=12)return;if(seen.has(x.d)||x.d===cur)continue;if(qn&&!nzName(toEn(x.d)).includes(qn))continue;seen.add(x.d);R.push({...x,own})}};
   add(srt(I.K.get(dsKey(o))),1);add(srt(I.A.get('')),0);return R}
-function dsSugH(o,q){const L=dsSug(o,q);if(!L.length)return '';return `<span class="stdsl">${ic('clock')}</span>${L.map(x=>`<button type="button" class="stdsc${x.own?' own':''}" data-act="stDsP" data-v="${esc(x.d)}">${esc(x.d)}${x.n>1?`<i>${toFa(x.n)}</i>`:''}</button>`).join('')}`}
+/* v112.8 (صاحب اپ: «لیست شرح‌ها بهتر شود»): فهرست عمودی در یک کارت (نه ردیف افقی بریده): «همین کالا» و «کالاهای دیگر»،
+   هر ردیف = متن کامل (بخش تایپ‌شده پررنگ) + چند بار و آخرین بار (+ نام کالا برای بقیه)؛ حداکثر ۱۲، خود فهرست اسکرول می‌شود */
+const dsKL=k=>{const p=String(k||'').split(':');if(p[0]==='i')return p[1]==='ab'?'آبشده':p[1]||'کالا';if(p[1]==='gold')return p[2]==='pz'?'سکه پارسیان':p[2]||'طلا';return (XA[p[1]]||{}).t||p[1]||''};
+function dsHl(d,q){const v=clean(q||''),i=v?d.indexOf(v):-1;return i<0?esc(d):esc(d.slice(0,i))+'<mark>'+esc(d.slice(i,i+v.length))+'</mark>'+esc(d.slice(i+v.length))}
+function dsSugH(o,q){const L=dsSug(o,q);if(!L.length)return '';const own=L.filter(x=>x.own),oth=L.filter(x=>!x.own);
+  const row=x=>{const dt=String(x.t||'').slice(0,10),rl=/^\d{4}-\d\d-\d\d$/.test(dt)&&typeof dpRel==='function'?dpRel(dt):'';
+    const meta=[x.own?'':dsKL(x.k),x.n>1?toFa(x.n)+' بار':'',rl].filter(Boolean).join(' · ');
+    return `<button type="button" class="stdsc dsr${x.own?' own':''}" data-act="stDsP" data-v="${esc(x.d)}"><span class="dsi">${ic(x.own?'clock':'list')}</span><span class="dst"><b>${dsHl(x.d,q)}</b>${meta?`<small>${esc(meta)}</small>`:''}</span><span class="dsa">${ic('plus')}</span></button>`};
+  const sec=(t,A)=>A.length?(t?`<div class="dssh">${t}</div>`:'')+A.map(row).join(''):'';
+  return `<div class="dsh"><b>شرح‌های قبلی</b><small>${toFa(L.length)}${clean(q||'')?' · با «'+esc(clean(q))+'»':''}</small></div><div class="dsl">${sec('همین کالا',own)}${sec(own.length?'کالاهای دیگر':'',oth)}</div>`}
 ACT.stDsP=d=>{const I=$('stI');if(!I)return;I.value=d.v||'';stRead();svKeep();stPaint();ACT.stNext()};
 function stSteps(){const a=sv.qa,K=stKind();
   if(K==='it')return [...(a.pz||gdCnt(a.k)?[stS('cnt','تعداد','عدد','dec',()=>a.cnt,v=>a.cnt=v,{grp:1,...(a.pz?{}:{opt:1}),...stCntN(a)})]:[]),stS('w',a.pz?'وزن کل':'وزن','گرم','dec',()=>a.w,v=>{stCl(a,'w')(v);if(+a.ajG)a.ajT=String(Math.round(+a.ajG*(parseFloat(toEn(String(v||'')))||0)))||''}),stDsS(a),stS('ay','عیار','','int',()=>a.ay||750,stCl(a,'ay')),stMz(a),/* v61.60: اجرت درصدی و تومانی برای همه کالاها (ساخته، سایر/دست دوم، متفرقه، پارسیان) */stS('ajP','اجرت','٪','dec',()=>a.ajP,stCl(a,'ajP'),{opt:1}),stS('ajT','اجرت تومانی','تومان','num',()=>a.ajT,v=>{a.ajG='';stCl(a,'ajT')(v)},{opt:1,...(+a.ajG?{ph:'فی فروش '+fmt(+a.ajG)+' تومان هر گرم'}:{})}),stS('pp','سود','٪','dec',()=>a.pp,stCl(a,'pp'),{opt:1}),stS('ppT','سود تومانی','تومان','num',()=>a.ppT,stCl(a,'ppT'),{opt:1,ph:'سود ثابت تومانی · اختیاری'}),stItAm(a)];
