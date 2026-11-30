@@ -509,6 +509,26 @@ async function goldFetch() {
   const all = (await Promise.all(GOLD_URLS.map(goldOne))).filter(Boolean);
   return all.sort((a, b) => b.mt - a.mt)[0] || null;
 }
+/* ---------- v112.7 آی‌پی خروجی سرور (صاحب اپ: برای ثبت در سامانه تابان گوهر نفیس) ----------
+   سرور از چند سرویس «آی‌پی من چیست» می‌پرسد با همان راهی که به اینترنت می‌رود؛ جواب‌ها کنار هم برمی‌گردند تا اگر یکی فرق داشت دیده شود. ۵ دقیقه نگه داشته می‌شود */
+const EGRESS_URLS = ['https://api.ipify.org', 'https://api4.ipify.org', 'https://ifconfig.me/ip', 'https://icanhazip.com', 'https://checkip.amazonaws.com', 'https://ipinfo.io/ip', 'https://ident.me'];
+let egressC = null;
+async function egressOne(u) {
+  const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 6000);
+  try {
+    const r = await fetch(u, { signal: ac.signal, cache: 'no-store', headers: { 'User-Agent': 'curl/8', Accept: 'text/plain' } });
+    if (!r.ok) return null; const t = (await r.text()).trim().slice(0, 60);
+    return /^(\d{1,3}\.){3}\d{1,3}$/.test(t) || /^[0-9a-f:]{3,}$/i.test(t) ? { s: new URL(u).hostname, ip: t } : null;
+  } catch (e) { return null; } finally { clearTimeout(tm); }
+}
+async function egressIp(force) {
+  if (!force && egressC && Date.now() - egressC.at < 300e3) return egressC;
+  const R = (await Promise.all(EGRESS_URLS.map(egressOne))).filter(Boolean), n = {};
+  for (const x of R) n[x.ip] = (n[x.ip] || 0) + 1;
+  const ips = Object.keys(n).sort((a, b) => n[b] - n[a]);
+  egressC = { ip: ips[0] || null, ips, all: R, at: Date.now() };
+  return egressC;
+}
 async function goldGet() {
   if (goldLast && Date.now() - goldAt < GOLD_TTL) return { ...goldLast, at: new Date(goldAt).toISOString(), stale: false };
   if (!goldBusy) goldBusy = goldFetch().then(v => { if (v && !(goldLast && v.mt && goldLast.mt > v.mt)) goldLast = v; if (v) goldAt = Date.now(); return v; }).finally(() => { goldBusy = null; });
@@ -639,6 +659,10 @@ async function handle(req, res) {
     const key = 'chg_seen_' + me.id, seen = +((q.getMeta.get(key) || {}).v || 0);
     if (req.method === 'GET') return send(res, 200, { rows: q.listChanges.all(Math.min(500, Math.max(1, +url.searchParams.get('limit') || 200))), seen });
     if (req.method === 'POST' && p === '/api/changes/seen') { const b = await readBody(req, 1e4), n = Math.max(seen, +b.n || 0); q.setMeta.run(key, String(n)); return send(res, 200, { ok: true, seen: n }); }
+  }
+  if (p === '/api/egress-ip' && req.method === 'GET') {
+    if (me.role !== 'admin') return bad(res, 403, 'فقط مدیر دسترسی دارد');
+    return send(res, 200, await egressIp(url.searchParams.get('f') === '1'));
   }
   if (p.startsWith('/api/users') || p.startsWith('/api/backup')) {
     if (me.role !== 'admin') return bad(res, 403, 'فقط مدیر دسترسی دارد');
