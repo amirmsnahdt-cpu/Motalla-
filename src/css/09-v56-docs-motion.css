@@ -6452,3 +6452,11 @@ html.andr[data-theme=dark] #app:not(.full) #dock{background:#1c2333f5!important}
 #sheet .cdss.bad{background:color-mix(in srgb,var(--red,#dc2626) 11%,var(--card));color:var(--red,#dc2626)}
 html[data-theme=dark] #sheet .cdss.w{color:#fbbf24}
 #sheet .cdss .rcvsp{flex:none}
+/* v113.5 تیک «با عکس» در سربرگ پیش‌نمایش چاپ */
+#pv .pvt .pvph{margin-inline-start:auto;display:inline-flex;align-items:center;gap:8px;flex:none;height:36px;padding:0 12px 0 8px;border-radius:18px;border:0;background:var(--card,#fff);box-shadow:var(--bfr);color:var(--mut);font:inherit;font-size:13px;font-weight:800;white-space:nowrap;cursor:pointer}
+#pv .pvt .pvph[hidden]{display:none}
+#pv .pvt .pvph i{position:relative;width:34px;height:20px;border-radius:10px;background:#c9ced8;transition:background .2s}
+#pv .pvt .pvph i::after{content:"";position:absolute;top:2px;inset-inline-start:2px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:translate .22s cubic-bezier(.3,1.35,.45,1)}
+#pv .pvt .pvph.on{color:var(--blu)}
+#pv .pvt .pvph.on i{background:var(--blu)}
+#pv .pvt .pvph.on i::after{translate:-14px 0}

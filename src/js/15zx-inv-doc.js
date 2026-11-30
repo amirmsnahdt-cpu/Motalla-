@@ -286,6 +286,8 @@ function invDoc(c,t,o){o=o||{};const PF=o.prof||invProf(t),S=o.S?invClean({...IN
   if(WL.length&&S.wdt)WL.push(`<span class="wsp"></span>جهت پیگیری واریزی‌های انجام‌شده و دریافت رسید با شماره <b class="wa">${esc(toFa(S.wdt))}</b> تماس بگیرید`);
   const WLH=4,WDH=WL.length?+(WL.length*WLH+1.6).toFixed(1):0,WDS=WL.length?`<div class="wds">${WL.map(l=>`<div class="wl">${l}</div>`).join('')}</div>`:'',HB0=ACH+LGH+WDH;
   /* v112.4 نوار عکس‌ها: فقط در برگه آخر، زیر حساب مشتری؛ تا ۶ عکس در یک ردیف (بیشتر = ۵ عکس + «n عکس دیگر»)؛ جدول، نه flex */
+  /* v113.5 تیک «با عکس» در پیش‌نمایش چاپ: خاموش = همین فاکتور بدون نوار عکس (تعداد عکس‌ها در توضیح html می‌ماند تا تیک دیده شود) */
+  const PHA=PHL.length;if(INVNOPH)PHL.length=0;
   const PHN=PHL.length,PHC=PHN>6?PHL.slice(0,5):PHL,PHH=PHN?26.6:0;let HB=HB0;const PHS0=
     !PHN?'':`<div class="phs"><div class="pht0">${phTtl(PHL)}</div><table class="pht" style="width:${(PHC.length+(PHN>6?1:0))*29}mm"><tr>${PHC.map(r=>`<td><div class="im" style="background-image:url(${r.im})"></div><div class="cp"><b>${r.w}</b> ${r.n}</div></td>`).join('')}${PHN>6?`<td class="mo"><div class="im"></div><div class="cp"><b>${toFa(PHN-5)}</b> عکس دیگر</div></td>`:''}</tr></table></div>`;let PHS=PHS0;
   const LGD=!LGH?'':!KD.some(K=>RJ.some(j=>K.v[j]))?'<div class="lgd"></div>':`<div class="lgd"><em class="vd">${WR[1]}</em> یعنی مشتری به مطلا بدهکار است<s>·</s><em class="vc">${WR[2]}</em> یعنی ${S.wr==='c'?'مشتری از مطلا طلبکار است':'مطلا به مشتری بدهکار است'}</div>`;
@@ -389,7 +391,7 @@ u,em,i,s{text-decoration:none;font-style:normal}
   css=css.replace(/>span/g,' td')+invOxCSS(S);body=invTbl(body);
   const KT=A4?K4:1;
   if(KT!==1){css=invScale('<style>'+css+'</style>',KT).slice(7,-8);body=invScale(body,KT)}
-  return `<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(invTitle(t))} · ${esc(cuName(c))}</title><style>@page{size:${S.paper==='a5'?'A5 landscape':S.paper==='b14'?'210mm 140mm':A4?'A4 landscape':'A4'};margin:0mm}
+  return `<!doctype html><!--phn:${PHA}--><html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(invTitle(t))} · ${esc(cuName(c))}</title><style>@page{size:${S.paper==='a5'?'A5 landscape':S.paper==='b14'?'210mm 140mm':A4?'A4 landscape':'A4'};margin:0mm}
 @font-face{font-family:Vazirmatn;font-weight:400;font-display:swap;src:url(fonts/Vazirmatn-Regular.woff2) format('woff2')}@font-face{font-family:Vazirmatn;font-weight:500;font-display:swap;src:url(fonts/Vazirmatn-Medium.woff2) format('woff2')}@font-face{font-family:Vazirmatn;font-weight:700;font-display:swap;src:url(fonts/Vazirmatn-Bold.woff2) format('woff2')}@font-face{font-family:Vazirmatn;font-weight:800;font-display:swap;src:url(fonts/Vazirmatn-ExtraBold.woff2) format('woff2')}
 .sht{width:${PW}mm;height:${PH}mm;overflow:hidden;background:${C.pa};break-after:page;page-break-after:always}.sht:last-child{break-after:auto;page-break-after:auto}
 @media print{.sht{margin:0}}
@@ -398,6 +400,12 @@ u,em,i,s{text-decoration:none;font-style:normal}
 ACT.invPrint=()=>{const X=invGet();if(!X)return;invImgLoad(X.t).finally(()=>openPrint(()=>invDoc(X.c,X.t)))};
 /* v112.4 عکس‌های ردیف‌های خرید/دریافت طلا برای چاپ: پیش از ساختن فاکتور (همگام) خوانده و کوچک می‌شوند (حداکثر ۷۰۰ پیکسل، JPEG) تا PDF سبک بماند */
 const INVIMG=new Map();
+/* v113.5 (صاحب اپ: «تیک در چاپ فاکتور؛ پیش‌فرض با عکس، خاموش = بدون عکس»): فقط برای همین پیش‌نمایش؛ هر چاپ تازه دوباره با عکس شروع می‌شود */
+let INVNOPH=0;
+function pvPhBtn(html){const T=document.querySelector('#pv .pvt');if(!T)return;let b=T.querySelector('.pvph');const n=+((/<!--phn:(\d+)-->/.exec(String(html||''))||[])[1]||0);
+  if(!b){T.insertAdjacentHTML('beforeend','<button class="pvph" data-act="pvPh" role="switch"><i></i><span>با عکس</span></button>');b=T.querySelector('.pvph')}
+  b.hidden=!(n&&window.__pvh);b.classList.toggle('on',!INVNOPH);b.setAttribute('aria-checked',INVNOPH?'false':'true');b.querySelector('span').textContent=INVNOPH?'بدون عکس':'با عکس'}
+ACT.pvPh=()=>{if(!window.__pvh)return;INVNOPH=INVNOPH?0:1;openPrint(window.__pvh,{ph:1})};
 /* v113.4 عنوان نوار عکس‌ها از روی آن‌چه در آن هست: فروخته/تحویل‌داده، خریده/دریافتی */
 function phTtl(L){const h=f=>L.some(r=>r.f===f),A=[h('s')&&'فروخته‌شده',h('o')&&'تحویل‌داده‌شده'].filter(Boolean),B=[h('b')&&'خریداری‌شده',h('r')&&'دریافتی'].filter(Boolean),j=a=>a.join(' و ');
   return !B.length?'عکس کالاهای '+j(A)+' به مشتری':!A.length?'عکس طلاهای '+j(B)+' از مشتری':'عکس کالاهای '+j(A)+' به مشتری و '+j(B)+' از مشتری'}
