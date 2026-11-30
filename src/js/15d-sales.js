@@ -679,7 +679,7 @@ function svAuto(why){if(!sv||svAutoBusy)return false;svAutoBusy=true;try{
   const er=svErr();if(er){svKeep();if(why!=='bg')toast('سند ثبت نشد: '+er+' · پیش‌نویس در صفحه مشتری ماند',true);return false}
   const fromInv=PARENT.sell==='inv',{c,t}=svCommit();
   if(why==='bg'){if(fromInv&&invV)invV.tx=t.id;sv.edit={tx:t.id,no:t.no};sv.sig0=svSig();svKeep();TITLES.sell='ویرایش سند '+toFa(t.no);return true}
-  if(fromInv&&invV)invV.tx=t.id;sv=null;ls.set('m_svd',null);toast(invTitle(t)+' ثبت شد','', 'دیدن سند',()=>invOpen(c.id,t.id));return true}
+  if(fromInv&&invV)invV.tx=t.id;sv=null;ls.set('m_svd',null);svAuto.last={c,t};toast(invTitle(t)+' ثبت شد','', 'دیدن سند',()=>invOpen(c.id,t.id));return true}
   finally{svAutoBusy=false}}
 /* v61.83: باز شدن گالری/دوربین (input file) روی آیفون و اندروید صفحه را «پنهان» می‌کند؛ قبلاً همین ثبت خودکار ردیفِ در حال ورود را می‌بست
    (svFlush → pvSave/qaAdd → sv.qa خالی) و عکس انتخاب‌شده دیگر صاحبی نداشت و ثبت نمی‌شد. حالا تا انتخاب‌گر عکس باز است ثبت خودکار نمی‌شود. */

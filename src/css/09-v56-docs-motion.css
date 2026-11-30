@@ -6322,3 +6322,7 @@ html[data-theme=dark] #qa .stps .stp.fu{background:transparent}
 #qa .stdsc:nth-child(3){animation-delay:.03s}#qa .stdsc:nth-child(4){animation-delay:.06s}#qa .stdsc:nth-child(5){animation-delay:.09s}#qa .stdsc:nth-child(n+6){animation-delay:.12s}
 @keyframes stdsIn{0%{opacity:0;transform:translateX(-8px) scale(.94)}100%{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){#qa .stdsc{animation:none}}
+
+/* v112.2 (صاحب اپ، آیفون): نوار معلق پایین پایین‌تر — مثل تلگرام درست بالای خط خانه آیفون (۳۴pt) نه ۱۰pt بالاتر از آن */
+#app:not(.full) #bottom{padding-bottom:0!important}
+#app:not(.full) #dock{margin-bottom:max(8px,calc(env(safe-area-inset-bottom,0px) - 14px))!important}

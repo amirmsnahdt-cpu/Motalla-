@@ -59,7 +59,12 @@ ACT.svtX=d=>{const o=svtL().find(x=>x.tk===d.k);if(!o)return;const n=svtRows(o),
 /* خروج از صفحه سند (go در 01-core): با سند باز دیگر، سند جاری هم باز می‌ماند؛ وگرنه ثبت خودکار قبلی */
 function svLeave(){if(svtL().length){const p=svtPark();sv=null;ls.set('m_svd',null);if(p)toast(toFa(svtL().length)+' سند باز ماند · از دکمه «سند باز» برگردید');return}svAuto('leave')}
 /* «پایان و ثبت سند» (15i): ثبت سند جاری؛ اگر سند باز دیگری هست همان باز می‌شود */
-function svFinish(){if(!svtL().length){back();return}svAuto('leave');if(sv){render();return}
+/* v112.2 (صاحب اپ: «ثبت سند باید وارد پنجره حساب مشتری شود که بتوانیم چاپ بگیریم، نه جای دیگر یا فهرست مشتری‌ها»): بعد از «پایان و ثبت سند»
+   صفحه حساب همان مشتری باز می‌شود (سند تازه بالای گردش) و پیام «… ثبت شد» دکمه «چاپ فاکتور» دارد. ویرایش سندی که از صفحه خود سند باز شده بود به همان سند برمی‌گردد */
+function svGoCu(cid){const c=cid!=null&&custs.find(x=>String(x.id)===String(cid)&&!x.del);if(!c||PARENT.sell==='inv'){back();return}const L=svAuto.last;svAuto('leave');
+  custId=c.id;PARENT.cust=c.grp==='بانک'?'banks':'custs';navBack=true;go('cust');try{$('view').scrollTop=0}catch(e){}
+  const R=svAuto.last;if(R&&R!==L&&String(R.c.id)===String(c.id))setTimeout(()=>toast(invTitle(R.t)+' ثبت شد','','چاپ فاکتور',()=>{invOpen(R.c.id,R.t.id);setTimeout(()=>{if(cur==='inv'&&ACT.invPrint)ACT.invPrint()},420)}),120)}
+function svFinish(){if(!svtL().length){svGoCu(sv&&sv.cuId);return}svAuto('leave');if(sv){render();return}
   const L=svtL().sort((a,b)=>(a.pk||0)-(b.pk||0)),o=L.pop();if(!o){back();return}svtTake(x=>x.tk===o.tk);sv=o;svFix();svKeep();svtReset();render();try{$('view').scrollTop=0}catch(e){}
   setTimeout(()=>{const b=document.querySelector('.svtc.on');if(b)b.classList.add('pop');toast('سند «'+svtNm(o)+'» باز شد')},700)}
 /* سندهای باز همان مشتری در صفحه حساب (svDraftHTML در 15d) */
