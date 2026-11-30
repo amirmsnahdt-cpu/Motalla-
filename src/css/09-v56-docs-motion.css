@@ -6310,27 +6310,19 @@ html.kbd #app:not(.full) #bottom{transform:translateY(calc(100% + 40px))!importa
 #qa .stps .stp.on small,#qa .stps .stp.on b{color:var(--blu)}
 html[data-theme=dark] #qa .stps .stp{background:color-mix(in srgb,var(--blu) 8%,var(--card))}
 html[data-theme=dark] #qa .stps .stp.fu{background:transparent}
-/* شرح‌های قبلی زیر فیلد شرح — v112.8: یک کارت با فهرست عمودی («همین کالا» / «کالاهای دیگر»)، خود فهرست اسکرول می‌شود */
-#qa .stdsg{margin:10px 0 2px;border-radius:16px;background:var(--card);box-shadow:0 0 0 1px color-mix(in srgb,var(--blu) 22%,var(--line)),0 8px 18px -14px color-mix(in srgb,var(--blu) 60%,transparent);overflow:hidden;animation:stdsIn .26s cubic-bezier(.3,1.2,.5,1) both}
+/* شرح‌های قبلی زیر فیلد شرح — v113.1: مثل پیشنهادهای موتور جستجو، چند ردیف یک‌خطی، بی‌سرتیتر */
+#qa .stdsg{margin:6px 0 2px;border-radius:14px;background:var(--card);box-shadow:0 0 0 1px color-mix(in srgb,var(--blu) 20%,var(--line)),0 6px 14px -12px color-mix(in srgb,var(--blu) 55%,transparent);overflow-x:hidden;overflow-y:auto;max-height:172px;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;animation:stdsIn .2s ease-out both}
 #qa .stdsg:empty{display:none}
-#qa .dsh{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px 6px;border-bottom:1px solid color-mix(in srgb,var(--blu) 12%,var(--line))}
-#qa .dsh b{font-size:12.5px;font-weight:900;color:var(--blu)}
-#qa .dsh small{font-size:11px;font-weight:700;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
-#qa .dsl{max-height:min(176px,30dvh);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:2px 6px 6px}
-#qa .dssh{position:sticky;top:0;z-index:1;padding:6px 6px 3px;font-size:11px;font-weight:800;color:var(--mut);background:var(--card)}
-#qa .stdsc.dsr{display:flex;align-items:center;gap:10px;width:100%;max-width:none;height:auto;min-height:46px;margin:0;padding:6px 8px;border:0;border-radius:12px;background:transparent;color:var(--ink);font:inherit;text-align:start;white-space:normal;overflow:visible;cursor:pointer;animation:none}
-#qa .stdsc.dsr+.stdsc.dsr{box-shadow:0 -1px 0 color-mix(in srgb,var(--line) 70%,transparent)}
-#qa .stdsc.dsr:active{background:color-mix(in srgb,var(--blu) 10%,transparent)}
-#qa .dsi{flex:none;width:30px;height:30px;border-radius:10px;display:grid;place-items:center;background:color-mix(in srgb,var(--mut) 12%,transparent);color:var(--mut)}
-#qa .dsr.own .dsi{background:color-mix(in srgb,var(--blu) 14%,transparent);color:var(--blu)}
+#qa .stdsc.dsr{display:flex;align-items:center;gap:10px;width:100%;max-width:none;height:42px;min-height:0;margin:0;padding:0 12px;border:0;border-radius:0;background:transparent;color:var(--ink);font:inherit;text-align:start;white-space:nowrap;overflow:hidden;cursor:pointer;animation:none}
+#qa .stdsc.dsr+.stdsc.dsr{box-shadow:inset 0 1px 0 color-mix(in srgb,var(--line) 75%,transparent)}
+#qa .stdsc.dsr:active{background:color-mix(in srgb,var(--blu) 9%,transparent)}
+#qa .dsi{flex:none;display:grid;place-items:center;color:var(--mut);opacity:.75}
 #qa .dsi svg{width:16px;height:16px}
-#qa .dst{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
-#qa .dst b{font-size:14px;font-weight:800;line-height:1.45;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#qa .dst b mark{background:none;color:var(--blu);padding:0;margin:0;text-decoration:underline 2px color-mix(in srgb,var(--blu) 45%,transparent);text-underline-offset:4px}
-#qa .dst small{font-size:11px;font-weight:700;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#qa .dsa{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;color:var(--blu);background:color-mix(in srgb,var(--blu) 10%,transparent)}
-#qa .dsa svg{width:15px;height:15px}
-@keyframes stdsIn{0%{opacity:0;transform:translateY(-6px) scale(.98)}100%{opacity:1;transform:none}}
+#qa .dsr .dst{flex:1;min-width:0;font-size:14px;font-weight:700;overflow:hidden;text-overflow:ellipsis}
+#qa .dsr .dst mark{background:none;color:var(--blu);padding:0;margin:0}
+#qa .dsr small{flex:none;max-width:40%;overflow:hidden;text-overflow:ellipsis;font-size:11px;font-weight:700;color:var(--mut)}
+#qa .dsr.own small{color:color-mix(in srgb,var(--blu) 70%,var(--mut))}
+@keyframes stdsIn{0%{opacity:0;transform:translateY(-4px)}100%{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){#qa .stdsg{animation:none}}
 
 /* v112.2 (صاحب اپ، آیفون): نوار معلق پایین پایین‌تر — مثل تلگرام درست بالای خط خانه آیفون (۳۴pt) نه ۱۰pt بالاتر از آن */
