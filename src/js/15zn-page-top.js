@@ -9,6 +9,8 @@ function hdGo(){const P=(act,ico,t,o)=>{o=o||{};return `<button type="button" cl
   if(cur==='bulk')return P('resetBulk','trash','',{sec:1,al:'پاک کردن'})+P('bulkAdd','plus','افزودن به لیست');
   if(cur==='backups'&&typeof bkBtn==='function')return bkBtn('bkFull','','ib0 hal hgo','down','دانلود کامل');
   if(cur==='users'&&isAdmin())return P('userNew','plus','همکار تازه');
+  /* v112.6: جستجو با عکس کالا (15zz-zzzi) */
+  if(cur==='stock')return P('phsOpen','cam','جستجو با عکس',{al:'پیدا کردن مشتری با عکس کالا'});
   if(cur==='bcl'&&can('debt'))return P('bcNew','plus','قطعه تازه');
   if(cur==='invset'&&isAdmin()&&typeof IS!=='undefined'&&IS)return P('ivSave','check','ذخیره',{dis:!ivDirty(),al:'ذخیره تنظیمات فاکتور'});
   /* v112.0 (صاحب اپ: «دکمه‌هایی مثل PDF و ارسال باید برود بالا سمت چپ»): گزارش‌ها = Excel (روشن) + «PDF» (آبی) در سرتیتر */
