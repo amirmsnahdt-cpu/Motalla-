@@ -189,7 +189,9 @@ function vSell(){xaSync();if(!sv){sv=ls.get('m_svd',null)||svBlank('')}svFix();g
 /* v60.5: نرخ طلا: فقط یکی (مظنه یا هر گرم ۱۸) وارد می‌شود و دیگری خودکار حساب می‌شود (×/÷ ۴٫۳۳۱۸) */
 /* v61.5: نرخ طلا یک فیلد کوچک بدون کلید: برنامه خودش تشخیص می‌دهد عدد «مظنه» است یا «هر گرم ۱۸» (نسبت ۴٫۳۳۱۸)،
    با مقایسه با نرخ قبلی (یا اگر نرخی نبود، بالای ۶۰ میلیون = مظنه) و دیگری را کوچک زیرش می‌نویسد */
-const rtK=()=>sv&&sv.rk?sv.rk:(ls.get('m_rtk','mz')==='g'?'g':'mz');
+/* v113.0 (صاحب اپ: «هنگام سند زدن پیش‌فرض قیمت هر گرم باشد نه مظنه؛ فاکتور نهایی با مظنه»): هر سند با «هر گرم ۱۸» باز می‌شود؛
+   اگر عدد مظنه زده شود همان سند مظنه را نشان می‌دهد (sv.rk)؛ دیگر از سند قبلی به خاطر سپرده نمی‌شود */
+const rtK=()=>sv&&sv.rk?sv.rk:'g';
 /* v88.7: وقتی نرخ قبلی نیست (اولین سند روی این گوشی)، قیمت لحظه‌ای بازار مرجع تشخیص است؛ مرز ثابت ۶۰ میلیون فقط وقتی هیچ‌کدام نباشد */
 /* v89.2: بی‌اینترنت و بی‌نرخ قبلی روی همین گوشی → نرخ تازه‌ترین سند ثبت‌شده (از همگام‌سازی) مرجع است */
 const rtDocRef=()=>{let at='',r=0;for(const c of custs){if(c.del)continue;for(const t of c.txs||[]){if(t.del||t.type!=='inv'||!(+t.rate>0))continue;const k=String(t.at||'');if(k>at){at=k;r=+t.rate}}}return r};
@@ -620,7 +622,7 @@ function svBindCu(){const Q=$('svQ');if(!Q)return;if(svCu()||svRows()||clean(Q.v
 function bindSell(){if(!sv)return;svBindCu();svCuBSync();phPaint($('svCu'));svBindRest();qaBind();if(typeof qaPin==='function')qaPin();const M=$('svM');TITLES.sell=sv.edit?'ویرایش سند '+toFa(sv.edit.no):'سند جدید';
   const setRate=(r,m)=>{sv.rate=r;sv.mz=m;if(r)ls.set('m_rate',r);if(m)ls.set('m_mz',m);const x=$('svRx'),w=$('svRate');if(x)x.innerHTML=rateX();if(w)w.classList.toggle('need',!r);svKeep();glPaint();clearTimeout(bindSell._t);bindSell._t=setTimeout(()=>{if(cur!=='sell')return;svRe();if(sv.qa.x)xrHint()},140)};
   const ref=+sv.rate||+ls.get('m_rate',0)||0;
-  if(M){selOnFocus(M);M.oninput=()=>{const v=num(M.value);if(!GLset&&sv.live){sv.live=0;glPaint()}M.value=v?v.toLocaleString('en-US'):'';const k=rtDetect(v,ref);sv.rk=k;ls.set('m_rtk',k);const l=$('svRl');if(l)l.textContent=v?(k==='mz'?'مظنه':'هر گرم ۱۸'):'مظنه یا هر گرم';if(k==='mz')setRate(rOfMz(v),v);else setRate(v,mzOf(v))}}
+  if(M){selOnFocus(M);M.oninput=()=>{const v=num(M.value);if(!GLset&&sv.live){sv.live=0;glPaint()}M.value=v?v.toLocaleString('en-US'):'';const k=rtDetect(v,ref);sv.rk=k;const l=$('svRl');if(l)l.textContent=v?(k==='mz'?'مظنه':'هر گرم ۱۸'):'مظنه یا هر گرم';if(k==='mz')setRate(rOfMz(v),v);else setRate(v,mzOf(v))}}
   [M].forEach(el=>{if(el)el.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();const f=!svCu()?$('svQ'):$('qW')||$('xrW')||$('pyA');if(f)f.focus()}}});
   setTimeout(()=>{if(cur!=='sell'||!$('ov').classList.contains('hide'))return;const f=!svCu()?$('svQ'):sv.qa.p||sv.qa.x||sv.qa.pv?null:!sv.rate?M:null;if(f)f.focus()},380)}
 /* ----- ثبت سند ----- */
