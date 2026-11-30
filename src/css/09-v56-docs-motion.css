@@ -6332,3 +6332,10 @@ html[data-theme=dark] #qa .stps .stp.fu{background:transparent}
 .erem.wy{--ppa:#4c1d95}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .erem.wy{--ppa:#b9a2ff}}
 :root[data-theme="dark"] .erem.wy{--ppa:#b9a2ff}
+/* v112.5 دکمه «عکس و ثبت» خرید از مشتری (پله آخر) */
+#qa .stnx.stcam{cursor:pointer;gap:5px;padding:0 12px;animation:stcamP 2.2s ease-in-out infinite}
+#qa .stnx.stcam svg{width:18px;height:18px}
+@keyframes stcamP{0%,70%,100%{box-shadow:0 6px 14px -8px var(--ok)}35%{box-shadow:0 0 0 4px color-mix(in srgb,var(--ok) 28%,transparent),0 6px 14px -8px var(--ok)}}
+@media (prefers-reduced-motion:reduce){#qa .stnx.stcam{animation:none}}
+@media (max-width:360px){#qa .stnx.stcam span{display:none}}
+#qa .st3:has(.stcam) .php2b.cam{display:none}
