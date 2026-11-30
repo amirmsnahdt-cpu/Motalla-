@@ -40,7 +40,22 @@ const stAyX=x=>v=>{const n=+v||xrAy(x.t,x.pul,x.cat);if(n!==(+x.ay||0))x.amT='';
 const stCntN=o=>({need:()=>+o.cnt>0&&Math.abs(+o.cnt-Math.round(+o.cnt))>1e-9,msg:'تعداد باید عدد کامل باشد؛ وزن را در پله «وزن» بزنید'});
 /* v94.2 (خواسته صاحب اپ: «شرح کالا در همان قالب پله‌ها باشد؛ مثلاً بعد از وزن بیاید و نوشته شود»): «شرح» یک پله معمولیِ اختیاری است، درست بعد از وزن (سکه و ارز: بعد از تعداد)؛
    با «بعدی» خالی هم رد می‌شود. (خط جدای زیر سرتیتر و پله دُمِ نسخه ۹۴.۰ برداشته شد) */
-const stDsS=o=>stS('ds','شرح','','text',()=>o.ds,v=>o.ds=clean(v||''),{opt:1,ph:'شرح · مثلاً دستبند کارتیر'});
+const stDsS=o=>stS('ds','شرح','','text',()=>o.ds,v=>o.ds=clean(v||''),{opt:1,ph:'شرح · مثلاً دستبند کارتیر',dso:o});
+/* v112.1 (صاحب اپ: «شرح حافظه داشته باشد و چیزهایی که وارد می‌شود را پیشنهاد بدهد»): شرح‌های قبلی همه سندها، اول همان کالا
+   (همان کالای ساخته / آبشده / متفرقه / همان سکه یا ارز)، بعد بقیه؛ به ترتیب دفعات و تازگی. با تایپ فیلتر می‌شود؛ زدن = پر شدن و پله بعد */
+const dsKey=o=>!o?'':o.a?'x:'+o.a+':'+(o.pz?'pz':o.a==='gold'?(o.cat||''):''):'i:'+(o.ab?'ab':(o.k||''));
+let DSIX=null;
+function dsIx(){const sig=custs.length+'|'+((typeof DVN!=='undefined'&&DVN.m_custs)||0);if(DSIX&&DSIX.sig===sig&&DSIX.ref===custs)return DSIX;
+  const K=new Map(),A=new Map(),put=(M,k,d,at)=>{let m=M.get(k);if(!m)M.set(k,m=new Map());const o=m.get(d)||{d,n:0,t:''};o.n++;if(at>o.t)o.t=at;m.set(d,o)};
+  try{for(const c of CU())for(const t of (c.txs||[])){if(t.del||t.type!=='inv')continue;const at=String(t.at0||t.at||t.date||'');
+    for(const it of (t.items||[])){const d=dsOf(it);if(d){put(K,dsKey(it),d,at);put(A,'',d,at)}}
+    for(const x of (t.xr||[])){const d=dsOf(x);if(d){put(K,dsKey(x),d,at);put(A,'',d,at)}}}}catch(e){}
+  return DSIX={sig,ref:custs,K,A}}
+function dsSug(o,q){const I=dsIx(),qn=nzName(toEn(clean(q||''))),cur=clean(q||''),srt=m=>[...(m?m.values():[])].sort((a,b)=>b.n-a.n||String(b.t).localeCompare(String(a.t)));
+  const R=[],seen=new Set(),add=(L,own)=>{for(const x of L){if(R.length>=8)return;if(seen.has(x.d)||x.d===cur)continue;if(qn&&!nzName(toEn(x.d)).includes(qn))continue;seen.add(x.d);R.push({...x,own})}};
+  add(srt(I.K.get(dsKey(o))),1);add(srt(I.A.get('')),0);return R}
+function dsSugH(o,q){const L=dsSug(o,q);if(!L.length)return '';return `<span class="stdsl">${ic('clock')}</span>${L.map(x=>`<button type="button" class="stdsc${x.own?' own':''}" data-act="stDsP" data-v="${esc(x.d)}">${esc(x.d)}${x.n>1?`<i>${toFa(x.n)}</i>`:''}</button>`).join('')}`}
+ACT.stDsP=d=>{const I=$('stI');if(!I)return;I.value=d.v||'';stRead();svKeep();stPaint();ACT.stNext()};
 function stSteps(){const a=sv.qa,K=stKind();
   if(K==='it')return [...(a.pz||gdCnt(a.k)?[stS('cnt','تعداد','عدد','dec',()=>a.cnt,v=>a.cnt=v,{grp:1,...(a.pz?{}:{opt:1}),...stCntN(a)})]:[]),stS('w',a.pz?'وزن کل':'وزن','گرم','dec',()=>a.w,v=>{stCl(a,'w')(v);if(+a.ajG)a.ajT=String(Math.round(+a.ajG*(parseFloat(toEn(String(v||'')))||0)))||''}),stDsS(a),stS('ay','عیار','','int',()=>a.ay||750,stCl(a,'ay')),stMz(a),/* v61.60: اجرت درصدی و تومانی برای همه کالاها (ساخته، سایر/دست دوم، متفرقه، پارسیان) */stS('ajP','اجرت','٪','dec',()=>a.ajP,stCl(a,'ajP'),{opt:1}),stS('ajT','اجرت تومانی','تومان','num',()=>a.ajT,v=>{a.ajG='';stCl(a,'ajT')(v)},{opt:1,...(+a.ajG?{ph:'فی فروش '+fmt(+a.ajG)+' تومان هر گرم'}:{})}),stS('pp','سود','٪','dec',()=>a.pp,stCl(a,'pp'),{opt:1}),stS('ppT','سود تومانی','تومان','num',()=>a.ppT,stCl(a,'ppT'),{opt:1,ph:'سود ثابت تومانی · اختیاری'}),stItAm(a)];
   if(K==='ab')return [...stPcS(a),stS('w','وزن آبشده','گرم','dec',()=>a.w,stCl(a,'w'),stPcN(a)),stDsS(a),...(a.sh===1?[]:[stS('ay','عیار','','int',()=>a.ay||750,stCl(a,'ay'))]),stMz(a),stS('pp','سود','٪','dec',()=>a.pp,stCl(a,'pp'),{opt:1}),stItAm(a),stS('lab','آزمایشگاه','','text',()=>a.lab,v=>a.lab=v,{opt:1}),stS('ang','شماره انگ','','dig',()=>a.ang,v=>a.ang=v,{opt:1})];
@@ -120,7 +135,7 @@ function stHTML(){const a=sv.qa,S=stSteps(),n=S.length;if(a.st==null||a.st>=n)a.
   const canFin=S.every(s=>s.need&&s.need()?false:s.wOr||s.opt||s.type==='int'||stFmt(s,s.get()));
   return `<div class="stw">${stHead(T.D,T.it,1,{ed})}<div class="stps">${seg}</div>
     <div class="fsearch sm st3">${cur.type==='pick'?ic('search'):''}${inp}${cur.type==='pick'?'':`<button type="button" class="stnx${last?' go':''}" data-act="stNext">${last?ic('check')+'<span>'+(ed?'ذخیره':'افزودن')+'</span>':'<span>بعدی</span>'+ic('back').replace('class="i"','class="i flip"')}</button>`}${stPhIn()}</div>
-    ${cur.type==='pick'?`<div id="stPk">${stPick(cur)}</div>`:''}
+    ${cur.type==='pick'?`<div id="stPk">${stPick(cur)}</div>`:''}${cur.dso?`<div class="stdsg" id="stDsg">${dsSugH(cur.dso,val)}</div>`:''}
     <div class="stlv" id="stPv">${stLive()}${stRefHTML()}</div>
     ${stPhRow()}
     ${ed?`<div class="stft"><button type="button" class="stdel" data-act="stDel" aria-label="حذف ردیف">${ic('trash')}<span>حذف</span></button></div>`:''}
@@ -147,12 +162,12 @@ function stSel(I,s){try{const n=I.value.length;if(s&&/^(int|num|dec|wam|dig)$/.t
 function stBind(){phPaint($('qa'));const I=$('stI'),a=sv.qa;if(!I)return;const S=stSteps(),s=S[Math.min(a.st||0,S.length-1)];
   if(s.type==='pick'){I.oninput=()=>{a.sq=I.value;const P=$('stPk');if(P)P.innerHTML=stPick(s)};return}
   I.onfocus=()=>setTimeout(()=>stSel(I,s),0);I.oninput=()=>{if(s.type==='num'){const pos=I.selectionStart||0,b=toEn(I.value.slice(0,pos)).replace(/\D/g,'').length,v=num(I.value);I.value=v?v.toLocaleString('en-US'):'';let p=0,d=0;while(p<I.value.length&&d<b){if(/\d/.test(I.value[p]))d++;p++}try{I.setSelectionRange(p,p)}catch(_){}}
-    else if(s.type==='wam'){const v=toEn(I.value).replace(/,/g,'');if(+v>=1000&&/^\d+$/.test(v))I.value=(+v).toLocaleString('en-US');else I.value=decIn(I.value)}else if(s.type==='dec')I.value=s.grp?grpIn(I.value):decIn(I.value);else if(s.type==='int')I.value=toEn(I.value).replace(/\D/g,'').slice(0,3);else if(s.type==='dig')I.value=toEn(I.value).replace(/\D/g,'');stRead();svKeep();stPaint()};
+    else if(s.type==='wam'){const v=toEn(I.value).replace(/,/g,'');if(+v>=1000&&/^\d+$/.test(v))I.value=(+v).toLocaleString('en-US');else I.value=decIn(I.value)}else if(s.type==='dec')I.value=s.grp?grpIn(I.value):decIn(I.value);else if(s.type==='int')I.value=toEn(I.value).replace(/\D/g,'').slice(0,3);else if(s.type==='dig')I.value=toEn(I.value).replace(/\D/g,'');stRead();svKeep();stPaint();if(s.dso){const G=$('stDsg');if(G)G.innerHTML=dsSugH(s.dso,I.value)}};
   I.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();ACT.stNext()}};
   /* v61.94 (خواسته صاحب اپ): «بعدی» روی خود کیبورد — فلش‌های ⌃⌄ بالای کیبورد آیفون به این دو فیلد نامرئی می‌روند و پله را عوض می‌کنند؛
      در اندروید کلید «بعدی» کیبورد همان Enter است. فوکوس همیشه روی همان فیلد می‌ماند (کیبورد بسته و باز نمی‌شود). */
   document.querySelectorAll('#qa .stkb').forEach(k=>{k.onfocus=()=>{const n=+k.dataset.kbn,J=$('stI');if(J)try{J.focus({preventScroll:true})}catch(_){J.focus()}if(n>0)ACT.stNext();else if((sv.qa.st||0)>0)ACT.stUp()}});
-  document.querySelectorAll('#qa .stnx,#qa .stp,#qa .stdone').forEach(b=>{b.onpointerdown=b.onmousedown=e=>{if(document.activeElement===I)e.preventDefault()}})}
+  document.querySelectorAll('#qa .stnx,#qa .stp,#qa .stdone,#qa .stdsc').forEach(b=>{b.onpointerdown=b.onmousedown=e=>{if(document.activeElement===I)e.preventDefault()}})}
 const stKbT=s=>!s?'':s.type==='pick'?'pick':s.type==='text'?'text':'num';
 /* v61.94 (خواسته صاحب اپ): با «بعدی» پنجره نمی‌پرد — اگر نوع کیبورد پله بعد همان است، فقط تکه‌ها عوض می‌شوند و همان فیلد
    (با همان فوکوس و کیبورد) می‌ماند؛ ردیف پله‌ها فقط افقی جابه‌جا می‌شود (scrollIntoView عمودی صفحه را تکان می‌داد) */
