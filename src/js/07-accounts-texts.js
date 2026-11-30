@@ -14,7 +14,7 @@ function paySave(){const c=curC();if(!c)return;const name=stripName($('pn').valu
   const wasDone=cDone(c);
   if(old)Object.assign(old,o,{at:new Date().toISOString()});else{c.pays=c.pays||[];c.pays.push({id:nid++,date:todayISO(),by:who(),at:new Date().toISOString(),...o})}
   c.updatedAt=new Date().toISOString();saveC();syncLink(c);logA('debt',(old?'ویرایش':'ثبت')+' واریز به '+c.name,ttlName(o)+' | فاکتور '+inv+' | '+fmt(amount)+' تومان'+(o.st==='wait'?' | در انتظار':''));
-  closeSheet();render();$('dock').innerHTML=dockHTML();
+  closeSheet();render();dockPaint();
   if(!wasDone&&cDone(c))toast('حساب '+c.name+' کامل تسویه شد ✓');else toast('ثبت شد — مانده: '+fmt(cRem(c))+' تومان')}
 function credStmt(c){const P=c.pays||[];let t=Bo('مطلا | صورت‌حساب تسویه بدهی')+'\nصاحب حساب: '+Bo(ttlName(c))+(c.iban?'\nشبا: '+Mo(ibanSp(c.iban)):'')+'\nکل بدهی: '+N(c.debt)+' تومان\n'+LINE+'\n';
   P.forEach((x,i)=>{t+=toFa(i+1)+'. '+ttlName(x)+' — فاکتور '+toEn(x.inv)+'\n   '+dates(x.date).fa+(x.time?' ساعت '+x.time:'')+' — '+Bo(N(x.amount)+' تومان')+(x.st==='wait'?' (در انتظار)':'')+(x.tn?'\n   پیگیری: '+x.tn:'')+'\n'});

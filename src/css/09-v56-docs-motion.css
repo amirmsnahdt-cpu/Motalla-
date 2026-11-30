@@ -6423,3 +6423,14 @@ html[data-theme=dark] #qa .stps .stp.fu{background:transparent}
 #sheet .egdm .egrt bdi{font-size:15px;color:var(--blu)}
 html[data-theme=dark] #sheet .egi.w,html[data-theme=dark] #sheet .egca{color:#fbbf24}
 @media (prefers-reduced-motion:reduce){#sheet .egc,#sheet .egm{animation:none}}
+
+/* v113.2 نوار پایین روان‌تر: عدسی با translate/scale حرکت می‌کند (روی GPU؛ وقتی صفحه تازه ساخته می‌شود هم نمی‌لنگد)، نه left؛
+   در اندروید شیشه‌ی تار (backdrop-filter) برداشته شد — روی صفحه‌ای که زیرش اسکرول می‌شود هر فریم سنگین است */
+#app:not(.full) #dock::before{left:0!important;translate:var(--ix,0) 0;scale:1 1;transition:translate .46s cubic-bezier(.32,1.28,.42,1),width .38s cubic-bezier(.3,1.2,.45,1),opacity .2s,scale .22s!important;will-change:translate,scale}
+#app:not(.full) #dock.drg::before{transition:width .2s,opacity .2s,scale .2s!important;transform:none!important;scale:1.12 1.08}
+#app:not(.full) #dock .tb{touch-action:manipulation}
+html.andr #app:not(.full) #dock{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:color-mix(in srgb,var(--card) 96%,transparent)!important}
+html.andr[data-theme=dark] #app:not(.full) #dock{background:#1c2333f5!important}
+#view.tabin>*{animation:tabIn .26s cubic-bezier(.2,.8,.3,1) both}
+@keyframes tabIn{0%{opacity:0;transform:translateY(8px)}100%{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){#app:not(.full) #dock::before{transition:none!important}#view.tabin>*{animation:none}}

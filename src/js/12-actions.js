@@ -6,7 +6,7 @@ const ACT={
     aSt=null;dpMode='';srcRet='';closeSheet()},go:d=>{if((d.n==='users'||d.n==='backups'||d.n==='stock')&&cur!=='users'&&cur!=='backups'&&cur!=='stock')meRet=cur;go(d.n)},date:openDate,user:()=>ACT.acct(),resetBulk,bulkAdd,
   toastAct:()=>{const f=toastAct;toastHide();f&&f()},
   /* v78.8: صفحه‌های قدیمی (ثبت واریزی، لیست‌ها، پیگیری، تسویه بدهی) حذف شدند؛ دکمه‌های قدیمی به جای تازه‌شان می‌روند */
-  tab:d=>{const n={custs:'custs',banks:'banks',home:'home',entry:'buy',list:'split1',split:'split1',audit:'audit',track:'split1',debt:'custs',settings:'settings',reports:'reports'}[d&&d.n];if(!n)return;if(n==='audit'&&cur!=='audit')histTab='ev';go(n)},
+  tab:d=>{const n={custs:'custs',banks:'banks',home:'home',entry:'buy',list:'split1',split:'split1',audit:'audit',track:'split1',debt:'custs',settings:'settings',reports:'reports'}[d&&d.n];if(!n)return;if(n==='audit'&&cur!=='audit')histTab='ev';if(cur===n||!['custs','banks','home','audit','reports'].includes(n)||typeof dockGo!=='function'){go(n);return}dockGo(n,()=>go(n))},
   cancelEdit:()=>{editId=null;const b=editBack;editBack=null;go(b||'list')},
   pickDate:d=>{closeSheet();setDate(d.iso)},
   lsel:d=>{if(d.iso==='all'){listMode='all';openGroups=new Set();render()}else{listMode='day';setDate(d.iso,true)}window.scrollTo(0,0)},
@@ -106,7 +106,7 @@ const ACT={
     askConfirm('«'+x.name+'» از پیگیری برداشته شود و به تقسیم برگردد؟','برگشت به تقسیم',()=>{const k=b.items.indexOf(x);if(k<0)return;b.items.splice(k,1);const e=entries.find(z=>z.id===x.id);if(e)delete e.sentBid;
       const p=findPart(x.pid);if(p){p.ids=p.ids.filter(id=>id!==x.id);if(!p.ids.length)delPart(p)}
       const empty=!b.items.length;if(empty)batches=batches.filter(z=>z!==b);saveE();saveB();saveD();logA('undo','برگشت به تقسیم',x.name+' | '+fmt(x.amount)+' تومان');
-      if(empty)go('split1');else refreshBatch();$('dock').innerHTML=dockHTML();dockInd();toast('«'+x.name+'» به تقسیم برگشت')})},
+      if(empty)go('split1');else refreshBatch();dockPaint();dockInd();toast('«'+x.name+'» به تقسیم برگشت')})},
   expAll:()=>expAllGo(),
   aCnt:d=>{setCnt((aSt.count||0)+(+d.v));paramRefresh();recalc()},
   partDelId:d=>{const p=parts().find(z=>z.id==d.id);if(!p)return;askConfirm('تخصیص «'+p.src.name+'» لغو شود؟ واریزی‌هایش به مانده برمی‌گردند.','لغو تخصیص',()=>{delPart(p);saveD();logA('undo','لغو تخصیص',p.src.name);render();toast('تخصیص «'+p.src.name+'» لغو شد')})},

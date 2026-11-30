@@ -8,4 +8,4 @@ function inScr(t,stop){for(let el=t&&t.nodeType===1?t:t&&t.parentElement;el&&el!
    چرخنده و تازه‌سازی جداگانه فهرست برداشته شد */
 /* v71.4 (خواسته صاحب اپ: «پنجره اسکرول نمی‌شود»): در سافاری آیفون (نه اپ نصب‌شده) نوار شناور پایین مرورگر روی پایین پنجره‌ها
    می‌افتد و آخر فهرست زیرش پنهان می‌ماند؛ کلاس iosbr فاصله پایین پنجره‌ها را به اندازه همان نوار بیشتر می‌کند */
-(()=>{const u=navigator.userAgent||'',ios=/iPhone|iPad|iPod/.test(u)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);if(ios&&navigator.standalone!==true&&!window.AndroidBridge)document.documentElement.classList.add('iosbr')})();
+(()=>{const u=navigator.userAgent||'',ios=/iPhone|iPad|iPod/.test(u)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);if(ios&&navigator.standalone!==true&&!window.AndroidBridge)document.documentElement.classList.add('iosbr');if(/Android/i.test(u))document.documentElement.classList.add('andr')})();

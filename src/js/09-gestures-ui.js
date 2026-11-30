@@ -74,7 +74,7 @@ window.addEventListener('resize',()=>requestAnimationFrame(segFx));
 function dockInd(){const d=$('dock');if(!d)return;const o=d.querySelector('.tb.on'),ap=$('app');
   if(o){const x=o.offsetLeft,w=o.offsetWidth,px=dockInd.x;d.style.setProperty('--ix',x+'px');d.style.setProperty('--iw',w+'px');d.style.setProperty('--io','1');
     const k=o.dataset.n;if(dockInd.k&&dockInd.k!==k&&!RM()){const sv=o.querySelector('svg');if(sv){sv.classList.remove('jmp');void sv.getBoundingClientRect();sv.classList.add('jmp');setTimeout(()=>sv.classList.remove('jmp'),900)}
-      if(px!=null&&Math.abs(px-x)>4)try{d.animate([{transform:'scaleX(1) scaleY(1)'},{transform:'scaleX(1.32) scaleY(.86)',offset:.42},{transform:'scaleX(.96) scaleY(1.04)',offset:.78},{transform:'scaleX(1) scaleY(1)'}],{duration:520,easing:'ease-out',pseudoElement:'::before'})}catch(_){}}
+      if(px!=null&&Math.abs(px-x)>4)try{d.animate([{scale:'1 1'},{scale:'1.28 .88',offset:.4},{scale:'.97 1.03',offset:.75},{scale:'1 1'}],{duration:480,easing:'ease-out',pseudoElement:'::before'})}catch(_){}}
     dockInd.k=k;dockInd.x=x}else d.style.setProperty('--io','0');
   try{const b=$('bottom');if(ap&&b)ap.style.setProperty('--botH',b.offsetHeight+'px')}catch(_){}}
 /* کشیدن انگشت روی نوار (مثل تلگرام): عدسی با انگشت می‌آید، رها کردن = همان زبانه */
@@ -88,6 +88,15 @@ function dockInd(){const d=$('dock');if(!d)return;const o=d.querySelector('.tb.o
   document.addEventListener('pointerup',end,true);document.addEventListener('pointercancel',end,true);
   document.addEventListener('click',e=>{if(dockInd.sw&&Date.now()-dockInd.sw<350&&d()&&d().contains(e.target)){e.stopPropagation();e.preventDefault()}},true)})();
 window.addEventListener('resize',dockInd);
+/* v113.2 (صاحب اپ: «انیمیشن و نویگیشن این قسمت روان‌تر»): نوار پایین فقط وقتی چیزی عوض شده دست می‌خورد (زبانه فعال و عدد قرمز
+   در جای خود عوض می‌شوند؛ دکمه‌ها از نو ساخته نمی‌شوند، پس انیمیشن آیکون وسط کار قطع نمی‌شود) */
+function dockPaint(){const D=$('dock');if(!D)return;const h=dockHTML();if(D._h===h&&D.children.length)return;const T=document.createElement('div');T.innerHTML=h;const A=[...D.children],B=[...T.children];
+  if(A.length&&A.length===B.length&&A.every((a,i)=>a.dataset.n===B[i].dataset.n))A.forEach((a,i)=>{const b=B[i];a.classList.toggle('on',b.classList.contains('on'));const ab=a.querySelector('.bd'),bb=b.querySelector('.bd');if((ab&&ab.textContent)!==(bb&&bb.textContent)){if(ab)ab.remove();if(bb)a.appendChild(bb)}});
+  else D.innerHTML=h;D._h=h}
+/* زدن زبانه: همان لحظه عدسی و آیکون حرکت می‌کنند، صفحه یک فریم بعد ساخته می‌شود (حس جواب فوری)؛ صفحه تازه نرم ظاهر می‌شود */
+function dockGo(n,go0){const D=$('dock'),b=D&&D.querySelector('.tb[data-n="'+n+'"]');if(!b||RM()){go0();return}
+  D.querySelectorAll('.tb.on').forEach(x=>x.classList.remove('on'));b.classList.add('on');dockInd();
+  requestAnimationFrame(()=>setTimeout(()=>{go0();if(D.isConnected){D._h=null;dockPaint();dockInd()}const V=$('view');if(V&&!RM()){V.classList.remove('tabin');void V.offsetWidth;V.classList.add('tabin');clearTimeout(dockGo.t);dockGo.t=setTimeout(()=>V.classList.remove('tabin'),320)}},0))}
 $('view').addEventListener('scroll',()=>{const b=$('bar');if(b)b.classList.toggle('sc',$('view').scrollTop>4)},{passive:true});
 let navBack=false;
 /* ================= v21: پیگیری — هر منبع یک لیست جدا و بازشونده ================= */

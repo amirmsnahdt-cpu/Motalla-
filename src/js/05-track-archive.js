@@ -19,7 +19,7 @@ function commitAlloc(A,quiet){if(!A||!A.res)return null;let b=A.bid&&batches.fin
   sources.forEach(s=>{if(used[s.id]!=null)s.limit=Math.max(0,(+s.limit||0)-used[s.id])});saveS();saveB();
   logA('batch','ارسال و انتقال به پیگیری',dates(b.date).fa+' | '+fmt(items.length)+' واریزی | '+fmt(sum(items))+' تومان',{bid:b.id});
   if(!quiet)toast(fmt(items.length)+' واریزی به پیگیری رفت','','برگرداندن',()=>undoCommit(b.id));
-  $('dock').innerHTML=dockHTML();return b}
+  dockPaint();return b}
 function undoCommit(bid){const b=batches.find(x=>x.id===bid);if(!b)return;
   entries.forEach(e=>{if(e.sentBid===bid)delete e.sentBid});(b.limSnap||[]).forEach(o=>{const s=sources.find(x=>x.id===o.id);if(s)s.limit=o.limit});
   batches=batches.filter(x=>x.id!==bid);if(alloc&&alloc.bid===bid)delete alloc.bid;saveE();saveS();saveB();
