@@ -6326,3 +6326,9 @@ html[data-theme=dark] #qa .stps .stp.fu{background:transparent}
 /* v112.2 (صاحب اپ، آیفون): نوار معلق پایین پایین‌تر — مثل تلگرام درست بالای خط خانه آیفون (۳۴pt) نه ۱۰pt بالاتر از آن */
 #app:not(.full) #bottom{padding-bottom:0!important}
 #app:not(.full) #dock{margin-bottom:max(8px,calc(env(safe-area-inset-bottom,0px) - 14px))!important}
+/* v112.3: کادر مانده واریزی وقتی همه مبلغ تخصیص خورده / ارسال شده و منتظر تأیید است — بنفش مسیر پرداخت */
+.erem.wy{box-shadow:0 0 0 1.5px color-mix(in srgb,var(--ppa,#4c1d95) 35%,transparent),0 2px 4px #16213a14,0 14px 28px -14px color-mix(in srgb,var(--ppa,#4c1d95) 55%,transparent)}
+.erem.wy small{color:var(--ppa,#4c1d95)}
+.erem.wy{--ppa:#4c1d95}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .erem.wy{--ppa:#b9a2ff}}
+:root[data-theme="dark"] .erem.wy{--ppa:#b9a2ff}
