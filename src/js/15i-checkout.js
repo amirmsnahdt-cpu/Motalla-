@@ -88,10 +88,9 @@ function ckList(){const q0=clean(CK.q||''),q=nzName(toEn(q0)),dOk=pDig(q0);
   /* v114.4 (صاحب اپ: «در حواله از مشتری مبلغ بدهی مشتری نوشته شود و مشتری‌هایی که به ما بدهکارند لیست شوند که واریزی از آن‌ها انجام شود»):
      اول حساب‌هایی که به ما بدهکارند (بیشترین بدهی بالا) با مبلغ «طلبکاریم»، بعد بقیه با مانده خودشان؛ زیر نام تلفن و گروه */
   if(ckOut()){const NC=CK.lim||40,L=CU().filter(c=>String(c.id)!==String(sv.cuId)&&c.grp!=='بانک'&&(!q||cuHit(c,q,dOk))).map(c=>({c,r:Math.round(cuBal(c).R||0)})),D=L.filter(o=>o.r<0).sort((a,b)=>a.r-b.r),O=L.filter(o=>o.r>=0).sort((a,b)=>(b.r>0)-(a.r>0)||String(b.c.lastAt||'').localeCompare(String(a.c.lastAt||'')));
-    const D1=D.slice(0,NC),O1=O.slice(0,q?Math.max(20,NC/2):Math.max(0,Math.min(15,NC-D1.length))),more=D.length+O.length-D1.length-O1.length,sub=c=>[c.phone?'<bdi dir="ltr">'+esc(toFa(c.phone))+'</bdi>':'',c.grp&&c.grp!=='مشتری'?esc(c.grp):''].filter(Boolean).join('، ');
+    /* v114.8 (صاحب اپ: «اونایی که بدهکاریم لیست طلبکارا بیاد»): فقط بدهکاران به ما؛ حساب‌های دیگر نه */const D1=D.slice(0,NC),more=D.length-D1.length,sub=c=>[c.phone?'<bdi dir="ltr">'+esc(toFa(c.phone))+'</bdi>':'',c.grp&&c.grp!=='مشتری'?esc(c.grp):''].filter(Boolean).join('، ');
     const row=o=>ckPr('cu',o.c.id,cuName(o.c),o.r<0?'طلبکاریم':o.r>0?'بدهکاریم':'تسویه',o.r?Math.abs(o.r):null,sub(o.c),'',o.r<0?'kr':'');
     return (D1.length?`<div class="ptm-bt">به ما بدهکارند · از حساب آن‌ها <em class="ddbs">${fmt(D.reduce((s,o)=>s-o.r,0))}</em></div>`+D1.map(row).join(''):`<div class="ptm-bt">${q?'بدهکاری با این نام پیدا نشد':'هیچ حسابی به ما بدهکار نیست'}</div>`)
-      +(O1.length?`<div class="ptm-bt">حساب‌های دیگر</div>`+O1.map(row).join(''):'')
       +(more>0?`<button type="button" class="ptm-br add" data-act="ckMore"><span class="ckbi">${ic('chev')}</span><span class="tx"><b>نمایش بیشتر</b><small>${toFa(String(more))} حساب دیگر · یا نام را جستجو کنید</small></span></button>`:'')+ckNmRow(q0)}
   /* v114.7 (صاحب اپ: «حواله به مشتری: همه مشتری‌هایی که بدهکاریم به تفکیک روز — امروزها با هم، فرداها با هم، پس‌فرداها و بقیه؛ هر کدام با مبلغ و روز»):
      هر واریزیِ ارسال‌نشده (حساب‌دار یا بی‌حساب) یک ردیف در گروه روز لیستش؛ طلب آزادِ هر حساب (هنوز در لیست واریز نیست) گروه جدا؛ هر گروه با تعداد و جمع */
