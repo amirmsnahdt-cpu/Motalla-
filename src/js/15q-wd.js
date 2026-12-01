@@ -228,7 +228,7 @@ function wdAllGone(tg){try{const C0=CK;CK={...(C0||{}),tg};let fr,L;try{fr=wdFre
 function svGoDoc(){const c=svCu(),no=sv&&sv.edit&&sv.edit.no;if(!c||no==null){svFinish();return}svAuto('leave');
   const t=(c.txs||[]).filter(x=>!x.del&&x.type==='inv'&&String(x.no)===String(no)).pop();custId=c.id;PARENT.cust=c.grp==='بانک'?'banks':'custs';navBack=true;go('cust');
   if(!t)return;invOpen(c.id,t.id);setTimeout(()=>toast(invTitle(t)+' ثبت شد · واریزی رفت به لیست','','چاپ فاکتور',()=>{if(cur==='inv'&&ACT.invPrint)ACT.invPrint()}),200)}
-ACT.wdSave=()=>{wdRead();const c=svCu();if(!c||!WD)return;const X=Math.round(+WD.amount||0);
+ACT.wdSave=()=>{wdRead();const c=svCu();if(!c||!WD)return;let X=Math.round(+WD.amount||0);if(typeof ckFreeze==='function')ckFreeze();
   if(!X){toast('مبلغ واریز را بنویسید',true);$('wdA').focus();return}if(X>WD.max+1){toast('مبلغ از مانده آزاد ('+fmt(WD.max)+') بیشتر است',true);$('wdA').focus();return}
   if(WD.iban&&(WD.iban.length!==24||!ibanOk('IR'+WD.iban))){toast('شماره شبا درست نیست',true);$('wdI').focus();return}
   /* اول سند ثبت شود تا شماره‌اش قطعی باشد (اگر تغییر نکرده، همان نسخه ثبت‌شده) */
@@ -236,6 +236,10 @@ ACT.wdSave=()=>{wdRead();const c=svCu();if(!c||!WD)return;const X=Math.round(+WD
      حالا سند خالی به‌عنوان سند همین واریز ثبت می‌شود (بعد از تأیید بانک ردیف واریز در همین سند می‌نشیند) */
   if(!sv.edit||svSig()!==sv.sig0){if(!svRows()&&!sv.edit){const R=svCommit();sv.edit={tx:R.t.id,no:R.t.no};sv.sig0=svSig();svKeep();TITLES.sell='ویرایش سند '+toFa(R.t.no)}else{const er=svErr();if(er){toast('اول سند را کامل کنید: '+er,true);return}svAuto('bg')}}
   if(!sv.edit){toast('سند ثبت نشد؛ دوباره امتحان کنید',true);return}
+  /* v114.4: مانده آزاد بعد از ثبت سند دوباره حساب می‌شود؛ «کل مانده» = همان مانده تازه، بیشتر از آن هرگز نمی‌رود */
+  {const C0=CK;let F=0;CK={...(C0||{}),tg:WD.tg};try{F=Math.round(wdFree())}finally{CK=C0}
+    if(!(F>0)){toast('همه این مانده قبلاً برای واریز رفته است',true);return}
+    if(X>=WD.max-1&&X!==F)X=F;else if(X>F+1){toast('مبلغ از مانده آزاد ('+fmt(F)+') بیشتر است',true);WD.max=F;WD.amount=F;wdShow();return}}
   const no=sv.edit.no,T=wdDocInfo(c),now=new Date().toISOString(),iban=WD.iban?'IR'+WD.iban:'',cn=clean(stripName(c.name||cuName(c)).replace(/[(（][^)）]*[)）]/g,' ')),holder=clean(WD.holder||''),name=cn||holder;/* v87.0 (خواسته صاحب اپ: «نام مشتری و صاحب حساب جدا و درست»): نام واریزی = مشتری، صاحب حساب جدا در holder (متن بانک با accName همان صاحب حساب را می‌نویسد) *//* v81.2 (خواسته صاحب اپ: «نام واریزی باید درست شود»): نام واریزی = صاحب حساب بانکی (کسی که پول به حسابش می‌رود)، وگرنه نام مشتری بدون توضیح داخل پرانتز؛ پیوند به مشتری در wd.cu می‌ماند */
   /* مشخصات بانکی مشتری: خودکار ذخیره می‌شود (دفعه بعد پر است) */
   if(iban||WD.card){c.bk={iban,card:WD.card||'',holder:holder||cn,at:now};c.updatedAt=now;saveCu()}
