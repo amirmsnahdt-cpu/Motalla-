@@ -15,7 +15,7 @@ const stMzV=(o,k)=>{const m=+o.mz;return k==='g'?(m?rOfMz(m):+sv.rate||0):(m||sv
 /* v110.9 (صاحب اپ: «عیار متفرقه وقتی تغییر می‌کند روی قیمت اثر بگذارد؛ ۱٫۹۵۰ گرم به عیار ۹۹۵ با قیمت خریدی که می‌زنم درست حساب شود»):
    فقط عیار ۷۰۰ تا ۷۴۹ کسر خرید مغازه است (۷۳۵ / ۷۴۰) و نرخ به شکل «هر گرم خرید» زده می‌شود؛ عیار دیگر (۹۹۵، ۸۷۵…) خلوص است:
    نرخ همان مظنه/هر گرم ۱۸ است و مبلغ = وزن × هر گرم ۱۸ × عیار/۷۵۰ (xrCalc) */
-const stBuyF=x=>{if(!(x&&x.a==='gold'&&x.t==='buy'&&!x.pul&&x.cat!=='آبشده'))return 1;const a=+x.ay||750;return a>=700&&a<750?a/750:1};
+const stBuyF=x=>{if(!(x&&x.a==='gold'&&x.t==='buy'&&!x.pul&&x.cat!=='آبشده')||x.ayw)return 1;const a=+x.ay||750;return a>=700&&a<750?a/750:1};
 const stMz=(o,f)=>{f=f||1;const B=f!==1,k0=stMzK(o);return stS('mz',(k0==='g'?'هر گرم ':'مظنه ')+(B?'خرید':(k0==='g'?'۱۸':'')),'تومان','num',()=>Math.round((stMzV(o,stMzK(o))||0)*f)||'',v0=>{const v=Math.round((+v0||0)/f);
   const k=v?rtDetect(v,+sv.rate||+ls.get('m_rate',0)||0):stMzK(o);o.mzk=k;const m=v?(k==='mz'?v:mzOf(v)):0,h=+sv.mz||mzOf(sv.rate);const old=+o.mz||'';
   o.mz=!m||Math.abs(m-h)<=Math.max(2,Math.ceil(MZK/f))||(k==='g'&&Math.abs(v-(+sv.rate||0))<=1)?'':m;/* v106.2: نرخ دقیقِ تایپ‌شده (بی‌گرد کردن) — ۱ گرم × ۲۴٬۸۰۰٬۰۰۰ دقیقاً همان مبلغ شود، نه ۲۴٬۷۹۹٬۹۹۹ */o.mzE=o.mz&&v0?(k==='mz'?(+v0)/f:(+v0)/f*MZK):'';if((+o.mz||'')!==old)o.amT=''},{mz:1})};
@@ -68,8 +68,8 @@ function stSteps(){const a=sv.qa,K=stKind();
     /* خرید/فروش طلا (پولی و غیرپولی): مظنه، وزن، عیار، مبلغ. v61.56 (خواسته صاحب اپ): وزن و مبلغ جدا — پله وزن فقط گرم است (۱۰۰۰ = یک کیلو، نه مبلغ)؛
        اگر وزن خالی بماند، مبلغ پله آخر (x.am) وزن را از مظنه می‌سازد */
     /* v90.9 (خواسته صاحب اپ: «خرید و فروش اول وزن گرفته شود بعد قیمت»): ترتیب مثل کالای ساخته — وزن، عیار، بعد نرخ (هر گرم/مظنه)، بعد مبلغ */
-    if(g&&m)return [...(pcx?stPcS(x):[]),...(x.cat==='مرجوعی'?stRfS(x):[]),...(x.pz||gdCnt(x.cat)?[stS('cnt','تعداد','عدد','dec',()=>x.cnt,v=>x.cnt=v,{grp:1,...(x.pz?{}:{opt:1}),...stCntN(x)})]:[]),stS('w','وزن','گرم','dec',()=>x.w,v=>{if(stNv(v)!==stNv(x.w))x.amT='';x.w=v;if(+v)x.am=''},{...(x.pz?{ph:'وزن کل (گرم)'}:{wOr:x,ph:'وزن (گرم) · خالی = فقط مبلغ'}),fm:v=>!+v&&+x.am?'از مبلغ: '+wFmt(xrCalc(x,sv.rate).n)+' گرم':null,...(pcx?stPcN(x):{}),...(x.cat==='مرجوعی'?stRfN(x):{})}),stDsS(x),...(x.sh===1?[]:[stS('ay','عیار','','int',()=>x.ay||750,stAyX(x)),...(x.cat==='آبشده'?[stW75(x)]:[])]),stMz(x,stBuyF(x)),stAmT(x),...ab,...gdFeeSteps(x)];
-    if(g)return [...(pcx?stPcS(x):[]),...(gdCnt(x.cat)&&!x.pul?[stS('cnt','تعداد','عدد','dec',()=>x.cnt,v=>x.cnt=v,{grp:1,opt:1,...stCntN(x)})]:[]),stS('w','وزن','گرم','dec',()=>x.w,v=>x.w=v,pcx?stPcN(x):{}),stDsS(x),...(x.sh===1?[]:[stS('ay','عیار','','int',()=>x.ay||750,stAyX(x))]),
+    if(g&&m)return [...(pcx?stPcS(x):[]),...(x.cat==='مرجوعی'?stRfS(x):[]),...(x.pz||gdCnt(x.cat)?[stS('cnt','تعداد','عدد','dec',()=>x.cnt,v=>x.cnt=v,{grp:1,...(x.pz?{}:{opt:1}),...stCntN(x)})]:[]),stS('w','وزن','گرم','dec',()=>x.w,v=>{if(stNv(v)!==stNv(x.w))x.amT='';x.w=v;if(+v)x.am=''},{...(x.pz?{ph:'وزن کل (گرم)'}:{wOr:x,ph:'وزن (گرم) · خالی = فقط مبلغ'}),fm:v=>!+v&&+x.am?'از مبلغ: '+wFmt(xrCalc(x,sv.rate).n)+' گرم':null,...(pcx?stPcN(x):{}),...(x.cat==='مرجوعی'?stRfN(x):{})}),stDsS(x),...(x.sh===1?[]:[stS('ay','عیار','','int',()=>x.ay||750,stAyX(x),x.t==='buy'&&!x.pul&&!x.pgM?{ayo:x}:{}),...(x.cat==='آبشده'?[stW75(x)]:[])]),stMz(x,stBuyF(x)),stAmT(x),...ab,...gdFeeSteps(x)];
+    if(g)return [...(pcx?stPcS(x):[]),...(gdCnt(x.cat)&&!x.pul?[stS('cnt','تعداد','عدد','dec',()=>x.cnt,v=>x.cnt=v,{grp:1,opt:1,...stCntN(x)})]:[]),stS('w','وزن','گرم','dec',()=>x.w,v=>x.w=v,pcx?stPcN(x):{}),stDsS(x),...(x.sh===1?[]:[stS('ay','عیار','','int',()=>x.ay||750,stAyX(x),x.t==='buy'&&!x.pul&&!x.pgM?{ayo:x}:{})]),
       /* v91.7: دریافت/تحویل طلا — اجرت و سود مثل فروش، فقط بدون مظنه (درصدها به طلا، اجرت تومانی به تومان)؛ آبشده فقط سود */
       ...(xrAjOn(x)?[...(x.cat==='آبشده'?[]:[stS('ajP','اجرت','٪','dec',()=>x.ajP,v=>x.ajP=v,{opt:1,ph:'اجرت ٪ · به طلا حساب می‌شود'}),stS('ajT','اجرت تومانی','تومان','num',()=>x.ajT,v=>x.ajT=v,{opt:1})]),stS('pp','سود','٪','dec',()=>x.pp,v=>x.pp=v,{opt:1,ph:'سود ٪ · به طلا حساب می‌شود'})]:[]),...ab,...gdFeeSteps(x)];
     return [stS('q','تعداد',(XA[x.a]||{}).u||'','dec',()=>x.q,v=>x.q=v,{grp:1}),stDsS(x),...(m?[stS('pg','نرخ هر '+((XA[x.a]||{}).u||'واحد'),'تومان','num',()=>x.pg||+ls.get('m_px_'+x.a,0)||'',v=>{if(+v!==+x.pg)x.amT='';x.pg=v}),stAmT(x)]:[])]}
@@ -122,7 +122,7 @@ function stLive(){const a=sv.qa,K=stKind(),D=[];let am=0;
   if(K==='it'||K==='ab'){const it=qaIt(a),c=sv.rate||+it.mz?itCalc(it,sv.rate,sv.tax):null;am=c&&c.tot||0;
     if(it.w)D.push(wFmt(it.w)+' گرم'+(K==='ab'&&it.ay!=750?' (۷۵۰: '+wFmt(Math.round(it.w*it.ay/750*1000)/1000)+')':''));D.push(c&&c.fx?'سود '+prLab(a)+' ('+fmt(c.pr)+') <b class="own">مبلغ دستی</b>':stMzTx(a))}
   else if(K==='xr'){const x=a.x,C=xrCalc(x,sv.rate),g=x.a==='gold',m=x.t==='sell'||x.t==='buy';
-    if(g&&m){am=C.amount||0;if(C.n)D.push(wFmt(C.n)+' گرم'+(+x.am?' <b class="calc">حساب‌شده</b>':'')+(x.cat==='آبشده'&&!x.pul&&C.q?' · وزن ۷۵۰ <b>'+wFmt(C.q)+'</b>':''));if(C.fx){const B=stBuyF(x)!==1?' خرید':'';D.push('هر گرم'+B+' '+fmt(C.pg)+' (مظنه'+B+' '+fmt(Math.round(C.pg*MZK))+') <b class="own">مبلغ دستی</b>')}else{D.push(stMzTx(x,stBuyF(x)));const ay=+x.ay||750;if(stBuyF(x)===1&&ay!==750&&!x.pul&&x.cat!=='آبشده'&&C.pg)D.push('عیار '+toFa(String(ay))+' · هر گرم این طلا <b>'+fmt(C.pg)+'</b>')}}
+    if(g&&m){am=C.amount||0;if(C.n)D.push(wFmt(C.n)+' گرم'+(+x.am?' <b class="calc">حساب‌شده</b>':'')+(x.cat==='آبشده'&&!x.pul&&C.q?' · وزن ۷۵۰ <b>'+wFmt(C.q)+'</b>':''));if(C.fx){const B=stBuyF(x)!==1?' خرید':'';D.push('هر گرم'+B+' '+fmt(C.pg)+' (مظنه'+B+' '+fmt(Math.round(C.pg*MZK))+') <b class="own">مبلغ دستی</b>')}else{D.push(stMzTx(x,stBuyF(x)));const ay=+x.ay||750;if(x.ayw&&x.t==='buy'&&!x.pul&&C.q)D.push('عیار روی وزن · وزن ۷۵۰ <b>'+wFmt(C.q)+'</b> × هر گرم <b>'+fmt(C.pg)+'</b>');else if(stBuyF(x)===1&&ay!==750&&!x.pul&&x.cat!=='آبشده'&&C.pg)D.push('عیار '+toFa(String(ay))+' · هر گرم این طلا <b>'+fmt(C.pg)+'</b>')}}
     else if(g){if(C.n)D.push(wFmt(C.n)+' گرم');if(C.q)D.push('معادل ۷۵۰: '+wFmt(C.q0!=null?C.q0:C.q));const J=xrAjTx(x,C);if(J)D.push(J);
       return `<div class="stam g ${C.n?(stDir()<0?'d':'c'):'z'}"><small>${C.n?(stDir()<0?'طلبکار می‌شویم':'بدهکار می‌شویم'):'وزن را بزنید'}</small><b>${C.q?wFmt(C.q):'—'}<i>گرم ۷۵۰</i></b>${C.amount?`<b class="stam2">${fmt(C.amount)}<i>تومان اجرت</i></b>`:''}${D.length?`<em>${D.join(' · ')}</em>`:''}</div>`}
     else{if(C.n)D.push(qFmt(C.n));if(m&&C.pg)D.push('نرخ '+fmt(C.pg)+(C.fx?' <b class="own">مبلغ دستی</b>':''));am=m?C.amount||0:0;
@@ -140,7 +140,7 @@ function stHTML(){const a=sv.qa,S=stSteps(),n=S.length;if(a.st==null||a.st>=n)a.
   const canFin=S.every(s=>s.need&&s.need()?false:s.wOr||s.opt||s.type==='int'||stFmt(s,s.get()));
   return `<div class="stw">${stHead(T.D,T.it,1,{ed})}<div class="stps">${seg}</div>
     <div class="fsearch sm st3">${cur.type==='pick'?ic('search'):''}${inp}${cur.type==='pick'?'':last&&typeof bphNeed==='function'&&bphNeed(bphCur())?bphBtn(ed,bphCur()):`<button type="button" class="stnx${last?' go':''}" data-act="stNext">${last?ic('check')+'<span>'+(ed?'ذخیره':'افزودن')+'</span>':'<span>بعدی</span>'+ic('back').replace('class="i"','class="i flip"')}</button>`}${stPhIn()}</div>
-    ${cur.type==='pick'?`<div id="stPk">${stPick(cur)}</div>`:''}${cur.dso?`<div class="stdsg" id="stDsg">${dsSugH(cur.dso,val)}</div>`:''}${cur.lbo?`<div class="stlb" id="stLb">${labH(cur,val)}</div>`:''}
+    ${cur.type==='pick'?`<div id="stPk">${stPick(cur)}</div>`:''}${cur.dso?`<div class="stdsg" id="stDsg">${dsSugH(cur.dso,val)}</div>`:''}${cur.lbo?`<div class="stlb" id="stLb">${labH(cur,val)}</div>`:''}${cur.ayo?ayoH(cur.ayo):''}
     <div class="stlv" id="stPv">${stLive()}${stRefHTML()}</div>
     ${stPhRow()}
     ${ed?`<div class="stft"><button type="button" class="stdel" data-act="stDel" aria-label="حذف ردیف">${ic('trash')}<span>حذف</span></button></div>`:''}
@@ -172,7 +172,7 @@ function stBind(){phPaint($('qa'));const I=$('stI'),a=sv.qa;if(!I)return;const S
   /* v61.94 (خواسته صاحب اپ): «بعدی» روی خود کیبورد — فلش‌های ⌃⌄ بالای کیبورد آیفون به این دو فیلد نامرئی می‌روند و پله را عوض می‌کنند؛
      در اندروید کلید «بعدی» کیبورد همان Enter است. فوکوس همیشه روی همان فیلد می‌ماند (کیبورد بسته و باز نمی‌شود). */
   document.querySelectorAll('#qa .stkb').forEach(k=>{k.onfocus=()=>{const n=+k.dataset.kbn,J=$('stI');if(J)try{J.focus({preventScroll:true})}catch(_){J.focus()}if(n>0)ACT.stNext();else if((sv.qa.st||0)>0)ACT.stUp()}});
-  document.querySelectorAll('#qa .stnx,#qa .stp,#qa .stdone,#qa .stdsc,#qa .stlbc').forEach(b=>{b.onpointerdown=b.onmousedown=e=>{if(document.activeElement===I)e.preventDefault()}})}
+  document.querySelectorAll('#qa .stnx,#qa .stp,#qa .stdone,#qa .stdsc,#qa .stlbc,#qa .stayb').forEach(b=>{b.onpointerdown=b.onmousedown=e=>{if(document.activeElement===I)e.preventDefault()}})}
 const stKbT=s=>!s?'':s.type==='pick'?'pick':s.type==='text'?'text':'num';
 /* v61.94 (خواسته صاحب اپ): با «بعدی» پنجره نمی‌پرد — اگر نوع کیبورد پله بعد همان است، فقط تکه‌ها عوض می‌شوند و همان فیلد
    (با همان فوکوس و کیبورد) می‌ماند؛ ردیف پله‌ها فقط افقی جابه‌جا می‌شود (scrollIntoView عمودی صفحه را تکان می‌داد) */
@@ -291,3 +291,7 @@ function qaPin(){const V=$('view'),q=$('qa');if(!V||!q||cur!=='sell'||!(q.queryS
   if(first&&!RM()&&Math.abs(V.scrollTop-y)>4){V.classList.remove('qapin');requestAnimationFrame(()=>{try{V.scrollTo({top:y,behavior:'smooth'})}catch(_){V.scrollTop=y}});qaPin.t=setTimeout(lock,420)}else lock()}
 /* بعد از افزودن ردیف: صفحه تا ردیف تازه (کلیدی که قبلاً نبود) نرم می‌رود */
 function qaAfter(K){setTimeout(()=>{if(cur!=='sell'||QPIN)return;const R=[...document.querySelectorAll('#svRows [data-fk]')],el=R.find(e=>!K.has(e.dataset.fk))||R[R.length-1];if(el&&el.scrollIntoView)try{el.scrollIntoView({behavior:RM()?'auto':'smooth',block:'center'})}catch(_){}},90)}
+
+/* v114.2: تیک «اثر عیار» زیر پله عیار ردیف خرید طلا — روی قیمت (پیش‌فرض) یا روی وزن (xrCalc) */
+function ayoH(x){const w=!!x.ayw;return `<div class="stayo"><span>اثر عیار</span><button type="button" class="stayb${w?'':' on'}" data-act="stAyM" data-v="p">روی قیمت</button><button type="button" class="stayb${w?' on':''}" data-act="stAyM" data-v="w">روی وزن</button><em>${w?'هر گرم ثابت؛ عیار وزن ۷۵۰ را عوض می‌کند':'وزن ثابت؛ عیار قیمت هر گرم را عوض می‌کند'}</em></div>`}
+ACT.stAyM=d=>{const a=sv.qa,x=a&&a.x;if(!x)return;try{stRead()}catch(_){}const w=d.v==='w'?1:0;if(!!x.ayw===!!w)return;if(w)x.ayw=1;else delete x.ayw;x.amT='';stRe()};

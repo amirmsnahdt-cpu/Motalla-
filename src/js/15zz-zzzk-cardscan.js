@@ -18,10 +18,22 @@ function cdsFind(text,F){const st=cdsStreams(text,F),en=rcvFix(text||'');let iba
   /* کارت: ۱۶ رقم، لون درست، پیش‌شماره بانک ایرانی؛ تکه‌ای از همان شبا نباشد */
   const cOk=w=>luhn(w)&&!!bankOfCard(w)&&!(iban&&iban.includes(w));
   for(const s of st){for(let i=0;i+16<=s.length;i++){const w=s.slice(i,i+16);if(/^[56]/.test(w)&&cOk(w)){card=w;break}}if(card)break}
+  /* v114.2 (صاحب اپ: «با عکس کارت همه موارد، اسم و شبا و شماره کارت، سر جایش بنشیند»): رقم‌های برجسته کارت گاهی حرف خوانده می‌شوند
+     (O→0، I/l→1، S→5، B→8، Z→2)؛ چهار گروه چهارتایی یک خط اصلاح و با لون سنجیده می‌شود؛ یک خط که فقط ۱۶ رقم دارد با لون کافی است (پیش‌شماره ناشناس هم) */
+  if(!card){const M={O:0,o:0,Q:0,D:0,I:1,l:1,'|':1,S:5,s:5,B:8,Z:2,z:2};
+    for(const l of en.split(/\n/)){const g=l.match(/[\dOoQDIl|SsBZz]{4}[ \-–_.]{0,3}[\dOoQDIl|SsBZz]{4}[ \-–_.]{0,3}[\dOoQDIl|SsBZz]{4}[ \-–_.]{0,3}[\dOoQDIl|SsBZz]{4}/);if(!g)continue;
+      const w=g[0].replace(/[ \-–_.]/g,'').replace(/[OoQDIl|SsBZz]/g,c=>M[c]);if(/^[56]\d{15}$/.test(w)&&luhn(w)&&!(iban&&iban.includes(w))){card=w;break}}}
+  if(!card)for(const s of st){if(s.length===16&&/^[56]/.test(s)&&luhn(s)&&!(iban&&iban.includes(s))){card=s;break}}
   /* نام صاحب حساب */
   let holder='';for(const l of String(text||'').split(/\n/)){const m=l.match(CDSKW);if(!m)continue;let v=l.slice(m.index+m[0].length).replace(/[^؀-ۿ‌\s]/g,' ').replace(/\s+/g,' ').trim();
     v=v.replace(/^(?:آقای|خانم|جناب|سرکار)\s+/,'').replace(/\s*(?:بانک|شماره|شبا|کارت|حساب).*$/,'').trim();if(v.length>=3&&v.split(' ').length<=5){holder=v;break}}
+  /* v114.2: روی خود کارت اسم بی «به نام» نوشته می‌شود: خطی که فقط ۲ تا ۴ کلمه فارسی دارد و هیچ کلمه بانکی/کارتی در آن نیست؛ نزدیک‌ترین به خط شماره کارت */
+  if(!holder&&(card||iban)){const L=String(text||'').split(/\n/),ci=L.findIndex(l=>{const d=rcvFix(l).replace(/\D/g,'');return card&&d.includes(card.slice(0,8))});let bd=1e9;
+    L.forEach((l,i)=>{const v=l.replace(/[^؀-ۿ‌\s]/g,' ').replace(/\s+/g,' ').trim(),W=v.split(' ').filter(Boolean);
+      if(W.length<2||W.length>4||W.some(w=>w.replace(/‌/g,'').length<2)||v.length<5||v.length>32||CDSNO.test(v)||l.replace(/\s/g,'').length>v.replace(/\s/g,'').length+3)return;
+      const d=ci>=0?Math.abs(i-ci):i;if(d<bd){bd=d;holder=v.replace(/^(?:آقای|خانم|جناب|سرکار)\s+/,'')}})}
   return {iban,card,holder}}
+const CDSNO=/بانک|کارت|شبا|حساب|شماره|ملی|ملت|صادرات|تجارت|سپه|مسکن|کشاورزی|رفاه|پاسارگاد|سامان|پارسیان|اقتصاد|نوین|آینده|شهر|سینا|مهر|ایران|رسالت|انصار|توسعه|تعاون|کارآفرین|گردشگری|خاورمیانه|پست|قرض|الحسنه|اعتبار|انقضا|تاریخ|رمز|عضو|شتاب|شبکه|بلو|ویپاد|مرکزی|معتبر|اینترنتی|هدیه|خرید|بن|مشتری|انتقال|واریز|مبلغ|ریال|تومان/;
 let CDS=null,CDSE=null;
 /* خواندن دوم فقط انگلیسی: عدد لاتین داخل خط فارسی را tesseract فارسی تکه‌تکه و برعکس می‌نویسد؛ این یکی رقم‌ها را به همان ترتیب می‌خواند */
 async function cdsEng(){if(CDSE)return CDSE;await ocrLib();CDSE=window.Tesseract.createWorker(['eng'],1,{workerPath:ocrUrl('worker.min.js'),corePath:ocrUrl('tesseract-core-lstm.wasm.js'),langPath:new URL('ocr',location.href).href,workerBlobURL:false,gzip:true});

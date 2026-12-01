@@ -6479,3 +6479,10 @@ html[data-theme=dark] #sheet .cdss.w{color:#fbbf24}
 .dkl .abpi .tx b{font-size:14px}
 .dkl .abpi .dkst b{color:#8a6410}
 html[data-theme=dark] .dkl .abpi .dkst b{color:#ecd08a}
+
+/* v114.2: تیک «اثر عیار» در ردیف خرید طلا */
+#qa .stayo{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:8px 0 2px}
+#qa .stayo>span{font-size:12px;font-weight:800;color:var(--mut)}
+#qa .stayb{all:unset;cursor:pointer;padding:6px 12px;border-radius:999px;font-size:12.5px;font-weight:800;color:var(--blu);background:color-mix(in srgb,var(--blu) 9%,var(--card));box-shadow:inset 0 0 0 1.3px color-mix(in srgb,var(--blu) 30%,transparent)}
+#qa .stayb.on{color:#fff;background:var(--blu);box-shadow:none}
+#qa .stayo em{flex-basis:100%;font-style:normal;font-size:11.5px;color:var(--mut)}
