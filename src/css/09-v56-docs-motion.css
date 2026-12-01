@@ -6486,3 +6486,6 @@ html[data-theme=dark] .dkl .abpi .dkst b{color:#ecd08a}
 #qa .stayb{all:unset;cursor:pointer;padding:6px 12px;border-radius:999px;font-size:12.5px;font-weight:800;color:var(--blu);background:color-mix(in srgb,var(--blu) 9%,var(--card));box-shadow:inset 0 0 0 1.3px color-mix(in srgb,var(--blu) 30%,transparent)}
 #qa .stayb.on{color:#fff;background:var(--blu);box-shadow:none}
 #qa .stayo em{flex-basis:100%;font-style:normal;font-size:11.5px;color:var(--mut)}
+
+/* v114.6: «حواله از مشتری» — مانده کسانی که به ما بدهکارند قرمز (طلبکاریم)، بقیه آبی */
+#sheet .ptm .ptm-br .tx small em.kr{color:var(--red)!important}
