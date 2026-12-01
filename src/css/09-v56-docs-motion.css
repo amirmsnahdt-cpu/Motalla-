@@ -6489,3 +6489,7 @@ html[data-theme=dark] .dkl .abpi .dkst b{color:#ecd08a}
 
 /* v114.6: «حواله از مشتری» — مانده کسانی که به ما بدهکارند قرمز (طلبکاریم)، بقیه آبی */
 #sheet .ptm .ptm-br .tx small em.kr{color:var(--red)!important}
+/* v114.7: «حواله به مشتری» به تفکیک روز — سرتیتر هر روز یک نوار چسبان با تعداد و جمع */
+#sheet .ptm .ptm-bt.ddh{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:6px;margin:2px 0 4px;padding:5px 12px;border-radius:12px;background:var(--card);box-shadow:0 0 0 1.5px color-mix(in srgb,var(--blu) 30%,transparent),0 4px 10px -6px rgba(0,0,0,.25);text-align:start;font-size:13px}
+#sheet .ptm .ptm-bt.ddh .ddbs{margin:0;font-style:normal;font-weight:900;color:var(--blu)}
+#sheet .ptm .ptm-bt.ddh small{font-size:11px;font-weight:700;color:var(--mut);margin-inline-start:4px}

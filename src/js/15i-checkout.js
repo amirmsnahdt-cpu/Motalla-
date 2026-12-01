@@ -93,11 +93,21 @@ function ckList(){const q0=clean(CK.q||''),q=nzName(toEn(q0)),dOk=pDig(q0);
     return (D1.length?`<div class="ptm-bt">به ما بدهکارند · از حساب آن‌ها <em class="ddbs">${fmt(D.reduce((s,o)=>s-o.r,0))}</em></div>`+D1.map(row).join(''):`<div class="ptm-bt">${q?'بدهکاری با این نام پیدا نشد':'هیچ حسابی به ما بدهکار نیست'}</div>`)
       +(O1.length?`<div class="ptm-bt">حساب‌های دیگر</div>`+O1.map(row).join(''):'')
       +(more>0?`<button type="button" class="ptm-br add" data-act="ckMore"><span class="ckbi">${ic('chev')}</span><span class="tx"><b>نمایش بیشتر</b><small>${toFa(String(more))} حساب دیگر · یا نام را جستجو کنید</small></span></button>`:'')+ckNmRow(q0)}
-  /* v71.3: همه حساب‌هایی که بدهکاریم (بدون سقف تعداد؛ فهرست خودش اسکرول می‌خورد) + واریزی‌های بی‌حساب */
-  const C0=oweAccts(q0),D0=oweDeps(q0),NC=CK.lim||40,C=C0.slice(0,NC),D=D0.slice(0,Math.max(20,NC/2)),more=C0.length>C.length||D0.length>D.length;
-  if(!C.length&&!D.length)return `<div class="ptm-bt">${q?'کسی در فهرست پیدا نشد':'به هیچ مشتری‌ای بدهکار نیستیم و واریزیِ ارسال‌نشده‌ای نیست'}</div>${ckNmRow(q0)}`;
-  return (C.length?`<div class="ptm-bt">مشتری‌هایی که به آنها بدهکاریم</div>`+C.map(o=>ckPr('cu',o.c.id,cuName(o.c),'بدهکاریم',o.a,oweSub(o),typeof cuIbTx==='function'?cuIbTx(o.c):'')+(o.D.length>1||(o.D.length&&o.f>0)?`<div class="ddw">${o.D.map(([x,l])=>ckPrDep(x,l,o.D.length)).join('')}</div>`:'')).join(''):'')
-    +(D.length?ddGroups(D).map(g=>`<div class="ptm-bt">واریزی‌های ارسال‌نشده · ${esc(ddLab(g.d))} <em class="ddbs">${fmt(g.s)}</em></div>`+g.L.map(([x,r])=>ckPr('dep',x.id,fullName(x),'مانده',r,['واریز '+esc(payLab(PD(x))),x.settled?'بخشی تسویه شده':'',x.bankShow?esc(x.bankShow):''].filter(Boolean).join('، '))).join('')).join(''):'')+(more?`<button type="button" class="ptm-br add" data-act="ckMore"><span class="ckbi">${ic('chev')}</span><span class="tx"><b>نمایش بیشتر</b><small>${toFa(String(C0.length+D0.length-C.length-D.length))} مورد دیگر · یا نام را جستجو کنید</small></span></button>`:'')+ckNmRow(q0)}
+  /* v114.7 (صاحب اپ: «حواله به مشتری: همه مشتری‌هایی که بدهکاریم به تفکیک روز — امروزها با هم، فرداها با هم، پس‌فرداها و بقیه؛ هر کدام با مبلغ و روز»):
+     هر واریزیِ ارسال‌نشده (حساب‌دار یا بی‌حساب) یک ردیف در گروه روز لیستش؛ طلب آزادِ هر حساب (هنوز در لیست واریز نیست) گروه جدا؛ هر گروه با تعداد و جمع */
+  const C0=oweAccts(q0),D0=oweDeps(q0),t0=todayISO(),t1=isoAdd(t0,1),t2=isoAdd(t0,2),IT=[];
+  const bkS=x=>[ddBk(x),x.iban?'…'+toFa(String(x.iban).slice(-4)):'',holdOf(x)&&holdOf(x)!==clean(x.name||'')?holdOf(x):''].filter(Boolean).join(' · ');
+  const ph=c=>c&&c.phone?'<bdi dir="ltr">'+esc(toFa(c.phone))+'</bdi>':'';
+  C0.forEach(o=>{o.D.forEach(([x,l])=>IT.push({d:ddK(x),k:'dep',id:x.id,n:cuName(o.c),v:l,s:[esc(bkS(x)),x.settled?'بخشی تسویه شده':'',ph(o.c)].filter(Boolean).join('، ')}));
+    if(o.f>0)IT.push({d:'f',k:'cu',id:o.c.id,n:cuName(o.c),v:o.f,s:[o.c.grp?esc(o.c.grp):'',ph(o.c),o.D.length?'واریزی '+ddTx(o.D):''].filter(Boolean).join('، '),ib:typeof cuIbTx==='function'?cuIbTx(o.c):''})});
+  D0.forEach(([x,r])=>IT.push({d:ddK(x),k:'dep',id:x.id,n:fullName(x),v:r,s:[esc(bkS(x)),'بدون حساب'].filter(Boolean).join('، ')}));
+  if(!IT.length)return `<div class="ptm-bt">${q?'کسی در فهرست پیدا نشد':'به هیچ مشتری‌ای بدهکار نیستیم و واریزیِ ارسال‌نشده‌ای نیست'}</div>${ckNmRow(q0)}`;
+  const gk=d=>d==='f'?'f':!d||d<=t0?'0':d===t1?'1':d===t2?'2':'3',GT={0:'امروز',1:'فردا',2:'پس‌فردا',3:'روزهای بعد',f:'آزاد · هنوز در لیست واریز نیست'},G={};
+  IT.forEach(z=>{const k=gk(z.d);(G[k]=G[k]||[]).push(z)});
+  const NC=CK.lim||40;let shown=0,more=0;
+  const out=['0','1','2','3','f'].filter(k=>G[k]).map(k=>{const L=G[k].sort((a,b)=>k==='3'&&a.d!==b.d?(a.d<b.d?-1:1):b.v-a.v),sum=L.reduce((s2,z)=>s2+z.v,0),room=Math.max(q?20:8,NC-shown),V=L.slice(0,room);shown+=V.length;more+=L.length-V.length;
+    return `<div class="ptm-bt ddh"><span>${GT[k]} <small>${toFa(String(L.length))} مورد</small></span><em class="ddbs">${fmt(sum)}</em></div>`+V.map(z=>ckPr(z.k,z.id,z.n,(k==='3'||k==='0'&&z.d&&z.d<t0?esc(ddLab(z.d))+' · ':'')+'بدهکاریم',z.v,z.s,z.ib||'')).join('')}).join('');
+  return out+(more>0?`<button type="button" class="ptm-br add" data-act="ckMore"><span class="ckbi">${ic('chev')}</span><span class="tx"><b>نمایش بیشتر</b><small>${toFa(String(more))} مورد دیگر · یا نام را جستجو کنید</small></span></button>`:'')+ckNmRow(q0)}
 /* v61.30: کارتخوان و حساب ما مثل بقیه فهرست‌ها: جستجو بالا، فهرست زیرش */
 /* v86.8 (خواسته صاحب اپ: «در حواله و کارتخوان لیست همه بانک‌ها با موجودی طلبکاریم؛ اسکرول درست؛ افزودن حساب بانکی از همین‌جا
    که در زبانه بانک هم ذخیره شود»): همه حساب‌های نوع بانک (بیشترین موجودی بالا)، لوگو + برچسب رنگی طلبکاریم/بدهکاریم،
