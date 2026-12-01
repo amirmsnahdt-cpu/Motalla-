@@ -201,7 +201,7 @@ function wdShow(){const c=svCu();if(!c||!WD)return;const no=sv.edit?sv.edit.no:i
   sheet(`<div class="wdw"><div class="sh-h"><div><b>واریز به مشتری</b><small class="shsub">${esc(cuName(c))} · مانده به لیست واریزی می‌رود</small></div><button class="x" data-act="wdBack" aria-label="بازگشت">×</button></div>
   <div class="px8a wdam2"><small>مبلغ واریز</small><label class="px8i"><input id="wdA" class="ltr" inputmode="numeric" value="${WD.amount?Number(WD.amount).toLocaleString('en-US'):''}" autocomplete="off" aria-label="مبلغ واریز"><i>تومان</i></label><div class="px8l">مانده آزاد <b class="n">${fmt(WD.max)}</b> تومان</div></div>${sv.edit&&wdPend(c,sv.edit.no)?wdSumHTML(c,sv.edit.no,WD.max+wdPend(c,sv.edit.no)):''}
   <div class="f6 bzf6 wdf6">${(()=>{const sec=(ico,t,x)=>`<div class="c9h"><span class="c9hi">${ic(ico)}</span><b>${t}</b>${x||''}</div>`;/* v76.2 (خواسته صاحب اپ): مثل فرم خرید دستی — بخش‌های عنوان‌دار با ردیف‌های یک‌خطی در کارت */
-    return sec('bank','حساب بانکی مشتری',(WD.from==='c'?'<i>از مشخصات مشتری</i>':WD.from==='e'?'<i>از واریزی قبلی</i>':''))+(typeof cdsBtns==='function'?cdsBtns():'')+'<div class="cdss" id="cdsS" hidden></div>'
+    return sec('bank','حساب بانکی مشتری',(WD.from==='c'?'<i>از مشخصات مشتری</i>':WD.from==='e'?'<i>از واریزی قبلی</i>':''))+(typeof cdsBtns==='function'?(cdsWarm(),cdsBtns()):'')+'<div class="cdss" id="cdsS" hidden></div>'
     +`<div class="f6g"><div class="f6r wdibr"><label for="wdI">شبا</label><div class="f6i ibin"><input id="wdI" inputmode="numeric" value="${esc(ibanGroups(WD.iban))}" placeholder="۲۴ رقم" autocomplete="off" enterkeyhint="next"><span class="ibir">IR</span><span class="ibbk" id="wdIb"></span></div><small class="eh" id="wdIv"></small></div>
     ${f6Row('wdK','کارت',grp4(WD.card),{ltr:1,im:'numeric',ph:'۱۶ رقم · اختیاری',hint:1})}${f6Row('wdH','صاحب حساب',WD.holder,{ph:'نام صاحب حساب',hint:1,last:1})}</div>`
     +sec('cal','تاریخ واریز')+`<div class="f6g"><button class="bzdate wdd" data-act="wdCal">${ic('cal')}<span><b>${esc(payLab(WD.pay))}</b><small>${esc(dates(WD.pay).wd+' '+dates(WD.pay).fa)}</small></span>${ic('chev')}</button></div>`})()}</div>
@@ -220,6 +220,14 @@ function wdDocInfo(c){const X=(sv&&sv.xr)||[],rate=sv?sv.rate:0,items=[];let gw=
   gw=Math.round(gw*1000)/1000;return {items,w:gw,ppg:gw?Math.round(ga/gw):0}}
 ACT.wdBack=()=>{wdRead();const tg=WD&&WD.tg;WD=null;ckOpen(tg)};
 ACT.wdCal=()=>{wdRead();openCal(WD.pay||payDef(),iso=>{if(!WD)return;WD.pay=iso;wdShow()},{title:'تاریخ واریز',sub:'واریز مانده به حساب مشتری'})};
+/* v113.6 (صاحب اپ: «بعد از تخصیص واریزی به روز خاص باید خود سند را بیاورد که بتوانم پرینت بگیرم، نه پنجره ثبت را»):
+   وقتی بعد از «واریز به حساب مشتری» از همان جعبه حساب (این سند / کل حساب / مانده قبلی) دیگر پولی نمانده و طلا/سکه/ارزی هم باز نیست،
+   سند ثبت می‌شود و صفحه خود سند (با دکمه چاپ) باز می‌شود؛ اگر چیزی مانده، مثل قبل پنجره تسویه برمی‌گردد */
+function wdAllGone(tg){try{const C0=CK;CK={...(C0||{}),tg};let fr,L;try{fr=wdFree();L=svBalL()}finally{CK=C0}if(fr>1)return false;const j=tg==='p'?1:tg==='d'||!svCu()?2:3;
+  return !(L||[]).some(z=>z[0]!=='r'&&Math.abs(+z[j]||0)>1e-6)}catch(e){return false}}
+function svGoDoc(){const c=svCu(),no=sv&&sv.edit&&sv.edit.no;if(!c||no==null){svFinish();return}svAuto('leave');
+  const t=(c.txs||[]).filter(x=>!x.del&&x.type==='inv'&&String(x.no)===String(no)).pop();custId=c.id;PARENT.cust=c.grp==='بانک'?'banks':'custs';navBack=true;go('cust');
+  if(!t)return;invOpen(c.id,t.id);setTimeout(()=>toast(invTitle(t)+' ثبت شد · واریزی رفت به لیست','','چاپ فاکتور',()=>{if(cur==='inv'&&ACT.invPrint)ACT.invPrint()}),200)}
 ACT.wdSave=()=>{wdRead();const c=svCu();if(!c||!WD)return;const X=Math.round(+WD.amount||0);
   if(!X){toast('مبلغ واریز را بنویسید',true);$('wdA').focus();return}if(X>WD.max+1){toast('مبلغ از مانده آزاد ('+fmt(WD.max)+') بیشتر است',true);$('wdA').focus();return}
   if(WD.iban&&(WD.iban.length!==24||!ibanOk('IR'+WD.iban))){toast('شماره شبا درست نیست',true);$('wdI').focus();return}
@@ -234,7 +242,7 @@ ACT.wdSave=()=>{wdRead();const c=svCu();if(!c||!WD)return;const X=Math.round(+WD
   if(dateVal!==todayISO()){dateVal=todayISO();ls.set('m_date',dateVal)}
   const ne={id:nid++,name,title:c.title||'',phone:toEn(c.phone||''),nid:toEn(c.nid||''),code:String(no),weight:T.w?String(T.w):'',amount:X,ppg:T.ppg,items:T.items.map(x=>({...x})),iban,card:WD.card||'',bank:'',holder:holder&&hnz(holder)!==hnz(cn)?holder:'',payDate:WD.pay||payDef(),kind:'buy',settles:[],wd:{cu:c.id,no,amt:X},entryDate:todayISO(),createdBy:who(),updatedBy:who(),updatedAt:now};
   entries.push(ne);saveE();alloc=null;logA('add','ثبت واریزی (مانده سند)',name+' | سند '+toFa(no)+' | '+fmt(X)+' تومان | واریز '+dates(ne.payDate).fa,{ids:[ne.id],after:pick(ne)});
-  const tg=WD.tg;WD=null;/* v81.7: اول خود دکمه «✓ ارسال شد» می‌شود، بعد پنجره تسویه (WD=null جلوی ثبت دوباره را می‌گیرد) */{const B=document.querySelector('#sheet .sh-h .xtop');if(B&&typeof btnOk==='function')btnOk(B,'ارسال شد')}setTimeout(()=>{render();ckOpen(tg)},RM()?0:650);toast(fmt(X)+' تومان رفت به لیست واریزی '+(payLab(ne.payDate)||dates(ne.payDate).fa)+(iban?'':' (بدون شبا؛ خطادار)'),!iban,'دیدن واریزی',()=>ACT.depGo({e:ne.id}))};
+  const tg=WD.tg;WD=null;/* v81.7: اول خود دکمه «✓ ارسال شد» می‌شود، بعد پنجره تسویه (WD=null جلوی ثبت دوباره را می‌گیرد) */{const B=document.querySelector('#sheet .sh-h .xtop');if(B&&typeof btnOk==='function')btnOk(B,'ارسال شد')}setTimeout(()=>{render();if(wdAllGone(tg))svGoDoc();else ckOpen(tg)},RM()?0:650);toast(fmt(X)+' تومان رفت به لیست واریزی '+(payLab(ne.payDate)||dates(ne.payDate).fa)+(iban?'':' (بدون شبا؛ خطادار)'),!iban,'دیدن واریزی',()=>ACT.depGo({e:ne.id}))};
 ACT.svWdRow=()=>toast('این ردیف از تأیید واریزی در بانک ساخته شده؛ برای تغییر، خود واریزی را عوض کنید')
 
 /* ---- v98.6 پنجره «مبلغ واریزی» (wdAmt): مبلغ در راه یک واریزی سند را مستقیم عوض می‌کند (wdAdj) — سقف = بدهی ما − واریزی‌های دیگر، کف = بخش ارسال‌شده و تسویه‌های در انتظار */

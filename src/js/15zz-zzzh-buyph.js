@@ -13,5 +13,12 @@ function bphMsg(o){toast((bphSell(o)?'فروش کالا':'خرید از مشتر
 /* پیش از باز شدن دوربین: اگر پله‌ای ناقص است، دوربین باز نشود و همان پله نشان داده شود */
 document.addEventListener('click',e=>{const b=e.target&&e.target.closest&&e.target.closest('label.stcam');if(!b||cur!=='sell'||!sv||!sv.qa||!bphCur())return;
   try{stRead()}catch(_){}const S=stSteps(),miss=S.findIndex(s=>!stOk(s));
-  if(miss>=0){e.preventDefault();e.stopPropagation();GAL=null;sv.qa.st=miss;stRe();toast(S[miss].msg||S[miss].lab+' را بزنید',true)}},true);
+  if(miss>=0){e.preventDefault();e.stopPropagation();GAL=null;sv.qa.st=miss;stRe();toast(S[miss].msg||S[miss].lab+' را بزنید',true);return}
+},true);
+/* v113.6 (صاحب اپ: «با دقت عکس گرفته نمی‌شود، باید چند بار بزنم تا دوربین باز شود»): کروم/وب‌ویو برچسبِ دکمه عکس را وقتی متنِ فیلدِ پله
+   انتخاب‌شده است (فیلد با فوکوس همه متنش را انتخاب می‌کند) به ورودی فایل نمی‌رساند و دوربین باز نمی‌شد. برای همه دکمه‌های عکس (برچسبی که ورودی فایل دارد)
+   خودمان همان لحظه ورودی را باز می‌کنیم؛ اگر شنونده‌ای پیش‌تر جلویش را گرفته (پله ناقص) کاری نمی‌کنیم */
+document.addEventListener('click',e=>{if(e.defaultPrevented)return;const t=e.target,L=t&&t.closest&&t.closest('label');if(!L||t.tagName==='INPUT')return;
+  const I=L.querySelector('input[type=file]');if(!I||I.disabled)return;e.preventDefault();
+  try{const s=window.getSelection&&window.getSelection();if(s&&s.removeAllRanges)s.removeAllRanges()}catch(_){}I.click()},true);
 function bphDone(){const o=cur==='sell'&&sv&&sv.qa?bphCur():null;if(!o||!xrPh(o).length)return;GAL=null;stFinish()}

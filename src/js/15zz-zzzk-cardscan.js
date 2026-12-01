@@ -2,7 +2,7 @@
    صاحب اپ: «برای واریزی به حساب، با یک عکس اطلاعات کارت وارد شود». عکس کارت بانکی، عکس صفحه پیام مشتری یا هر کاغذی که شبا/کارت دارد.
    همه چیز روی گوشی (همان tesseract برنامه + رقم‌خوان فارسی 15zz-zzy). حدس نمی‌زند: شبا فقط با رقم کنترلی درست (ibanOk) و کارت فقط با
    الگوریتم لون (luhn) و پیش‌شماره بانک شناخته‌شده پذیرفته می‌شود؛ نام فقط از خطی که «به نام / صاحب حساب / دارنده» دارد */
-const CDSKW=/(?:نام\s*صاحب\s*حساب|صاحب\s*حساب|نام\s*دارنده(?:\s*(?:حساب|کارت))?|دارنده(?:\s*(?:حساب|کارت))?|به\s*نام|بنام|نام\s*و\s*نام\s*خانوادگی)\s*[:：\-]?\s*/;
+const CDSKW=/(?:نام\s*صاحب\s*حساب|صاحب\s*حساب|نام\s*دارنده(?:\s*(?:حساب|کارت))?|دارنده(?:\s*(?:حساب|کارت))?|به\s*نام|بنام|نام\s*و\s*نام\s*خانوادگی|نام(?=\s*[:：]))\s*[:：\-]?\s*/;/* v113.6: «نام:» تنها هم (کلمه «به» گاهی خوانده نمی‌شود) */
 /* رشته‌های رقمی هر خط: پشت‌سرهم، با گروه‌های برعکس (tesseract گروه‌های عدد لاتین را در خط فارسی برعکس می‌نویسد)، و رشته‌های رقم‌خوان فارسی */
 function cdsStreams(text,F){const S=new Set(),en=rcvFix(text||'');en.split(/\n/).forEach(l=>{const d=l.replace(/\D/g,'');if(d.length>=16)S.add(d);
     const r=l.replace(/\d+(?:[ \-–_.]+\d+)+/g,m=>m.split(/[ \-–_.]+/).reverse().join('')).replace(/\D/g,'');if(r.length>=16)S.add(r)});
@@ -26,12 +26,22 @@ let CDS=null,CDSE=null;
 /* خواندن دوم فقط انگلیسی: عدد لاتین داخل خط فارسی را tesseract فارسی تکه‌تکه و برعکس می‌نویسد؛ این یکی رقم‌ها را به همان ترتیب می‌خواند */
 async function cdsEng(){if(CDSE)return CDSE;await ocrLib();CDSE=window.Tesseract.createWorker(['eng'],1,{workerPath:ocrUrl('worker.min.js'),corePath:ocrUrl('tesseract-core-lstm.wasm.js'),langPath:new URL('ocr',location.href).href,workerBlobURL:false,gzip:true});
   try{return await CDSE}catch(e){CDSE=null;throw e}}
-async function cdsRun(url){const W=await ocrWorker();let im=new Image();await new Promise((r,j)=>{im.onload=r;im.onerror=j;im.src=url});im=rcvSm(im);
+/* v113.6 (صاحب اپ: «اطلاعات از روی عکس کارت خیلی زمانش زیاد است»): هر جهت عکس یک بار، و دو خواننده هم‌زمان (نه پشت سر هم):
+   فارسی+انگلیسی با یک تلاش (نه دو) و فقط‌انگلیسی؛ عکس تا ۱۶۰۰ پیکسل؛ چرخاندن فقط وقتی در جهت اول چیزی پیدا نشد؛
+   کارتِ تنها (بدون نشانه شبا) با پیدا شدن شماره کارت تمام می‌شود. خواننده‌ها با باز شدن پنجره «واریز به مشتری» از قبل گرم می‌شوند (cdsWarm) */
+const cdsSm=im=>{const W=im.naturalWidth||im.width,H=im.naturalHeight||im.height,k=Math.min(1,1600/Math.max(W,H));if(k>=1)return im;const c=document.createElement('canvas');c.width=Math.round(W*k);c.height=Math.round(H*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);return c};
+function cdsWarm(){if(cdsWarm.on)return;cdsWarm.on=1;setTimeout(()=>{try{ocrWorker().catch(()=>{});cdsEng().catch(()=>{})}catch(_){}},400)}
+async function cdsRun(url){const [W,E]=await Promise.all([ocrWorker(),cdsEng().catch(()=>null)]);let im=new Image();await new Promise((r,j)=>{im.onload=r;im.onerror=j;im.src=url});im=cdsSm(im);
   const ord=rcvAxis(im)?[270,90,0]:[0,90,270],t0=performance.now();let best={iban:'',card:'',holder:''};const sc=x=>(x.iban?2:0)+(x.card?1:0)+(x.holder?.5:0);
-  for(let n=0;n<ord.length;n++){if(n&&performance.now()-t0>26000)break;cdsPaint('در حال خواندن عکس'+(n?' · چرخاندن':'')+'…');const d=ord[n];let R;
-    try{R=await rcpRead(d?rcvRot(im,d):(im instanceof HTMLCanvasElement?im:url),W,{maxTries:n?1:2,budgetMs:n?10000:16000,stop:t=>{const f=cdsFind(t,null);return f.iban&&f.card}})}catch(e){continue}
-    let f=cdsFind(R.text||'',R.fd);
-    if(!f.iban||!f.card){try{const E=await cdsEng(),q=await E.recognize(d?rcvRot(im,d):(im instanceof HTMLCanvasElement?im:url));const g=cdsFind(((q&&q.data&&q.data.text)||'')+'\n'+(R.text||''),R.fd);f={iban:f.iban||g.iban,card:f.card||g.card,holder:f.holder}}catch(e){}}if(!best.holder&&f.holder&&(f.iban||f.card))best.holder=f.holder;if(sc(f)>sc(best))best={...f,holder:f.holder||best.holder};if(best.iban&&best.card)break;if(best.iban&&n)break}
+  for(let n=0;n<ord.length;n++){if(n&&performance.now()-t0>18000)break;cdsPaint('در حال خواندن عکس'+(n?' · چرخاندن':'')+'…');const d=ord[n],src=d?rcvRot(im,d):im;
+    const [R,q]=await Promise.all([rcpRead(src,W,{maxTries:1,budgetMs:9000}).catch(()=>null),E?E.recognize(src).catch(()=>null):null]);
+    const te=(q&&q.data&&q.data.text)||'',tf=(R&&R.text)||'',tx=te+'\n'+tf,fF=cdsFind(tf,R&&R.fd),fE=cdsFind(te,null);
+    /* هر خواننده جدا سنجیده می‌شود (متن‌ها با هم قاطی نمی‌شوند تا از کنار هم افتادن رقم‌ها کارت ساختگی درنیاید)؛ فارسی اول، بعد انگلیسی */
+    const f={iban:fF.iban||fE.iban,card:fF.card||fE.card,holder:fF.holder};
+    if(!best.holder&&f.holder&&(f.iban||f.card))best.holder=f.holder;if(sc(f)>sc(best))best={...f,holder:f.holder||best.holder};
+    if(best.iban)break;
+    /* شماره کارت پیدا شد و نشانه‌ای از شبا (IR، «شبا»، رشته بلند رقم) در عکس نیست → چرخاندن لازم نیست */
+    if(best.card&&!/IR|شبا|ﺷﺒﺎ/i.test(tx)&&!/\d{20,}/.test(tx.replace(/[\s\-]/g,'')))break}
   return best}
 function cdsPaint(s,k){const e=$('cdsS');if(!e)return;e.className='cdss'+(k?' '+k:'');e.innerHTML=s?(k?'':'<i class="rcvsp"></i>')+'<span>'+s+'</span>':'';e.hidden=!s}
 document.addEventListener('change',async e=>{const I=e.target;if(!I||!I.matches||!I.matches('input[data-cds]'))return;const f=I.files&&I.files[0];I.value='';if(!f||!WD)return;

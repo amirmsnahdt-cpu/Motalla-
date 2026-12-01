@@ -6460,3 +6460,15 @@ html[data-theme=dark] #sheet .cdss.w{color:#fbbf24}
 #pv .pvt .pvph.on{color:var(--blu)}
 #pv .pvt .pvph.on i{background:var(--blu)}
 #pv .pvt .pvph.on i::after{translate:-14px 0}
+/* v113.6 فهرست آزمایشگاه‌ها زیر فیلد پله (شرح سکه پارسیان، آزمایشگاه): یک ردیف افقی، انتخاب‌شده‌ها اول (سمت راست) و پررنگ */
+#qa .stlb{margin:8px 0 2px}
+#qa .stlbs{display:flex;gap:7px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;padding:3px 2px 5px;scroll-padding-inline:2px}
+#qa .stlbs::-webkit-scrollbar{display:none}
+#qa .stlbc{flex:none;display:inline-flex;align-items:center;gap:5px;height:36px;padding:0 13px;border-radius:18px;border:0;background:var(--card);color:var(--ink);font:inherit;font-size:14px;font-weight:600;white-space:nowrap;box-shadow:inset 0 0 0 1.3px color-mix(in srgb,var(--blu) 30%,transparent),0 1px 2px rgba(15,23,42,.06);touch-action:manipulation;cursor:pointer}
+#qa .stlbc .i{width:16px;height:16px;stroke-width:2.6}
+#qa .stlbc.on{background:var(--blu);color:#fff;font-weight:900;box-shadow:0 3px 10px color-mix(in srgb,var(--blu) 32%,transparent);animation:stlbPop .26s cubic-bezier(.3,1.4,.5,1)}
+#qa .stlbc.nw{color:var(--blu);font-weight:800;background:color-mix(in srgb,var(--blu) 7%,var(--card));box-shadow:inset 0 0 0 1.3px color-mix(in srgb,var(--blu) 45%,transparent);border:0;outline:1.3px dashed color-mix(in srgb,var(--blu) 55%,transparent);outline-offset:-1.3px}
+#qa .stlbd{flex:none;width:1.5px;margin:6px 2px;border-radius:1px;background:color-mix(in srgb,var(--blu) 25%,transparent)}
+#qa .stlbe{color:var(--mut);font-size:13px;padding:8px 4px}
+@keyframes stlbPop{from{transform:scale(.86)}to{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){#qa .stlbc.on{animation:none}}
