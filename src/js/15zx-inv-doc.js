@@ -109,7 +109,7 @@ function invTbl(h){if(typeof DOMParser==='undefined')return h;const D=new DOMPar
    صفحه ۲۱۰×۱۴۷ (مثل pdfPrintAnd) تا سیستم چاپ خودش برگه را وسط کاغذ بنشاند. html = خود برگه؛ '' یعنی چیزی اضافه نمی‌شود */
 function prShtCSS(html,pl){const Q=pageSpec(html),C=prCal(Q.mmW,Q.mmH,pl),PB=pl==='a'&&!Q.a4&&Q.land&&Math.abs(Q.mmW-210)<1&&Q.mmH>=120&&Q.mmH<=148.5?147:0;if(!C&&!PB)return '';
   const kx=C?C.kx:1,ky=C?C.ky:1,dy=(C?C.y:0)+(PB?(PB-Q.mmH)/2:0),n2=v=>(+v).toFixed(2),rt=C&&C.r?` rotate(${C.r}deg)`:'';
-  return `<style>${PB?`@page{size:${Q.mmW}mm ${PB}mm;margin:0}.sht{height:${PB}mm!important}`:''}.sht>.pg{transform:translate(${n2(C?C.x:0)}mm,${n2(dy)}mm) scale(${kx},${ky})${rt};transform-origin:50% 50%}</style>`}
+  return `<style>${PB?`/*@page{size:A5 landscape}*/@page{size:${Q.mmW}mm ${PB}mm;margin:0}.sht{height:${PB}mm!important}`:''}.sht>.pg{transform:translate(${n2(C?C.x:0)}mm,${n2(dy)}mm) scale(${kx},${ky})${rt};transform-origin:50% 50%}</style>`}
 /* v99.3 این دستگاه از کدام راه چاپ می‌گیرد */
 /* v100.2: اپ اندروید با چاپگر مستقیم (prnDirect) = راه «d» */
 const prPlat=()=>window.AndroidBridge?(prnDirect()?'d':'a'):isIOS()?'i':'w';

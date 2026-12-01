@@ -130,8 +130,11 @@ function pdfPrintAnd(){const fl=PDFK.file,B=window.AndroidBridge;if(!fl||!fl._pa
      kx/ky = عرض و ارتفاع جدا (تنظیم «کشیدن»). */
   /* PB = قد صفحه‌ای که به چاپ می‌رود برای برگه‌های افقیِ ۲۱ سانتی (A5 و ۲۱×۱۴): ۱۴۷ میلی‌متر = یک میلی‌متر کمتر از کاغذ A5. برگه وسط همین صفحه می‌نشیند
      (۲۱×۱۴: ۳٫۵ میلی‌متر بالا و پایین، همان جایی که سیستم چاپ خودش می‌گذاشت؛ A5: نیم میلی‌متر از حاشیه سفید بریده می‌شود) و اگر «ارتفاع چاپ» بیشتر شود جا برای بلند شدن دارد. */
+  /* v113.9 (عکس صاحب اپ: پنجره چاپ اندروید «ISO A5» عمودی و برگه افقی کوچک بالای صفحه): اپ اندروید اندازه کاغذ پنجره را از متن «@page{size:A5 landscape» می‌خواند
+     (MainActivity.pageSize)؛ صفحه ۲۱۰×۱۴۷ میلی‌متری را نمی‌شناخت و کاغذ را A5 عمودی می‌گذاشت. حالا یک توضیح CSS با همان متن جلوی صفحه می‌آید → پنجره از اول A5 افقی است
+     و صفحه ۱۴۷ میلی‌متری در کاغذ ۱۴۸ میلی‌متری، صد درصد و وسط چاپ می‌شود (بدون APK تازه). */
   const C=prCal(Q.mmW,Q.mmH,'a'),kx=C?C.kx:1,ky=C?C.ky:1,n2=v=>(+v).toFixed(2),PB=!Q.a4&&Q.land&&Math.abs(Q.mmW-210)<1&&Q.mmH>=120&&Q.mmH<=148.5?147:0,HB=PB||Q.mmH,
-    pz=`@page{size:${Q.cz||PB?Q.mmW+'mm '+n2(HB)+'mm':(Q.a4?'A4':'A5')+(Q.land?' landscape':'')};margin:0}html,body{margin:0;padding:0;background:#fff}`;
+    pz=`${(Q.cz||PB)&&Q.land?`/*@page{size:${Q.a4?'A4':'A5'} landscape}*/`:''}@page{size:${Q.cz||PB?Q.mmW+'mm '+n2(HB)+'mm':(Q.a4?'A4':'A5')+(Q.land?' landscape':'')};margin:0}html,body{margin:0;padding:0;background:#fff}`;
   const css=C||PB?`${pz}.p{width:${Q.mmW}mm;height:${n2(HB)}mm;overflow:hidden;page-break-after:always;break-after:page}.p:last-child{page-break-after:auto;break-after:auto}.q{width:${n2(Q.mmW*kx)}mm;height:${n2(Q.mmH*ky)}mm;margin:${n2((HB-Q.mmH*ky)/2+(C?C.y:0))}mm 0 0 ${n2(Q.mmW*(1-kx)/2+(C?C.x:0))}mm;box-sizing:border-box;padding:${n2(Q.mv*ky)}mm ${n2(Q.mh*kx)}mm;overflow:hidden${C&&C.r?`;transform:rotate(${C.r}deg);transform-origin:50% 50%`:''}}img{display:block}`
     :`${pz}.p{width:${Q.mmW}mm;height:${Q.mmH}mm;box-sizing:border-box;padding:${Q.mv}mm ${Q.mh}mm;overflow:hidden;page-break-after:always;break-after:page}.p:last-child{page-break-after:auto;break-after:auto}img{display:block}`;
   const html=`<!doctype html><html><head><meta charset="utf-8"><title>${pdfEsc(fl.name.replace(/\.pdf$/,''))}</title><style>${css}</style></head><body>${fl._pages.map(p=>{const im=`<img src="${p.pn||p.j}" style="width:${n2(p.wmm*kx)}mm;height:${n2(p.hmm*ky)}mm;margin:0 auto">`;return `<div class="p">${C||PB?`<div class="q">${im}</div>`:im}</div>`}).join('')}</body></html>`;
