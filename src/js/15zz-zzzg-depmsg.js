@@ -14,13 +14,17 @@ function dpmWords(n){n=Math.round(+n||0);if(!n)return 'صفر';const O=['','یک
   const g3=x=>{const h=Math.floor(x/100),r=x%100,P=[];if(h)P.push(H[h]);if(r>=10&&r<20)P.push(T[r-10]);else{const d=Math.floor(r/10),o=r%10;if(d)P.push(D[d]);if(o)P.push(O[o])}return P.join(' و ')};
   const U=['','هزار','میلیون','میلیارد','هزار میلیارد'],P=[];let i=0;while(n>0&&i<U.length){const x=n%1000;if(x)P.unshift(g3(x)+(U[i]?' '+U[i]:''));n=Math.floor(n/1000);i++}return P.join(' و ')}
 function dpmTxt(e,a,c,no){const bk=(e.bankShow||e.bank||ibanBank(e.iban)||'').replace(/^بانک\s*/,''),shop=((cfgRec()||{}).shop||{}).nm||'طلا و جواهر مطلا',nm=c?cuName(c).replace(/\s*\(.*?\)\s*/g,' ').trim():'';
-  const A=['به نام: '+accName(e),bk?'بانک: '+bk:'',e.iban?'شبا: '+ibanSp(e.iban):'',e.card?'کارت: '+e.card:'',no!=null&&no!==''?'بابت: سند '+no:''].filter(Boolean);
-  return [(nm?'سلام '+nm+' عزیز':'سلام')+'،','لطفاً مبلغ '+fmt(a)+' تومان ('+dpmWords(a)+' تومان) را به حساب زیر واریز کنید:','',...A,'','لطفاً پس از واریز، عکس رسید را بفرستید.','با سپاس، '+shop].join('\n')}
+  /* v114.3 (صاحب اپ: «عددها انگلیسی باشد؛ رسید به شماره پیگیری واریزی‌ها فرستاده شود و شماره نوشته شود»): همه رقم‌ها لاتین (en)؛
+     شماره پیگیری = «شماره پیگیری واریزی‌ها» در تنظیمات فاکتور (wdt)، وگرنه تلفن فروشگاه */
+  const en=v=>toEn(String(v==null?'':v)),cd=en(e.card||'').replace(/\D/g,''),cg=cd.length===16?cd.replace(/(\d{4})(?=\d)/g,'$1 '):en(e.card||'');
+  let tr='';try{tr=en(invCfg('sale').wdt||'')}catch(_){}if(!tr)tr=en(((cfgRec()||{}).shop||{}).tel||'');tr=tr.trim();
+  const A=['به نام: '+accName(e),bk?'بانک: '+bk:'',e.iban?'شبا: '+en(ibanSp(e.iban)):'',e.card?'کارت: '+cg:'',no!=null&&no!==''?'بابت: سند '+en(no):''].filter(Boolean);
+  return [(nm?'سلام '+nm+' عزیز':'سلام')+'،','لطفاً مبلغ '+en(fmt(a))+' تومان ('+dpmWords(a)+' تومان) را به حساب زیر واریز کنید:','',...A,'',tr?'لطفاً پس از واریز، عکس رسید را به شماره '+tr+' بفرستید.':'لطفاً پس از واریز، عکس رسید را بفرستید.','با سپاس، '+shop].join('\n')}
 ACT.dpMsg=d=>{const e=entries.find(z=>String(z.id)===String(d.e));if(!e){toast('واریزی پیدا نشد',true);return}const a=+d.a||depAmt(d);if(!(a>0)){toast('اول مبلغ را بنویسید',true);return}
   const c=d.cu!=null&&d.cu!==''?custs.find(z=>String(z.id)===String(d.cu)):(typeof svCu==='function'&&sv?svCu():null);
   const mv=String(d.i||'').match(/^v(.+)\.(\d+)$/),tv=mv&&c?(c.txs||[]).find(x=>String(x.id)===mv[1]):null;
   const no=d.no!=null&&d.no!==''?d.no:tv?tv.no:(sv&&sv.edit&&String(sv.cuId)===String(c&&c.id)?sv.edit.no:'');
-  DPM={e:e.id,a,cu:c?c.id:null,ph:c&&c.phone?String(c.phone):'',t:dpmTxt(e,a,c,no!==''&&no!=null?toFa(String(no)):'')};sheet(dpmHTML());dpmBind()};
+  DPM={e:e.id,a,cu:c?c.id:null,ph:c&&c.phone?String(c.phone):'',t:dpmTxt(e,a,c,no!==''&&no!=null?String(no):'')};sheet(dpmHTML());dpmBind()};
 function dpmHTML(){const c=DPM.cu!=null?custs.find(z=>String(z.id)===String(DPM.cu)):null,ok=dpmOk(DPM.ph);
   return `<div class="sh-h"><div><b>پیام اطلاعات واریز</b><small class="shsub">${c?'به «'+esc(cuName(c))+'» · ':''}${fmt(DPM.a)} تومان</small></div><button class="x" data-act="close" aria-label="بستن">×</button></div>
   <div class="dpm"><label class="dpmp"><span>${ic('phone')}</span><input id="dpmP" class="ltr" type="tel" inputmode="tel" value="${esc(toFa(DPM.ph))}" placeholder="شماره همراه گیرنده" autocomplete="off" aria-label="شماره همراه"><em id="dpmPk" class="${ok?'ok':''}">${ok?ic('check'):''}</em></label>
