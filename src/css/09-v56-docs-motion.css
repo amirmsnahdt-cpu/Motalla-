@@ -6472,3 +6472,10 @@ html[data-theme=dark] #sheet .cdss.w{color:#fbbf24}
 #qa .stlbe{color:var(--mut);font-size:13px;padding:8px 4px}
 @keyframes stlbPop{from{transform:scale(.86)}to{transform:scale(1)}}
 @media (prefers-reduced-motion:reduce){#qa .stlbc.on{animation:none}}
+/* v113.7 تکه‌های آبشده موجود زیر ردیف «آبشده» در فهرست سند */
+.dkl .abpk{margin:0 0 4px;padding-inline-start:18px;position:relative}
+.dkl .abpk::before{content:"";position:absolute;inset-inline-start:8px;top:4px;bottom:8px;width:2px;border-radius:2px;background:color-mix(in srgb,#c9992e 45%,transparent)}
+.dkl .abpi .av{width:32px;height:32px}
+.dkl .abpi .tx b{font-size:14px}
+.dkl .abpi .dkst b{color:#8a6410}
+html[data-theme=dark] .dkl .abpi .dkst b{color:#ecd08a}

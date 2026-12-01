@@ -220,3 +220,10 @@ function stRfS(x){const L=rfSold(svCu());if(!L.length&&!x.rf)return [];
     {opt:1,opts:()=>[...L.map(p=>({v:p.key,t:p.nm,sub:['فروش',p.date?payLab(p.date):'','سند '+toFa(String(p.no)),p.av<p.w-0.0004?'از '+wFmt(p.w)+' گرم':''].filter(Boolean).join(' · '),amt:wFmt(p.av),lab:'گرم · عیار '+toFa(String(p.ay)),ico:'ring',cls:'ab'})),{v:'-',t:'بدون انتخاب',sub:'طلایی که در این فهرست نیست',ico:'plus'}],
      lab0:v=>{const p=v&&L.find(z=>z.key===v);return p?p.nm:''}})]}
 function stRfN(x){if(!x.rf)return {};const p=rfSold(svCu()).find(z=>z.key===x.rf);if(!p)return {};return {need:()=>(parseFloat(x.w)||0)>p.av+0.0004,msg:'وزن مرجوعی از وزن فروخته‌شده بیشتر است · '+wFmt(p.av)+' گرم'}}
+/* v113.7 (صاحب اپ: «در آبشده به اسامی پارسیان نیازی نیست؛ موجودی آبشده را لیست کند؛ آبشده‌ها با وزن و عیار مثل کالاها لیست شود»):
+   در فهرست فروش و پرداخت، زیر ردیف «آبشده» هر تکه موجود یک ردیف است (نام: انگ/آزمایشگاه/شرح، زیرش از کدام مشتری و سند؛ کنارش وزن موجود و عیار).
+   زدن = ردیف آبشده با همان تکه (وزن، عیار، آزمایشگاه، انگ پر) و رفتن به پله وزن برای اصلاح */
+function abPcRows(){let L=[];try{L=abList()}catch(e){return ''}if(!L.length)return '';
+  return `<div class="abpk">${L.slice(0,40).map(p=>`<button type="button" class="bzsr dkrw fix gd hst abpi" data-act="dkAbPc" data-k="${esc(p.key)}"><span class="av">${ic('coin')}</span><span class="tx"><b>${esc(abNm(p))}</b><small>${esc(abSub(p))}</small></span><span class="dkst"><b>${wFmt(p.av)} گرم</b><small>${esc(abAyT(p))}${p.av<p.w-0.0004?' · از '+wFmt(p.w):''}</small></span></button>`).join('')}${L.length>40?`<div class="eh" style="padding:6px 12px">${toFa(L.length-40)} تکه دیگر در صفحه موجودی</div>`:''}</div>`}
+ACT.dkAbPc=d=>{if(!sv||!sv.qa)return;ACT.dkF({id:'g:ab'});if(!sv.qa)return;const S=stSteps(),i=S.findIndex(s=>s.k==='pc');if(i<0)return;S[i].set(d.k);
+  const w=S.findIndex(s=>s.k==='w');sv.qa.st=w>=0?w:i+1;sv.qa.stMax=Math.max(sv.qa.stMax||0,sv.qa.st);svKeep();stRe()};
