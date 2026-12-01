@@ -46,12 +46,20 @@ function prnPickHTML(){const C=prnCfg(),L=PRN.list;
 function prnPaint(){if(PVA.m!=='prn')return;const el=$('pva');if(el)el.innerHTML=prnPickHTML()}
 function prnFind(){const B=prnB();if(!B||!B.prnFind)return;PRN.find=1;PRN.msg='';PRN.list=PRN.list.filter(o=>o.man);try{B.prnFind(6000)}catch(e){PRN.find=0}prnPaint();setTimeout(()=>{if(PRN.find){PRN.find=0;prnPaint()}},16000)}
 /* چاپگر انتخاب شد: توانایی‌ها پرسیده می‌شود، بهترین قالب ذخیره می‌شود */
-async function prnUse(o,paths){PRN.chk=o.h+':'+o.p;PRN.msg='';prnPaint();let I=null;
+async function prnUse(o,paths,q){PRN.chk=o.h+':'+o.p;PRN.msg='';if(!q)prnPaint();let I=null;
   for(const rp of paths||[o.rp||'ipp/print']){I=await prnInfoP(o.h,o.p||631,rp);if(I&&I.ok){o.rp=rp;break}}
-  PRN.chk='';if(!I||!I.ok){PRN.msg='«'+(o.n||o.h)+'» جواب نداد؛ روشن است و گوشی به همان وای‌فای وصل است؟';prnPaint();return}
-  const F=prnFmts(I);if(!F.length){PRN.msg='این چاپگر چاپ مستقیم را پشتیبانی نمی‌کند؛ «این بار با پنجرهٔ اندروید» را بزنید';prnPaint();return}
+  PRN.chk='';if(!I||!I.ok){PRN.msg='«'+(o.n||o.h)+'» جواب نداد؛ روشن است و گوشی به همان وای‌فای وصل است؟';if(!q)prnPaint();return null}
+  const F=prnFmts(I);if(!F.length){PRN.msg='این چاپگر چاپ مستقیم را پشتیبانی نمی‌کند؛ «این بار با پنجرهٔ اندروید» را بزنید';if(!q)prnPaint();return null}
   const md=I.media||[],c={h:o.h,p:+o.p||631,rp:o.rp||'ipp/print',n:I.name||o.n||o.h,model:I.model||o.ty||'',...F[0],alt:F.slice(1),a5:md.some(m=>/iso_a5/.test(m)),a4:md.some(m=>/iso_a4/.test(m)),at:Date.now()};
-  prnSave(c);const st=prnState(I);toast('چاپگر وصل شد: '+c.n+(st.bad?' — '+st.t:''),!!st.bad);PVA.m='';pvaReopen()}
+  prnSave(c);const st=prnState(I);if(q){toast('چاپگر «'+c.n+'» خودکار وصل شد'+(st.bad?' — '+st.t:''),!!st.bad);return c}toast('چاپگر وصل شد: '+c.n+(st.bad?' — '+st.t:''),!!st.bad);PVA.m='';pvaReopen();return c}
+/* v114.1 (فیلم صاحب اپ: «نمی‌خواهم پنجره تنظیمات چاپ باز شود، اتومات بگیرد»): اپ اندروید تازه بدون چاپگر انتخاب‌شده دیگر اول پنل انتخاب را باز نمی‌کند؛
+   چاپگرهای وای‌فای را خودش می‌گردد و وقتی فقط یکی هست (چاپگر مغازه) همان را وصل و ذخیره می‌کند و چاپ را مستقیم می‌فرستد. چند چاپگر یا هیچ = همان پنل انتخاب */
+async function prnAuto(){const B=prnB();if(!B||!B.prnFind)return null;toast('در حال پیدا کردن چاپگر وای‌فای…');
+  PRN.list=PRN.list.filter(o=>o.man);PRN.find=1;try{B.prnFind(6000)}catch(e){PRN.find=0;return null}
+  const t0=Date.now();while(PRN.find&&Date.now()-t0<9000)await new Promise(r=>setTimeout(r,250));PRN.find=0;
+  const L=PRN.list.filter(o=>!o.man);if(L.length!==1)return null;return prnUse(L[0],null,1)}
+/* اپ اندروید قدیمی (بی چاپ مستقیم): پنجره چاپ اندروید باز می‌شود؛ یک بار در هر بار باز کردن اپ می‌گوید که نسخه تازه بدون این پنجره چاپ می‌کند */
+function prnOldHint(){if(prnOldHint.d||!window.AndroidBridge||prnHas())return;prnOldHint.d=1;setTimeout(()=>toast('برای چاپ مستقیم بدون پنجره اندروید، نسخه تازه اپ را نصب کنید',false,'نسخه تازه',()=>ACT.getApk()),1800)}
 function pvaReopen(){const el=$('pva');if(!el)return;PVA.pl=prPlat();el.innerHTML=pvaHTML();pvaNote();pvaPrev();prnStRe()}
 /* وضعیت چاپگر در ردیف بالای پنل (آماده / کاغذ ندارد …) */
 async function prnStRe(){const C=prnCfg();if(!C||!$('prnSt'))return;const I=await prnInfoP(C.h,C.p,C.rp),e=$('prnSt');if(!e)return;const st=prnState(I);e.textContent=st.t+' · '+C.h;e.classList.toggle('bad',!!st.bad);e.classList.toggle('ok',!st.bad)}
