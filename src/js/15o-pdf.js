@@ -81,7 +81,7 @@ async function pdfMake(html,title,keep){
     const blob=pdfBuild(PP,PW,PH,MX,MY);
     const fl=new File([blob],String(title||'motalla').replace(/[\\/:*?"<>|]/g,'-').replace(/[۰-۹]/g,d=>d.charCodeAt(0)-1776).replace(/[٠-٩]/g,d=>d.charCodeAt(0)-1632)/* v61.87: عددهای نام فایل ارسالی انگلیسی */+'.pdf',{type:'application/pdf'});
     /* keep: عکس صفحه‌ها هم برگردانده می‌شود (چاپ اندروید همان صفحه‌ها را چاپ می‌کند تا دقیقاً همان PDF باشد) */
-    if(keep)fl._pages=PP.map(o=>({j:o.j,pn:o.pn,wmm:(mmW-2*Q.mh)*o.k,hmm:(mmW-2*Q.mh)*o.k*o.hp/W})),fl._spec=Q;return fl}
+    fl._pb={PP,PW,PH,MX,MY};if(keep)fl._pages=PP.map(o=>({j:o.j,pn:o.pn,wmm:(mmW-2*Q.mh)*o.k,hmm:(mmW-2*Q.mh)*o.k*o.hp/W})),fl._spec=Q;return fl}
   finally{f.remove()}}
 /* PDF ساده: هر صفحه A5 یک عکس JPEG (DCTDecode) بالای صفحه با حاشیه */
 /* عکس صفحه بی‌افت برای PDF: پیکسل‌های RGB با zlib (CompressionStream 'deflate' = همان FlateDecode پی‌دی‌اف) */
@@ -105,7 +105,8 @@ const pdfOn=()=>isIOS()||!!window.AndroidBridge;
 const pdfTtl=h=>pdfTitle(h).replace(/&amp;/g,'&').replace(/&quot;/g,'"').replace(/&#39;/g,"'").replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&[^;]+;/g,'');
 function pdfPrep(html){PDFK.html=html;PDFK.file=null;PDFK.p=pdfMake(html,pdfTtl(html),!!window.AndroidBridge).then(fl=>{if(PDFK.html===html)PDFK.file=fl;return fl}).catch(e=>{if(PDFK.html===html)PDFK.file=false;return false});return PDFK.p}
 /* «چاپ / ذخیره PDF» و «اشتراک» روی آیفون: همان لحظه منوی اشتراک با فایل PDF A5 (چاپ هم داخلش هست) */
-function pdfShare(){const fl=PDFK.file;if(!fl||!navigator.canShare||!navigator.canShare({files:[fl]}))return false;
+/* v116.2: cp = برای «چاپ» با چند نسخه، فایل PDF با صفحه‌های تکرارشده (اشتراک همیشه یک نسخه) */
+function pdfShare(cp){let fl=PDFK.file;if(fl&&cp&&PVCP>1&&fl._pb){const B=fl._pb;fl=new File([pdfBuild(pvCpRep(B.PP),B.PW,B.PH,B.MX,B.MY)],fl.name,{type:'application/pdf'})}if(!fl||!navigator.canShare||!navigator.canShare({files:[fl]}))return false;
   navigator.share({files:[fl],title:fl.name.replace(/\.pdf$/,'')}).catch(e=>{if(e&&e.name!=='AbortError')toast('اشتراک PDF انجام نشد',true)});return true}
 
 /* v61.84 اندروید: «اشتراک» = فایل PDF در پنجره برنامه‌ها (پل shareFiles با نوع application/pdf؛ اپ تازه pdfShare دارد).
@@ -137,5 +138,5 @@ function pdfPrintAnd(){const fl=PDFK.file,B=window.AndroidBridge;if(!fl||!fl._pa
     pz=`${(Q.cz||PB)&&Q.land?`/*@page{size:${Q.a4?'A4':'A5'} landscape}*/`:''}@page{size:${Q.cz||PB?Q.mmW+'mm '+n2(HB)+'mm':(Q.a4?'A4':'A5')+(Q.land?' landscape':'')};margin:0}html,body{margin:0;padding:0;background:#fff}`;
   const css=C||PB?`${pz}.p{width:${Q.mmW}mm;height:${n2(HB)}mm;overflow:hidden;page-break-after:always;break-after:page}.p:last-child{page-break-after:auto;break-after:auto}.q{width:${n2(Q.mmW*kx)}mm;height:${n2(Q.mmH*ky)}mm;margin:${n2((HB-Q.mmH*ky)/2+(C?C.y:0))}mm 0 0 ${n2(Q.mmW*(1-kx)/2+(C?C.x:0))}mm;box-sizing:border-box;padding:${n2(Q.mv*ky)}mm ${n2(Q.mh*kx)}mm;overflow:hidden${C&&C.r?`;transform:rotate(${C.r}deg);transform-origin:50% 50%`:''}}img{display:block}`
     :`${pz}.p{width:${Q.mmW}mm;height:${Q.mmH}mm;box-sizing:border-box;padding:${Q.mv}mm ${Q.mh}mm;overflow:hidden;page-break-after:always;break-after:page}.p:last-child{page-break-after:auto;break-after:auto}img{display:block}`;
-  const html=`<!doctype html><html><head><meta charset="utf-8"><title>${pdfEsc(fl.name.replace(/\.pdf$/,''))}</title><style>${css}</style></head><body>${fl._pages.map(p=>{const im=`<img src="${p.pn||p.j}" style="width:${n2(p.wmm*kx)}mm;height:${n2(p.hmm*ky)}mm;margin:0 auto">`;return `<div class="p">${C||PB?`<div class="q">${im}</div>`:im}</div>`}).join('')}</body></html>`;
+  const html=`<!doctype html><html><head><meta charset="utf-8"><title>${pdfEsc(fl.name.replace(/\.pdf$/,''))}</title><style>${css}</style></head><body>${pvCpRep(fl._pages).map(p=>{const im=`<img src="${p.pn||p.j}" style="width:${n2(p.wmm*kx)}mm;height:${n2(p.hmm*ky)}mm;margin:0 auto">`;return `<div class="p">${C||PB?`<div class="q">${im}</div>`:im}</div>`}).join('')}</body></html>`;
   toast('در حال آماده‌سازی چاپ…');try{B.printHtml(html,fl.name.replace(/\.pdf$/,''))}catch(e){toast('چاپ در این گوشی ممکن نشد',true)}return true}

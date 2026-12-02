@@ -412,6 +412,14 @@ function pvPhBtn(html){const T=document.querySelector('#pv .pvt');if(!T)return;l
   if(!b){T.insertAdjacentHTML('beforeend','<button class="pvph" data-act="pvPh" role="switch"><i></i><span>با عکس</span></button>');b=T.querySelector('.pvph')}
   b.hidden=!(n&&window.__pvh);b.classList.toggle('on',!INVNOPH);b.setAttribute('aria-checked',INVNOPH?'false':'true');b.querySelector('span').textContent=INVNOPH?'بدون عکس':'با عکس'}
 ACT.pvPh=()=>{if(!window.__pvh)return;INVNOPH=INVNOPH?0:1;openPrint(window.__pvh,{ph:1})};
+/* v116.2 (صاحب اپ: «تعداد چاپ فاکتور در همین صفحه پیش‌نمایش باشد»): «− ۱ نسخه +» کنار «با عکس»؛ فقط برای دکمه «چاپ» همین پیش‌نمایش
+   (اشتراک و PDF همان یک نسخه می‌ماند). صفحه‌ها پشت سر هم تکرار می‌شوند (۱،۲،۱،۲)، پس در هر چاپگری یکسان کار می‌کند. هر پیش‌نمایش تازه = ۱ */
+let PVCP=1;const PVCPM=20;
+const pvCpRep=L=>{const n=Math.max(1,Math.min(PVCPM,PVCP|0));let o=[];for(let i=0;i<n;i++)o=o.concat(L);return o};
+function pvCpBtn(html){const T=document.querySelector('#pv .pvt');if(!T)return;let b=T.querySelector('.pvcp');
+  if(!b){T.insertAdjacentHTML('beforeend','<span class="pvcp" role="group" aria-label="تعداد نسخه چاپ"><button type="button" data-act="pvCp" data-d="1" aria-label="یک نسخه بیشتر">+</button><b></b><button type="button" data-act="pvCp" data-d="-1" aria-label="یک نسخه کمتر">−</button></span>');b=T.querySelector('.pvcp')}
+  b.hidden=!html;b.querySelector('b').innerHTML=toFa(String(PVCP))+'<small>نسخه</small>';b.classList.toggle('on',PVCP>1);b.querySelectorAll('button')[1].disabled=PVCP<=1;b.querySelectorAll('button')[0].disabled=PVCP>=PVCPM}
+ACT.pvCp=t=>{PVCP=Math.max(1,Math.min(PVCPM,PVCP+(+t.dataset.d||0)));pvCpBtn(window.__pv||'x');try{navigator.vibrate&&navigator.vibrate(6)}catch(_){}};
 /* v113.4 عنوان نوار عکس‌ها از روی آن‌چه در آن هست: فروخته/تحویل‌داده، خریده/دریافتی */
 function phTtl(L){const h=f=>L.some(r=>r.f===f),A=[h('s')&&'فروخته‌شده',h('o')&&'تحویل‌داده‌شده'].filter(Boolean),B=[h('b')&&'خریداری‌شده',h('r')&&'دریافتی'].filter(Boolean),j=a=>a.join(' و ');
   return !B.length?'عکس کالاهای '+j(A)+' به مشتری':!A.length?'عکس طلاهای '+j(B)+' از مشتری':'عکس کالاهای '+j(A)+' به مشتری و '+j(B)+' از مشتری'}

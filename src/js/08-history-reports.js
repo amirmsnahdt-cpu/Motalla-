@@ -214,6 +214,8 @@ function printFrame(html,done){const o=$('prf');if(o)o.remove();const f=document
     try{Promise.all([d.fonts&&d.fonts.ready,lg,...[...d.images].filter(i=>!i.complete).map(i=>new Promise(r=>{i.onload=i.onerror=r}))]).then(()=>setTimeout(go,120),go)}catch(e){go()}setTimeout(go,3000)};
   document.body.appendChild(f);f.srcdoc=html}
 function printReport(){const html=window.__pv||withCtx(reportHTML),doc=new DOMParser().parseFromString(html,'text/html');doc.querySelectorAll('.pb').forEach(b=>b.remove());
+  /* v116.2 تعداد نسخه پیش‌نمایش: برگه‌های آماده (section.sht) پشت سر هم تکرار می‌شوند */
+  if(PVCP>1&&window.__pv&&/<section class="sht"/.test(html)){const K=[...doc.body.querySelectorAll(':scope > section.sht')];for(let i=1;i<Math.min(PVCPM,PVCP);i++)K.forEach(k=>doc.body.appendChild(k.cloneNode(true)))}
   if(isIOS()&&printWin('<!doctype html>'+doc.documentElement.outerHTML))return;
   /* v90.6: «برگه‌های آماده» (هر صفحه یک section.sht هم‌اندازه کاغذ، مثل فاکتور) در یک iframe جدا چاپ می‌شوند، نه داخل #printArea:
      آنجا سبک‌های خود برنامه روی نام کلاس‌های کوتاه برگه می‌نشست و چیدمان را به هم می‌ریخت. عنوان صفحه (نام فایل PDF) مثل پایین موقتاً عوض می‌شود. */

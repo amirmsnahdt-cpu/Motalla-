@@ -6553,3 +6553,17 @@ html[data-theme=dark] #qa .stam .stbg.aj i{color:#f0b35a}html[data-theme=dark] #
 @keyframes cdsScan{from{top:0}to{top:calc(100% - 3px)}}
 @keyframes cdsScanF{from{opacity:.2}to{opacity:.7}}
 @media (prefers-reduced-motion:reduce){#sheet .cdss .cdsv.run i,#sheet .cdss .cdsv.run::after{animation:none}}
+/* v116.2 تعداد نسخه چاپ در سربرگ پیش‌نمایش */
+#pv .pvt .pvcp{display:inline-flex;align-items:center;flex:none;height:36px;border-radius:18px;background:var(--card,#fff);box-shadow:var(--bfr);margin-inline-start:6px;overflow:hidden}
+#pv .pvt .pvph:not([hidden])+.pvcp{margin-inline-start:6px}
+#pv .pvt .pvph[hidden]+.pvcp{margin-inline-start:auto}
+#pv .pvt .pvcp[hidden]{display:none}
+#pv .pvt .pvcp button{width:32px;height:36px;border:0;background:transparent;color:var(--blu);font:inherit;font-size:20px;font-weight:800;line-height:1;cursor:pointer;padding:0}
+#pv .pvt .pvcp button:disabled{color:var(--mut);opacity:.4}
+#pv .pvt .pvcp b{display:inline-flex;align-items:baseline;gap:3px;min-width:44px;justify-content:center;font-size:15px;font-weight:900;color:var(--ink)}
+#pv .pvt .pvcp b small{font-size:11px;font-weight:700;color:var(--mut)}
+#pv .pvt .pvcp.on{box-shadow:var(--bfr2)}
+#pv .pvt .pvcp.on b{color:var(--blu)}
+#pv .pvt>div{min-width:0}
+@media (max-width:420px){#pv .pvt:has(.pvcp:not([hidden]))>div small{display:none}#pv .pvt:has(.pvcp:not([hidden])){gap:6px;padding-inline:10px}#pv .pvt .pvph{padding:0 9px 0 6px;gap:6px}#pv .pvt .pvph i{width:30px}#pv .pvt .pvcp button{width:28px}#pv .pvt .pvcp b{min-width:38px}}
+@media (max-width:350px){#pv .pvt:has(.pvph:not([hidden])) .pvph span{display:none}#pv .pvt:has(.pvph:not([hidden])) .pvph{padding:0 6px}}

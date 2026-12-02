@@ -261,6 +261,7 @@ if(window.AndroidBridge){
     let html=(window.__pv||withCtx(reportHTML)).replace(/<button class="pb"[^>]*>.*?<\/button>/,'').replace(/<link[^>]+(googleapis|gstatic)[^>]*>/g,'').replace(/<script[\s\S]*?<\/script>/g,'');
     /* v99.5 (صاحب اپ: «در اپ اندروید اصلاً تنظیم نمی‌شود»): این راه وقتی می‌آید که PDF هنوز آماده نیست؛ برگه آماده هم باید جای چاپ اندروید را بگیرد */
     if(/<section class="sht"/.test(html)){const X=prShtCSS(html,'a');if(X)html=html.replace('</head>',X+'</head>')}
+    /* v116.2 تعداد نسخه */if(PVCP>1&&window.__pv&&/<section class="sht"/.test(html)){try{const d=new DOMParser().parseFromString(html,'text/html'),K=[...d.body.querySelectorAll(':scope > section.sht')];for(let i=1;i<Math.min(PVCPM,PVCP);i++)K.forEach(k=>d.body.appendChild(k.cloneNode(true)));html='<!doctype html>'+d.documentElement.outerHTML}catch(_){}}
     toast('در حال آماده‌سازی چاپ…');try{window.AndroidBridge.printHtml(html,((html.match(/<title>([^<]*)<\/title>/)||[])[1]||'Motalla').replace(/&amp;/g,'&').replace(/&quot;/g,'"').replace(/&#39;/g,"'").replace(/&lt;/g,'<').replace(/&gt;/g,'>'))}catch(e){toast('چاپ در این گوشی ممکن نشد',true)}};
 }
 /* ---------- خانه: فهرست عمودی وضعیت واریزی‌ها ---------- */

@@ -106,11 +106,11 @@ function openText(){const t=txtGen?txtGen():withCtx(txt),ln=t.split('\n').length
    ساختن برگه (h0 می‌تواند متن، تابع یا Promise باشد) بعد از نمایش پنجره انجام می‌شود و برگه بعد از بار شدن فونت‌ها و عکس‌ها
    با محو شدن نرم دیده می‌شود؛ تا آن موقع دکمه‌های چاپ و اشتراک غیرفعال‌اند */
 let pvSeq=0;
-function openPrint(h0,o){const P=$('pv'),f=$('pvf'),seq=++pvSeq;if(!(o&&o.ph))INVNOPH=0;window.__pvh=typeof h0==='function'?h0:null;pvPhBtn('');pvaOff();pvaBtn('');P.classList.remove('hide');P.classList.add('ld');f.classList.remove('rdy');document.body.style.overflow='hidden';
+function openPrint(h0,o){const P=$('pv'),f=$('pvf'),seq=++pvSeq;if(!(o&&o.ph)){INVNOPH=0;PVCP=1}window.__pvh=typeof h0==='function'?h0:null;pvPhBtn('');pvCpBtn('');pvaOff();pvaBtn('');P.classList.remove('hide');P.classList.add('ld');f.classList.remove('rdy');document.body.style.overflow='hidden';
   const L=P.querySelector('.pvld');if(!L)P.querySelector('.pvw').insertAdjacentHTML('beforeend','<div class="pvld" role="status" aria-live="polite"><span class="pvsp"></span><b>در حال آماده‌سازی…</b><small>چند لحظه</small></div>');
   const fail=e=>{if(seq!==pvSeq)return;P.classList.remove('ld');toast('برگه آماده نشد؛ دوباره امتحان کنید',true);closePrint()};
   requestAnimationFrame(()=>setTimeout(async()=>{if(seq!==pvSeq)return;let html;try{html=await (typeof h0==='function'?h0():h0!=null?h0:withCtx(reportHTML))}catch(e){fail(e);return}
-    if(seq!==pvSeq||!html)return;html=String(html).replace(/<button class="pb"[^>]*>.*?<\/button>/,'');window.__pv=html;pvaBtn(html);pvPhBtn(html);
+    if(seq!==pvSeq||!html)return;html=String(html).replace(/<button class="pb"[^>]*>.*?<\/button>/,'');window.__pv=html;pvaBtn(html);pvPhBtn(html);pvCpBtn(html);
     /* v61.72: روی آیفون بعد از دیده شدن برگه، فایل PDF A5 هم ساخته می‌شود؛ دکمه‌ها تا آماده شدنش صبر می‌کنند */
     const show=()=>{if(seq!==pvSeq)return;f.classList.add('rdy');if(!pdfOn()){P.classList.remove('ld');return}
       const L2=P.querySelector('.pvld b');if(L2)L2.textContent='در حال ساخت PDF…';P.classList.add('ld2');

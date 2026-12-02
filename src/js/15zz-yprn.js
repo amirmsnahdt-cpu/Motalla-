@@ -84,7 +84,7 @@ function prnSend(job){return new Promise(res=>{const B=prnB();const t=setTimeout
   let ok=false;try{ok=B.prnPrint(JSON.stringify(job))}catch(e){}if(!ok){clearTimeout(t);PRN.dn=null;res({ok:false,err:'busy'})}})}
 async function prnGo(){if(PRN.busy)return;const C=prnCfg(),fl=PDFK.file,P=$('pv');if(!C)return;if(!fl||!fl._pages||!fl._pages.length){toast('برگه هنوز آماده نیست؛ چند لحظه بعد دوباره بزنید',true);return}
   PRN.busy=1;P.classList.add('ld','ld2');const L=P.querySelector('.pvld b'),setL=t=>{if(L)L.textContent=t};setL('در حال آماده‌سازی صفحه‌ها…');let r;
-  try{for(const F of [C,...(C.alt||[])]){const D=await prnPages(fl,{...C,...F}),job={h:C.h,p:C.p,rp:C.rp,fmt:F.fmt,dpi:F.dpi,gray:F.gray,media:D.M.n,mmW:D.M.w,mmH:D.M.h,ptW:Math.round(D.M.w*72/25.4),ptH:Math.round(D.M.h*72/25.4),copies:1,title:fl.name.replace(/\.pdf$/,'')};
+  try{for(const F of [C,...(C.alt||[])]){const D=await prnPages(fl,{...C,...F});D.pages=pvCpRep(D.pages);const job={h:C.h,p:C.p,rp:C.rp,fmt:F.fmt,dpi:F.dpi,gray:F.gray,media:D.M.n,mmW:D.M.w,mmH:D.M.h,ptW:Math.round(D.M.w*72/25.4),ptH:Math.round(D.M.h*72/25.4),copies:1,title:fl.name.replace(/\.pdf$/,'')};
       if(F.fmt==='application/pdf')job.pdf=await prnPdf(D.pages,D.M);else job.pages=D.pages.map(j=>j.split(',')[1]);setL('در حال فرستادن به چاپگر…');
       r=await prnSend(job);const s=+r.status||0;if(r.ok||!(s===0x040A||s===0x040B||s===0x0400))break;/* قالب را نپذیرفت → قالب بعدی */}
   }catch(e){r={ok:false,err:String(e&&e.message||e)}}
