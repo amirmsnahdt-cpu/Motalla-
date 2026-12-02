@@ -29,7 +29,7 @@ const PERM_OF={bkCuAdd:'cuEd',aaOpen:'split',aaMv:'split',aaTo:'split',aaSave:'s
   credNew:'debt',credSave:'debt',credEdit:'debt',payNew:'debt',paySave:'debt',payEdit:'debt',payOk:'debt',wzSave:'debt',toDebt:'debt',
   srcMgr:'src',srcSet:'src',saveSrc:'src',addSrc:'src',delSrc:'src',delSrcGo:'src',undoEv:'undo',restoreOne:'undo',restoreAll:'undo',
   expAll:'export',expOpen:'export',expPdf:'export',expText:'export',expXls:'export',dayExp:'export',dayPdf:'export',ldExp:'export',ldSrc:'export',ldSrcGo:'export',ldText:'export',ldPdf:'export',ldXls:'export',dayText:'export',dayXls:'export',partsExp:'export',partExp:'export',lexp:'export',tkReport:'export',credPdf:'export',credStmt:'export',stmtPdf:'export',stmtXls:'export',
-  /* v115.0 */svNew:'doc',docDk:'doc',svtNew:'doc',scDoc:'doc',scPay:'doc',bcPvAdd:'doc',cibPay:'doc',svSave:()=>typeof sv!=='undefined'&&sv&&sv.edit?'docEd':'doc',invEdit:'docEd',invBal:'docEd',invDel:'docDel',cuNewQ:'cuEd',
+  /* v115.0 */lkDel:'docDel',svNew:'doc',docDk:'doc',svtNew:'doc',scDoc:'doc',scPay:'doc',bcPvAdd:'doc',cibPay:'doc',svSave:()=>typeof sv!=='undefined'&&sv&&sv.edit?'docEd':'doc',invEdit:'docEd',invBal:'docEd',invDel:'docDel',cuNewQ:'cuEd',
   stkFix:'stock',skSave:'stock',gdInfoSave:'goods',gdnSave:'goods',bcNew:'goods',bcEdit:'goods',bcFSave:'goods',bcDel:'goods',rpGo:'rep',tab:d=>d&&d.n==='reports'?'rep':d&&d.n==='audit'?'hist':null,invSet:'inv',invSetDoc:'inv',ivSave:'inv',
   bkShare:'admin',chgOpen:'admin',chgSeen:'admin',bkUpPick:'admin',bkUpGo:'admin',bkDl:'admin',bkFull:'admin',bkRestore:'admin',userNew:'admin',userEdit:'admin',userCreate:'admin',userSave:'admin',userDel:'admin',backup:'admin'};
 const permFor=(k,d)=>{const v=PERM_OF[k];return typeof v==='function'?v(d):v||null};

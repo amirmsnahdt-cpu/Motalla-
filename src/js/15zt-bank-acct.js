@@ -141,3 +141,25 @@ function lnkOrph(){const now=new Date().toISOString(),CI=new Map(custs.map(c=>[S
     if(!t.del&&!ok){t.del=true;t.delAt=now;t.delBy='خودکار';t.delSrc=1;ch++}
     else if(t.del&&t.delSrc&&ok){t.del=false;delete t.delSrc;delete t.delAt;delete t.delBy;ch++}}}
   return ch}
+/* v117.0 (صاحب اپ، سند طرف مقابل با پیام «ویرایش از سند اصلی»: «می‌خواهم از هر دو طرف بشود حذف کرد تخصیص را»):
+   حذف سند طرف مقابل (t.lk) = همان حواله از سند اصلی برداشته می‌شود (ویرایش عادی سند اصلی بدون آن ردیف، پس این طرف هم با آن می‌رود).
+   اگر سند اصلی جز همین حواله ردیفی نداشت، کل سند اصلی (و همه طرف‌های مقابلش) حذف می‌شود. «بازگردانی» هم دارد. */
+function lkDelBoth(t,mc){if(!t||!t.lk||t.bl||t.pd||t.del)return false;
+  const C=custs.find(z=>String(z.id)===String(t.lk.cu)),T=C&&(C.txs||[]).find(z=>String(z.id)===String(t.lk.tx)&&!z.del);
+  const one=()=>{t.del=true;t.delAt=new Date().toISOString();t.delBy=who();saveCu();logA('cust','حذف حواله',(mc?cuName(mc):'')+' | سند '+toFa(t.no||''));const v=$('view'),y=v.scrollTop;render();if(v)v.scrollTop=y;toast('حذف شد')};
+  if(!C||!T){askConfirm('سند اصلی این حواله پیدا نشد؛ همین طرف حذف شود؟','حذف',one);return true}
+  const mine=p=>(p.m==='cust'||p.bk)&&String(p.xfId)===String(t.id),P=(T.pays||[]).filter(mine);
+  const P2=P.length?P:(T.pays||[]).filter(p=>(p.m==='cust'||p.bk)&&mc&&String(p.cuId)===String(mc.id)&&Math.abs(pAmt(p))===Math.abs(pAmt((t.pays||[])[0]||{})));
+  if(!P2.length){askConfirm('ردیف این حواله در سند اصلی «'+cuName(C)+'» پیدا نشد؛ همین طرف حذف شود؟','حذف',one);return true}
+  const a=P2.reduce((s,p)=>s+Math.abs(pAmt(p)),0),rest=(T.items||[]).length+(T.xr||[]).length+(T.pays||[]).length-P2.length;
+  askConfirm('این حواله ('+fmt(a)+' تومان) در سند '+toFa(T.no)+' «'+cuName(C)+'» ثبت شده.\nاز هر دو طرف حذف شود؟'+(rest?'\nسند «'+cuName(C)+'» بدون این ردیف دوباره ذخیره می‌شود.':'\nآن سند ردیف دیگری ندارد و کامل حذف می‌شود.'),'حذف از هر دو طرف',()=>{
+    if(!rest){const at=new Date().toISOString(),L=txLinked(C,T);T.del=true;T.delAt=at;T.delBy=who();L.forEach(x=>{x.t.del=true;x.t.delAt=at;x.t.delBy=who()});const DU=invDepOff(T);posDaySyncAll(1);saveCu();
+      logA('cust','حذف حواله از هر دو طرف',cuName(C)+' ← → '+(mc?cuName(mc):'')+' | '+fmt(a)+' تومان | سند '+toFa(T.no),{cu:C.id});const v=$('view'),y=v.scrollTop;render();if(v)v.scrollTop=y;
+      toast('حواله از هر دو طرف حذف شد','', 'بازگردانی',()=>{T.del=false;L.forEach(x=>x.t.del=false);DU();posDaySyncAll(1);saveCu();render()});return}
+    let R=null;try{R=docMake(C,s=>{Object.assign(s,invSv(C,T));s.edit={tx:T.id,no:T.no};const IX=new Set(P2.map(p=>(T.pays||[]).indexOf(p)));/* invSv همان ترتیب ردیف‌ها را نگه می‌دارد (xfId را برمی‌دارد) */s.pays=(s.pays||[]).filter((q,i)=>!IX.has(i))})}catch(e){console.error(e)}
+    if(!R||!R.t){toast('سند «'+cuName(C)+'» ذخیره نشد؛ حواله را از خود آن سند حذف کنید',true);invOpen(C.id,T.id);return}
+    if(!t.del){t.del=true;t.delAt=new Date().toISOString();t.delBy=who();saveCu()}
+    logA('cust','حذف حواله از هر دو طرف',cuName(C)+' ← → '+(mc?cuName(mc):'')+' | '+fmt(a)+' تومان | سند '+toFa(T.no),{cu:C.id,tx:R.t.id});
+    if(cur==='inv')back();else{const v=$('view'),y=v.scrollTop;render();if(v)v.scrollTop=y}toast('حواله از هر دو طرف حذف شد · سند «'+cuName(C)+'» به‌روز شد')});
+  return true}
+ACT.lkDel=d=>{const c=custs.find(z=>String(z.id)===String(d.cu)),t=c&&(c.txs||[]).find(z=>String(z.id)===String(d.tx));if(!t||!lkDelBoth(t,c))toast('این سند پیدا نشد',true)};
