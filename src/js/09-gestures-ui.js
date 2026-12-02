@@ -71,7 +71,9 @@ window.addEventListener('resize',()=>requestAnimationFrame(segFx));
 /* ================= v21: نوار ناوبری با نشانگر متحرک ================= */
 /* v111.7 (صاحب اپ، عکس نوار پایین تلگرام: «نوار پایین معلق، با انیمیشن آیکون‌ها و روانی تلگرام»): عدسی زیر زبانه فعال (::before با --ix/--iw)
    با فنر جابه‌جا می‌شود و هنگام حرکت کش می‌آید (WAAPI روی ::before)، آیکون زبانه تازه انیمیشن خودش را دارد (کلاس jmp)، ارتفاع نوار پایین --botH برای فاصله ته صفحه */
-function dockInd(){const d=$('dock');if(!d)return;const o=d.querySelector('.tb.on'),ap=$('app');
+/* v118.1 (روانی): اندازه‌گیری نوار پایین در فریم بعد (یک بار در هر فریم)؛ خواندن offsetLeft درست بعد از ساختن صفحه، چیدمان کل صفحه تازه را زودتر و جدا اجبار می‌کرد */
+function dockInd(){if(dockInd.q)return;dockInd.q=1;requestAnimationFrame(()=>{dockInd.q=0;try{dockInd0()}catch(e){}})}
+function dockInd0(){const d=$('dock');if(!d)return;const o=d.querySelector('.tb.on'),ap=$('app');
   if(o){const x=o.offsetLeft,w=o.offsetWidth,px=dockInd.x;d.style.setProperty('--ix',x+'px');d.style.setProperty('--iw',w+'px');d.style.setProperty('--io','1');
     const k=o.dataset.n;if(dockInd.k&&dockInd.k!==k&&!RM()){const sv=o.querySelector('svg');if(sv){sv.classList.remove('jmp');void sv.getBoundingClientRect();sv.classList.add('jmp');setTimeout(()=>sv.classList.remove('jmp'),900)}
       if(px!=null&&Math.abs(px-x)>4)try{d.animate([{scale:'1 1'},{scale:'1.28 .88',offset:.4},{scale:'.97 1.03',offset:.75},{scale:'1 1'}],{duration:480,easing:'ease-out',pseudoElement:'::before'})}catch(_){}}

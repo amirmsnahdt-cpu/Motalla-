@@ -99,7 +99,7 @@ function audChAttach(A,CH){const R=(A.rows||[]).map(id=>audit.find(a=>String(a.i
 
 /* ================= صفحه ================= */
 /* v118.0 (صاحب اپ: «به‌روز نیست و فعالیت‌های قدیمی را نشان می‌دهد»): پیش‌فرض تازه‌ترین بالا؛ انتخاب روی همین گوشی می‌ماند */
-const HS={f:'',t:'',q:'',ev:'all',us:[],ks:[],o:(()=>{try{return LS.getItem('m_hso')==='a'?'a':'d'}catch(e){return 'd'}})(),seen:null,lim:200,srv:null,ld:0,er:'',init:0,d:null};
+const HS={f:'',t:'',q:'',ev:'all',us:[],ks:[],lim:40,o:(()=>{try{return LS.getItem('m_hso')==='a'?'a':'d'}catch(e){return 'd'}})(),seen:null,srv:null,ld:0,er:'',init:0,d:null};
 const HSEV={n:['ثبت','#178049'],e:['ویرایش','#b7791f'],d:['حذف','#d23c48'],o:['سایر','#6b7385']};
 const HSK={doc:'سند',acc:'حساب',dep:'واریزی',bank:'بانک',list:'لیست واریز',al:'تخصیص',set:'تنظیمات',tr:'سطل',tag:'اتیکت',msg:'پیام',o:'سایر'};
 function hsInit(){if(HS.init)return;HS.init=1;HS.f=HS.t=todayISO()}
@@ -176,16 +176,17 @@ function hsPage(){hsInit();const all=hsRange(),base=hsFilt(all,1),C={all:base.le
   const NO=new Map();L.forEach((x,i)=>NO.set(x,i+1));const V=(HS.o==='d'?L.slice().reverse():L).slice(0,HS.lim),DC=new Map();L.forEach(x=>{const d=isoOfTs(x.ts);DC.set(d,(DC.get(d)||0)+1)});
   h+=`<div class="hs9hd"><span>#</span><span>ساعت</span><span>رویداد</span><span>نوع</span><span>کاربر</span><span>تراکنش · شناسه</span><span>شرح و تغییرها (قبلی ← جدید)</span></div>`;
   let last='',open=false;for(const x of V){const d=isoOfTs(x.ts);if(d!==last){if(open)h+='</div>';last=d;open=true;h+=`<div class="fday sticky hs9dh"><span>${esc(relDay(d)+'، '+dates(d).fa)}</span><small>${fmt(DC.get(d)||0)} کار</small></div><div class="hs9l">`}h+=hsRowH(x,NO.get(x))}
-  if(open)h+='</div>';if(L.length>HS.lim)h+=`<button class="cumore" data-act="hsMore">${ic('chev')}<span>${fmt(L.length-HS.lim)} کار دیگر</span></button>`;
+  /* v118.1 (روانی): اول ۴۰ ردیف، با رسیدن به ته فهرست ۶۰ ردیف دیگر خودش اضافه می‌شود (hsMoreObs) — ۲۰۰ ردیف یک‌جا در گوشی کند نزدیک ۲ ثانیه صفحه را قفل می‌کرد */
+  if(open)h+='</div>';if(L.length>HS.lim)h+=`<button class="cumore" id="hsMoreB" data-act="hsMore">${ic('chev')}<span>${fmt(L.length-HS.lim)} کار دیگر</span></button>`;
   HS.seen=new Set(V.map(x=>String(x.id)));
   return h+`<div class="tlnt hs9nt">${tlNtBtn()}</div></div>`}
 /* بعد از رسم: جستجو در جا (کیبورد بسته نمی‌شود) */
-function hsBindQ(){const I=$('hsQ');if(!I||I._hs)return;I._hs=1;I.oninput=()=>{clearTimeout(I._t);I._t=setTimeout(()=>{HS.q=I.value;const v=$('view'),y=v?v.scrollTop:0,s=I.selectionStart;render();const J=$('hsQ');if(J){J.focus();try{J.setSelectionRange(s,s)}catch(e){}}if(v)v.scrollTop=y},220)};I.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();I.blur()}}}
+function hsBindQ(){hsMoreObs();const I=$('hsQ');if(!I||I._hs)return;I._hs=1;I.oninput=()=>{clearTimeout(I._t);I._t=setTimeout(()=>{HS.q=I.value;const v=$('view'),y=v?v.scrollTop:0,s=I.selectionStart;render();const J=$('hsQ');if(J){J.focus();try{J.setSelectionRange(s,s)}catch(e){}}if(v)v.scrollTop=y},220)};I.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();I.blur()}}}
 ACT.hsQClr=()=>{HS.q='';render()};
-ACT.hsEv=d=>{HS.ev=HS.ev===d.v&&d.v!=='all'?'all':d.v;HS.lim=200;render()};
-ACT.hsAll=()=>{HS.ev='all';HS.us=[];HS.ks=[];HS.q='';HS.lim=200;render()};
+ACT.hsEv=d=>{HS.ev=HS.ev===d.v&&d.v!=='all'?'all':d.v;HS.lim=40;render()};
+ACT.hsAll=()=>{HS.ev='all';HS.us=[];HS.ks=[];HS.q='';HS.lim=40;render()};
 ACT.hsOrd=()=>{HS.o=HS.o==='d'?'a':'d';try{LS.setItem('m_hso',HS.o)}catch(e){}render();const v=$('view');if(v)v.scrollTop=0};
-ACT.hsMore=()=>{HS.lim+=300;const v=$('view'),y=v?v.scrollTop:0;render();if(v)v.scrollTop=y};
+ACT.hsMore=()=>{HS.lim+=60;const v=$('view'),y=v?v.scrollTop:0;render();if(v)v.scrollTop=y};
 /* زدن ردیف = خود سند / واریزی / حساب (مثل کیمیا)؛ پیدا نشد = جزئیات کار */
 ACT.hsGo=d=>{const x=hsX(d.ev);if(!x)return;const m=hsMeta(x),l=(m.L.find(z=>z[7]&&z[7][0]==='c')||m.L.find(z=>z[7])||[])[7];
   if(l){if(l[0]==='c'){const c=custs.find(z=>String(z.id)===String(l[1])),t=c&&(c.txs||[]).find(z=>String(z.id)===String(l[2]));if(t&&!t.del){invOpen(c.id,t.id);PARENT.inv='audit';return}}
@@ -202,10 +203,10 @@ function hsRangeHTML(){const D=HS.d||{f:HS.f,t:HS.t},Q=stmQk(),on=Q.find(o=>o[2]
   <div class="f6h">بازه‌های آماده</div><div class="cufg2">${Q.map(([k,l,f,t])=>`<button type="button" class="cufr${on&&on[0]===k?' on':''}" data-act="hsQk" data-k="${k}"><span class="cufi">${ic(k==='all'?'list':'cal')}</span><span class="tx"><b>${k==='all'?'همه روزها':l}</b>${f?`<small>${f===t?esc(dates(f).fa):esc(dates(f).fa)+' تا '+esc(dates(t).fa)}</small>`:''}</span><em>${fmt(hsCnt(f,t))} کار</em><span class="cufc">${ic('check')}</span></button>`).join('')}</div><div class="f6h">بازه دلخواه</div><div class="srs">${side('f','از')}<span class="sra">${ic('back')}</span>${side('t','تا')}</div>
   <button type="button" class="btn gold srgo xgo" data-act="hsApply">${ic('check')} نمایش این بازه</button></div>`}
 ACT.hsRange=()=>{hsInit();HS.d={f:HS.f,t:HS.t};sheet(hsRangeHTML())};
-ACT.hsQk=d=>{const o=stmQk().find(x=>x[0]===d.k);if(!o)return;HS.f=o[2];HS.t=o[3];HS.d=null;HS.lim=200;closeSheet();render();const v=$('view');if(v)v.scrollTop=0};
+ACT.hsQk=d=>{const o=stmQk().find(x=>x[0]===d.k);if(!o)return;HS.f=o[2];HS.t=o[3];HS.d=null;HS.lim=40;closeSheet();render();const v=$('view');if(v)v.scrollTop=0};
 ACT.hsDClr=d=>{if(!HS.d)return;HS.d[d.w]='';sheetKeep(hsRangeHTML())};
 ACT.hsCal=d=>{const w=d.w,D=HS.d||(HS.d={f:HS.f,t:HS.t});openCal(D[w]||(w==='f'&&D.t?D.t:todayISO()),iso=>{D[w]=iso;if(D.f&&D.t&&D.f>D.t){if(w==='f')D.t=iso;else D.f=iso}sheet(hsRangeHTML())},{title:w==='f'?'از تاریخ':'تا تاریخ',sub:'بازه تاریخچه',q:[[0,'امروز'],[-1,'دیروز'],[-7,'یک هفته پیش']]})};
-ACT.hsApply=()=>{const D=HS.d;if(D){HS.f=D.f||'';HS.t=D.t||''}HS.d=null;HS.lim=200;closeSheet();render();const v=$('view');if(v)v.scrollTop=0};
+ACT.hsApply=()=>{const D=HS.d;if(D){HS.f=D.f||'';HS.t=D.t||''}HS.d=null;HS.lim=40;closeSheet();render();const v=$('view');if(v)v.scrollTop=0};
 /* «به انتخاب خودم»: کاربر، نوع، ترتیب */
 function hsFiltHTML(){const all=hsRange(),U=new Map(),K=new Map();for(const x of all){U.set(x.user||'—',(U.get(x.user||'—')||0)+1);const k=hsMeta(x).k;K.set(k,(K.get(k)||0)+1)}const n=hsFilt(all).length;
   const row=(a,v,l,i,c,on)=>`<button type="button" class="cufr${on?' on':''}" data-act="${a}" data-v="${esc(v)}"><span class="cufi">${ic(i)}</span><span class="tx"><b>${esc(l)}</b></span><em>${fmt(c)}</em><span class="cufc">${ic('check')}</span></button>`;
@@ -216,8 +217,8 @@ function hsFiltHTML(){const all=hsRange(),U=new Map(),K=new Map();for(const x of
   <div class="cufbar">${hsFN()?`<button class="btn sec" data-act="hsFClr">پاک کردن</button>`:''}<button class="xgo" data-act="close">${ic('check')} نمایش ${fmt(n)} کار</button></div></div>`}
 ACT.hsFilt=()=>sheet(hsFiltHTML());
 const hsTg=(A,v)=>A.includes(v)?A.filter(z=>z!==v):A.concat([v]);
-ACT.hsFU=d=>{HS.us=hsTg(HS.us,d.v);HS.lim=200;render();sheetKeep(hsFiltHTML())};
-ACT.hsFK=d=>{HS.ks=hsTg(HS.ks,d.v);HS.lim=200;render();sheetKeep(hsFiltHTML())};
+ACT.hsFU=d=>{HS.us=hsTg(HS.us,d.v);HS.lim=40;render();sheetKeep(hsFiltHTML())};
+ACT.hsFK=d=>{HS.ks=hsTg(HS.ks,d.v);HS.lim=40;render();sheetKeep(hsFiltHTML())};
 ACT.hsFClr=()=>{HS.us=[];HS.ks=[];render();sheetKeep(hsFiltHTML())};
 /* ---- خروجی: همان ستون‌های کیمیا، هر تغییر یک سطر ---- */
 function hsExRows(){const L=hsFilt(hsRange()),R=[];L.forEach((x,i)=>{const m=hsMeta(x),D=isoOfTs(x.ts),lab=m.ev==='o'?((EVT[x.type]||[])[0]||'سایر'):HSEV[m.ev][0],b=[toFa(i+1),dates(D).fa,hm(x.ts),x.user||'',lab,HSK[m.k]||'',m.s||'',m.r||'',x.summary||''];
@@ -255,3 +256,6 @@ function hsDone(x){try{if(!x||!hsBnOn()||window.__audbg)return;const m=hsMeta(x)
   const hide=()=>{if(!B.isConnected)return;if(RM()||!B.animate){B.remove();return}B.animate([{transform:'translate(-50%,0)',opacity:1},{transform:'translate(-50%,-140%)',opacity:0}],{duration:300,easing:'ease-in',fill:'forwards'}).onfinish=()=>B.remove()};
   if(!RM()&&B.animate)B.animate([{transform:'translate(-50%,-140%)',opacity:0},{transform:'translate(-50%,0)',opacity:1}],{duration:480,easing:'cubic-bezier(.2,1.25,.4,1)',fill:'backwards'});
   B._t=setTimeout(hide,6000)}catch(e){console.warn('hsDone',e)}}
+
+/* v118.1: دکمه «N کار دیگر» وقتی نزدیک دیده شدن است خودش ردیف‌های بعدی را می‌آورد */
+function hsMoreObs(){const b=$('hsMoreB');if(!b||b._io||typeof IntersectionObserver==='undefined')return;const v=$('view');b._io=new IntersectionObserver(E=>{if(E.some(e=>e.isIntersecting)&&b.isConnected&&cur==='audit'){b._io.disconnect();setTimeout(()=>{if(b.isConnected)ACT.hsMore()},30)}},{root:v||null,rootMargin:'0px 0px 600px 0px'});b._io.observe(b)}

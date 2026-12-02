@@ -73,15 +73,29 @@ const SYNCKEY=new Map(Object.entries(SYNC).map(([c,S])=>[S.key,c]));
    (۳) داده‌ای که از سرور می‌رسد شماره نسخه DVN را هم بالا می‌برد تا حافظه‌های میانی کهنه نمانند */
 let VV=(()=>{const v=ls.get('m_vv',null);return v&&typeof v==='object'&&!Array.isArray(v)?v:{}})();
 const SY={boot:0,base:{},pend:ls.get('m_pend',{}),since:+ls.get('m_since',0)||0,busy:false,again:false,t:null,state:'off',last:0,app:null,updNote:false,needRender:false,err:''};
-function syncInit(){SY.base={};for(const c in SYNC){const B=SY.base[c]=new Map();for(const r of SYNC[c].get()){if(!r||r.id==null)continue;const id=String(r.id),pk=c+'|'+id;
-    if(pk in SY.pend){if(SY.pend[pk]!==null)B.set(id,SY.pend[pk])}else B.set(id,sj(r))}
+/* v118.1 (صاحب اپ: «نرم‌افزار موقع کار خیلی روان باشد»): هر ذخیره (ls.set) قبلاً همه رکوردهای آن مجموعه را دو بار با sj (متن مرتب) می‌ساخت —
+   یک بار برای صف ارسال (markDirty) و یک بار برای تاریخچه (audNote)؛ با ۹۰۰ حساب در گوشی کند هر ذخیره سند حدود ۱٫۵ ثانیه. حالا یک بار متن عادی
+   (JSON.stringify، ۶ برابر سریع‌تر) برای هر رکورد ساخته می‌شود (rjAll) و فقط رکوردهایی که متنشان عوض شده با پایه مقایسه کامل می‌شوند (baseEq، MDJ).
+   پایه آغازین هم متن عادی است؛ اولین بار که رکوردی عوض شود پایه‌اش یک بار به شکل sj درمی‌آید. */
+const MDJ={};/* متن عادی هر رکورد در آخرین markDirty، برای هر مجموعه */
+function rjAll(c){const M=new Map();for(const r of SYNC[c].get()||[])if(r&&r.id!=null)M.set(String(r.id),JSON.stringify(r));return M}
+function baseEq(B,id,r,j){const b=B.get(id);if(b===undefined)return false;if(b===j)return true;const s=sj(r);if(b===s)return true;let bs;try{bs=sj(JSON.parse(b))}catch(e){return false}if(bs!==b)B.set(id,bs);return bs===s}
+function syncInit(){SY.base={};for(const c in MDJ)delete MDJ[c];for(const c in SYNC){const B=SY.base[c]=new Map();for(const r of SYNC[c].get()){if(!r||r.id==null)continue;const id=String(r.id),pk=c+'|'+id;
+    if(pk in SY.pend){if(SY.pend[pk]!==null)B.set(id,SY.pend[pk])}else B.set(id,JSON.stringify(r))}
   for(const pk in SY.pend){const [pc,id]=[pk.slice(0,pk.indexOf('|')),pk.slice(pk.indexOf('|')+1)];if(pc===c&&!B.has(id)&&SY.pend[pk]!==null&&!SYNC[c].get().some(r=>r&&String(r.id)===id))B.set(id,SY.pend[pk])}}}
-function markDirty(c){const S=SYNC[c],B=SY.base[c]||(SY.base[c]=new Map()),seen=new Set();
-  for(const r of S.get()){if(!r||r.id==null)continue;const id=String(r.id),pk=c+'|'+id;seen.add(id);
-    if(B.get(id)!==sj(r)){if(!(pk in SY.pend))SY.pend[pk]=B.has(id)?B.get(id):null}else delete SY.pend[pk]}
+function markDirty(c,J){const S=SYNC[c],B=SY.base[c]||(SY.base[c]=new Map()),seen=new Set(),L=MDJ[c]||(MDJ[c]=new Map());J=J||rjAll(c);
+  for(const r of S.get()){if(!r||r.id==null)continue;const id=String(r.id),pk=c+'|'+id,j=J.get(id);seen.add(id);
+    /* متن رکورد از بار قبل عوض نشده → وضعیت صفش هم همان است */if(j!==undefined&&L.get(id)===j)continue;L.set(id,j);
+    if(!baseEq(B,id,r,j)){if(!(pk in SY.pend))SY.pend[pk]=B.has(id)?B.get(id):null}else delete SY.pend[pk]}
+  for(const id of [...L.keys()])if(!seen.has(id))L.delete(id);
   if(!S.noDel)for(const [id,bj] of B){if(!seen.has(id)){const pk=c+'|'+id;if(!(pk in SY.pend))SY.pend[pk]=bj}}
   rawSet('m_pend',SY.pend)}
-{const _set=ls.set;ls.set=(k,v)=>{_set(k,v);const c=SYNCKEY.get(k);/* v79.8: تور ایمنی تاریخچه (15zl) */if(c&&typeof audNote==='function'){const a=AUDC;if(window.__audbg)AUDC=null;try{audNote(c)}catch(e){}AUDC=a}if(c&&TOKEN&&SY.boot){markDirty(c);syncSoon()}}}
+function SYNCKEY_ARR(c){try{return SYNC[c].get()}catch(e){return null}}
+{const _set=ls.set;ls.set=(k,v)=>{const c=SYNCKEY.get(k);
+  /* v118.1: آرایه یک مجموعه همگام → متن هر رکورد یک بار ساخته می‌شود و هم برای ذخیره (به هم چسبیده = همان JSON.stringify آرایه) و هم برای مقایسه‌ها به کار می‌رود */
+  if(c&&Array.isArray(v)&&v===SYNCKEY_ARR(c)){memoClear();DVN[k]=(DVN[k]||0)+1;const J=new Map(),L=new Array(v.length);for(let i=0;i<v.length;i++){const r=v[i],j=r===undefined||typeof r==='function'?'null':JSON.stringify(r);L[i]=j;if(r&&r.id!=null)J.set(String(r.id),j)}
+    stoSet(k,'['+L.join(',')+']');if(typeof audNote==='function'){const a=AUDC;if(window.__audbg)AUDC=null;try{audNote(c,J)}catch(e){}AUDC=a}if(TOKEN&&SY.boot){markDirty(c,J);syncSoon()}return}
+  _set(k,v);/* v79.8: تور ایمنی تاریخچه (15zl) */if(!c)return;const J=rjAll(c);if(typeof audNote==='function'){const a=AUDC;if(window.__audbg)AUDC=null;try{audNote(c,J)}catch(e){}AUDC=a}if(TOKEN&&SY.boot){markDirty(c,J);syncSoon()}}}
 function syncSoon(ms){clearTimeout(SY.t);SY.t=setTimeout(syncNow,ms==null?300:ms)}
 const pendN=()=>Object.keys(SY.pend).length;
 function setSync(s,err){SY.state=s;if(err!==undefined)SY.err=err;const L=syncLabel();document.querySelectorAll('.sdot').forEach(d=>{d.className='sdot '+s;d.title=L});document.querySelectorAll('.slbl').forEach(e=>{e.textContent=L});try{offPaint()}catch(e){}}
@@ -124,15 +138,18 @@ function applyRemote(res,sent){const touched=new Set(),byColl={},NEWAUD=[];
     if(!res.full&&!list.length)continue;
     let arr=S.get().slice(),idx=findIdx(arr);
     const keepLocal=(pk,id)=>{const r=idx.has(id)?arr[idx.get(id)]:null,cj=r?sj(r):null;return (pk in sent)?cj!==sent[pk]:(pk in SY.pend)};
-    if(res.full){const srv=new Map(list.map(ch=>[String(ch.id),ch])),out=[];B.clear();
+    if(res.full){delete MDJ[c];const srv=new Map(list.map(ch=>[String(ch.id),ch])),out=[];B.clear();
       for(const [id,ch] of srv){const pk=c+'|'+id;if(keepLocal(pk,id)){const r=idx.has(id)?arr[idx.get(id)]:null;if(r)out.push(r);if(pk in sent){if(sent[pk]!==null)B.set(id,sent[pk]);SY.pend[pk]=sent[pk]}else if(SY.pend[pk]!==null)B.set(id,SY.pend[pk]);continue}
-        const loc=idx.has(id)?arr[idx.get(id)]:null;out.push(loc?patchIn(loc,ch.data):ch.data);B.set(id,sj(ch.data));delete SY.pend[pk]}
+        const loc=idx.has(id)?arr[idx.get(id)]:null;out.push(loc?patchIn(loc,ch.data):ch.data);B.set(id,JSON.stringify(ch.data));delete SY.pend[pk]}
       for(const r of arr){if(!r||r.id==null)continue;const id=String(r.id),pk=c+'|'+id;if(srv.has(id))continue;if(keepLocal(pk,id)&&r)out.push(r);else delete SY.pend[pk]}
       arr=out;touched.add(c)}
     else for(const ch of list){const id=String(ch.id),pk=c+'|'+id;
       if(keepLocal(pk,id)){if(pk in sent){if(sent[pk]===null)B.delete(id);else B.set(id,sent[pk]);SY.pend[pk]=sent[pk]}continue}
+      /* v118.1 (روانی): پژواک تغییر خود همین گوشی — سرور دقیقاً همان را که فرستادیم نگه داشت → فقط پایه و صف؛ بدون بازنویسی کل مجموعه و بدون بازسازی صفحه */
+      if(pk in sent){if(ch.deleted&&sent[pk]===null&&!idx.has(id)){B.delete(id);delete SY.pend[pk];continue}
+        if(!ch.deleted&&sent[pk]!==null&&idx.has(id)&&sj(ch.data)===sent[pk]){B.set(id,sent[pk]);delete SY.pend[pk];continue}}
       if(ch.deleted){if(idx.has(id)){arr.splice(idx.get(id),1);idx=findIdx(arr)}B.delete(id)}
-      else{const isNew=!idx.has(id),mine=pk in sent;if(idx.has(id))patchIn(arr[idx.get(id)],ch.data);else{arr.push(ch.data);idx.set(id,arr.length-1)}B.set(id,sj(ch.data));
+      else{const isNew=!idx.has(id),mine=pk in sent;if(idx.has(id))patchIn(arr[idx.get(id)],ch.data);else{arr.push(ch.data);idx.set(id,arr.length-1)}B.set(id,JSON.stringify(ch.data));
         if(isNew&&!mine&&c==='audit')NEWAUD.push(ch.data);/* v76.5: اعلان فعالیت تازه همکاران */
         if(!mine&&FRESH_C.includes(c)){FLASH.add(id);SY.newN=(SY.newN||0)+1;if(isNew)SY.addN=(SY.addN||0)+1}}
       delete SY.pend[pk];touched.add(c)}
@@ -140,7 +157,8 @@ function applyRemote(res,sent){const touched=new Set(),byColl={},NEWAUD=[];
   for(const pk in sent){if(!(pk in SY.pend))continue;const i=pk.indexOf('|'),c=pk.slice(0,i),id=pk.slice(i+1),r=SYNC[c].get().find(x=>x&&String(x.id)===id),cj=r?sj(r):null;
     if(cj===sent[pk]){delete SY.pend[pk];const B=SY.base[c];if(cj===null)B.delete(id);else B.set(id,cj)}}
   SY.since=res.ver;rawSet('m_since',SY.since);rawSet('m_pend',SY.pend);
-  if(touched.size){alloc=null;try{if(typeof audPrime==='function')audPrime([...touched].filter(c=>c!=='audit'))}catch(e){}remoteRefresh()}
+  /* v118.1: آخرین متن رکوردها برای تاریخچه فقط برای همان رکوردهای رسیده تازه می‌شود (نه کل مجموعه) */
+  if(touched.size){alloc=null;try{if(typeof audPrimeIds==='function')for(const c of touched){if(c==='audit')continue;if(res.full)audPrime([c]);else audPrimeIds(c,(byColl[c]||[]).map(ch=>String(ch.id)))}}catch(e){}remoteRefresh()}
   if(NEWAUD.length&&!res.full&&SY.scanned&&typeof tlNotify==='function')try{tlNotify(NEWAUD)}catch(e){}
   if(SY.scanned&&!SY.manual){const k=(SY.newN||0)-(SY.annN||0);if(k>0&&res.changes&&res.changes.length&&!res.full){SY.annN=SY.newN;if(!SY.quiet)toast(toFa(k)+' مورد تازه دریافت شد')}else SY.annN=SY.newN}}
 /* v108.4 (صاحب اپ: «تاریخچه در آیفون الکی به‌روز می‌شود و لگ دارد» — ۴۰۰ ردیف «پرداخت خودکار از واریزی» در یک دقیقه):

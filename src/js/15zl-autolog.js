@@ -6,9 +6,11 @@
    روش: آخرین متن هر رکورد (AUDL) نگه داشته می‌شود؛ هر ذخیره (ls.set یک مجموعه همگام) با آن مقایسه می‌شود. */
 const AUDL={};let AUDC=null;
 const audColl=()=>Object.keys(SYNC).filter(c=>c!=='audit');
-function audPrime(cs){for(const c of cs||audColl()){const M=new Map();for(const r of SYNC[c].get()||[])if(r&&r.id!=null)M.set(String(r.id),sj(r));AUDL[c]=M}}
-function audNote(c){if(c==='audit'||!SYNC[c])return;const M=AUDL[c];if(!M){audPrime([c]);return}const seen=new Set(),ch=[];
-  for(const r of SYNC[c].get()||[]){if(!r||r.id==null)continue;const id=String(r.id),j=sj(r);seen.add(id);const o=M.get(id);if(o!==j){ch.push([id,o==null?'n':'e',r,o==null?null:o]);M.set(id,j)}}
+/* v118.1: متن عادی (JSON.stringify) به‌جای sj — شش برابر سریع‌تر؛ متن هر رکورد یک بار در هر ذخیره ساخته می‌شود (rjAll در 10) و این‌جا فقط مقایسه */
+function audPrime(cs){for(const c of cs||audColl()){if(!SYNC[c])continue;const M=new Map();for(const r of SYNC[c].get()||[])if(r&&r.id!=null)M.set(String(r.id),JSON.stringify(r));AUDL[c]=M}}
+function audPrimeIds(c,ids){const M=AUDL[c];if(!M){audPrime([c]);return}const S=new Set(ids.map(String)),L=SYNC[c].get()||[];for(const r of L)if(r&&r.id!=null&&S.has(String(r.id))){M.set(String(r.id),JSON.stringify(r));S.delete(String(r.id))}for(const id of S)M.delete(id)}
+function audNote(c,J){if(c==='audit'||!SYNC[c])return;const M=AUDL[c];if(!M){audPrime([c]);return}const seen=new Set(),ch=[];
+  for(const r of SYNC[c].get()||[]){if(!r||r.id==null)continue;const id=String(r.id),j=J&&J.has(id)?J.get(id):JSON.stringify(r);seen.add(id);const o=M.get(id);if(o!==j){ch.push([id,o==null?'n':'e',r,o==null?null:o]);M.set(id,j)}}
   for(const id of [...M.keys()])if(!seen.has(id)){let o=null;try{o=JSON.parse(M.get(id))}catch(e){}ch.push([id,'d',o,M.get(id)]);M.delete(id)}
   if(AUDC&&ch.length){for(const x of ch){const kk=c+'|'+x[0];AUDC.k.set(kk,[c,...x]);/* v117.4: نسخه اول رکورد در این کار */if(!AUDC.o.has(kk))AUDC.o.set(kk,x[3]==null?null:x[3])}clearTimeout(AUDC.t);AUDC.t=setTimeout(audEnd,1500)}}
 function audStart(label){audEnd();const S=$('ov')&&!$('ov').classList.contains('hide')&&document.querySelector('#sheet .sh-h b');

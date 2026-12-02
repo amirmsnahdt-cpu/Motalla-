@@ -106,7 +106,9 @@ let cuF=(()=>{const v=ls.get('m_cuf',null);return v&&typeof v==='object'?{b:v.b|
 const CUFB=[['','همه'],['bal','مانده‌دار'],['rd','بدهکار تومانی','d'],['rc','طلبکار تومانی','c'],['gd','بدهکار طلایی','d'],['gc','طلبکار طلایی','c'],['wp','در انتظار واریز','w'],['z','تسویه']];
 /* v67.5: مانده در انتظار واریز (واریزی‌هایی که هنوز تأیید نشده‌اند) برای فهرست و فیلتر؛ یک بار در هر ساخت فهرست */
 /* v78.7 بهینه‌سازی: فهرست حساب‌ها اول ۶۰ ردیف؛ بقیه با رسیدن به پایین (یا زدن دکمه) — ساختن و چیدن صدها ردیف یک‌جا کند بود */
-let cuLim=60;ACT.cuMore=()=>{if(!liteDone())cuLim+=200;const r=$('cures');if(r){r.innerHTML=cuListHTML();if(typeof phPaint==='function')phPaint(r)}};
+/* v118.1 (روانی): اول ۳۰ کارت حساب، با رسیدن به ته فهرست ۶۰ تای دیگر خودش (cuMoreObs) — ۶۰ کارت یک‌جا در گوشی کند ~۲۵۰ میلی‌ثانیه چیدمان */
+let cuLim=30;ACT.cuMore=()=>{if(!liteDone())cuLim+=60;const r=$('cures');if(r){r.innerHTML=cuListHTML();if(typeof phPaint==='function')phPaint(r)}cuMoreObs()};
+function cuMoreObs(){const b=document.querySelector('#cures [data-act="cuMore"]');if(!b||b._io||typeof IntersectionObserver==='undefined')return;b._io=new IntersectionObserver(E=>{if(E.some(e=>e.isIntersecting)&&b.isConnected){b._io.disconnect();setTimeout(()=>{if(b.isConnected)ACT.cuMore()},30)}},{root:$('view')||null,rootMargin:'0px 0px 700px 0px'});b._io.observe(b)}
 document.addEventListener('scroll',()=>{if(cur!=='custs')return;const m=document.querySelector('#cures .cumore');if(m&&!m._b&&m.getBoundingClientRect().top<innerHeight+500){m._b=1;requestAnimationFrame(()=>ACT.cuMore())}},true);
 let cuWP=new Map(),cuWA=new Map(),cuWF=new Map();const cuWPRe=()=>{cuWP=wdMap();cuWA=wdAL;cuWF=wdFR;return cuWP};
 const cuFOk=(k,b,c)=>!k?true:k==='wp'?!!(c&&cuWP.get(String(c.id))):k==='bal'?!!(b.R||b.G||Object.keys(b.X||{}).length):k==='z'?!(b.R||b.G||Object.keys(b.X||{}).length):k==='rd'?b.R<0:k==='rc'?b.R>0:k==='gd'?b.G<0:k==='gc'?b.G>0:true;
@@ -183,7 +185,7 @@ function cuInvHits(q0){const d=toEn(q0||'').replace(/[\s,،]/g,'');if(!/^\d{1,6}
 ACT.cuInv=d=>invOpen(d.cu,+d.tx||d.tx);
 function cuWarmRe(){const q=$('cuq'),r=$('cures');if(!q||!r||!clean(cuQ||'')||(cur!=='custs'&&cur!=='banks'))return;const lite=document.activeElement===q;if(lite){q.dispatchEvent(new Event('input'));return}const v=$('view'),y=v.scrollTop;r.innerHTML=cuListHTML();if(typeof phPaint==='function')phPaint(r);v.scrollTop=y}
 const aCusts=()=>'';/* افتتاح حساب از همان جستجو (نام را بنویسید → «حساب تازه») */
-function bindCusts(){const q=$('cuq');if(!q)return;requestAnimationFrame(()=>{cuCount();cuCount('#cures .cusum .cbn')});q.oninput=()=>{cuQ=q.value;const x=q.parentNode.querySelector('.x');if(x)x.classList.toggle('hide',!cuQ);
+function bindCusts(){const q=$('cuq');if(!q)return;cuMoreObs();requestAnimationFrame(()=>{cuCount();cuCount('#cures .cusum .cbn')});q.oninput=()=>{cuQ=q.value;const x=q.parentNode.querySelector('.x');if(x)x.classList.toggle('hide',!cuQ);
     /* v99.1: فهرست سبک بعد از مکث کوتاه (بدون انیمیشن جابه‌جایی)، فهرست کامل بعد از مکث بلندتر یا کشیدن فهرست (liteType در 01) */
     liteType(q,()=>{const r=$('cures');if(r){const v=$('view'),y=LITE.on?null:v.scrollTop;r.innerHTML=cuListHTML();if(typeof phPaint==='function')phPaint(r);if(y!=null)v.scrollTop=y}else if(cuQ){const v=$('view');v.innerHTML=vCusts();bindCusts();const n=$('cuq');if(n){n.focus();n.setSelectionRange(n.value.length,n.value.length)}}})};
   q.onkeydown=e=>{if(e.key!=='Enter')return;e.preventDefault();const iv=cuInvHits(q.value);if(iv.length&&String(iv[0][1].no)===toEn(q.value).replace(/\D/g,'')){ACT.cuInv({cu:iv[0][0].id,tx:iv[0][1].id});return}const f=document.querySelector('#cures [data-act=cuOpen]'),ft=document.querySelector('#cures [data-act=cuTxGo]');if(f)ACT.cuOpen({id:f.dataset.id});else if(ft)ACT.cuTxGo({cu:ft.dataset.cu,tx:ft.dataset.tx});else if(clean(q.value)&&!cuQDate(q.value))ACT.cuNewQ()}}

@@ -95,13 +95,17 @@ let turnTok=0;
 /* نسخه تصویری کامل صفحه فعلی (کپی #app) کنار DOM واقعی؛ z=0 زیر صفحه واقعی، z=3 روی آن */
 /* v58.9: فقط بخش دیده‌شده صفحه کپی می‌شود؛ ردیف‌های بیرون از صفحه با جای خالی هم‌قد عوض می‌شوند
    (کپی کامل یک لیست بلند، هر باز/بسته شدن صفحه را ده‌ها میلی‌ثانیه قفل می‌کرد) */
-function ghostPrune(real,clone,vh,d,ref){const R=real.children,C=clone.children;if(R.length!==C.length||d>6)return;
-  for(let i=R.length-1;i>=0;i--){const re=R[i],ce=C[i],r=re.getBoundingClientRect();if(!r.height)continue;
-    if(r.bottom<-60||r.top>vh+60){const sp=document.createElement('div');sp.style.cssText=`height:${r.height}px;margin:0;padding:0;border:0;flex:none`;ce.replaceWith(sp)}
-    else{if(getComputedStyle(re).position!=='sticky'&&getComputedStyle(re).position!=='fixed'){ref.re=re;ref.ce=ce}if(r.height>vh*.6&&re.children.length>3)ghostPrune(re,ce,vh,d+1,ref)}}}
+/* v118.1 (روانی): کپی صفحه قبلی برای حرکت ورق زدن فقط از چیزهایی که دیده می‌شوند ساخته می‌شود؛ قبلاً کل صفحه (مثلاً ۹۰۰ ردیف حساب) کپی و بعد هرس می‌شد
+   — در گوشی کند حدود ۲۰۰ میلی‌ثانیه برای هر عوض کردن زبانه. چیزهای بیرون از دید = یک فاصله هم‌قد. ref = بالاترین چیز دیده‌شده (برای جای دقیق) */
+function ghostClone(re,vh,d,ref,force){const r=re.getBoundingClientRect();
+  if(!force&&(d>6||!(r.height>vh*.6)||re.children.length<=3))return re.cloneNode(true);
+  const c=re.cloneNode(false),N=[...re.childNodes],out=new Array(N.length);
+  for(let i=N.length-1;i>=0;i--){const n=N[i];if(n.nodeType!==1){out[i]=n.cloneNode(true);continue}const rr=n.getBoundingClientRect();if(!rr.height){out[i]=n.cloneNode(true);continue}
+    if(rr.bottom<-60||rr.top>vh+60){const sp=document.createElement('div');sp.style.cssText=`height:${rr.height}px;margin:0;padding:0;border:0;flex:none`;out[i]=sp;continue}
+    const k0=ref.k||0,ce=ghostClone(n,vh,d+1,ref);out[i]=ce;if((ref.k||0)===k0){const ps=getComputedStyle(n).position;if(ps!=='sticky'&&ps!=='fixed'){ref.re=n;ref.ce=ce;ref.k=k0+1}}}
+  for(const x of out)c.appendChild(x);return c}
 function appGhost(z){const ap=$('app');document.querySelectorAll('.pgghost').forEach(g=>g.remove());
-  const g=ap.cloneNode(true),V=$('view'),sy=V?V.scrollTop:0,gv=g.querySelector('#view'),ref={};g.classList.add('pgghost');g.classList.remove('fullin','entout','turning','layered');g.querySelectorAll('#view,#bar,#act').forEach(e=>e.classList.remove('in','bk'));g.setAttribute('aria-hidden','true');g.inert=true;g.style.pointerEvents='none';g.style.zIndex=String(z);g.style.transition='none';
-  if(V&&gv)ghostPrune(V,gv,innerHeight,0,ref);
+  const V=$('view'),sy=V?V.scrollTop:0,ref={},g=ap.cloneNode(false);for(const n of [...ap.childNodes])g.appendChild(n===V?ghostClone(V,innerHeight,0,ref,1):n.cloneNode(true));const gv=g.querySelector('#view');g.classList.add('pgghost');g.classList.remove('fullin','entout','turning','layered');g.querySelectorAll('#view,#bar,#act').forEach(e=>e.classList.remove('in','bk'));g.setAttribute('aria-hidden','true');g.inert=true;g.style.pointerEvents='none';g.style.zIndex=String(z);g.style.transition='none';
   const gb=g.querySelector('#bottom');if(gb)gb.style.visibility='hidden';
   ap.after(g);if(gv){gv.scrollTop=sy;/* جای خالی‌ها حاشیه ندارند؛ اولین چیز دیده‌شده را دقیقاً سر جایش بگذار */
     if(ref.re&&ref.ce){const dy=ref.ce.getBoundingClientRect().top-ref.re.getBoundingClientRect().top;if(Math.abs(dy)>.5)gv.scrollTop=sy+dy}}return g}
