@@ -419,7 +419,8 @@ const pvCpRep=L=>{const n=Math.max(1,Math.min(PVCPM,PVCP|0));let o=[];for(let i=
 function pvCpBtn(html){const T=document.querySelector('#pv .pvt');if(!T)return;let b=T.querySelector('.pvcp');
   if(!b){T.insertAdjacentHTML('beforeend','<span class="pvcp" role="group" aria-label="تعداد نسخه چاپ"><button type="button" data-act="pvCp" data-d="1" aria-label="یک نسخه بیشتر">+</button><b></b><button type="button" data-act="pvCp" data-d="-1" aria-label="یک نسخه کمتر">−</button></span>');b=T.querySelector('.pvcp')}
   b.hidden=!html;b.querySelector('b').innerHTML=toFa(String(PVCP))+'<small>نسخه</small>';b.classList.toggle('on',PVCP>1);b.querySelectorAll('button')[1].disabled=PVCP<=1;b.querySelectorAll('button')[0].disabled=PVCP>=PVCPM}
-ACT.pvCp=t=>{PVCP=Math.max(1,Math.min(PVCPM,PVCP+(+t.dataset.d||0)));pvCpBtn(window.__pv||'x');try{navigator.vibrate&&navigator.vibrate(6)}catch(_){}};
+/* v117.7: رفع — دکمه‌ها کار نمی‌کردند: دستگیره ACT داده‌های دکمه (dataset) را می‌گیرد نه خود دکمه؛ t.dataset خالی بود و خطا می‌داد */
+ACT.pvCp=d=>{PVCP=Math.max(1,Math.min(PVCPM,PVCP+(+(d&&d.d)||0)));pvCpBtn(window.__pv||'x');try{navigator.vibrate&&navigator.vibrate(6)}catch(_){}};
 /* v113.4 عنوان نوار عکس‌ها از روی آن‌چه در آن هست: فروخته/تحویل‌داده، خریده/دریافتی */
 function phTtl(L){const h=f=>L.some(r=>r.f===f),A=[h('s')&&'فروخته‌شده',h('o')&&'تحویل‌داده‌شده'].filter(Boolean),B=[h('b')&&'خریداری‌شده',h('r')&&'دریافتی'].filter(Boolean),j=a=>a.join(' و ');
   return !B.length?'عکس کالاهای '+j(A)+' به مشتری':!A.length?'عکس طلاهای '+j(B)+' از مشتری':'عکس کالاهای '+j(A)+' به مشتری و '+j(B)+' از مشتری'}
