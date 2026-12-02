@@ -6597,3 +6597,7 @@ html.cdsub .cdsc{display:none}
 .glpr.glc2>span:first-child b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .glp2 .glpv{font-size:12.5px}
 #sheet .glcmr .i input{border:0!important;box-shadow:none!important;background:transparent!important;padding:0!important;height:auto;min-height:0;border-radius:0}
+/* v116.8 «پاک کردن» فیلترها در سرتیتر کنار «نمایش …»: دکمه‌ها جمع نشوند، عنوان کوچک شود */
+#sheet .sh-h:has(>.cfclr)>.xgo.xtop{flex:none;white-space:nowrap;width:auto!important;padding:0 11px!important;font-size:13px}
+#sheet .sh-h:has(>.cfclr){gap:5px}
+#sheet .sh-h:has(>.galsv)>div:first-child b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
