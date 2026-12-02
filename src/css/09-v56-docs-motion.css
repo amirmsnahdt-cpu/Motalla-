@@ -6667,3 +6667,5 @@ html.cdsub .cdsc{display:none}
   .hs9s{grid-column:6;grid-row:1/span 2;flex-direction:column;align-items:flex-start;gap:3px}.hs9s b{white-space:normal}
   .hs9d{grid-column:7;grid-row:1;white-space:normal}.hs9cs{grid-column:7;grid-row:2;margin:0}
 }
+/* v117.6: کیبورد روی پنجره نشسته (صفحه کوچک نشده) → ته پنجره به اندازه کیبورد جا تا فیلدهای آخر هم بالای کیبورد بیایند (15zz-zzzn) */
+#ov:not(.hide) #sheet:not(:has(>.ckw.fix))::after{content:"";display:block;flex:none;height:var(--kbh,0px)}
