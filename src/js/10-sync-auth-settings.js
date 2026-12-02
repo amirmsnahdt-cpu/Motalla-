@@ -99,7 +99,7 @@ async function syncNow(){if(!TOKEN||!SY.boot)return;if(SY.busy){SY.again=true;re
   try{
     if(!SY.scanned){for(const c in SYNC)markDirty(c);SY.scanned=true}
     const sent={},changes=[];
-    for(const pk in SY.pend){const i=pk.indexOf('|'),c=pk.slice(0,i),id=pk.slice(i+1);if(!SYNC[c])continue;const r=SYNC[c].get().find(x=>x&&String(x.id)===id);
+    for(const pk in SY.pend){const i=pk.indexOf('|'),c=pk.slice(0,i),id=pk.slice(i+1);if(!SYNC[c])continue;if(c==='audit'&&window.__audh){const h=window.__audh.get(id);if(h&&h>Date.now())continue}const r=SYNC[c].get().find(x=>x&&String(x.id)===id);
       if(!r&&SYNC[c].noDel){delete SY.pend[pk];continue}
       const j=r?sj(r):null;sent[pk]=j;changes.push({coll:c,id,base:SY.pend[pk]===null?null:JSON.parse(SY.pend[pk]),data:r?JSON.parse(j):null})}
     if(changes.length)setSync('busy');

@@ -20,15 +20,8 @@ function evHTML(x){
 function vAudit(){
   let h=`<div class="seg"><button data-act="htab" data-t="ev" class="${histTab==='ev'?'on':''}">فعالیت‌ها</button><button data-act="htab" data-t="tr" class="${histTab==='tr'?'on':''}">سطل بازیابی ${trash.length?fmt(trash.length):''}</button></div>`;
   if(histTab==='tr')return h+trashHTML();
-  /* v76.5: خط زمانی همه فعالیت‌ها با علامت «وارد سیستم حسابداری شد» (15zg-timeline) */
-  h+=tlHead();
-  h+=`<div class="seg hseg2 tlseg">${Object.entries(TLF).map(([a,[b]])=>`<button class="${tlF===a?'on':''}" data-act="tlF" data-f="${a}">${b}${a==='todo'&&tlTodo()?` <i>${fmt(tlTodo())}</i>`:''}</button>`).join('')}</div>`;
-  const L=audit.filter(a=>a.type!=='acc'&&TLF[tlF][1](a)).sort((a,b)=>String(b.ts||'').localeCompare(String(a.ts||''))||b.id-a.id);
-  if(!L.length)return h+`<div class="card empty">${ic('clock')}<b>${tlF==='todo'?'همه فعالیت‌ها وارد سیستم شده ✓':'فعالیتی برای نمایش نیست'}</b>هر سند، واریزی، حواله و تغییر بانک اینجا به ترتیب زمان می‌آید.</div>`;
-  let last='',open=false;
-  /* v78.7 رفع باگ: فقط ۲۰۰ فعالیت آخر دیده می‌شد و قدیمی‌ترها راهی نداشتند → دکمه «فعالیت‌های قبلی»؛ شمارش هر روز یک بار (نه فیلتر کل فهرست برای هر روز) */const DC=new Map();L.forEach(z=>{const k=z.ts?isoOfTs(z.ts):'old',o=DC.get(k)||{n:0,t:0};o.n++;if(!tlDone(z)&&!z.undone)o.t++;DC.set(k,o)});
-  L.slice(0,tlLim).forEach(x=>{const d=x.ts?isoOfTs(x.ts):'old';if(d!==last){if(open)h+='</div>';last=d;open=true;const dc=DC.get(d),dl={length:dc.n},dt=dc.t;h+=`<div class="fday sticky"><span>${d==='old'?'نسخه‌های قبلی':relDay(d)+'، '+dates(d).fa}</span><small>${fmt(dl.length)} فعالیت${dt?' · <b>'+fmt(dt)+'</b> وارد نشده':' · همه وارد شد'}</small></div><div class="blist fcard tll">`}h+=tlRow(x)});
-  return h+(open?'</div>':'')+(L.length>tlLim?`<button class="cumore" data-act="tlMore">${ic('chev')}<span>${fmt(L.length-tlLim)} فعالیت قبلی</span></button>`:'')}
+  /* v117.4: تاریخچه کارها به سبک کیمیا (15zz-zzzm): بازه، جستجو، رویداد، شماره، قبلی ← جدید */
+  return h+hsPage()}
 let tlLim=200;/* ACT.tlMore در 15zg-timeline (ACT اینجا هنوز ساخته نشده) */
 function trashHTML(){if(!trash.length)return `<div class="card empty">${ic('trash')}<b>سطل بازیابی خالی است</b>واریزی‌هایی که حذف می‌کنید تا ۶۰ روز اینجا می‌مانند و قابل بازگردانی‌اند.</div>`;
   let h=`<div class="hsum"><span>${fmt(trash.length)} واریزی حذف‌شده</span><span><b>${fmt(sum(trash))}</b> تومان</span></div><div class="row" style="margin:0 0 10px"><button class="sm gold" data-act="restoreAll">${ic('restore')} بازگردانی همه</button>${can('del')?`<button class="sm red" data-act="emptyTrash">خالی کردن سطل</button>`:''}</div>`;

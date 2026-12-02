@@ -129,6 +129,8 @@ const q = {
   since: db.prepare('SELECT coll,id,data,deleted,ver FROM docs WHERE ver>? ORDER BY ver LIMIT ?'),
   allLive: db.prepare("SELECT coll,id,data,deleted,ver FROM docs WHERE deleted=0 AND coll<>'audit'"),
   recentAudit: db.prepare("SELECT coll,id,data,deleted,ver FROM docs WHERE deleted=0 AND coll='audit' ORDER BY ver DESC LIMIT 500"),
+  /* v117.4: تاریخچه در یک بازه زمانی (گوشی فقط ۴۰۰ ردیف آخر را نگه می‌دارد) */
+  auditRange: db.prepare("SELECT data FROM docs WHERE deleted=0 AND coll='audit' AND json_extract(data,'$.ts') >= ? AND json_extract(data,'$.ts') < ? ORDER BY json_extract(data,'$.ts') DESC LIMIT ?"),
   /* v108.2: اثر انگشت داده‌ها برای وارسی گوشی (تعداد و جمع ver هر مجموعه؛ پیش‌نویس تخصیص خالی را گوشی نگه نمی‌دارد) */
   ckSum: db.prepare("SELECT coll, COUNT(*) AS n, SUM(ver) AS x FROM docs WHERE deleted=0 AND coll<>'audit' AND NOT (coll='drafts' AND data LIKE '%\"parts\":[]%') GROUP BY coll"),
   getMeta: db.prepare('SELECT v FROM meta WHERE k=?'),
@@ -711,6 +713,15 @@ async function handle(req, res) {
     }
   }
 
+  /* v117.4: تاریخچه کارها در یک بازه (برای روزهای قدیمی‌تر از ۴۰۰ ردیف آخر روی گوشی) */
+  if (p === '/api/audit' && req.method === 'GET') {
+    if (me.role !== 'admin' && !userPerms(me).includes('hist')) return bad(res, 403, 'دسترسی به تاریخچه ندارید');
+    const f = String(url.searchParams.get('from') || ''), t = String(url.searchParams.get('to') || '9999'), lim = Math.min(5000, Math.max(1, +url.searchParams.get('limit') || 3000));
+    if (!/^[\dTZ:.\-]{0,30}$/.test(f) || !/^[\dTZ:.\-]{1,30}$/.test(t)) return bad(res, 400, 'بازه نادرست');
+    const rows = q.auditRange.all(f, t, lim + 1), out = [];
+    for (const r of rows.slice(0, lim)) { try { out.push(JSON.parse(r.data)); } catch (e) { } }
+    return send(res, 200, { rows: out, more: rows.length > lim });
+  }
   /* ---- مدیریت کاربران (فقط مدیر) ---- */
   if (p === '/api/changes' || p === '/api/changes/seen') {
     if (me.role !== 'admin') return bad(res, 403, 'فقط مدیر دسترسی دارد');

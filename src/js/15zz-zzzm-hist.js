@@ -1,0 +1,225 @@
+/* ============ v117.4 «تاریخچه کارها» به سبک کیمیا (خواسته صاحب اپ: «به تفکیک همه چی لیست شده؛ با زدن روی سند و همان قسمت می‌رود؛
+   میخوام تاریخچه به این شکل درست و رفته رفته باشه») ============
+   ۱) ثبت «قبلی ← جدید»: هر کار کاربر (15zl: AUDC) نسخه اول هر رکوردی را که عوض می‌کند نگه می‌دارد (AUDC.o)؛ در پایان کار
+      audChg فرق‌ها را فیلد به فیلد می‌سازد و روی ردیف تاریخچه همان کار می‌گذارد (x.ch = [[رویداد، نوع، طرف، شناسه، فیلد، قبلی، جدید، پیوند]]).
+      ردیفی که logA در همان کار نوشته تا پایان کار به سرور نمی‌رود (window.__audh در syncNow)، پس یک‌بار و کامل فرستاده می‌شود.
+   ۲) صفحه: بازه تاریخ (پیش‌فرض امروز)، جستجو، رویداد (ثبت/ویرایش/حذف/وارد نشده)، «انتخاب» (کاربر، نوع، ترتیب)، ردیف‌های شماره‌دار
+      به ترتیب زمان، هر ردیف با تغییرهایش؛ زدن ردیف = خود سند/واریزی/حساب. روزهای قدیمی‌تر از ۴۰۰ ردیف آخر گوشی از سرور (/api/audit). */
+const HSMAX=26;
+const hsS=v=>{if(v==null||v===''||v===false)return '';v=clean(String(v));return v.length>70?v.slice(0,69)+'…':v};
+const hsM=r=>{r=Math.round(+r||0);return !r?'تسویه':fmt(Math.abs(r))+' تومان '+(r>0?'بدهکاریم':'طلبکاریم')};
+const hsG=g=>{g=Math.round((+g||0)*1000)/1000;return !g?'تسویه':wFmt(Math.abs(g))+' گرم '+(g>0?'بدهکاریم':'طلبکاریم')};
+const hsD=v=>{try{return v?dates(v).fa:''}catch(e){return hsS(v)}};
+function hsP(out,ev,k,s,r,f,o,n,l){if(out.length>=HSMAX)return;o=hsS(o);n=hsS(n);if(o===n&&ev==='e')return;out.push([ev,k,hsS(s),r==null||r===''?'':toFa(String(r)),f,o,n,l||0])}
+/* خلاصه اثر یک سند */
+function hsEff(t){try{const d=txD(t),P=[];if(Math.round(d.r))P.push(hsM(d.r));if(Math.abs(+d.g||0)>=.0005)P.push(hsG(d.g));if(d.x)for(const k in d.x)if(+d.x[k])P.push(qFmt(Math.abs(d.x[k]))+' '+((XA[k]||{}).s||k)+' '+(d.x[k]>0?'بدهکاریم':'طلبکاریم'));return P.join(' · ')||'بدون اثر بر مانده'}catch(e){return ''}}
+const hsDT=t=>{try{return t.type==='inv'?invTitle(t).replace(/\s*[\d۰-۹]+\s*$/,'').trim()||'سند':({buy:'خرید',sell:'فروش',pin:'دریافت',pout:'پرداخت',gin:'دریافت طلا',gout:'تحویل طلا',xf:'انتقال',cv:'تبدیل'})[t.type]||'سند'}catch(e){return 'سند'}};
+function hsRowsL(t){if(!t||t.type!=='inv')return [];try{return stmtLines(t).map(L=>{const[ty,nm,q,u,,,,,amt]=L,qq=+q?(u==='گرم'?wFmt(q):qFmt(q))+' '+(u||''):'';return hsS([String(nm||'').startsWith(ty)?'':ty,nm,qq].filter(Boolean).join(' ')+(+amt?' · '+fmt(Math.abs(amt)):''))})}catch(e){return []}}
+/* ردیف‌های دو نسخه یک سند: آنچه کم شد، آنچه اضافه شد (هم‌نوع و هم‌نام = یک ردیف «ویرایش») */
+function hsRowDiff(a,b){const A=hsRowsL(a),B=hsRowsL(b),cnt=new Map();B.forEach(x=>cnt.set(x,(cnt.get(x)||0)+1));const del=[];A.forEach(x=>{const n=cnt.get(x)||0;if(n)cnt.set(x,n-1);else del.push(x)});
+  const cnt2=new Map();A.forEach(x=>cnt2.set(x,(cnt2.get(x)||0)+1));const add=[];B.forEach(x=>{const n=cnt2.get(x)||0;if(n)cnt2.set(x,n-1);else add.push(x)});
+  const key=s=>s.split(' ').slice(0,2).join(' '),P=[];for(const d of del){const i=add.findIndex(x=>key(x)===key(d));if(i>=0){P.push([d,add[i]]);add.splice(i,1)}else P.push([d,''])}add.forEach(x=>P.push(['',x]));return P}
+/* ---- حساب مشتری / بانکی و سندهایش ---- */
+const HSCF=[['name','نام'],['title','عنوان'],['phone','تلفن',v=>v?toFa(v):''],['nid','کد ملی',v=>v?toFa(v):''],['grp','نوع حساب'],['cno','شماره مشتری',v=>v?toFa(v):''],['note','یادداشت'],['card','کارت',v=>v?toFa(v):''],['iban','شبا'],['bank','بانک'],['srcId','منبع واریز',v=>v==null?'':(typeof srcName==='function'?srcName(v):v)]];
+function hsCu(o,n,out){const c=n||o;if(!c)return;const nm=cuName(c)||c.name||'',bk=c.grp==='بانک',K=bk?'bank':'acc',cn=c.cno||'';
+  const L=(ev,f,a,b,k,ref,l)=>hsP(out,ev,k||K,nm,ref!==undefined?ref:cn,f,a,b,l||['a',c.id]);
+  if(!o)L('n',bk?'حساب بانکی تازه':'حساب تازه','',[c.name,c.grp,c.phone?toFa(c.phone):''].filter(Boolean).join(' · '));
+  else if(!n)L('d',bk?'حساب بانکی':'حساب',nm,'');
+  else{if(!o.del&&n.del)L('d','حذف حساب',nm,'');else if(o.del&&!n.del)L('n','بازگردانی حساب','',nm);
+    for(const [k,lab,f] of HSCF){const a=o[k],b=n[k];if(sj(a)!==sj(b))L('e',lab,f?f(a):a,f?f(b):b)}}
+  const Om=new Map(((o&&o.txs)||[]).map(t=>[String(t.id),t])),Nm=new Map(((n&&n.txs)||[]).map(t=>[String(t.id),t])),ed=new Set();
+  const dl=t=>['c',c.id,t.id],DN=(t,lab)=>{L('n',hsDT(t),'',(lab?lab+' · ':'')+hsEff(t),'doc',t.no||'',dl(t));hsRowsL(t).slice(0,8).forEach(r=>L('n','ردیف','',r,'doc',t.no||'',dl(t)))},
+    DD=t=>L('d',hsDT(t),hsEff(t),'','doc',t.no||'',['a',c.id]),
+    DE=(a,b)=>{const n0=out.length,ref=b.no||a.no||'',l=dl(b);if(String(a.date||'')!==String(b.date||''))L('e','تاریخ سند',hsD(a.date),hsD(b.date),'doc',ref,l);
+      if(+a.rate!==+b.rate&&(+a.rate||+b.rate))L('e','هر گرم ۱۸',a.rate?fmt(a.rate):'',b.rate?fmt(b.rate):'','doc',ref,l);
+      for(const [x,y] of hsRowDiff(a,b))L(x&&y?'e':x?'d':'n','ردیف',x,y,'doc',ref,l);
+      const A=txD(a),B=txD(b);if(Math.round(A.r)!==Math.round(B.r))L('e','اثر سند · تومان',hsM(A.r),hsM(B.r),'doc',ref,l);if(Math.abs((+A.g||0)-(+B.g||0))>=.0005)L('e','اثر سند · طلا',hsG(A.g),hsG(B.g),'doc',ref,l);
+      if(out.length===n0)L('e',hsDT(b),'','تغییر جزئی (تأیید، پیوند یا شماره)','doc',ref,l)};
+  for(const [id,t] of Nm){if(Om.has(id)||t.del)continue;const p=t.edOf!=null&&Om.get(String(t.edOf));if(p){ed.add(String(t.edOf));DE(p,t)}else DN(t)}
+  for(const [id,t] of Nm){const p=Om.get(id);if(!p||ed.has(id))continue;if(!p.del&&t.del)DD(p);else if(p.del&&!t.del)DN(t,'بازگردانی');else if(!t.del&&sj(p)!==sj(t))DE(p,t)}
+  for(const [id,p] of Om)if(!Nm.has(id)&&!p.del&&!ed.has(id))DD(p);
+  if(o&&n){const a=cuBal(o),b=cuBal(n);if(Math.round(a.R)!==Math.round(b.R))L('e','مانده حساب · تومان',hsM(a.R),hsM(b.R));if(Math.abs(a.G-b.G)>=.0005)L('e','مانده حساب · طلا',hsG(a.G),hsG(b.G));
+    for(const k of new Set([...Object.keys(a.X||{}),...Object.keys(b.X||{})]))if((+a.X[k]||0)!==(+b.X[k]||0))L('e','مانده '+((XA[k]||{}).s||k),qFmt(Math.abs(+a.X[k]||0)),qFmt(Math.abs(+b.X[k]||0)))}}
+/* ---- رکورد تنظیمات، اتیکت‌ها، کارتخوان‌ها (custs با sys) ---- */
+const HSCFG={goods:'فهرست کالا',groups:'گروه‌ها',inv:'تنظیمات فاکتور',stm:'تنظیمات صورت‌حساب',gfee:'فی کالا',gstk:'موجودی کالا',gstkL:'',gcnt:'کالای شمارشی',labs:'آزمایشگاه‌ها',cmg:'قیمت فروش سکه',shop:'مشخصات مغازه',adj:'علت‌های اصلاح',accChk:'',gsh:'',cuT:'نوع حساب'};
+function hsSys(o,n,out){const c=n||o;if(!c)return;
+  if(c.sys==='bc'){const s=r=>r?[r.code,r.k,r.w?wFmt(r.w)+' گرم':'',r.ay?'عیار '+toFa(r.ay):''].filter(Boolean).join(' · '):'';hsP(out,!o?'n':!n||n.del?'d':'e','tag',c.k||'اتیکت',c.code||'','اتیکت',o?s(o):'',n&&!n.del?s(n):'',0);return}
+  if(c.sys==='ch'){hsP(out,!o?'n':!n?'d':'e','bank',c.name||'کارتخوان','','کارتخوان',o?o.name:'',n?n.name:'',0);return}
+  const K=new Set([...Object.keys(o||{}),...Object.keys(n||{})]);
+  for(const k of K){if(['id','sys','at','updatedAt','by','ver'].includes(k)||HSCFG[k]==='')continue;const a=(o||{})[k],b=(n||{})[k];if(sj(a)===sj(b))continue;const lab=HSCFG[k]||k;
+    if(a&&b&&typeof a==='object'&&typeof b==='object'&&!Array.isArray(a)&&!Array.isArray(b)){for(const q of new Set([...Object.keys(a),...Object.keys(b)])){const x=a[q],y=b[q];if(sj(x)===sj(y))continue;
+      const v=z=>z==null?'':typeof z!=='object'?(typeof z==='number'?(k==='gstk'?wFmt(z):fmt(z)):z):k==='gstk'?[z.w!=null?wFmt(z.w)+' گرم':'',z.n!=null?toFa(z.n)+' عدد':''].filter(Boolean).join(' · '):k==='gfee'?[z.b!=null?'خرید '+toFa(z.b):'',z.s!=null?'فروش '+toFa(z.s):''].filter(Boolean).join(' · '):'تغییر کرد';
+      hsP(out,x==null?'n':y==null?'d':'e','set',lab,'',/^[a-z0-9]+$/i.test(q)?lab:lab+' «'+q+'»',v(x),v(y),0)}continue}
+    if(Array.isArray(a)||Array.isArray(b)){const A=(a||[]).map(z=>typeof z==='object'?sj(z):String(z)),B=(b||[]).map(z=>typeof z==='object'?sj(z):String(z));const rm=A.filter(z=>!B.includes(z)),ad=B.filter(z=>!A.includes(z));
+      const lb=z=>{try{const p=JSON.parse(z);return typeof p==='object'&&p?(p.n||p.name||p.k||'مورد'):z}catch(e){return z}};rm.slice(0,4).forEach(z=>hsP(out,'d','set',lab,'',lab,lb(z),'',0));ad.slice(0,4).forEach(z=>hsP(out,'n','set',lab,'',lab,'',lb(z),0));if(!rm.length&&!ad.length)hsP(out,'e','set',lab,'',lab,'','ترتیب عوض شد',0);continue}
+    hsP(out,a==null?'n':b==null?'d':'e','set',lab,'',lab,typeof a==='object'?'':a,typeof b==='object'?'تغییر کرد':b,0)}}
+/* ---- واریزی ---- */
+const HSEF=[['name','نام'],['amount','مبلغ',fmt],['total','کل خرید',fmt],['iban','شبا',v=>v?toEn(v):''],['card','کارت',v=>v?toFa(v):''],['holder','صاحب حساب'],['bank','بانک'],['payDate','تاریخ واریز',hsD],['entryDate','تاریخ ثبت',hsD],['code','فاکتور',v=>v?toFa(toEn(v)):''],['note','یادداشت'],['phone','تلفن',v=>v?toFa(v):''],['weight','وزن',v=>+v?wFmt(v):''],['ppg','فی',v=>+v?fmt(v):'']];
+function hsEnt(o,n,out){const e=n||o;if(!e)return;const nm=(typeof fullName==='function'?fullName(e):'')||e.name||'',ref=e.code?toEn(e.code):'',l=['e',e.id],pc=e.splitOf!=null,F=pc?'بخش واریزی':'واریزی';
+  const S=x=>[x.name,+x.amount?fmt(x.amount):'',ibanBank(x.iban)||x.bank||'',x.payDate?hsD(x.payDate):''].filter(Boolean).join(' · ');
+  if(!o){hsP(out,'n','dep',nm,ref,F,'',S(n),l);return}if(!n){hsP(out,'d','dep',nm,ref,F,S(o),'',0);return}
+  for(const [k,lab,f] of HSEF){const a=o[k],b=n[k];if(String(a==null?'':a)!==String(b==null?'':b))hsP(out,'e','dep',nm,ref,(pc?'بخش · ':'')+lab,f?f(a):a,f?f(b):b,l)}
+  const st=x=>{const L=(x.settles||[]);return L.length?fmt(L.reduce((s,z)=>s+(+z.amount||0),0))+' ('+toFa(L.length)+' تسویه'+(L.some(z=>z.st==='wait')?'، در انتظار':'')+')':''};if(st(o)!==st(n))hsP(out,'e','dep',nm,ref,'تسویه از مشتری',st(o),st(n),l);
+  const im=x=>(x.imgs||[]).length?toFa((x.imgs||[]).length)+' عکس':'';if(im(o)!==im(n))hsP(out,'e','dep',nm,ref,'رسید',im(o),im(n),l)}
+/* ---- لیست واریز (batch): ارسال، وضعیت، پیگیری، رسید ---- */
+const HSST={pending:'منتظر واریز',ok:'واریز شد',fail:'ناموفق'};
+function hsBat(o,n,out){const b=n||o;if(!b)return;const Om=new Map(((o&&o.items)||[]).map(x=>[String(x.id),x])),Nm=new Map(((n&&n.items)||[]).map(x=>[String(x.id),x])),D=hsD(b.pay||b.date);
+  const P=(ev,x,f,a,c)=>hsP(out,ev,'list',x.name||'',x.code?toEn(x.code):'',f,a,c,['e',x.id]);
+  if(!o&&Nm.size>6)hsP(out,'n','list','لیست '+D,'','ارسال لیست','',toFa(Nm.size)+' واریزی · '+fmt([...Nm.values()].reduce((s,x)=>s+(+x.amount||0),0)),0);
+  for(const [id,x] of Nm){const p=Om.get(id);if(!p){P('n',x,'ارسال به لیست واریز','',[x.src,fmt(x.amount)].filter(Boolean).join(' · '));continue}
+    if((p.st||'pending')!==(x.st||'pending'))P('e',x,'وضعیت واریز',HSST[p.st||'pending']||p.st,HSST[x.st||'pending']||x.st);
+    if(String(p.tn||'')!==String(x.tn||''))P('e',x,'شماره پیگیری',p.tn?toFa(p.tn):'',x.tn?toFa(x.tn):'');
+    if(+p.amount!==+x.amount)P('e',x,'مبلغ در لیست',fmt(p.amount),fmt(x.amount));if(p.src!==x.src)P('e',x,'منبع',p.src,x.src);
+    const im=z=>(z.imgs||[]).length;if(im(p)!==im(x))P('e',x,'رسید واریز',im(p)?toFa(im(p))+' عکس':'',im(x)?toFa(im(x))+' عکس':'')}
+  for(const [id,p] of Om)if(!Nm.has(id))P('d',p,'برداشتن از لیست',[p.src,fmt(p.amount)].filter(Boolean).join(' · '),'')}
+/* ---- تخصیص (drafts) ---- */
+function hsAl(o,n,out,EM){const nm=p=>(p.src&&(p.src.name||(typeof srcName==='function'&&p.src.id!=null?srcName(p.src.id):'')))||'منبع',
+  v=p=>{const ids=p.ids||[];return toFa(ids.length)+' واریزی · '+fmt(ids.reduce((s,id)=>s+(EM.get(String(id))||0),0))};
+  const Om=new Map(((o&&o.parts)||[]).map(p=>[String(p.id),p])),Nm=new Map(((n&&n.parts)||[]).map(p=>[String(p.id),p]));
+  for(const [id,p] of Nm){const q=Om.get(id);if(!q)hsP(out,'n','al',nm(p),'','تخصیص به «'+nm(p)+'»','',v(p),0);else if(sj(q.ids)!==sj(p.ids)||!!q.sent!==!!p.sent)hsP(out,'e','al',nm(p),'',(p.sent&&!q.sent?'ارسال ':'')+'تخصیص به «'+nm(p)+'»',v(q),v(p)+(p.sent?' · ارسال شد':''),0)}
+  for(const [id,q] of Om)if(!Nm.has(id))hsP(out,'d','al',nm(q),'','تخصیص به «'+nm(q)+'»',v(q),'',0)}
+/* ---- حساب بانکی قدیمی (sources) ---- */
+function hsSrc(o,n,out){const s=n||o;if(!s)return;const nm=s.name||'منبع',P=(ev,f,a,b)=>hsP(out,ev,'bank',nm,'',f,a,b,0);
+  if(!o){P('n','حساب بانکی / منبع','',nm);return}if(!n){P('d','حساب بانکی / منبع',nm,'');return}
+  for(const [k,lab,f] of [['name','نام'],['bal','موجودی',fmt],['limit','سقف',fmt],['iban','شبا']])if(sj(o[k])!==sj(n[k]))P('e',lab,f&&o[k]!=null?f(o[k]):o[k],f&&n[k]!=null?f(n[k]):n[k]);
+  const lb=l=>[l.no?'سند '+toFa(l.no):'',l.type==='in'?'واریز':l.type==='out'?'برداشت':'',fmt(+l.amount||+l.a||0),l.note||''].filter(Boolean).join(' · ');
+  const Om=new Map((o.led||[]).map(l=>[String(l.id),l])),Nm=new Map((n.led||[]).map(l=>[String(l.id),l]));
+  for(const [id,l] of Nm){const p=Om.get(id);if(!p&&!l.del)P('n','ردیف بانک','',lb(l));else if(p&&!p.del&&l.del)P('d','ردیف بانک',lb(p),'');else if(p&&!l.del&&lb(p)!==lb(l))P('e','ردیف بانک',lb(p),lb(l))}}
+/* فرق‌های یک کار کاربر (15zl: AUDC.k = رکوردهای عوض‌شده، AUDC.o = نسخه اول هر کدام) */
+function audChg(A){const out=[];let EM=null;
+  for(const [kk,x] of A.k){if(out.length>=HSMAX)break;const c=x[0],id=x[1];if(c==='audit'||!SYNC[c])continue;let o=null;const oj=A.o&&A.o.get(kk);if(oj){try{o=JSON.parse(oj)}catch(e){}}
+    const n=(SYNC[c].get()||[]).find(r=>r&&String(r.id)===String(id))||null;if(!o&&!n)continue;
+    try{if(c==='custs'){((n||o).sys?hsSys:hsCu)(o,n,out)}else if(c==='entries')hsEnt(o,n,out);else if(c==='batches')hsBat(o,n,out);
+      else if(c==='drafts'){if(!EM){EM=new Map();for(const e of entries)EM.set(String(e.id),+e.amount||0)}hsAl(o,n,out,EM)}
+      else if(c==='sources')hsSrc(o,n,out);else if(c==='trash'&&!n&&o&&!entries.some(e=>String(e.id)===String(id)))hsP(out,'d','tr',o.name||'','','حذف دائمی از سطل',[o.name,fmt(o.amount)].join(' · '),'',0)}catch(e){console.warn('audChg',c,e)}}
+  return out.slice(0,HSMAX)}
+/* پایان کار: ردیف‌های logA همان کار تغییرها را می‌گیرند (فقط اولی) و آزاد می‌شوند تا به سرور بروند */
+function audChAttach(A,CH){const R=(A.rows||[]).map(id=>audit.find(a=>String(a.id)===String(id))).filter(Boolean);if(R.length&&CH&&CH.length&&!R[0].ch){R[0].ch=CH;saveAud()}
+  const H=window.__audh;if(H)(A.rows||[]).forEach(id=>H.delete(String(id)));if(typeof syncSoon==='function')try{syncSoon()}catch(e){}}
+
+/* ================= صفحه ================= */
+const HS={f:'',t:'',q:'',ev:'all',us:[],ks:[],o:'a',lim:200,srv:null,ld:0,er:'',init:0,d:null};
+const HSEV={n:['ثبت','#178049'],e:['ویرایش','#b7791f'],d:['حذف','#d23c48'],o:['سایر','#6b7385']};
+const HSK={doc:'سند',acc:'حساب',dep:'واریزی',bank:'بانک',list:'لیست واریز',al:'تخصیص',set:'تنظیمات',tr:'سطل',tag:'اتیکت',msg:'پیام',o:'سایر'};
+function hsInit(){if(HS.init)return;HS.init=1;HS.f=HS.t=todayISO()}
+const hsKey=()=>HS.f+'|'+HS.t;
+const hsUtc=(iso,end)=>iso?new Date(iso+'T00:00:00').getTime()+(end?864e5:0):null;
+/* ردیف‌های قدیمی (بدون ch): رویداد و نوع از نوع ردیف و متنش */
+function hsEv0(x){const t=x.type,s=String(x.summary||'');
+  if(['add','bulk','restore','batch'].includes(t))return 'n';if(['del','clear','purge'].includes(t))return 'd';
+  if(['edit','merge','split','undo','uncommit','track','stl','close','alloc','requeue','debt'].includes(t))return /حذف/.test(s)?'d':'e';
+  if(t==='cust'||t==='src'||t==='bc'){if(/حذف/.test(s))return 'd';if(/ویرایش|اصلاح|تغییر|تنظیمات/.test(s))return 'e';return 'n'}return 'o'}
+function hsK0(x){const t=x.type;if(t==='cust'){if(x.tx!=null||/سند|فاکتور|حواله|رسید|کارتخوان|تسویه|دریافت|پرداخت/.test(String(x.summary||'')))return 'doc';if(/تنظیمات|کالا|سکه/.test(String(x.summary||'')))return 'set';return 'acc'}
+  if(t==='src')return 'bank';if(t==='batch'||t==='track'||t==='uncommit'||t==='close'||t==='requeue')return 'list';if(t==='split'||t==='alloc')return 'al';if(t==='bc')return 'tag';if(t==='msg')return 'msg';
+  if(['add','bulk','edit','del','clear','purge','merge','restore','undo','stl'].includes(t))return 'dep';return 'o'}
+const HSMC=new WeakMap();
+function hsMeta(x){let m=HSMC.get(x);if(m)return m;let L=Array.isArray(x.ch)?x.ch:[];
+  if(!L.length&&x.type==='edit'&&x.before&&x.after)L=Object.keys(FN).filter(k=>String(x.before[k]||'')!==String(x.after[k]||'')).map(k=>['e','dep',x.after.name||x.before.name||'',x.after.code?toEn(x.after.code):'',FN[k],k==='amount'?fmt(x.before[k]):hsS(x.before[k]),k==='amount'?fmt(x.after[k]):hsS(x.after[k]),(x.ids||[]).length?['e',x.ids[0]]:0]);
+  const core=L.filter(z=>z[4]!=='ردیف'&&!/^مانده/.test(z[4])),evs=new Set((core.length?core:L).map(z=>z[0])),ev=L.length?(evs.size===1?[...evs][0]:'e'):hsEv0(x),k=L.length?L[0][1]:hsK0(x);
+  const parts=String(x.detail||'').split(' | ').filter(Boolean);let s=L.length?L[0][2]:'',r=L.length?L.find(z=>z[3])?.[3]||'':'';
+  if(!s){const c=x.cu!=null&&custs.find(z=>String(z.id)===String(x.cu));s=c?cuName(c):(parts[0]||'')}if(!r){const n=tlNum(x);r=n?toFa(n):''}
+  const txt=toFa([x.summary,x.detail,x.user,s,r,HSK[k],HSEV[ev][0],...L.flat().filter(z=>typeof z==='string')].join(' ')).replace(/ي/g,'ی').replace(/ك/g,'ک');
+  m={ev,k,s,r,L,txt};HSMC.set(x,m);return m}
+function hsX(id){return audit.find(a=>String(a.id)===String(id))||(HS.srv&&HS.srv.rows.find(a=>String(a.id)===String(id)))||null}
+/* همه ردیف‌های بازه: گوشی + سرور (قدیمی‌ترها) */
+function hsRange(){const a=hsUtc(HS.f),b=hsUtc(HS.t,1),M=new Map(),ok=x=>{if(!x||!x.ts||x.type==='acc')return false;const v=Date.parse(x.ts);return (a==null||v>=a)&&(b==null||v<b)};
+  for(const x of audit)if(ok(x))M.set(String(x.id),x);
+  if(HS.srv&&HS.srv.k===hsKey())for(const x of HS.srv.rows)if(ok(x)&&!M.has(String(x.id))){x._s=1;M.set(String(x.id),x)}
+  return [...M.values()].sort((p,q)=>String(p.ts).localeCompare(String(q.ts))||(+p.id||0)-(+q.id||0))}
+/* بازه از قدیمی‌ترین ردیف گوشی عقب‌تر می‌رود؟ (گوشی فقط ۴۰۰ ردیف آخر را دارد) */
+function hsNeed(){if(typeof TOKEN==='undefined'||!TOKEN||audit.length<380)return false;let old='';for(const x of audit)if(x.ts&&(!old||x.ts<old))old=x.ts;if(!old)return false;const a=hsUtc(HS.f);return a==null||a<Date.parse(old)}
+async function hsFetch(){const k=hsKey();if(HS.ld===k)return;HS.ld=k;HS.er='';const a=hsUtc(HS.f),b=hsUtc(HS.t,1);
+  try{const r=await api('/api/audit?from='+encodeURIComponent(a==null?'':new Date(a).toISOString())+'&to='+encodeURIComponent(b==null?'9999':new Date(b).toISOString())+'&limit=3000');
+    if(hsKey()===k)HS.srv={k,rows:(r&&r.rows)||[],more:!!(r&&r.more),at:Date.now()}}
+  catch(e){if(hsKey()===k)HS.er=/404|not found/i.test(String(e&&e.message||''))?'روزهای قدیمی‌تر بعد از به‌روز شدن سرور دیده می‌شوند':'روزهای قدیمی‌تر از سرور نیامد ('+(e&&e.net?'اینترنت':'خطا')+')'}
+  if(HS.ld===k)HS.ld=0;if(cur==='audit'&&histTab==='ev'){const v=$('view'),y=v?v.scrollTop:0;render();if(v)v.scrollTop=y}}
+const hsQn=q=>toFa(clean(q||'')).replace(/ي/g,'ی').replace(/ك/g,'ک');
+function hsFilt(L,skipEv){const q=hsQn(HS.q),U=new Set(HS.us),K=new Set(HS.ks);return L.filter(x=>{const m=hsMeta(x);if(U.size&&!U.has(x.user||''))return false;if(K.size&&!K.has(m.k))return false;
+  if(!skipEv){if(HS.ev==='todo'){if(x._s||x.undone||tlDone(x))return false}else if(HS.ev!=='all'&&m.ev!==HS.ev)return false}
+  if(q&&!q.split(/\s+/).every(w=>m.txt.includes(w)))return false;return true})}
+const hsPer=()=>{const q=stmQk().find(o=>o[2]===HS.f&&o[3]===HS.t);if(q)return q[1]==='همه تاریخ‌ها'?'همه روزها':q[1];return HS.f&&HS.t?(HS.f===HS.t?dates(HS.f).fa:'از '+dates(HS.f).fa+' تا '+dates(HS.t).fa):HS.f?'از '+dates(HS.f).fa:HS.t?'تا '+dates(HS.t).fa:'همه روزها'};
+const hsFN=()=>(HS.us.length?1:0)+(HS.ks.length?1:0);
+function hsChL(m,max){const L=m.L;if(!L.length)return '';const S=L.slice(0,max||L.length),k=L.length-S.length;
+  return `<span class="hs9cs">${S.map(z=>`<span class="hs9c c-${z[0]}"><i>${esc(z[4])}${z[2]&&z[2]!==m.s?` <u>${esc(z[2])}</u>`:''}</i>${z[5]?`<s>${esc(z[5])}</s>`:''}${z[5]&&z[6]?'<em>←</em>':''}${z[6]?`<b>${esc(z[6])}</b>`:''}</span>`).join('')}${k>0?`<span class="hs9mo">${toFa(k)} تغییر دیگر · جزئیات</span>`:''}</span>`}
+function hsRowH(x,no){const m=hsMeta(x),E=HSEV[m.ev],dn=!x._s&&tlDone(x),st=x._s?'':x.undone?'<em class="hs9a u">لغو شد</em>':dn?'<em class="hs9a ok">✓ وارد شد</em>':'<em class="hs9a w">وارد نشده</em>',q=typeof SY!=='undefined'&&SY.pend&&(('audit|'+x.id) in SY.pend)?'<em class="hs9a q">در صف ارسال</em>':'';
+  const lab=m.ev==='o'?((EVT[x.type]||[])[0]||'سایر'):E[0];
+  const inner=`<div class="hs9r e-${m.ev}${x.undone?' und':''}" style="--ec:${E[1]}"><button type="button" class="hs9b" data-act="hsGo" data-ev="${esc(x.id)}">
+  <span class="hs9t"><em class="hs9n">${toFa(no)}</em><b class="hs9tm">${hm(x.ts)}</b><i class="hs9e">${esc(lab)}</i><i class="hs9k">${esc(HSK[m.k]||'سایر')}</i><span class="hs9u">${ic('user')}${esc(x.user||'—')}</span>${q||st}</span>
+  <span class="hs9s"><b>${esc(m.s||x.summary||'—')}</b>${m.r?`<em>${esc(m.r)}</em>`:''}</span>
+  <small class="hs9d">${esc(x.summary||'')}</small>${hsChL(m,5)}</button></div>`;
+  const R=x._s||x.undone?[]:dn?[['tlUn','لغو تأیید','undo','#6b7385']]:[['tlChk','وارد شد','check','#178049']],Lf=[['tlOpen','جزئیات','inv','#3b6fd6']];
+  return swW(inner,{r:R,l:Lf,data:{ev:x.id}})}
+function hsPage(){hsInit();const all=hsRange(),base=hsFilt(all,1),C={all:base.length,n:0,e:0,d:0,todo:0};
+  for(const x of base){C[hsMeta(x).ev]=(C[hsMeta(x).ev]||0)+1;if(!x._s&&!x.undone&&!tlDone(x))C.todo++}
+  const L=hsFilt(all),need=hsNeed()&&!(HS.srv&&HS.srv.k===hsKey());if(need&&!HS.ld)setTimeout(hsFetch,0);
+  const cell=(k,l,cl)=>`<div class="${cl||''}${HS.ev===k?' on':''}" role="button" data-act="hsEv" data-v="${k}"><small>${l}</small><b>${fmt(C[k]||0)}</b></div>`;
+  let h=`<div class="rpw rpp hs9w"><div class="rphd t-b hx hs9h"><i>${ic('clock')}</i><span><b>تاریخچه کارها</b><small>${esc(hsPer())} · ${fmt(C.all)} کار${HS.ld||need?' · در حال آوردن روزهای قدیمی‌تر…':''}</small></span>
+  <div class="rpsm hs9sm">${cell('n','ثبت','hn')}${cell('e','ویرایش','he')}${cell('d','حذف','hd')}${cell('todo','وارد نشده','ht')}</div></div>`;
+  h+=`<div class="stmbar rpsb"><div class="fsearch stms2">${ic('search')}<input id="hsQ" type="search" enterkeyhint="search" autocomplete="off" placeholder="جستجو: نام، شماره سند، کاربر، مبلغ…" value="${esc(HS.q)}">${HS.q?`<button type="button" class="x" data-act="hsQClr" aria-label="پاک کردن جستجو">×</button>`:''}<button type="button" class="cufbtn${hsFN()?' on':''}" data-act="hsFilt" aria-label="به انتخاب خودم">${ic('filter')}<span>انتخاب</span>${hsFN()?`<em>${toFa(hsFN())}</em>`:''}</button><button type="button" class="cufbtn on" data-act="hsRange" aria-label="بازه تاریخ">${ic('cal')}<span>${esc(hsPer())}</span></button></div></div>`;
+  h+=`<div class="seg rpseg2 hs9seg"><button class="${HS.ev==='all'&&!hsFN()?'on':''}" data-act="hsAll">هرچی هست</button><button class="${hsFN()?'on':''}" data-act="hsFilt">به انتخاب خودم</button><button class="${HS.o==='d'?'on':''}" data-act="hsOrd">${ic('sort')} ${HS.o==='d'?'تازه‌ها بالا':'قدیمی‌ها بالا'}</button></div>`;
+  if(HS.ev==='todo'&&C.todo)h+=`<div class="hs9todo"><span>${fmt(C.todo)} کار هنوز وارد سیستم حسابداری نشده</span><button type="button" class="btn sm" data-act="tlChkAll">${ic('check')} تأیید همه</button></div>`;
+  if(HS.er)h+=`<div class="hs9er">${ic('info')}<span>${esc(HS.er)}</span></div>`;
+  if(HS.srv&&HS.srv.k===hsKey()&&HS.srv.more)h+=`<div class="hs9er">${ic('info')}<span>فقط ۳٬۰۰۰ کار آخر این بازه آمد؛ بازه را کوچک‌تر کنید</span></div>`;
+  if(!L.length)return h+`<div class="stmno hs9no">${ic('clock')}<b>${all.length?'کاری با این انتخاب پیدا نشد':'در این بازه کاری ثبت نشده'}</b><small>${all.length?'جستجو یا انتخاب را عوض کنید':'بازه را بزرگ‌تر کنید'}</small>${all.length&&(HS.q||hsFN()||HS.ev!=='all')?`<button type="button" class="lnk" data-act="hsAll">نمایش همه این بازه</button>`:''}</div></div>`;
+  const NO=new Map();L.forEach((x,i)=>NO.set(x,i+1));const V=(HS.o==='d'?L.slice().reverse():L).slice(0,HS.lim),DC=new Map();L.forEach(x=>{const d=isoOfTs(x.ts);DC.set(d,(DC.get(d)||0)+1)});
+  h+=`<div class="hs9hd"><span>#</span><span>ساعت</span><span>رویداد</span><span>نوع</span><span>کاربر</span><span>تراکنش · شناسه</span><span>شرح و تغییرها (قبلی ← جدید)</span></div>`;
+  let last='',open=false;for(const x of V){const d=isoOfTs(x.ts);if(d!==last){if(open)h+='</div>';last=d;open=true;h+=`<div class="fday sticky hs9dh"><span>${esc(relDay(d)+'، '+dates(d).fa)}</span><small>${fmt(DC.get(d)||0)} کار</small></div><div class="hs9l">`}h+=hsRowH(x,NO.get(x))}
+  if(open)h+='</div>';if(L.length>HS.lim)h+=`<button class="cumore" data-act="hsMore">${ic('chev')}<span>${fmt(L.length-HS.lim)} کار دیگر</span></button>`;
+  return h+`<div class="tlnt hs9nt">${tlNtBtn()}</div></div>`}
+/* بعد از رسم: جستجو در جا (کیبورد بسته نمی‌شود) */
+function hsBindQ(){const I=$('hsQ');if(!I||I._hs)return;I._hs=1;I.oninput=()=>{clearTimeout(I._t);I._t=setTimeout(()=>{HS.q=I.value;const v=$('view'),y=v?v.scrollTop:0,s=I.selectionStart;render();const J=$('hsQ');if(J){J.focus();try{J.setSelectionRange(s,s)}catch(e){}}if(v)v.scrollTop=y},220)};I.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();I.blur()}}}
+ACT.hsQClr=()=>{HS.q='';render()};
+ACT.hsEv=d=>{HS.ev=HS.ev===d.v&&d.v!=='all'?'all':d.v;HS.lim=200;render()};
+ACT.hsAll=()=>{HS.ev='all';HS.us=[];HS.ks=[];HS.q='';HS.lim=200;render()};
+ACT.hsOrd=()=>{HS.o=HS.o==='d'?'a':'d';render();const v=$('view');if(v)v.scrollTop=0};
+ACT.hsMore=()=>{HS.lim+=300;const v=$('view'),y=v?v.scrollTop:0;render();if(v)v.scrollTop=y};
+/* زدن ردیف = خود سند / واریزی / حساب (مثل کیمیا)؛ پیدا نشد = جزئیات کار */
+ACT.hsGo=d=>{const x=hsX(d.ev);if(!x)return;const m=hsMeta(x),l=(m.L.find(z=>z[7]&&z[7][0]==='c')||m.L.find(z=>z[7])||[])[7];
+  if(l){if(l[0]==='c'){const c=custs.find(z=>String(z.id)===String(l[1])),t=c&&(c.txs||[]).find(z=>String(z.id)===String(l[2]));if(t&&!t.del){invOpen(c.id,t.id);PARENT.inv='audit';return}}
+    if(l[0]==='e'&&entries.some(z=>String(z.id)===String(l[1]))){ACT.openEnt({id:entries.find(z=>String(z.id)===String(l[1])).id});PARENT.ent='audit';return}}
+  const f=tlFind(x);if(f){tlGoF(f);return}
+  const a=l&&(l[0]==='a'||l[0]==='c')?l[1]:x.cu;if(a!=null&&custs.some(z=>String(z.id)===String(a)&&!z.del)){ACT.cuOpen({id:a});PARENT.cust='audit';return}
+  ACT.tlOpen(d)};
+/* بازه تاریخ — همان پنجره گزارش‌ها */
+const hsCnt=(f,t)=>{const s=[HS.f,HS.t];HS.f=f;HS.t=t;let n=0;try{n=hsRange().length}catch(e){}HS.f=s[0];HS.t=s[1];return n};
+function hsRangeHTML(){const D=HS.d||{f:HS.f,t:HS.t},Q=stmQk(),on=Q.find(o=>o[2]===D.f&&o[3]===D.t),n=D.f&&D.t?Math.round((new Date(D.t+'T12:00:00')-new Date(D.f+'T12:00:00'))/864e5)+1:0;
+  const side=(w,l)=>{const v=D[w];return `<button type="button" class="srd${v?' on':''}" data-act="hsCal" data-w="${w}"><small>${l}</small><b>${v?esc(dates(v).fa):w==='f'?'اول':'امروز'}</b><em>${v?esc(dates(v).wd):'بدون محدودیت'}</em>${v?`<i data-act="hsDClr" data-w="${w}" role="button" aria-label="برداشتن">×</i>`:''}</button>`};
+  return `<div class="sh-h"><div><b>بازه تاریخ</b><small class="shsub">تاریخچه کارها</small></div><button class="x" data-act="close" aria-label="بستن">×</button></div>
+  <div class="srw sr2"><div class="srn"><span class="srni">${ic('cal')}</span><span><b>${D.f||D.t?(D.f?esc(dates(D.f).fa):'اول')+' تا '+(D.t?esc(dates(D.t).fa):'امروز'):'همه روزها'}</b><small>${n?fmt(n)+' روز · ':''}${fmt(hsCnt(D.f,D.t))} کار روی این گوشی</small></span></div>
+  <div class="f6h">بازه‌های آماده</div><div class="cufg2">${Q.map(([k,l,f,t])=>`<button type="button" class="cufr${on&&on[0]===k?' on':''}" data-act="hsQk" data-k="${k}"><span class="cufi">${ic(k==='all'?'list':'cal')}</span><span class="tx"><b>${k==='all'?'همه روزها':l}</b>${f?`<small>${f===t?esc(dates(f).fa):esc(dates(f).fa)+' تا '+esc(dates(t).fa)}</small>`:''}</span><em>${fmt(hsCnt(f,t))} کار</em><span class="cufc">${ic('check')}</span></button>`).join('')}</div><div class="f6h">بازه دلخواه</div><div class="srs">${side('f','از')}<span class="sra">${ic('back')}</span>${side('t','تا')}</div>
+  <button type="button" class="btn gold srgo xgo" data-act="hsApply">${ic('check')} نمایش این بازه</button></div>`}
+ACT.hsRange=()=>{hsInit();HS.d={f:HS.f,t:HS.t};sheet(hsRangeHTML())};
+ACT.hsQk=d=>{const o=stmQk().find(x=>x[0]===d.k);if(!o)return;HS.f=o[2];HS.t=o[3];HS.d=null;HS.lim=200;closeSheet();render();const v=$('view');if(v)v.scrollTop=0};
+ACT.hsDClr=d=>{if(!HS.d)return;HS.d[d.w]='';sheetKeep(hsRangeHTML())};
+ACT.hsCal=d=>{const w=d.w,D=HS.d||(HS.d={f:HS.f,t:HS.t});openCal(D[w]||(w==='f'&&D.t?D.t:todayISO()),iso=>{D[w]=iso;if(D.f&&D.t&&D.f>D.t){if(w==='f')D.t=iso;else D.f=iso}sheet(hsRangeHTML())},{title:w==='f'?'از تاریخ':'تا تاریخ',sub:'بازه تاریخچه',q:[[0,'امروز'],[-1,'دیروز'],[-7,'یک هفته پیش']]})};
+ACT.hsApply=()=>{const D=HS.d;if(D){HS.f=D.f||'';HS.t=D.t||''}HS.d=null;HS.lim=200;closeSheet();render();const v=$('view');if(v)v.scrollTop=0};
+/* «به انتخاب خودم»: کاربر، نوع، ترتیب */
+function hsFiltHTML(){const all=hsRange(),U=new Map(),K=new Map();for(const x of all){U.set(x.user||'—',(U.get(x.user||'—')||0)+1);const k=hsMeta(x).k;K.set(k,(K.get(k)||0)+1)}const n=hsFilt(all).length;
+  const row=(a,v,l,i,c,on)=>`<button type="button" class="cufr${on?' on':''}" data-act="${a}" data-v="${esc(v)}"><span class="cufi">${ic(i)}</span><span class="tx"><b>${esc(l)}</b></span><em>${fmt(c)}</em><span class="cufc">${ic('check')}</span></button>`;
+  return `<div class="sh-h"><div><b>به انتخاب خودم</b><small class="shsub">${esc(hsPer())} · چند مورد با هم</small></div><button class="x" data-act="close" aria-label="بستن">×</button></div>
+  <div class="srw"><div class="f6h">کاربر</div><div class="cufg2">${[...U].sort((a,b)=>b[1]-a[1]).map(([u,c])=>row('hsFU',u,u,'user',c,HS.us.includes(u))).join('')||'<div class="muted">کاری در این بازه نیست</div>'}</div>
+  <div class="f6h">نوع</div><div class="cufg2">${[...K].sort((a,b)=>b[1]-a[1]).map(([k,c])=>row('hsFK',k,HSK[k]||k,{doc:'inv',acc:'user',dep:'plus',bank:'bank',list:'track',al:'split',set:'gear',tr:'trash',tag:'tag',msg:'share'}[k]||'list',c,HS.ks.includes(k))).join('')}</div>
+  <div class="cufbar">${hsFN()?`<button class="btn sec" data-act="hsFClr">پاک کردن</button>`:''}<button class="xgo" data-act="close">${ic('check')} نمایش ${fmt(n)} کار</button></div></div>`}
+ACT.hsFilt=()=>sheet(hsFiltHTML());
+const hsTg=(A,v)=>A.includes(v)?A.filter(z=>z!==v):A.concat([v]);
+ACT.hsFU=d=>{HS.us=hsTg(HS.us,d.v);HS.lim=200;render();sheetKeep(hsFiltHTML())};
+ACT.hsFK=d=>{HS.ks=hsTg(HS.ks,d.v);HS.lim=200;render();sheetKeep(hsFiltHTML())};
+ACT.hsFClr=()=>{HS.us=[];HS.ks=[];render();sheetKeep(hsFiltHTML())};
+/* ---- خروجی: همان ستون‌های کیمیا، هر تغییر یک سطر ---- */
+function hsExRows(){const L=hsFilt(hsRange()),R=[];L.forEach((x,i)=>{const m=hsMeta(x),D=isoOfTs(x.ts),lab=m.ev==='o'?((EVT[x.type]||[])[0]||'سایر'):HSEV[m.ev][0],b=[toFa(i+1),dates(D).fa,hm(x.ts),x.user||'',lab,HSK[m.k]||'',m.s||'',m.r||'',x.summary||''];
+  if(!m.L.length)R.push([...b,'','','']);else m.L.forEach((z,j)=>R.push(j?['','','','',HSEV[z[0]][0],HSK[z[1]]||'',z[2]!==m.s?z[2]:'',z[3]!==m.r?z[3]:'','',z[4],z[5],z[6]]:[...b,z[4],z[5],z[6]]))});return R}
+const HSCOL=['#','تاریخ','ساعت','کاربر','رویداد','نوع','تراکنش','شناسه','شرح','فیلد','مقدار قبلی','مقدار جدید'];
+const hsFile=()=>('تاریخچه کارها '+hsPer()).replace(/[\\/:*?"<>|]/g,'-');
+function hsPdfHTML(R){const html=`<section class="pg">${pdfTop('تاریخچه کارها',dates())}<div class="sub"><span class="rg">${esc(hsPer())}</span>${HS.q?'<span class="rg">جستجو: '+esc(HS.q)+'</span>':''}${HS.us.length?'<span class="rg">کاربر: '+esc(HS.us.join('، '))+'</span>':''}<span class="rg">${fmt(R.filter(r=>r[0]).length)} کار</span></div>
+  <table class="hst"><thead><tr>${HSCOL.map(c=>`<th>${c}</th>`).join('')}</tr></thead><tbody>${R.map(r=>`<tr class="${r[0]?'f':''}">${r.map((v,i)=>`<td class="c${i}">${esc(v)}</td>`).join('')}</tr>`).join('')}</tbody></table>${pdfFoot()}</section>`;
+  const css=`table.hst{width:100%;border-collapse:collapse;margin-top:3mm;table-layout:auto}.hst th{font-size:6.6pt;padding:1.1mm .8mm;text-align:right;white-space:nowrap}.hst td{font-size:6.6pt;padding:.9mm .8mm;vertical-align:top;border-bottom:.12mm solid #a89a7c}
+  .hst tr.f td{border-top:.3mm solid #7d6232}.hst td.c0{text-align:center;color:#544c42;width:6mm}.hst td.c1,.hst td.c2{white-space:nowrap}.hst td.c4{font-weight:800}.hst td.c10{color:#8b1a2b;text-decoration:line-through}.hst td.c11{font-weight:800}.hst thead{display:table-header-group}.hst tr{break-inside:avoid}`;
+  return pdfDoc(hsFile(),html).replace(/@page\{size:A5 landscape;[^}]*\}/,'@page{size:A4 landscape;margin:8mm 8mm}').replace('</head>','<style>'+css+'</style></head>')}
+ACT.hsPdf=()=>{const R=hsExRows();if(!R.length){toast('کاری برای چاپ نیست',true);return}openPrint(()=>hsPdfHTML(R))};
+ACT.hsXls=()=>{const R=hsExRows();if(!R.length){toast('کاری برای Excel نیست',true);return}if(typeof XLSX==='undefined'){toast('برای Excel اینترنت لازم است',true);return}
+  const wb=XLSX.utils.book_new();wb.Workbook={Views:[{RTL:true}]};const A=[['تاریخچه کارها — مطلا'],['بازه',hsPer()],[],HSCOL,...R.map(r=>r.map((v,i)=>i===0&&v?+toEn(v):v))];
+  const ws=XLSX.utils.aoa_to_sheet(A);ws['!cols']=[{wch:6},{wch:14},{wch:7},{wch:12},{wch:9},{wch:10},{wch:22},{wch:10},{wch:30},{wch:16},{wch:28},{wch:28}];XLSX.utils.book_append_sheet(wb,ws,'تاریخچه');save(hsFile()+'.xlsx',XLSX.write(wb,{bookType:'xlsx',type:'array'}),'فایل Excel تاریخچه آماده شد')};
+/* جزئیات یک کار: همه تغییرها (پنجره tlDocHTML) */
+function hsChH(x){const m=hsMeta(x);if(!m.L.length)return '';return `<div class="kvh">تغییرها · قبلی ← جدید</div><div class="hs9cd">${hsChL(m)}</div>`}
+/* دومین تابع صفحه (متن #act) — خالی؛ وصل کردن جستجو بعد از رسم */
+function aAudit(){if(histTab==='ev')setTimeout(hsBindQ,0);return ''}

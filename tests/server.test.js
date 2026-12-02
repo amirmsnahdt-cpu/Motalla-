@@ -87,6 +87,17 @@ test('تاریخچه: فقط افزودن و علامت «لغو شد»', async 
   const all = JSON.stringify(r.j); assert.ok(all.includes('دستکاری') === false && all.includes('a1'));
 });
 
+test('تاریخچه در یک بازه زمانی', async () => {
+  const mk = (id, ts) => ({ coll: 'audit', id, data: { id, type: 'edit', ts, summary: 'بازه ' + id } });
+  await api('/api/sync', { method: 'POST', token: staff, body: { since: 0, changes: [mk('b1', '2026-09-01T08:00:00Z'), mk('b2', '2026-09-02T08:00:00Z'), mk('b3', '2026-09-03T08:00:00Z')] } });
+  let r = await api('/api/audit?from=2026-09-02T00:00:00Z&to=2026-09-03T00:00:00Z', { token: staff });
+  assert.equal(r.status, 200); assert.deepEqual(r.j.rows.map(x => x.id), ['b2']);
+  r = await api('/api/audit?from=2026-09-01T00:00:00Z&to=2026-09-04T00:00:00Z&limit=2', { token: staff });
+  assert.deepEqual(r.j.rows.map(x => x.id), ['b3', 'b2'], 'تازه‌ترین اول'); assert.equal(r.j.more, true);
+  assert.equal((await api('/api/audit?from=x;drop&to=1', { token: staff })).status, 400);
+  assert.equal((await api('/api/audit')).status, 401);
+});
+
 test('عکس‌ها: مجوز تغییر و نگهداری نسخه قبلی', async () => {
   assert.equal((await api('/api/img/r1', { method: 'PUT', token: viewer, body: { data: IMG } })).status, 200, 'عکس تازه را همه می‌توانند بفرستند');
   assert.equal((await api('/api/img/r1', { method: 'PUT', token: viewer, body: { data: IMG } })).status, 200, 'ارسال دوباره همان عکس');
