@@ -152,7 +152,7 @@ function lkDelBoth(t,mc){if(!t||!t.lk||t.bl||t.pd||t.del)return false;
   const P2=P.length?P:(T.pays||[]).filter(p=>(p.m==='cust'||p.bk)&&mc&&String(p.cuId)===String(mc.id)&&Math.abs(pAmt(p))===Math.abs(pAmt((t.pays||[])[0]||{})));
   if(!P2.length){askConfirm('ردیف این حواله در سند اصلی «'+cuName(C)+'» پیدا نشد؛ همین طرف حذف شود؟','حذف',one);return true}
   const a=P2.reduce((s,p)=>s+Math.abs(pAmt(p)),0),rest=(T.items||[]).length+(T.xr||[]).length+(T.pays||[]).length-P2.length;
-  askConfirm('این حواله ('+fmt(a)+' تومان) در سند '+toFa(T.no)+' «'+cuName(C)+'» ثبت شده.\nاز هر دو طرف حذف شود؟'+(rest?'\nسند «'+cuName(C)+'» بدون این ردیف دوباره ذخیره می‌شود.':'\nآن سند ردیف دیگری ندارد و کامل حذف می‌شود.'),'حذف از هر دو طرف',()=>{
+  askConfirm('حذف حواله دوطرفه '+fmt(a)+' تومان\nاز هر دو حساب برداشته می‌شود:\n• «'+cuName(C)+'» (سند '+toFa(T.no)+')\n• «'+(mc?cuName(mc):'طرف مقابل')+'»\n'+(rest?'بقیه ردیف‌های سند '+toFa(T.no)+' سر جایش می‌ماند.':'سند '+toFa(T.no)+' ردیف دیگری ندارد و کامل حذف می‌شود.')+'\nمانده هر دو حساب به قبل از این حواله برمی‌گردد.','حذف از هر دو طرف',()=>{
     if(!rest){const at=new Date().toISOString(),L=txLinked(C,T);T.del=true;T.delAt=at;T.delBy=who();L.forEach(x=>{x.t.del=true;x.t.delAt=at;x.t.delBy=who()});const DU=invDepOff(T);posDaySyncAll(1);saveCu();
       logA('cust','حذف حواله از هر دو طرف',cuName(C)+' ← → '+(mc?cuName(mc):'')+' | '+fmt(a)+' تومان | سند '+toFa(T.no),{cu:C.id});const v=$('view'),y=v.scrollTop;render();if(v)v.scrollTop=y;
       toast('حواله از هر دو طرف حذف شد','', 'بازگردانی',()=>{T.del=false;L.forEach(x=>x.t.del=false);DU();posDaySyncAll(1);saveCu();render()});return}
@@ -163,3 +163,8 @@ function lkDelBoth(t,mc){if(!t||!t.lk||t.bl||t.pd||t.del)return false;
     if(cur==='inv')back();else{const v=$('view'),y=v.scrollTop;render();if(v)v.scrollTop=y}toast('حواله از هر دو طرف حذف شد · سند «'+cuName(C)+'» به‌روز شد')});
   return true}
 ACT.lkDel=d=>{const c=custs.find(z=>String(z.id)===String(d.cu)),t=c&&(c.txs||[]).find(z=>String(z.id)===String(d.tx));if(!t||!lkDelBoth(t,c))toast('این سند پیدا نشد',true)};
+/* v117.2 (صاحب اپ: «حواله دوطرفه هم از این سند حذف شود و آن طرف هم، و هم از آن طرف»): روی ردیف حواله در سند اصلی هم دکمه قرمز
+   «حذف حواله از هر دو طرف» → سند طرف مقابل (xfId) پیدا و همان lkDelBoth اجرا می‌شود (یک تأیید با نام هر دو حساب) */
+ACT.cwDel=d=>{const c=custs.find(z=>String(z.id)===String(d.cu)),T=c&&(c.txs||[]).find(z=>String(z.id)===String(d.tx)&&!z.del),p=T&&(T.pays||[]).find(q=>String(q.xfId)===String(d.x));
+  if(!p){toast('این حواله پیدا نشد',true);return}const Y=custs.find(z=>String(z.id)===String(p.cuId)),m=Y&&(Y.txs||[]).find(z=>String(z.id)===String(p.xfId));
+  if(m&&!m.del&&lkDelBoth(m,Y))return;toast('سند طرف مقابل پیدا نشد؛ سند را ویرایش کنید و ردیف حواله را بردارید',true)};
