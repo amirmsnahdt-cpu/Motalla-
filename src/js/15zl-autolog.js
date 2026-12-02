@@ -25,7 +25,7 @@ function audEnd(){const A=AUDC;if(!A)return;AUDC=null;if(window.__audx===A)windo
   const what=sysOnly&&cs.length===1?'فهرست کالا و تنظیمات':cs.map(c=>AUDCN[c]||c).join('، '),names=sysOnly?[]:[...new Set(L.map(x=>audName(x[0],x[3])).filter(Boolean))];
   const verb=kinds.has('d')&&kinds.size===1?'حذف':kinds.has('n')&&kinds.size===1?'ثبت':'تغییر';
   const ids=L.filter(x=>x[0]==='entries'&&x[2]!=='d').map(x=>+x[1]||x[1]),cu=L.find(x=>x[0]==='custs'&&x[3]&&!x[3].sys);
-  logA(type,(main==='custs'&&!sysOnly?'حساب مشتری · ':'')+(A.label?'«'+A.label+'»':verb+' '+what)+(A.where?' · '+A.where:''),[verb+' '+what+(L.length>1&&!sysOnly?' ('+fmt(L.length)+' مورد)':''),...names.slice(0,6)].join(' | '),{auto:1,...(ids.length?{ids:ids.slice(0,20)}:{}),...(cu?{cu:cu[1]}:{}),...(CH.length?{ch:CH}:{})})}
+  logA(type,(main==='custs'&&!sysOnly?'حساب مشتری · ':'')+(A.label?'«'+A.label+'»':verb+' '+what)+(A.where?' · '+A.where:''),[verb+' '+what+(L.length>1&&!sysOnly?' ('+fmt(L.length)+' مورد)':''),...names.slice(0,6)].join(' | '),{auto:1,...(ids.length?{ids:ids.slice(0,20)}:{}),...(cu?{cu:cu[1]}:{}),...(CH.length?{ch:CH}:{})});/* v118.0 خلاصه برای خود کاربر */if(CH.length&&typeof hsDone==='function')hsDone(audit[0])}
 /* شروع یک «کار کاربر»: زدن دکمه، یا تغییر یک فیلد داخل صفحه/پنجره (یادداشت، مبلغ…) */
 document.addEventListener('click',e=>{const t=e.target.closest('[data-act]');if(!t||t.disabled)return;const a=t.dataset.act;if(a==='close'||a==='back')return;
   audStart((t.getAttribute('aria-label')||t.innerText||t.title||a).split('\n')[0])},true);

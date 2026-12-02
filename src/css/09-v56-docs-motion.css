@@ -6673,3 +6673,21 @@ html.cdsub .cdsc{display:none}
 .ivwdp{margin:2px 0 4px;padding:9px 12px;border-radius:12px;background:color-mix(in srgb,var(--blu) 7%,var(--card));color:var(--ink);font-size:12.5px;font-weight:700;line-height:1.7}
 .ivwdp small{color:var(--mut);font-weight:800;margin-inline-end:4px}.ivwdp b{color:var(--blu);font-weight:900}
 .ivwdp:empty{display:none}
+/* ===== v118.0 تاریخچه شفاف‌تر: چه کاری (درشت) · روی چه کسی · تغییرها؛ ردیف تازه روشن می‌شود؛ کارت خلاصه کار برای خود کاربر ===== */
+.hs9w2{font-size:14.5px;font-weight:900;color:var(--ink);line-height:1.5;margin-top:1px}
+.hs9s{font-size:13px}.hs9s>span{font-weight:800;color:color-mix(in srgb,var(--ink) 78%,var(--mut));min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hs9k.au{color:#5b6cff;box-shadow:inset 0 0 0 1px color-mix(in srgb,#5b6cff 35%,transparent);background:color-mix(in srgb,#5b6cff 8%,var(--card))}
+.hs9r.au .hs9w2{font-weight:800;color:color-mix(in srgb,var(--ink) 82%,var(--mut))}
+.hs9c.c-i b{color:var(--ink);font-weight:800}.hs9dl .hs9c i{min-width:5.5em}
+.hs9r.hs9new{animation:hs9New 1.8s ease-out 1}
+@keyframes hs9New{0%{box-shadow:0 0 0 3px color-mix(in srgb,var(--ec) 55%,transparent),0 0 0 9px color-mix(in srgb,var(--ec) 14%,transparent);background:color-mix(in srgb,var(--ec) 10%,var(--card))}100%{box-shadow:0 0 0 1px color-mix(in srgb,var(--ink) 8%,transparent),0 1px 2px #16213a0d;background:var(--card)}}
+@media (prefers-reduced-motion:reduce){.hs9r.hs9new{animation:none}}
+.hsbn{position:fixed;top:calc(env(safe-area-inset-top,0px) + 8px);left:50%;transform:translateX(-50%);z-index:960;width:min(94vw,520px);display:flex;flex-direction:column;align-items:stretch;gap:4px;padding:10px 12px 9px;border:0;border-radius:20px;text-align:start;font:inherit;color:var(--ink);background:color-mix(in srgb,var(--card) 96%,transparent);box-shadow:0 0 0 1px color-mix(in srgb,var(--ec) 30%,transparent),0 14px 34px -12px #0b142659;border-inline-start:4px solid var(--ec);touch-action:none;-webkit-backdrop-filter:blur(14px) saturate(1.4);backdrop-filter:blur(14px) saturate(1.4)}
+.hsbh{display:flex;align-items:center;gap:9px;min-width:0}
+.hsbi{flex:none;width:32px;height:32px;border-radius:11px;display:grid;place-items:center;background:color-mix(in srgb,var(--ec) 15%,var(--card));color:var(--ec)}.hsbi .i{width:18px;height:18px}
+.hsbh .tx{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.4}
+.hsbh .tx b{font-size:13.5px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hsbh .tx small{font-size:12px;color:var(--mut);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hsbl{display:flex;align-items:baseline;flex-wrap:wrap;column-gap:6px;padding:4px 8px;border-radius:9px;background:color-mix(in srgb,var(--ink) 4%,var(--card));font-size:12px;line-height:1.5}
+.hsbl i{font-style:normal;color:var(--mut);font-weight:800;min-width:5.5em}.hsbl s{color:color-mix(in srgb,var(--red) 75%,var(--mut));font-weight:700}.hsbl em{font-style:normal;color:var(--mut);font-weight:900}.hsbl b{font-weight:900}.hsbl.c-n b{color:var(--ok)}
+.hsbm{font-size:11px;font-weight:800;color:var(--blu);padding:1px 2px 0}
