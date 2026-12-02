@@ -511,9 +511,43 @@ async function goldOne(u) {
     return r.ok ? goldParse(await r.json()) : null;
   } catch (e) { return null; } finally { clearTimeout(tm); }
 }
+/* ---------- v116.3 قیمت از سرویس تابان گوهر نفیس (اشتراک مغازه) ----------
+   GET https://webservice.tgnsrv.ir/Pr/Get/<نام کاربری>/<رمز> → JSON (ترتیب فیلدها مهم نیست):
+   YekGram18 هر گرم ۱۸ (تومان)، YekMesghal17 مظنه (تومان)، سکه‌ها بدون سه صفر (۱۴۹۴۰ = ۱۴٬۹۴۰٬۰۰۰ تومان)، Dollar/Euro/Derham تومان، TimeRead «2022/06/09 11:14:48».
+   فقط به آی‌پی ثبت‌شده جواب می‌دهد؛ رد شدن = {"Error":"Unauthorized"}. نام کاربری و رمز فقط از متغیرهای محیطی لیارا (TGN_USER، TGN_PASS) خوانده می‌شود،
+   هیچ‌جا در کد یا گزارش نوشته نمی‌شود. اگر جواب نداد، همان tgju قبلی (قیمت قطع نمی‌شود). وضعیت اتصال در tgnSt برای پنجره «آی‌پی خروجی سرور» */
+const TGN_URL = 'https://webservice.tgnsrv.ir/Pr/Get/';
+let tgnSt = { on: false, ok: false, err: '', at: 0, ts: '' };
+function tgnParse(j) {
+  if (!j || typeof j !== 'object' || Array.isArray(j)) return null;
+  const n = k => goldNum(j[k]), g18 = Math.round(n('YekGram18')); if (!g18) return null;
+  const mz = Math.round(n('YekMesghal17')) || Math.round(g18 * 4.3318);
+  if (!(mz / g18 > 4.1 && mz / g18 < 4.6)) return null;
+  const x = {}, k3 = k => Math.round(n(k) * 1000), set = (k, v) => { if (v > 0) x[k] = v; };
+  set('g24', Math.round(g18 * 1000 / 750)); set('emami', k3('SekehEmam')); set('bahar', k3('SekehTamam')); set('nim', k3('SekehNim')); set('rob', k3('SekehRob')); set('gerami', k3('SekehGerami'));
+  set('usd', Math.round(n('Dollar'))); set('eur', Math.round(n('Euro'))); set('aed', Math.round(n('Derham')));
+  const ts = String(j.TimeRead || '').replace(/\//g, '-');
+  return { g18, mz, ts, mt: goldTime(ts), x, src: 'tgn' };
+}
+async function tgnOne() {
+  const u = process.env.TGN_USER, pw = process.env.TGN_PASS;
+  if (!u || !pw) { tgnSt = { on: false, ok: false, err: '', at: Date.now(), ts: '' }; return null; }
+  const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 6000);
+  let v = null, err = '';
+  try {
+    const r = await fetch(TGN_URL + encodeURIComponent(u) + '/' + encodeURIComponent(pw), { signal: ac.signal, cache: 'no-store', headers: { 'User-Agent': 'Mozilla/5.0', Accept: 'application/json', 'Cache-Control': 'no-cache' } });
+    const t = await r.text(); let j = null; try { j = JSON.parse(t); } catch (e) { }
+    if (j && j.Error) err = String(j.Error).slice(0, 60);
+    else if (!r.ok) err = 'HTTP ' + r.status;
+    else { v = tgnParse(j); if (!v) err = 'bad'; }
+  } catch (e) { err = e && e.name === 'AbortError' ? 'timeout' : 'net'; } finally { clearTimeout(tm); }
+  tgnSt = { on: true, ok: !!v, err, at: Date.now(), ts: v ? v.ts : '' };
+  return v;
+}
 async function goldFetch() {
+  const t = await tgnOne(); if (t) return t;
   const all = (await Promise.all(GOLD_URLS.map(goldOne))).filter(Boolean);
-  return all.sort((a, b) => b.mt - a.mt)[0] || null;
+  const b = all.sort((a, b) => b.mt - a.mt)[0] || null; if (b) b.src = 'tgju'; return b;
 }
 /* ---------- v112.7 آی‌پی خروجی سرور (صاحب اپ: برای ثبت در سامانه تابان گوهر نفیس) ----------
    سرور از چند سرویس «آی‌پی من چیست» می‌پرسد با همان راهی که به اینترنت می‌رود؛ جواب‌ها کنار هم برمی‌گردند تا اگر یکی فرق داشت دیده شود. ۵ دقیقه نگه داشته می‌شود */
@@ -537,7 +571,7 @@ async function egressIp(force) {
 }
 async function goldGet() {
   if (goldLast && Date.now() - goldAt < GOLD_TTL) return { ...goldLast, at: new Date(goldAt).toISOString(), stale: false };
-  if (!goldBusy) goldBusy = goldFetch().then(v => { if (v && !(goldLast && v.mt && goldLast.mt > v.mt)) goldLast = v; if (v) goldAt = Date.now(); return v; }).finally(() => { goldBusy = null; });
+  if (!goldBusy) goldBusy = goldFetch().then(v => { if (v && !(goldLast && goldLast.src === v.src && v.mt && goldLast.mt > v.mt)) goldLast = v; if (v) goldAt = Date.now(); return v; }).finally(() => { goldBusy = null; });
   const v = await goldBusy;
   if (v) return { ...goldLast, at: new Date(goldAt).toISOString(), stale: false };
   return goldLast ? { ...goldLast, at: new Date(goldAt).toISOString(), stale: true } : null;
@@ -668,7 +702,8 @@ async function handle(req, res) {
   }
   if (p === '/api/egress-ip' && req.method === 'GET') {
     if (me.role !== 'admin') return bad(res, 403, 'فقط مدیر دسترسی دارد');
-    return send(res, 200, await egressIp(url.searchParams.get('f') === '1'));
+    const f = url.searchParams.get('f') === '1', [e] = await Promise.all([egressIp(f), f || !tgnSt.at ? tgnOne() : null]);
+    return send(res, 200, { ...e, tgn: tgnSt });
   }
   if (p.startsWith('/api/users') || p.startsWith('/api/backup')) {
     if (me.role !== 'admin') return bad(res, 403, 'فقط مدیر دسترسی دارد');
@@ -840,4 +875,4 @@ const server = http.createServer((req, res) => {
 setInterval(() => { try { q.purgeSessions.run(now()); q.purgeOldImgs.run(new Date(Date.now() - 90 * 864e5).toISOString()); q.purgeOldDocs.run(new Date(Date.now() - 90 * 864e5).toISOString()); } catch (e) { } }, 6 * 3600e3).unref();
 try { fs.watch(path.join(ROOT, 'index.html'), () => setTimeout(appVersion, 200)).unref(); } catch (e) { }
 if (require.main === module) server.listen(PORT, process.env.HOST || '0.0.0.0', () => console.log('motalla server on :' + PORT + ' data=' + DATA_DIR + ' app=' + APP_VER));
-module.exports = { server, merge3, goldParse, db };
+module.exports = { server, merge3, goldParse, tgnParse, db };

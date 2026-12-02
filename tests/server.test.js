@@ -6,7 +6,7 @@ const assert = require('node:assert');
 const fs = require('fs'), os = require('os'), path = require('path');
 
 process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'motalla-test-'));
-const { server, merge3, goldParse } = require('../server/server.js');
+const { server, merge3, goldParse, tgnParse } = require('../server/server.js');
 
 let base = '';
 test.before(() => new Promise(r => server.listen(0, '127.0.0.1', () => { base = 'http://127.0.0.1:' + server.address().port; r(); })));
@@ -230,6 +230,16 @@ test('ورود با اثر انگشت: کلید دستگاه، خروج، باط
   assert.equal((await api('/api/users/' + uid, { method: 'PATCH', token: admin, body: { password: 'secret123' } })).status, 200);
   assert.equal((await api('/api/bio/login', { method: 'POST', body: { id: k2.j.id, secret: k2.j.secret } })).status, 401, 'admin reset revokes');
   staff = (await api('/api/login', { method: 'POST', body: { username: 'clerk', password: 'secret123' } })).j.token;
+});
+
+test('قیمت تابان گوهر نفیس: تومان، سکه بدون سه صفر، رد پاسخ خطا و عدد خراب', () => {
+  const g = tgnParse({ YekGram18: 1442800, YekMesghal18: 6648900, SekehRob: 5520, SekehNim: 8520, SekehEmam: 14500, SekehTamam: 14940, SekehGerami: 3050, YekMesghal17: 6250000, Dollar: 30000, Euro: 33000, Derham: 8000, TimeRead: '2022/06/09 11:14:48' });
+  assert.equal(g.g18, 1442800); assert.equal(g.mz, 6250000); assert.equal(g.src, 'tgn');
+  assert.equal(g.x.emami, 14500000); assert.equal(g.x.bahar, 14940000); assert.equal(g.x.rob, 5520000); assert.equal(g.x.usd, 30000); assert.equal(g.x.aed, 8000);
+  assert.ok(g.mt > 0, 'TimeRead read');
+  assert.equal(tgnParse({ Error: 'Unauthorized' }), null);
+  assert.equal(tgnParse({ YekGram18: 1442800, YekMesghal17: 99 }), null, 'bad ratio rejected');
+  assert.equal(tgnParse({ YekGram18: 1442800 }).mz, Math.round(1442800 * 4.3318));
 });
 
 test('قیمت لحظه‌ای طلا: خواندن پاسخ tgju (ریال → تومان) و رد عدد خراب؛ بدون ورود بسته', async () => {

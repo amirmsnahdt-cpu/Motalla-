@@ -11,6 +11,9 @@ function egiRe(){const s=$('sheet');if(s&&s.querySelector('.egw'))s.innerHTML=eg
 if(typeof IC.globe==='undefined')IC.globe='<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.6 3.8 5.6 3.8 9s-1.2 6.4-3.8 9c-2.6-2.6-3.8-5.6-3.8-9S9.4 5.6 12 3z"/>';
 const EGS=new Map();
 function egiSeen(r){if(!r||!r.ips||EGS.at===r.at)return;EGS.at=r.at;for(const x of r.ips){const o=EGS.get(x)||{n:0};o.n++;EGS.set(x,o)}EGS.k=(EGS.k||0)+1}
+/* v116.3 وضعیت اتصال قیمت به تابان گوهر نفیس (از سرور، همراه همین پرسش) */
+function egiTgn(t){if(!t)return '';const k=!t.on?'n':t.ok?'ok':'w',h=!t.on?'نام کاربری و رمز هنوز در لیارا گذاشته نشده؛ قیمت‌ها از tgju می‌آید':t.ok?'وصل است؛ قیمت طلا، سکه و ارز از تابان گوهر نفیس می‌آید'+(t.ts?' · ساعت قیمت '+esc(toFa(String(t.ts).slice(11,16))):''):t.err==='Unauthorized'?'اجازه نداد: آی‌پی هنوز ثبت نشده، نام کاربری/رمز اشتباه است یا اشتراک تمام شده؛ تا آن وقت قیمت‌ها از tgju می‌آید':'جواب نداد ('+esc(t.err||'خطا')+')؛ قیمت‌ها از tgju می‌آید';
+  return `<div class="egtg ${k}"><span class="egi ${k==='ok'?'g':k==='w'?'w':''}">${ic(k==='ok'?'check':k==='w'?'alert':'globe')}</span><div><b>اتصال قیمت به تابان گوهر نفیس</b><small>${h}</small></div></div>`}
 function egiHTML(){const S=EGI||{},r=S.r,ip=r&&r.ip;
   const top=`<div class="sh-h"><div><b>آی‌پی خروجی سرور</b><small class="shsub">آی‌پی‌ای که سرور با آن به سرویس‌های بیرونی وصل می‌شود</small></div><button class="x" data-act="close" aria-label="بستن">×</button></div>`;
   const cpb=(v,lab,cls)=>`<button type="button" class="kc ${cls||''}" data-cp="${esc(v)}" aria-label="کپی ${esc(lab||v)}">`;
@@ -30,6 +33,7 @@ function egiHTML(){const S=EGI||{},r=S.r,ip=r&&r.ip;
       <div class="egrl">${all.map(row).join('')}</div>
       ${cpb(all.join('\n'),'همه آی‌پی‌ها','egca')}${ic('copy')}<span>کپی همه آی‌پی‌ها</span></button></div>`:''}
     <div class="egm egs"><div class="egmh"><span class="egi g">${ic('check')}</span><div><b>برای تابان گوهر نفیس</b><small>آی‌پی‌ای که عوض نشود</small></div></div>
-      <ol class="egol"><li><span><b>آی‌پی ثابت خروجی</b> را از پشتیبانی لیارا بخواهید (در پنل گزینه‌ای برایش نیست).</span></li><li><span>آی‌پی‌ای که لیارا داد را در سامانه تابان گوهر نفیس ثبت کنید.</span></li><li><span>همین‌جا «دوباره بپرس» بزنید؛ باید فقط همان آی‌پی دیده شود.</span></li></ol>
+      <ol class="egol"><li><span><b>آی‌پی ثابت خروجی</b> را در لیارا فعال کنید و برنامه را یک بار ری‌استارت کنید.</span></li><li><span>همین‌جا «دوباره بپرس» بزنید؛ باید فقط همان آی‌پی پنل لیارا دیده شود.</span></li><li><span>آن آی‌پی را به تابان گوهر نفیس بدهید تا ثبت کنند.</span></li><li><span>در لیارا › متغیرهای محیطی: <bdi dir="ltr">TGN_USER</bdi> و <bdi dir="ltr">TGN_PASS</bdi> (نام کاربری و رمز سرویس).</span></li></ol>
+      ${egiTgn(r.tgn)}
       ${cpb('talayemotalla.ir','دامنه','egr egdm')}<span class="egn2">${ic('globe')}</span><span class="egrt"><small>دامنه برنامه</small><bdi dir="ltr">talayemotalla.ir</bdi></span><span class="kcp">${ic('copy')}</span></button></div>`}
   return top+`<div class="egw">${body}</div>`}

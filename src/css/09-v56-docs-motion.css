@@ -6567,3 +6567,10 @@ html[data-theme=dark] #qa .stam .stbg.aj i{color:#f0b35a}html[data-theme=dark] #
 #pv .pvt>div{min-width:0}
 @media (max-width:420px){#pv .pvt:has(.pvcp:not([hidden]))>div small{display:none}#pv .pvt:has(.pvcp:not([hidden])){gap:6px;padding-inline:10px}#pv .pvt .pvph{padding:0 9px 0 6px;gap:6px}#pv .pvt .pvph i{width:30px}#pv .pvt .pvcp button{width:28px}#pv .pvt .pvcp b{min-width:38px}}
 @media (max-width:350px){#pv .pvt:has(.pvph:not([hidden])) .pvph span{display:none}#pv .pvt:has(.pvph:not([hidden])) .pvph{padding:0 6px}}
+/* v116.3 وضعیت اتصال تابان گوهر نفیس */
+#sheet .egtg{display:flex;align-items:flex-start;gap:10px;margin-top:10px;padding:10px 12px;border-radius:14px;background:color-mix(in srgb,var(--mut) 9%,var(--card))}
+#sheet .egtg.ok{background:color-mix(in srgb,var(--ok) 12%,var(--card))}
+#sheet .egtg.w{background:color-mix(in srgb,#d97706 12%,var(--card))}
+#sheet .egtg b{display:block;font-size:13px;font-weight:900}
+#sheet .egtg small{display:block;font-size:12px;line-height:1.7;color:var(--mut);margin-top:2px}
+#sheet .egtg .egi{flex:none}
