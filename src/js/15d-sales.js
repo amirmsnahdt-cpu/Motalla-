@@ -154,7 +154,10 @@ function xrCalc(x,rate){const g=x.a==='gold',money=x.t==='sell'||x.t==='buy';
      اجرت ٪ و سود ٪ بدون مظنه به «طلا» حساب می‌شود (اجرت روی وزن ۷۵۰، سود روی وزن + اجرت؛ مثل فروش) و اجرت تومانی به حساب تومانی می‌رود */
   const J=xrAjOn(x),ajg=J?Math.round(q0*(+x.ajP||0)/100*1000)/1000:0,prg=J?Math.round((q0+ajg)*(+x.pp||0)/100*1000)/1000:0,q=J?Math.round((q0+ajg+prg)*1000)/1000:q0,ajT=J?Math.max(0,Math.round(+x.ajT||0)):0;
   /* v61.25: مبلغ دستی (x.amT) برای همه ردیف‌های پولی (خرید، تعویض، فروش متفرقه، سکه و ارز): مبلغ همان می‌ماند و نرخ نهایی هر گرم/عدد = مبلغ ÷ وزن (وزن تبدیل نمی‌شود) */
-  const fx=money&&!(g&&+x.am)&&+x.amT>0&&n>0,amount=money?(fx?Math.round(+x.amT):g&&+x.am?Math.round(+x.am):Math.round((AYW?q0:n)*(fx?0:pg))):(n>0?ajT:0),pgF=fx?Math.round(amount/(AYW&&q0?q0:n)):pg;
+  /* v115.4 (صاحب اپ: «مرجوعی همان ردیف فروش را برعکس کند، با درصد و اجرت و مبلغی که دریافت شد»): مرجوعیِ وصل به کالای فروخته‌شده (x.rfP = مبلغ فروش ÷ وزن فروش)
+     مبلغش را از همان فروش می‌گیرد، نه نرخ امروز؛ وزن کمتر = همان نسبت */
+  const rp=money&&!(g&&+x.am)&&!(+x.amT>0)&&+x.rfP>0&&n>0;
+  const fx=money&&!(g&&+x.am)&&+x.amT>0&&n>0,amount=money?(fx?Math.round(+x.amT):rp?Math.round(n*(+x.rfP)):g&&+x.am?Math.round(+x.am):Math.round((AYW?q0:n)*(fx?0:pg))):(n>0?ajT:0),pgF=fx?Math.round(amount/(AYW&&q0?q0:n)):rp?Math.round(+x.rfP):pg;
   const e=x.t==='in'?q:x.t==='out'?-q:x.pul?(x.t==='sell'?q:-q):0;return{n,pg:pgF,q,amount,e,...(fx?{fx:1}:{}),...(J&&(ajg||prg||amount)?{q0,ajg,prg}:{})}}
 /* اجرت و سودِ بدون مظنه فقط برای دریافت/تحویل واقعی طلا */
 const xrAjOn=x=>x.a==='gold'&&(x.t==='in'||x.t==='out')&&!x.pul&&x.cat!=='مانده قبلی';
@@ -365,7 +368,7 @@ ACT.xrSave=()=>{xrRead();const x=sv.qa.x;if(!x)return;labLearn(x);const C=xrCalc
   /* v90.9: کالای تعدادی (غیر پارسیان) و فی خرید/فروش ردیف دریافت کالا؛ فی زده‌شده «فی فعلی» همان کالا می‌شود (15zz) */
   if(xrAjOn(o)){if(+x.ajP>0)o.ajP=+x.ajP;if(+x.pp>0)o.pp=+x.pp;if(+x.ajT>0)o.ajT=Math.round(+x.ajT)}
   if(g&&!x.pz&&+x.cnt>0)o.cnt=+x.cnt;if(g&&+x.fb>0)o.fb=+x.fb;if(g&&+x.fs>0)o.fs=+x.fs;gdFeeKeep(o);
-  /* v96.1: آبشده ورودی = یک تکه با شناسه ثابت (pid)؛ آبشده خروجی می‌تواند به یک تکه وصل باشد (pc) — 15zz */if(abIn(o))o.pid=x.pid||'P'+(nid++);if(abOutX(o)&&x.pc)o.pc=x.pc;/* v96.4: مرجوعی وصل به کالای فروخته‌شده */if(o.cat==='مرجوعی'&&x.rf)o.rf=x.rf;if(x.bc)o.bc=x.bc;
+  /* v96.1: آبشده ورودی = یک تکه با شناسه ثابت (pid)؛ آبشده خروجی می‌تواند به یک تکه وصل باشد (pc) — 15zz */if(abIn(o))o.pid=x.pid||'P'+(nid++);if(abOutX(o)&&x.pc)o.pc=x.pc;/* v96.4: مرجوعی وصل به کالای فروخته‌شده */if(o.cat==='مرجوعی'&&x.rf){o.rf=x.rf;if(+x.rfP>0){o.rfP=+x.rfP;if(x.rfI)o.rfI=x.rfI}}if(x.bc)o.bc=x.bc;
   if(x.i!=null)sv.xr[x.i]=o;else sv.xr.push(o);qaDone()};
 ACT.xrDel=()=>{const x=sv.qa.x;if(!x||x.i==null)return;const o=sv.xr.splice(x.i,1)[0];qaDone();toast('ردیف حذف شد','', 'بازگردانی',()=>{if(o){sv.xr.push(o);svKeep();svRe()}})};
 ACT.svXrEdit=d=>{const o=sv.xr[+d.i];if(!o)return;qaRead();xrStart({...o,w:o.w?String(o.w):'',q:o.q?String(o.q):'',i:+d.i});const q=$('qa');if(q)q.scrollIntoView({behavior:'smooth',block:'center'})};

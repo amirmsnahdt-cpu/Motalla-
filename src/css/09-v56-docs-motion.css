@@ -6538,3 +6538,6 @@ html[data-theme=dark] #qa .stps .stp.kg-aj small{color:#f0b35a}html[data-theme=d
 #qa .stam .stbg.aj{background:color-mix(in srgb,#d97706 13%,var(--card))}#qa .stam .stbg.aj i{color:#a5650a}
 #qa .stam .stbg.pp{background:color-mix(in srgb,#16a34a 13%,var(--card))}#qa .stam .stbg.pp i{color:#15803d}
 html[data-theme=dark] #qa .stam .stbg.aj i{color:#f0b35a}html[data-theme=dark] #qa .stam .stbg.pp i{color:#5fd08a}
+/* v115.4 فهرست مرجوعی: روز به روز، خودش اسکرول می‌خورد */
+#qa #stPk .dkl.stpg{max-height:min(360px,48dvh);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+#qa #stPk .stpgh{position:sticky;top:0;z-index:2;padding:6px 12px;font-size:12px;font-weight:900;color:var(--blu);background:color-mix(in srgb,var(--blu) 8%,var(--card));border-bottom:1px solid color-mix(in srgb,var(--blu) 18%,transparent)}
