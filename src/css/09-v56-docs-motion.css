@@ -6541,3 +6541,6 @@ html[data-theme=dark] #qa .stam .stbg.aj i{color:#f0b35a}html[data-theme=dark] #
 /* v115.4 فهرست مرجوعی: روز به روز، خودش اسکرول می‌خورد */
 #qa #stPk .dkl.stpg{max-height:min(360px,48dvh);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 #qa #stPk .stpgh{position:sticky;top:0;z-index:2;padding:6px 12px;font-size:12px;font-weight:900;color:var(--blu);background:color-mix(in srgb,var(--blu) 8%,var(--card));border-bottom:1px solid color-mix(in srgb,var(--blu) 18%,transparent)}
+/* v115.9: سرتیتر گروه روز در «حواله به مشتری» همیشه یک خط */
+#sheet .ptm .ptm-bt.ddh>span{flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#sheet .ptm .ptm-bt.ddh .ddbs{flex:none;white-space:nowrap}

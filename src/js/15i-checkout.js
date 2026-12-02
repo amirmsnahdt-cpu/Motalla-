@@ -101,7 +101,7 @@ function ckList(){const q0=clean(CK.q||''),q=nzName(toEn(q0)),dOk=pDig(q0);
     if(o.f>0)IT.push({d:'f',k:'cu',id:o.c.id,n:cuName(o.c),v:o.f,s:[o.c.grp?esc(o.c.grp):'',ph(o.c),o.D.length?'واریزی '+ddTx(o.D):''].filter(Boolean).join('، '),ib:typeof cuIbTx==='function'?cuIbTx(o.c):''})});
   D0.forEach(([x,r])=>IT.push({d:ddK(x),k:'dep',id:x.id,n:fullName(x),v:r,s:[esc(bkS(x)),'بدون حساب'].filter(Boolean).join('، ')}));
   if(!IT.length)return `<div class="ptm-bt">${q?'کسی در فهرست پیدا نشد':'به هیچ مشتری‌ای بدهکار نیستیم و واریزیِ ارسال‌نشده‌ای نیست'}</div>${ckNmRow(q0)}`;
-  const gk=d=>d==='f'?'f':!d||d<=t0?'0':d===t1?'1':d===t2?'2':'3',GT={0:'امروز',1:'فردا',2:'پس‌فردا',3:'روزهای بعد',f:'آزاد · هنوز در لیست واریز نیست'},G={};
+  const gk=d=>d==='f'?'f':!d||d<=t0?'0':d===t1?'1':d===t2?'2':'3',GT={0:'امروز',1:'فردا',2:'پس‌فردا',3:'روزهای بعد',f:'طلب آزاد · بیرون از لیست'},G={};
   IT.forEach(z=>{const k=gk(z.d);(G[k]=G[k]||[]).push(z)});
   const NC=CK.lim||40;let shown=0,more=0;
   const out=['0','1','2','3','f'].filter(k=>G[k]).map(k=>{const L=G[k].sort((a,b)=>k==='3'&&a.d!==b.d?(a.d<b.d?-1:1):b.v-a.v),sum=L.reduce((s2,z)=>s2+z.v,0),room=Math.max(q?20:8,NC-shown),V=L.slice(0,room);shown+=V.length;more+=L.length-V.length;

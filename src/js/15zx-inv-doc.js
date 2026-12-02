@@ -149,7 +149,7 @@ function invDoc(c,t,o){o=o||{};const PF=o.prof||invProf(t),S=o.S?invClean({...IN
      نوشته پایه نیمه‌ضخیم و برچسب‌ها و واحدها ضخیم. border-box است، پس ضخامت خط ارتفاع ردیف‌ها را عوض نمی‌کند */
   /* v92.0 (گزارش صاحب اپ: «چاپ گرفتم، بعضی جاها خیلی کم‌رنگ است»): نوشته‌های ریز و خط‌های نازک رنگ‌های میانی داشتند که چاپگر سیاه‌وسفید آن‌ها را نقطه‌نقطه و کم‌رنگ می‌زند —
      همه پررنگ‌تر شدند (برچسب‌ها، واحدها، توضیح‌ها، خط‌های جدول)؛ حالت سیاه‌وسفید تقریباً مشکی کامل است */
-  const C=S.ink==='m'?{pa:'#fff',ink:'#000',ln:'#000',gd:'#222',gl:'#111',mu:'#2b2b2b',hr:'#4a4a4a',h2:'#333',ti:'#ececec',rd:'#000',bl:'#000',gn:'#000',t2:'#111'}:{pa:S.bg==='w'?'#fff':'#fbf7ee',ink:'#14110d',ln:'#221d17',gd:'#b27c0e',gl:'#5a3f08',mu:'#3f372e',hr:'#7d6232',h2:'#4a4136',ti:'#f1e6c9',rd:'#8f1127',bl:'#17378a',gn:'#12603f',t2:'#2a2520'};
+  const C=S.ink==='m'?{pa:'#fff',ink:'#000',ln:'#000',gd:'#222',gl:'#111',mu:'#2b2b2b',hr:'#4a4a4a',h2:'#333',ti:'#ececec',ts:'#d6d6d6',rd:'#000',bl:'#000',gn:'#000',t2:'#111'}:{pa:S.bg==='w'?'#fff':'#fbf7ee',ink:'#14110d',ln:'#221d17',gd:'#b27c0e',gl:'#5a3f08',mu:'#3f372e',hr:'#7d6232',h2:'#4a4136',ti:'#f1e6c9',ts:'#e6cf96',rd:'#8f1127',bl:'#17378a',gn:'#12603f',t2:'#2a2520'};
   /* ---- ردیف‌ها در گروه‌ها: s فروش (کالا و فروش طلا/سکه) · b خرید از مشتری · i دریافت از مشتری (پول، تخفیف، طلا/سکه‌ای که بی‌قیمت گرفته‌ایم) ·
      o پرداخت به مشتری · p مانده قبلی که در همین سند ثبت شده · z هر چیز دیگری که مانده تومانی را جابه‌جا کرده (تبدیل قدیمی مانده به طلا).
      هر ردیف: n نام · e جزئیات کنار نام · c خانه‌های ستون‌ها ([خط اول، خط دوم]) · rv نرخ (برای ستون خودکار «نرخ») · av مبلغ تومانی (جمع گروه) ·
@@ -364,6 +364,12 @@ u,em,i,s{text-decoration:none;font-style:normal}
 .a .av{display:flex;align-items:center;justify-content:center}.a .av.g7{justify-content:flex-end}.a .av.c{justify-content:center}.a .av em{flex:0 0 ${SB}mm;text-align:left;font-size:${za(6.6)}pt;font-weight:700;margin-inline-end:${GP}mm}.a .av b{flex:none;text-align:right;font-size:${za(8.9)}pt;font-weight:700;line-height:1}.a .av b.z{font-weight:500;color:${C.h2}}.a .av em.st{flex:none;margin:0;font-size:${za(7.6)}pt}
 .a.af{height:${AF}mm;background:${C.ti};border-top:.6mm solid ${C.gd}}.a.af .al{line-height:${+(AF-.5).toFixed(2)}mm}.a.af .al b{font-size:${za(9.6)}pt;font-weight:800}.a.af .av em{font-size:${za(7.4)}pt;font-weight:800}.a.af .av b{font-size:${+FPA.toFixed(2)}pt;font-weight:800}.a.af .av em.st{font-size:${za(9)}pt}
 .ac.tp .ah .fn{color:${C.ink}}.ac.tp .av.fn{background:${C.ti}}.ac.tp .av.fn b{font-size:${za(9.8)}pt;font-weight:800}.ac.tp .av.fn em{font-weight:800}
+/* v115.9 (صاحب اپ با نمونه فاکتور کاغذی: «ردیف جمع و مانده‌ها پررنگ‌تر و متفاوت چاپ شود»): ردیف جمع گروه و ردیف‌های حساب مشتری
+   نوار سایه‌دار با نوشته سیاه‌تر و پررنگ‌تر؛ مانده نهایی تیره‌ترین نوار. اندازه‌ها عوض نمی‌شود */
+.r.sm{background:${C.ts};box-shadow:inset 0 0 0 .4mm ${C.ln}}.r.sm .nm b{color:${C.ink};font-weight:900}.r.sm .am{font-weight:900}.r.sm .k,.r.sm .c7{font-weight:900}
+.a.ar{background:${C.ti}}.a.ar .al b{font-weight:900;color:${C.ink}}.a.ar .av b{font-weight:800}
+.a.af{background:${C.ts};border-top:.7mm solid ${C.ln}}.a.af .al b{font-weight:900;color:${C.ink}}.a.af .av b{font-weight:900}
+.ac.tp .av.fn{background:${C.ts}}.ac.tp .av.fn b{font-weight:900}.ac.tp .a.ar .al b{font-weight:900}
 .phs{height:${PHH}mm;padding-top:1.4mm;overflow:hidden}.phi{border-top:.22mm solid ${C.hr};padding:0 1.4mm}.phi .phs{height:${+(PHH-.3).toFixed(2)}mm;padding-top:1mm}.pht0{height:3.6mm;line-height:3.6mm;font-size:7pt;font-weight:800;color:${C.gl};white-space:nowrap}
 .pht{table-layout:fixed;border-collapse:separate;border-spacing:0;margin-top:.6mm}.pht td{width:29mm;padding:0 0 0 1.4mm;vertical-align:top}.pht .im{height:16.8mm;border:.3mm solid ${C.ln};border-bottom:0;border-radius:1.6mm 1.6mm 0 0;background:${C.ti} center/cover no-repeat}
 .pht .cp{height:3.6mm;line-height:3.4mm;border:.3mm solid ${C.ln};border-top:.3mm solid ${C.gd};border-radius:0 0 1.6mm 1.6mm;padding:0 .8mm;font-size:5.8pt;color:${C.t2};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}.pht .cp b{font-weight:800;color:${C.ink}}.pht .mo .im{background:${C.ti}}

@@ -3,7 +3,8 @@
    هر واریزیِ ارسال‌نشده با روز لیستش (PD) دیده می‌شود: زیر هر حسابی که به او بدهکاریم «آزاد · فردا ۳۰۰م · پس‌فردا ۱۷م»،
    و وقتی حساب بیش از یک واریزی دارد (یا طلب آزاد هم دارد) ردیف جدای هر واریزی با روزش زیر همان حساب، تا همان روز انتخاب شود؛
    واریزی‌های بی‌حساب زیر سرتیتر روزشان. ترتیب همیشه از نزدیک‌ترین روز. */
-const ddK=x=>PD(x)||'';
+/* v115.9: واریزی ارسال‌شده با مانده آزاد → روز همان مانده */
+const ddK=x=>{if(x&&x.sentBid&&OWFP){const f=OWFP.get(x.id);if(f&&f.d)return f.d}return PD(x)||''};
 /* [[x,l]…] → [{d,L,s}] به ترتیب روز */
 function ddGroups(D){const M=new Map();for(const z of D||[]){const k=ddK(z[0]);if(!M.has(k))M.set(k,{d:k,L:[],s:0});const g=M.get(k);g.L.push(z);g.s+=+z[1]||0}return [...M.values()].sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0)}
 const ddLab=d=>d?payLab(d):'بی‌تاریخ';

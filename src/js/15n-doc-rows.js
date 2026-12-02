@@ -108,7 +108,10 @@ function depImgSync(z,K){if(!z||!z.byInv)return;const c=custs.find(q=>String(q.i
   if(typeof sv!=='undefined'&&sv&&sv.edit&&String(sv.edit.tx)===String(t.id))(sv.pays||[]).forEach(p=>{if(p.m==='dep'&&p.stlId===z.id){p.imgs=K.slice();p.img=K[0]||''}})}
 /* مانده قابل حواله یک واریزی: مانده بانکی + تسویه‌هایی که خود همین سند (در ویرایش) قبلاً روی آن گذاشته (وگرنه ویرایش سند رد می‌شد) */
 /* v90.9: واریزی‌ای که واریز بانکی‌اش ثبت شده: فقط تسویه خود همین سند + «مانده آزاد» در دسترس است (مبلغ بانکیِ ثبت‌شده نه) */
-const depAvail=x=>{const own=sv&&sv.edit?(x.settles||[]).filter(z=>z.byInv&&String(z.byInv.tx)===String(sv.edit.tx)).reduce((a,z)=>a+(+z.amount||0),0):0;if(x.sentBid){const e=entries.find(z=>z.id===x.id);return own+(e?depFreeSum(e):0)}return (x.full&&!own?0:(+x.amount||0))+own};
+/* v115.9: مانده آزادِ بخش‌های دیگر همان واریزی (بی‌بانک، تخصیص‌نخورده) هم قابل حواله است؛ OWFP = فهرست آماده oweIx در همان لحظه */
+let OWFP=null;
+const depFrS=x=>{if(OWFP)return (OWFP.get(x.id)||{s:0}).s;const e=entries.find(z=>z.id===x.id);return e?depFreeSum(e):0};
+const depAvail=x=>{const own=sv&&sv.edit?(x.settles||[]).filter(z=>z.byInv&&String(z.byInv.tx)===String(sv.edit.tx)).reduce((a,z)=>a+(+z.amount||0),0):0;if(x.sentBid)return own+depFrS(x);return (x.full&&!own?0:(+x.amount||0))+own+depFrS(x)};
 /* ============ v71.2 رفع باگ (خواسته صاحب اپ): «دریافت › حواله به مشتری» از حساب پرداخت‌کننده ============
    بدهی ما به فروشنده‌ای که واریزی دارد (سند خرید e.wd) با همان واریزی پرداخت می‌شود. اگر حواله مشتری به حساب خود فروشنده
    (m:'cust') نوشته می‌شد، حساب فروشنده کم می‌شد ولی واریزی هنوز کامل از بانک می‌رفت = دو بار پرداخت. پس:
@@ -129,21 +132,24 @@ const depLeft=(x,skip)=>Math.max(0,Math.round(depAvail(x)-(sv?sv.pays.filter((p,
    واریزی‌ای که به منبعی تخصیص خورده (در یکی از تخصیص‌های ارسال‌نشده) دیگر قابل حواله نیست — depFreeOk */
 const depAllocSet=()=>{const S=new Set();Object.values(drafts||{}).forEach(L=>(L||[]).forEach(p=>{if(!p.sent)(p.ids||[]).forEach(id=>S.add(String(id)))}));return S};
 /* v84.8: بخشی از همان واریزی که ارسال شده (sentBid) هم یعنی تخصیص خورده */
-const depFreeOk=(x,A)=>!A.has(String(x.id))&&!entries.some(z=>!z.del&&z.splitOf!=null&&String(z.splitOf)===String(x.id)&&(A.has(String(z.id))||z.sentBid!=null));
+/* v115.9 (صاحب اپ: «در لیست ۹ واریزی بود، در حواله به مشتری یکی کمتر»): واریزی‌ای که خودش تخصیص نخورده ولی بخش دیگرش تخصیص/ارسال شده
+   هم قابل حواله است (مبلغ خودش آزاد است) — قبلاً کل خانواده کنار گذاشته می‌شد (depFreeOk/busy حذف شد؛ قاعده در oweIx) */
 /* v110.9: به ترتیب روز لیست (نزدیک‌ترین اول) */
-const cuDeps0=(c,skip,I)=>{if(I)return (I.byCu.get(String(c.id))||[]).map(x=>[x,depLeft(x,skip)]).filter(z=>z[1]>0);const A=depAllocSet();return validated().filter(x=>!x.sentBid&&depFreeOk(x,A)&&x.wd&&String(x.wd.cu)===String(c.id)).map(x=>[x,depLeft(x,skip)]).filter(z=>z[1]>0)};
+const cuDeps0=(c,skip,I)=>{if(!I)I=oweIx();return (I.byCu.get(String(c.id))||[]).map(x=>[x,depLeft(x,skip)]).filter(z=>z[1]>0)};
 const cuDeps=(c,skip,I)=>cuDeps0(c,skip,I).map((z,i)=>[z,i]).sort((a,b)=>{const p=PD(a[0][0])||'',q=PD(b[0][0])||'';return p<q?-1:p>q?1:a[1]-b[1]}).map(z=>z[0]);
 /* v100.9 (ویدیوی صاحب اپ: «حواله به مشتری لگ دارد، دکمه بار اول کار نمی‌کند»): oweAccts برای هر حساب همه واریزی‌ها را دوباره می‌گشت و برای هر واریزی
    دوباره همه را (depFreeOk) — با ۹۰۰ حساب و ۴۰۰۰ واریزی ۱۲ ثانیه روی کامپیوتر. حالا یک بار در هر فراخوانی یک فهرست آماده ساخته می‌شود:
    تخصیص‌ها، ریشه‌هایی که بخشی از آن‌ها تخصیص/ارسال شده، واریزی‌های آزاد هر حساب و «در انتظار» هر حساب (cuDepPend) */
-function oweIx(){const A=depAllocSet(),busy=new Set(),byId=new Map();entries.forEach(z=>{byId.set(z.id,z);if(!z.del&&z.splitOf!=null&&(A.has(String(z.id))||z.sentBid!=null))busy.add(String(z.splitOf))});
-  const ok=x=>!A.has(String(x.id))&&!busy.has(String(x.id)),byCu=new Map(),pend=new Map();
-  validated().forEach(x=>{if(x.sentBid||!x.wd||!ok(x))return;const k=String(x.wd.cu);if(!byCu.has(k))byCu.set(k,[]);byCu.get(k).push(x)});
+function oweIx(){const A=depAllocSet(),byId=new Map(),FP=new Map();entries.forEach(z=>{byId.set(z.id,z);if(!z.del&&z.splitOf!=null&&z.sentBid==null&&!A.has(String(z.id))&&+z.amount>0){const f=FP.get(z.splitOf)||{s:0,d:''},d=PD(z)||'';f.s+=+z.amount;if(!f.d||d&&d<f.d)f.d=d;FP.set(z.splitOf,f)}});
+  OWFP=FP;queueMicrotask(()=>{if(OWFP===FP)OWFP=null});
+  /* واریزی ارسال‌شده فقط وقتی که بخش آزاد (مانده) دارد؛ تخصیص‌خورده هیچ‌وقت */
+  const ok=x=>!A.has(String(x.id))&&(!x.sentBid||FP.has(x.id)),byCu=new Map(),pend=new Map();
+  validated().forEach(x=>{if(x.splitOf!=null||!x.wd||!ok(x))return;const k=String(x.wd.cu);if(!byCu.has(k))byCu.set(k,[]);byCu.get(k).push(x)});
   entries.forEach(e=>{if(e.del||!e.wd)return;if(e.splitOf!=null){const r=byId.get(e.splitOf);if(r&&r.wd)return}const k=String(e.wd.cu);pend.set(k,(pend.get(k)||0)+wdState(e).pend)});
   return {A,ok,byCu,pend}}
 function oweAccts(q,skip){const dOk=pDig(q||''),nq=nzName(toEn(q||'')),me=String(sv&&sv.cuId),I=oweIx();
-  return CU().filter(c=>String(c.id)!==me&&(!nq||cuHit(c,nq,dOk))).map(c=>{const f=cuFree(c,skip,I),D=cuDeps(c,skip,I);return {c,f,D,a:f+D.reduce((s,z)=>s+z[1],0)}}).filter(o=>o.a>0).sort((x,y)=>y.a-x.a)}
-const oweDeps=(q,skip)=>{const dOk=pDig(q||''),nq=nzName(toEn(q||'')),me=String(sv&&sv.cuId),I=oweIx(),CS=new Set(CU().map(c=>String(c.id)));return validated().filter(x=>!x.sentBid&&I.ok(x)&&!(x.wd&&CS.has(String(x.wd.cu)))&&!(x.wd&&String(x.wd.cu)===me)).map(x=>[x,depLeft(x,skip)]).filter(([x,r])=>r>0&&(!nq||nzName(fullName(x)+' '+(x.holder||'')).includes(nq)||dOk([x.phone,x.iban,x.code,x.card].join(' ')))).sort((a,b)=>String(PD(b[0])).localeCompare(String(PD(a[0]))))};
+  return CU().filter(c=>String(c.id)!==me&&c.grp!=='بانک'&&(!nq||cuHit(c,nq,dOk))).map(c=>{const f=cuFree(c,skip,I),D=cuDeps(c,skip,I);return {c,f,D,a:f+D.reduce((s,z)=>s+z[1],0)}}).filter(o=>o.a>0).sort((x,y)=>y.a-x.a)}
+const oweDeps=(q,skip)=>{const dOk=pDig(q||''),nq=nzName(toEn(q||'')),me=String(sv&&sv.cuId),I=oweIx(),CS=new Set(CU().map(c=>String(c.id)));return validated().filter(x=>x.splitOf==null&&I.ok(x)&&!(x.wd&&CS.has(String(x.wd.cu)))&&!(x.wd&&String(x.wd.cu)===me)).map(x=>[x,depLeft(x,skip)]).filter(([x,r])=>r>0&&(!nq||nzName(fullName(x)+' '+(x.holder||'')).includes(nq)||dOk([x.phone,x.iban,x.code,x.card].join(' ')))).sort((a,b)=>String(PD(b[0])).localeCompare(String(PD(a[0]))))};
 const oweSub=o=>[o.c.grp?esc(o.c.grp):'',o.D.length?(o.f?'آزاد '+fmt(o.f)+' · ':'')+'واریزی '+ddTx(o.D):'',o.c.phone?'<bdi dir="ltr">'+esc(toFa(o.c.phone))+'</bdi>':''].filter(Boolean).join('، ')||'حساب مشتری';
 /* مبلغ a از حساب c: ردیف‌های پرداخت (اول طلب آزاد، بعد هر واریزی ارسال‌نشده) */
 function oweSplit(c,a,skip){const R=[];let r=Math.round(a);const f=Math.min(r,cuFree(c,skip));if(f>0){R.push({m:'cust',amount:f,cuId:c.id,cuName:cuName(c)});r-=f}
