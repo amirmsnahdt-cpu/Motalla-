@@ -6609,3 +6609,5 @@ html.cdsub .cdsc{display:none}
 .dpmc.on{border-color:var(--blu);background:color-mix(in srgb,var(--blu) 10%,var(--card));color:var(--blu)}
 .dpmc .bkb,.dpmc img{width:20px;height:20px}
 .d8eb.d8dl{height:auto;min-height:32px;padding:6px 12px;flex-wrap:wrap;row-gap:0;color:var(--red,#c62828);background:color-mix(in srgb,var(--red,#c62828) 9%,var(--card))}.d8eb.d8dl small{flex-basis:100%;font-size:10.5px;font-weight:600;color:var(--mut);padding-inline-start:24px}
+/* v117.3 نوار یکسان ردیف‌های حواله: دکمه حذف از هر دو طرف */
+.depbb.dl{background:color-mix(in srgb,var(--red) 11%,var(--card));color:var(--red)}
