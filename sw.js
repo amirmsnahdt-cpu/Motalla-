@@ -1,5 +1,5 @@
 /* سرویس ورکر مطلا: همیشه اول نسخه تازه از اینترنت؛ فقط وقتی اینترنت نیست از نسخه ذخیره‌شده */
-const CACHE = 'motalla-v2';
+const CACHE = 'motalla-v3';
 /* v79.4 (خواسته صاحب اپ: «بدون اینترنت هم کار کند»): همان نصب اول، فایل‌های اصلی برنامه و فونت‌ها ذخیره می‌شوند تا حتی اولین بار
    بعد از نصب هم بدون اینترنت باز شود. اگر یکی نیامد نصب شکست نمی‌خورد (هر فایل جدا). */
 const CORE = ['index.html', 'app.js', 'styles.css', 'manifest.json', 'icon-192.png', 'fonts/Vazirmatn-Regular.woff2', 'fonts/Vazirmatn-Medium.woff2', 'fonts/Vazirmatn-SemiBold.woff2', 'fonts/Vazirmatn-Bold.woff2', 'fonts/Vazirmatn-ExtraBold.woff2', 'fonts/Vazirmatn-Black.woff2'];
@@ -24,6 +24,9 @@ self.addEventListener('fetch', e => {
   const r = e.request; if (r.method !== 'GET') return;
   const u = new URL(r.url); if (u.origin !== self.location.origin) return;
   const scope = new URL(self.registration.scope).pathname; if (!u.pathname.startsWith(scope) || u.pathname.startsWith('/api/')) return;
-  e.respondWith(fetch(r).then(res => { if (res.ok) { const cp = res.clone(); caches.open(CACHE).then(c => c.put(r, cp)); } return res; })
-    .catch(() => caches.match(r, { ignoreSearch: true }).then(m => m || caches.match(scope + 'index.html'))));
+  /* v117.5: app.js / styles.css یک نسخه در حافظه (بدون ?v)، همیشه آخرین نسخه‌ای که درست رسید؛ قبلاً هر نسخه جدا می‌ماند و بی‌اینترنت
+     «اولین» آن‌ها (کهنه‌ترین) داده می‌شد. فایل اسکریپت/ظاهر هرگز با index.html جایگزین نمی‌شود (فقط صفحه‌ها) */
+  const key = /\.(js|css)$/.test(u.pathname) ? u.origin + u.pathname : r;
+  e.respondWith(fetch(r).then(res => { if (res.ok) { const cp = res.clone(); caches.open(CACHE).then(c => c.put(key, cp)); } return res; })
+    .catch(() => caches.match(key).then(m => m || caches.match(r, { ignoreSearch: true })).then(m => m || (r.mode === 'navigate' ? caches.match(scope + 'index.html') : Response.error()))));
 });
