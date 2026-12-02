@@ -65,7 +65,7 @@ function gdInfoHTML(){const k=GI.k,isX=!!XA[k],o=gdStockAll().get(k),f=gdFee(k)|
   ${isX||k==='سکه پارسیان'?'':`<label class="sw gisw"><input type="checkbox" id="giC"${cn?' checked':''} data-act="gdInfoCn"><span class="tr"></span><span class="sbt"><b>این کالا تعدادی است</b><small>در فروش و دریافت «تعداد» هم پرسیده می‌شود</small></span></label>`}
   <button class="xgo" data-act="gdInfoSave">${ic('check')} ذخیره</button>`}
 function gdInfoBind(){['giB','giS'].forEach(id=>{const e=$(id),u=$(id+'u');if(e)e.oninput=()=>{e.value=decIn(toEn(e.value).replace(/,/g,''));if(u)u.textContent=feeTx(e.value)}});['giW','giN'].forEach(id=>{const e=$(id);if(e)e.oninput=()=>{e.value=decIn(toEn(e.value).replace(/,/g,''))}})}
-ACT.gdInfo=d=>{const k=d.k;if(!k)return;if(!isAdmin()&&!can('src')){toast('تنظیم فی و موجودی فقط با مدیر است',true);return}GI={k,cn:gdCnt(k)};sheet(gdInfoHTML());gdInfoBind()};
+ACT.gdInfo=d=>{const k=d.k;if(!k)return;if(!can('goods')&&!can('stock')){toast('دسترسی «تعریف کالا و اتیکت» برای حساب شما فعال نیست',true);return}GI={k,cn:gdCnt(k)};sheet(gdInfoHTML());gdInfoBind()};
 ACT.gdInfoCn=()=>{if(!GI)return;const keep={};['giB','giS','giW','giN'].forEach(id=>{const e=$(id);if(e)keep[id]=e.value});const c=$('giC');GI.cn=!!(c&&c.checked);$('sheet').innerHTML=gdInfoHTML();gdInfoBind();Object.keys(keep).forEach(id=>{const e=$(id);if(e){e.value=keep[id];if(e.oninput)e.oninput()}})};
 ACT.gdInfoSave=()=>{if(!GI)return;const k=GI.k,isX=!!XA[k],r=cfgRec(1),b=+giNum('giB')||0,s=+giNum('giS')||0,w=giNum('giW'),n=giNum('giN');
   if(b>0&&s>0&&(b<=100)===(s<=100)&&s<b){askWarn({t:'فی فروش از فی خرید کمتر است',h:'فی خرید <b>'+feeTx(b)+'</b> و فی فروش <b>'+feeTx(s)+'</b> زده شده؛ با این فی، فروش این کالا ضرر است.',ok:'اصلاح می‌کنم'});return}
@@ -79,7 +79,7 @@ ACT.gdInfoSave=()=>{if(!GI)return;const k=GI.k,isX=!!XA[k],r=cfgRec(1),b=+giNum(
    زدن هر ردیف = پنجره «اصلاح موجودی»، هم‌شکل اصلاح موجودی بانک: موجودی در برنامه، موجودی واقعی، یک کارت اختلاف، «ثبت».
    ثبت = پایه تازه gstk[k] از همین لحظه (سندهای بعدی رویش می‌نشینند) + یک سطر در cfg.gstkL (۸۰ اصلاح آخر: چه کسی، کی، از چه به چه) + تاریخچه. */
 let STK={q:'',f:'all'},SKX=null;
-const stkCan=()=>isAdmin()||can('src');
+const stkCan=()=>can('stock');
 const stkGoods=()=>goodsList().filter(k=>!['آبشده',STK_SH,'متفرقه','سکه','سکه پارسیان'].includes(k)&&!XA[k]&&!['سکه','ارز'].includes(gCat(k)));
 /* همه ردیف‌ها: [کلید، نام، گروه g/c/f، تعدادی؟] */
 /* v101.0 (صاحب اپ: «هر موجودی از کالا باید در لیست باشد و بشود اصلاح کرد؛ کالاهای ساخته و غیره، همه چیز»): گروه‌ها g طلای خام (آبشده، شرطی، متفرقه، پارسیان)،

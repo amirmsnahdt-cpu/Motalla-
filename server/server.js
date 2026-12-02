@@ -85,16 +85,22 @@ try { db.exec('ALTER TABLE users ADD COLUMN perms TEXT'); } catch (e) { /* از 
 try { db.exec('ALTER TABLE users ADD COLUMN av TEXT'); } catch (e) { /* v76.1: کلید عکس پروفایل کاربر */ }
 try { db.exec('ALTER TABLE sessions ADD COLUMN pv INTEGER NOT NULL DEFAULT 0'); } catch (e) { /* v78.9: نشست لینک پیش‌نمایش */ }
 /* ---------- دسترسی‌ها: مدیر همه را دارد؛ کارمند فقط آنچه مدیر روشن کرده ---------- */
-const PERMS = ['add', 'edit', 'del', 'split', 'track', 'close', 'unsend', 'debt', 'src', 'undo', 'export'];
-const DEF_STAFF = ['add', 'edit', 'split', 'track', 'close', 'debt', 'export'];
+const PERMS = ['add', 'edit', 'del', 'split', 'track', 'close', 'unsend', 'debt', 'src', 'undo', 'export', 'doc', 'docEd', 'docDel', 'cuEd', 'stock', 'goods', 'rep', 'hist', 'inv'];
+const DEF_STAFF = ['add', 'edit', 'split', 'track', 'close', 'debt', 'export', 'doc', 'docEd', 'cuEd', 'rep', 'hist'];
+/* v115.0: کاربرانی که پیش از دسترسی‌های تازه ذخیره شده‌اند (بدون نشان v2) همان کارهای قبلی را می‌توانند (برنامه هم همین permX را دارد) */
+function permX(a) { if (a.includes('v2')) return a.filter(x => x !== 'v2'); const S = new Set(a);
+  if (S.has('debt')) ['doc', 'docEd', 'cuEd'].forEach(k => S.add(k)); if (S.has('del')) S.add('docDel'); if (S.has('src')) ['stock', 'goods'].forEach(k => S.add(k)); S.add('rep'); S.add('hist'); return [...S]; }
+/* حساب مشتریان (سندها، کالا، موجودی و تنظیمات فاکتور در custs ذخیره می‌شوند) */
+const CUST_PERMS = ['debt', 'doc', 'docEd', 'docDel', 'cuEd', 'stock', 'goods', 'inv'];
 const IMG_PERMS = ['edit', 'track', 'debt', 'del'];
 function userPerms(u) {
   if (!u) return [];
   if (u.role === 'admin') return PERMS.slice();
   let p = null; try { p = JSON.parse(u.perms || 'null'); } catch (e) { }
-  return Array.isArray(p) ? p.filter(x => PERMS.includes(x)) : DEF_STAFF.slice();
+  /* نشان v2 در پاسخ می‌ماند تا برنامه دوباره از روی دسترسی‌های قدیمی گسترش ندهد (بقیه کد فقط P.has(کلید) می‌پرسد) */
+  return (Array.isArray(p) ? permX(p.filter(x => PERMS.includes(x) || x === 'v2')).filter(x => PERMS.includes(x)) : DEF_STAFF.slice()).concat('v2');
 }
-const cleanPerms = v => Array.isArray(v) ? [...new Set(v.map(String).filter(x => PERMS.includes(x)))] : null;
+const cleanPerms = v => Array.isArray(v) ? [...new Set(v.map(String).filter(x => PERMS.includes(x) || x === 'v2'))] : null;
 const now = () => new Date().toISOString();
 const q = {
   userCount: db.prepare('SELECT COUNT(*) n FROM users'),
@@ -206,7 +212,7 @@ function deny(user, coll, deleting, theirs, data) {
   if (deleting && coll === 'batches' && theirs && theirs.closed) return P.has('del') ? null : 'حذف لیست بایگانی‌شده برای حساب شما مجاز نیست';
   if (!deleting && !theirs && coll === 'entries' && !P.has('add') && !P.has('undo')) return 'ثبت واریزی برای حساب شما مجاز نیست';
   if (!deleting && coll === 'creds' && !P.has('debt')) return 'تسویه بدهی برای حساب شما مجاز نیست';
-  if (coll === 'custs') { if (deleting) return P.has('del') ? null : 'حذف برای حساب شما مجاز نیست'; return P.has('debt') ? null : 'حساب مشتریان برای حساب شما مجاز نیست'; }
+  if (coll === 'custs') { if (deleting) return P.has('del') ? null : 'حذف برای حساب شما مجاز نیست'; return CUST_PERMS.some(k => P.has(k)) ? null : 'حساب مشتریان برای حساب شما مجاز نیست'; }
   // v78.9 امنیت: خالی کردن سطل زباله (حذف دائمی) هم مثل دکمه‌اش در برنامه مجوز «حذف» می‌خواهد
   if (deleting && coll === 'trash') return P.has('del') ? null : 'حذف دائمی برای حساب شما مجاز نیست';
   return null;
@@ -722,6 +728,7 @@ async function handle(req, res) {
       const admins = db.prepare("SELECT COUNT(*) n FROM users WHERE role='admin' AND active=1").get().n;
       if (req.method === 'PATCH') {
         const b = await readBody(req, 1e5);
+        if (b.username !== undefined) { const un = String(b.username).trim(); if (un !== u.username) { if (!validUsername(un)) return bad(res, 400, 'نام کاربری باید ۳ تا ۳۲ حرف انگلیسی، عدد، نقطه یا خط تیره باشد'); const ex = q.userByName.get(un); if (ex && ex.id !== u.id) return bad(res, 409, 'این نام کاربری قبلاً ساخته شده است'); db.prepare('UPDATE users SET username=? WHERE id=?').run(un, u.id); } }
         if (b.name !== undefined) { const n = String(b.name).trim(); if (!n) return bad(res, 400, 'نام خالی است'); db.prepare('UPDATE users SET name=? WHERE id=?').run(n.slice(0, 60), u.id); }
         if (b.role !== undefined) { const role = b.role === 'admin' ? 'admin' : 'staff'; if (u.role === 'admin' && role !== 'admin' && admins <= 1) return bad(res, 400, 'حداقل یک مدیر لازم است'); db.prepare('UPDATE users SET role=? WHERE id=?').run(role, u.id); }
         if (b.perms !== undefined) { const pp = cleanPerms(b.perms); if (pp) db.prepare('UPDATE users SET perms=? WHERE id=?').run(JSON.stringify(pp), u.id); }

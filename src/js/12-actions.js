@@ -136,18 +136,22 @@ const ACT={
   usersLoad:()=>{usersErr='';USERS=null;render();loadUsers()},
   userNew:()=>userNew(),
   userEdit:d=>userEdit(d.id),
-  uRole:d=>{const keep=readPerms();uTmp.role=d.r;const pl=$('uperms');if(pl)pl.outerHTML=permList(d.r,d.r==='admin'?[]:(uTmp.staffPerms||(keep.length&&uTmp.prevRole!=='admin'?keep:DEF_STAFF)));uTmp.prevRole=d.r;document.querySelectorAll('#urole button').forEach(b=>b.classList.toggle('on',b.dataset.r===d.r));const h=$('uroleh');if(h)h.textContent=d.r==='admin'?'همه کارها و مدیریت کاربران':'فقط کارهایی که پایین روشن کنید'},
+  uRole:d=>{const keep=readPerms();uTmp.role=d.r;const pl=$('uperms');if(pl)pl.outerHTML=permList(d.r,d.r==='admin'?[]:(uTmp.staffPerms||(keep.length>1&&uTmp.prevRole!=='admin'?keep:DEF_STAFF)));uTmp.prevRole=d.r;document.querySelectorAll('#urole button').forEach(b=>b.classList.toggle('on',b.dataset.r===d.r));const h=$('uroleh');if(h)h.textContent=d.r==='admin'?'همه کارها، کاربران و تنظیمات':'فقط کارهایی که پایین روشن کنید';usPaint()},
   uGen:()=>{const i=$('upw');if(i){i.value=genPass();i.type='text'}},
+  uAll:d=>{document.querySelectorAll('#uperms input[data-p]').forEach(i=>{if(!i.disabled)i.checked=d.v==='1'});usPaint()},
+  uGrp:d=>{const L=[...document.querySelectorAll('#uperms input[data-g="'+d.g+'"]')].filter(i=>!i.disabled),on=!L.every(i=>i.checked);L.forEach(i=>i.checked=on);usPaint()},
   userCreate:async()=>{const n=($('unm').value||'').trim(),u=($('uun').value||'').trim(),p=($('upw').value||'').trim();
+    if(!n){toast('نام کامل را بنویسید',true);$('unm').focus();return}if(!u){toast('نام کاربری را بنویسید',true);$('uun').focus();return}
     try{const j=await api('/api/users',{name:n,username:u,password:p,role:uTmp.role,perms:readPerms()});USERS=null;loadUsers();credCard(j.user,p)}catch(e){toast(e.message,true)}},
-  userSave:async()=>{const b={name:($('unm').value||'').trim(),role:uTmp.role,...(uTmp.role==='admin'?{}:{perms:readPerms()})},p=($('upw').value||'').trim(),ac=$('uact');if(p)b.password=p;if(ac)b.active=ac.checked;
+  userSave:async()=>{const un=($('uun').value||'').trim(),b={name:($('unm').value||'').trim(),role:uTmp.role,...(uTmp.role==='admin'?{}:{perms:readPerms()})},p=($('upw').value||'').trim(),ac=$('uact');if(p)b.password=p;if(ac)b.active=ac.checked;if(un&&un!==uTmp.un)b.username=un;
+    if(!b.name){toast('نام کامل خالی است',true);$('unm').focus();return}
     try{const j=await api('/api/users/'+uTmp.id,b,'PATCH');if(j.user.id===ME.id){ME={...ME,...j.user};rawSet('m_me',ME);user=ME.name;applyPerms()}
       USERS=(USERS||[]).map(x=>x.id===j.user.id?j.user:x);closeSheet();render();toast(p?'ذخیره شد — رمز جدید: '+p:'ذخیره شد')}catch(e){toast(e.message,true)}},
   userDel:()=>{const u=(USERS||[]).find(x=>x.id===uTmp.id);if(!u)return;askConfirm('حساب «'+u.name+'» حذف شود؟ ثبت‌های قبلی او باقی می‌ماند.','حذف حساب',async()=>{try{await api('/api/users/'+u.id,undefined,'DELETE');USERS=USERS.filter(x=>x.id!==u.id);render();toast('حساب حذف شد')}catch(e){toast(e.message,true)}})},
   credCopyU:async d=>{const t='مطلا | ورود به بده بستون\n'+d.n+'\nآدرس: '+appURL()+'\nنام کاربری: '+d.u+'\nرمز عبور: '+d.p;(await copyText(t))?toast('کپی شد؛ برای همکارتان بفرستید'):(txtGen=()=>t,txtName='motalla-login',openText())},
 };
 for(const k in PERM_OF){const f=ACT[k];if(typeof f!=='function')continue;ACT[k]=function(d,...r){if(canAct(k,d))return f.call(this,d,...r);
-  const p=permFor(k,d),L=p==='admin'?'مدیریت':(PERMS.find(x=>x[0]===p)||[,''])[1];toast('دسترسی «'+L+'» برای حساب شما فعال نیست؛ از مدیر بخواهید',true)}}
+  permNo(k,d)}}
 ACT.homeSt=d=>{homeSt=d.t;ls.set('m_homest',homeSt);const v=$('view'),y=v.scrollTop;render();v.scrollTop=y};
 ACT.settings=()=>go('settings');
 ACT.setTheme=d=>{const ch=themePref!==d.t;themePref=d.t;ls.set('m_theme',themePref);applyTheme();const v=$('view'),y=v.scrollTop;render();v.scrollTop=y;
