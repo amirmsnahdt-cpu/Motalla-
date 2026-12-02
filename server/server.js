@@ -518,6 +518,22 @@ async function goldOne(u) {
    هیچ‌جا در کد یا گزارش نوشته نمی‌شود. اگر جواب نداد، همان tgju قبلی (قیمت قطع نمی‌شود). وضعیت اتصال در tgnSt برای پنجره «آی‌پی خروجی سرور» */
 const TGN_URL = 'https://webservice.tgnsrv.ir/Pr/Get/';
 let tgnSt = { on: false, ok: false, err: '', at: 0, ts: '' };
+/* زمان TimeRead: میلادی «2026-12-02 17:51:00» یا شمسی «1405-09-11 17:51:00» (سال کمتر از ۱۷۰۰ = شمسی) → میلی‌ثانیه به وقت تهران */
+function tgnJ2g(jy, jm, jd) {
+  jy += 1595; let days = -355668 + 365 * jy + Math.floor(jy / 33) * 8 + Math.floor(((jy % 33) + 3) / 4) + jd + (jm < 7 ? (jm - 1) * 31 : (jm - 7) * 30 + 186);
+  let gy = 400 * Math.floor(days / 146097); days %= 146097;
+  if (days > 36524) { gy += 100 * Math.floor(--days / 36524); days %= 36524; if (days >= 365) days++; }
+  gy += 4 * Math.floor(days / 1461); days %= 1461; if (days > 365) { gy += Math.floor((days - 1) / 365); days = (days - 1) % 365; }
+  let gd = days + 1; const sal = [0, 31, (gy % 4 === 0 && gy % 100 !== 0) || gy % 400 === 0 ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]; let gm = 0;
+  for (gm = 0; gm < 13 && gd > sal[gm]; gm++) gd -= sal[gm];
+  return [gy, gm, gd];
+}
+function tgnTime(ts) {
+  const m = /^(\d{4})-(\d{1,2})-(\d{1,2})[ T](\d{1,2}):(\d\d)(?::(\d\d))?/.exec(String(ts || '')); if (!m) return 0;
+  let [y, mo, d] = [+m[1], +m[2], +m[3]]; if (y < 1700) [y, mo, d] = tgnJ2g(y, mo, d);
+  const p = n => String(n).padStart(2, '0'), t = Date.parse(`${y}-${p(mo)}-${p(d)}T${p(+m[4])}:${m[5]}:${m[6] || '00'}+03:30`);
+  return isFinite(t) && t > 0 ? t : 0;
+}
 function tgnParse(j) {
   if (!j || typeof j !== 'object' || Array.isArray(j)) return null;
   const n = k => goldNum(j[k]), g18 = Math.round(n('YekGram18')); if (!g18) return null;
@@ -527,7 +543,9 @@ function tgnParse(j) {
   set('g24', Math.round(g18 * 1000 / 750)); set('emami', k3('SekehEmam')); set('bahar', k3('SekehTamam')); set('nim', k3('SekehNim')); set('rob', k3('SekehRob')); set('gerami', k3('SekehGerami'));
   set('usd', Math.round(n('Dollar'))); set('eur', Math.round(n('Euro'))); set('aed', Math.round(n('Derham')));
   const ts = String(j.TimeRead || '').replace(/\//g, '-');
-  return { g18, mz, ts, mt: goldTime(ts), x, src: 'tgn' };
+  /* v116.4: همه نرخ‌های تابلو (هر کلید عددی همان‌طور که سرویس فرستاده) برای فهرست کامل در برنامه */
+  const all = []; for (const k of Object.keys(j)) { if (all.length >= 80 || k === 'TimeRead' || !/^[A-Za-z][\w]{0,39}$/.test(k)) continue; const v = goldNum(j[k]); if (v) all.push([k, v]); }
+  return { g18, mz, ts, mt: tgnTime(ts) || Date.now(), x, all, src: 'tgn' };
 }
 async function tgnOne() {
   const u = process.env.TGN_USER, pw = process.env.TGN_PASS;
@@ -875,4 +893,4 @@ const server = http.createServer((req, res) => {
 setInterval(() => { try { q.purgeSessions.run(now()); q.purgeOldImgs.run(new Date(Date.now() - 90 * 864e5).toISOString()); q.purgeOldDocs.run(new Date(Date.now() - 90 * 864e5).toISOString()); } catch (e) { } }, 6 * 3600e3).unref();
 try { fs.watch(path.join(ROOT, 'index.html'), () => setTimeout(appVersion, 200)).unref(); } catch (e) { }
 if (require.main === module) server.listen(PORT, process.env.HOST || '0.0.0.0', () => console.log('motalla server on :' + PORT + ' data=' + DATA_DIR + ' app=' + APP_VER));
-module.exports = { server, merge3, goldParse, tgnParse, db };
+module.exports = { server, merge3, goldParse, tgnParse, tgnTime, db };

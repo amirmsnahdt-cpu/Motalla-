@@ -6,7 +6,7 @@ const assert = require('node:assert');
 const fs = require('fs'), os = require('os'), path = require('path');
 
 process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'motalla-test-'));
-const { server, merge3, goldParse, tgnParse } = require('../server/server.js');
+const { server, merge3, goldParse, tgnParse, tgnTime } = require('../server/server.js');
 
 let base = '';
 test.before(() => new Promise(r => server.listen(0, '127.0.0.1', () => { base = 'http://127.0.0.1:' + server.address().port; r(); })));
@@ -237,6 +237,9 @@ test('قیمت تابان گوهر نفیس: تومان، سکه بدون سه �
   assert.equal(g.g18, 1442800); assert.equal(g.mz, 6250000); assert.equal(g.src, 'tgn');
   assert.equal(g.x.emami, 14500000); assert.equal(g.x.bahar, 14940000); assert.equal(g.x.rob, 5520000); assert.equal(g.x.usd, 30000); assert.equal(g.x.aed, 8000);
   assert.ok(g.mt > 0, 'TimeRead read');
+  assert.ok(g.all.some(([k, v]) => k === 'SekehEmam' && v === 14500) && !g.all.some(([k]) => k === 'TimeRead'), 'all board fields');
+  assert.equal(tgnTime('1405-09-11 17:51:00'), tgnTime('2026-12-02 17:51:00'), 'Jalali TimeRead');
+  assert.ok(tgnTime('2026-12-02 17:51:00') === Date.parse('2026-12-02T17:51:00+03:30'));
   assert.equal(tgnParse({ Error: 'Unauthorized' }), null);
   assert.equal(tgnParse({ YekGram18: 1442800, YekMesghal17: 99 }), null, 'bad ratio rejected');
   assert.equal(tgnParse({ YekGram18: 1442800 }).mz, Math.round(1442800 * 4.3318));

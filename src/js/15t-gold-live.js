@@ -16,7 +16,8 @@ const glHM=t=>{try{return new Date(t).toLocaleTimeString('fa-IR',{hour:'2-digit'
 const glMkt=()=>{const t=glMt();if(!t)return '';const d=new Date(t),n=new Date(),day=d.toLocaleDateString('fa-IR',{timeZone:'Asia/Tehran'})===n.toLocaleDateString('fa-IR',{timeZone:'Asia/Tehran'});
   return (day?'':d.toLocaleDateString('fa-IR',{timeZone:'Asia/Tehran',weekday:'long'})+' ')+glHM(t)};
 const glQuiet=()=>glMt()&&Date.now()-glMt()>15*60000;
-const glSub=()=>!glOk()?(GL&&GL.err?'در دسترس نیست؛ دوباره می‌پرسیم':'در حال دریافت…'):glOld()?'آخرین قیمت · '+glTime():glMt()?(glQuiet()?'بازار بدون تغییر از '+glMkt():'زنده · تغییر بازار '+glMkt()):'زنده · ساعت '+glTime();
+const glSrc=()=>GL&&GL.src==='tgn'?'تابان گوهر · ':'';
+const glSub=()=>!glOk()?(GL&&GL.err?'در دسترس نیست؛ دوباره می‌پرسیم':'در حال دریافت…'):glOld()?'آخرین قیمت · '+glTime():glMt()?(glQuiet()?glSrc()+'بدون تغییر از '+glMkt():'زنده · '+glSrc()+'تغییر بازار '+glMkt()):'زنده · '+glSrc()+'ساعت '+glTime();
 /* همان خواندن سرور: ریال → تومان، نسبت مثقال به گرم باید حدود ۴٫۳۳ باشد */
 function glParse(j){const cur=j&&(j.current||j),n=v=>{const t=toEn(String(v==null?'':v)).replace(/[^\d.]/g,''),x=+t;return isFinite(x)&&x>0?x:0},
   it=k=>{const o=cur&&cur[k];if(!o)return 0;return Math.round(n(typeof o==='object'?(o.p??o.price??o.value):o)/10)};
@@ -29,7 +30,9 @@ const glTs=ts=>{const m=/^(\d{4})-(\d\d)-(\d\d)[ T](\d\d):(\d\d)(?::(\d\d))?/.ex
 async function glDirect(){const one=async n=>{try{const r=await fetch(`https://call${n}.tgju.org/ajax.json?rev=${Date.now().toString(36)}`,{cache:'no-store'});if(!r.ok)return null;const j=await r.json(),v=glParse(j);if(!v)return null;const c=j&&(j.current||j);v.mt=Math.max(glTs(c.geram18&&c.geram18.ts),glTs(c.mesghal&&c.mesghal.ts));return v}catch(e){return null}};
   const all=(await Promise.all([1,2,3,4].map(one))).filter(Boolean);return all.sort((a,b)=>b.mt-a.mt)[0]||null}
 async function glPull(){if(!TOKEN||GLbusy||document.visibilityState==='hidden')return;GLbusy=true;let v=null;
-  try{const j=await api('/api/gold');if(j&&+j.g18&&+j.mz)v={g18:+j.g18,mz:+j.mz,mt:+j.mt||0,x:j.x||null,at:j.at,stale:!!j.stale}}catch(e){}
+  try{const j=await api('/api/gold');if(j&&+j.g18&&+j.mz)v={g18:+j.g18,mz:+j.mz,mt:+j.mt||0,x:j.x||null,at:j.at,stale:!!j.stale,src:j.src||'',all:Array.isArray(j.all)?j.all:null}}catch(e){}
+  /* v116.4: قیمت تابان گوهر (اشتراک مغازه) تازه است؛ گوشی نباید آن را با tgju عوض کند */
+  if(v&&v.src==='tgn'&&!v.stale){GL={...v,err:0};ls.set('m_gl',GL);GLbusy=false;glApply();glPaint();return}
   /* سرور جواب نداد، کهنه بود، زمان بازار نفرستاد (سرور قدیمی تا دیپلوی شبانه)، یا بازار ۱۵ دقیقه از نظر سرور تکان نخورده: گوشی خودش هم می‌پرسد و تازه‌تر را نگه می‌دارد */
   if(!v||v.stale||!v.mt||Date.now()-v.mt>15*60000){const d=await glDirect();if(d&&(!v||v.stale||(d.mt||0)>(v.mt||0)))v={...d,at:new Date().toISOString(),stale:false}}
   if(v){GL={...v,err:0};ls.set('m_gl',GL)}else GL=Object.assign(GL||{},{err:1});
@@ -45,6 +48,10 @@ function glRateHTML(){const k=glOk(),on=glOn(),st=!k?'none':glOld()?'old':'';
   return `<button type="button" class="d6gl ${st}${on?' on':''}" id="glS" data-act="glPop" aria-haspopup="dialog"><i class="gldot"></i><span>${esc(t)}</span>${ic('chev')}</button>`}
 const glDiffT=()=>{if(!glOk()||!sv||!+sv.rate)return '';const d=(sv.rate-GL.g18)/GL.g18*100,a=Math.abs(d);return a<0.05?'برابر بازار':toFa(a.toFixed(1))+'٪ '+(d>0?'بالاتر':'پایین‌تر')};
 /* پنجره کوچک نرخ‌ها: طلا (فروش ۷۵۰، خرید ۷۳۵، تعویض ۷۴۰، ۲۴ عیار، مثقال)، سکه، ارز — به تومان */
+/* v116.4: نام فارسی فیلدهای سرویس تابان گوهر؛ فیلد ناشناخته با نام خودش نشان داده می‌شود. سکه‌ها بدون سه صفر می‌آیند (×۱۰۰۰) */
+const GLTN={YekGram18:'یک گرم ۱۸ عیار',YekGram24:'یک گرم ۲۴ عیار',YekGram:'یک گرم',YekMesghal17:'یک مثقال ۱۷ (مظنه)',YekMesghal18:'یک مثقال ۱۸',YekMesghal:'یک مثقال',
+  SekehEmam:'سکه امامی',SekehTamam:'سکه تمام بهار',SekehBahar:'سکه بهار آزادی',SekehNim:'نیم سکه',SekehRob:'ربع سکه',SekehGerami:'سکه گرمی',
+  Dollar:'دلار',Euro:'یورو',Derham:'درهم',Pound:'پوند',Lir:'لیر',Yuan:'یوان',Ons:'انس جهانی',Abshode:'آبشده',Hobab:'حباب'};
 const GLN={emami:'سکه امامی',bahar:'سکه بهار آزادی',nim:'نیم سکه',rob:'ربع سکه',gerami:'سکه گرمی',usd:'دلار',eur:'یورو',aed:'درهم'};
 /* فاصله امن پایین (نوار خانه آیفون) */
 let glSb=null;const glSab=()=>{if(glSb==null){const d=document.createElement('div');d.style.cssText='position:fixed;bottom:0;height:0;padding-bottom:env(safe-area-inset-bottom,0px);visibility:hidden';document.body.appendChild(d);glSb=parseFloat(getComputedStyle(d).paddingBottom)||0;d.remove()}return glSb};
@@ -55,8 +62,9 @@ function glPopHTML(){const k=glOk(),X=(GL&&GL.x)||{},row=(l,v,sub,cl)=>`<div cla
   if(!k)return `<div class="glph"><i class="gldot"></i><b>نرخ‌های بازار</b><small>${esc(glSub())}</small></div>${sw}<button type="button" class="glpre" data-act="glRef">${ic('refresh')} دوباره بپرس</button>`;
   const G=[row('فروش ۱۸ عیار',GL.g18,'۷۵۰ · هر گرم','k'),row('خرید',glAy(735),'۷۳۵ · هر گرم'),row('تعویض',glAy(740),'۷۴۰ · هر گرم'),row('۲۴ عیار',X.g24||glAy(1000),'هر گرم'),row('مثقال (مظنه)',GL.mz,'')];
   const C=['emami','bahar','nim','rob','gerami'].filter(z=>X[z]).map(z=>row(GLN[z],X[z],'')),F=['usd','eur','aed'].filter(z=>X[z]).map(z=>row(GLN[z],X[z],''));
-  return `<div class="glph${glOld()?' old':''}"><i class="gldot"></i><b>نرخ‌های بازار</b><small>${esc(glSub())}</small><button type="button" class="glpre i" data-act="glRef" aria-label="دوباره بپرس">${ic('refresh')}</button></div>${sw}
-  <div class="glpb">${sec('طلا · تومان',G)}${sec('سکه',C)}${sec('ارز',F)}${C.length||F.length?'':'<div class="glpn">نرخ سکه و ارز بعد از به‌روزرسانی سرور می‌آید</div>'}</div>`}
+  const T=GL.src==='tgn'&&Array.isArray(GL.all)?GL.all.filter(a=>Array.isArray(a)&&+a[1]).map(([kk,vv])=>{const L=GLTN[kk],c=/^Sekeh/.test(kk);return row(L||`<bdi dir="ltr">${esc(kk)}</bdi>`,c?Math.round(vv*1000):+vv,L?'':'نام در سرویس')}):[];
+  return `<div class="glph${glOld()?' old':''}"><i class="gldot"></i><b>${GL.src==='tgn'?'نرخ‌های تابان گوهر':'نرخ‌های بازار'}</b><small>${esc(glSub())}</small><button type="button" class="glpre i" data-act="glRef" aria-label="دوباره بپرس">${ic('refresh')}</button></div>${sw}
+  <div class="glpb">${sec('طلا · تومان',G)}${sec('سکه',C)}${sec('ارز',F)}${sec('همه نرخ‌های تابلو · همان‌طور که تابان گوهر می‌فرستد',T)}${C.length||F.length?'':'<div class="glpn">نرخ سکه و ارز بعد از به‌روزرسانی سرور می‌آید</div>'}</div>`}
 function glPopOpen(btn){let m=$('glpop');if(m){m._close();return}if(!btn)return;m=document.createElement('div');m.id='glpop';m.className='pmenu glp';m.setAttribute('role','dialog');m.setAttribute('aria-label','نرخ‌های بازار');m.innerHTML=glPopHTML();document.body.appendChild(m);
   /* v63.2: ارتفاع پنجره به فضای واقعی صفحه (منهای نوار پایین آیفون) محدود می‌شود تا ته فهرست همیشه با اسکرول دیده شود */
   const place=()=>{if(!btn.isConnected){m._close();return}const r=btn.getBoundingClientRect(),w=m.offsetWidth,vw=innerWidth,vh=(window.visualViewport&&visualViewport.height)||innerHeight,sb=glSab()+12,dn=vh-r.bottom-8-sb,up=r.top-8-10;
