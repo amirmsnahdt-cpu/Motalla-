@@ -729,10 +729,12 @@ async function handle(req, res) {
     if (p === '/api/backup/upload' && req.method === 'POST') {
       const id = String(url.searchParams.get('id') || ''); if (!UP_RE.test(id)) return bad(res, 400, 'درخواست نامعتبر');
       const part = upPath(id, '.part');
-      if (url.searchParams.get('restore') === '1') return send(res, 200, { ok: true, ...restoreUpload(id, me.name) });
+      if (url.searchParams.get('restore') === '1') return send(res, 200, { ok: true, ...(await restoreUpload(id, me.name)) });
       if (url.searchParams.get('done') === '1') {
         if (!fs.existsSync(part)) return bad(res, 404, 'فایل کامل نرسید؛ دوباره انتخاب کنید');
-        let bk; try { bk = readBackupFile(fs.readFileSync(part)); } catch (e) { try { fs.unlinkSync(part); } catch (_) { } throw e; }
+        const js = upPath(id, '.json'); let bk;
+        try { try { await bkUnz(part, js); } catch (e) { throw Object.assign(new Error('این فایل پشتیبان بده بستون نیست یا خراب است'), { code: 400 }); } bk = bkScan(js, null); }
+        catch (e) { for (const f of [part, js]) try { fs.unlinkSync(f); } catch (_) { } throw e; }
         fs.renameSync(part, upPath(id, '.json.gz')); return send(res, 200, { ok: true, ...backupSummary(bk) });
       }
       // هر تکه با شماره‌اش؛ تکه اول فایل را از نو می‌سازد، بقیه به ترتیب اضافه می‌شوند
@@ -756,10 +758,9 @@ async function handle(req, res) {
     if (bm && req.method === 'POST' && url.searchParams.get('restore') === '1') { const n = restoreBackup(bm[1], me.name); return send(res, 200, { ok: true, changed: n }); }
     if (p === '/api/backup/full' && req.method === 'GET') {
       // نسخه کامل با عکس‌ها (فشرده) برای نگهداری بیرون از سرور
-      const out = { ...backupData(), kind: 'full', imgs: db.prepare('SELECT k,data,updated_at FROM imgs').all() };
-      const gz = zlib.gzipSync(Buffer.from(JSON.stringify(out)));
-      res.writeHead(200, { 'Content-Type': 'application/gzip', 'Content-Length': gz.length, 'Content-Disposition': 'attachment; filename="motalla-full-' + tehranDay() + '.json.gz"', 'Cache-Control': 'no-store' });
-      res.end(gz); return;
+      /* v116.7: جریانی (stream) — قبلاً همه عکس‌ها یک‌جا در حافظه یک رشته می‌شد و همزمان فشرده می‌شد؛ با عکس‌های زیاد
+         حافظه سرور تمام می‌شد و لیارا «خطای 502» می‌داد. حالا همان فایل (همان قالب JSON) تکه‌تکه ساخته و فشرده و فرستاده می‌شود */
+      return backupFullStream(res);
     }
     if (p === '/api/backup' && req.method === 'GET') {
       const rows = q.allDocs.all().map(r => ({ coll: r.coll, id: r.id, data: JSON.parse(r.data), updated_at: r.updated_at, updated_by: r.updated_by }));
@@ -811,6 +812,27 @@ function backupData() {
     users: db.prepare('SELECT id,username,name,pass,role,perms,active,created_at,last_login FROM users').all(),
     docs: db.prepare('SELECT coll,id,data,updated_at,updated_by FROM docs WHERE deleted=0').all().map(r => ({ ...r, data: JSON.parse(r.data) })) };
 }
+async function backupFullStream(res) {
+  const gz = zlib.createGzip({ level: 6 }); let gone = false;
+  res.on('close', () => { if (!res.writableFinished) { gone = true; gz.destroy(); } });
+  res.writeHead(200, { 'Content-Type': 'application/gzip', 'Content-Disposition': 'attachment; filename="motalla-full-' + tehranDay() + '.json.gz"', 'Cache-Control': 'no-store', 'X-Accel-Buffering': 'no' });
+  gz.pipe(res);
+  const put = t => new Promise(ok => { if (gone) return ok(); if (gz.write(t)) ok(); else gz.once('drain', ok); });
+  try {
+    const d = backupData(); d.kind = 'full';
+    const head = JSON.stringify(d); await put(head.slice(0, -1) + ',"imgs":[');
+    d.docs = null;
+    const st = db.prepare('SELECT k,data,updated_at FROM imgs WHERE k > ? ORDER BY k LIMIT 25');
+    let last = '', first = true;
+    for (;;) {
+      if (gone) return;
+      const rows = st.all(last); if (!rows.length) break;
+      for (const r of rows) { await put((first ? '' : ',') + JSON.stringify({ k: r.k, data: r.data, updated_at: r.updated_at })); first = false; if (gone) return; }
+      last = rows[rows.length - 1].k;
+    }
+    await put(']}'); gz.end();
+  } catch (e) { console.error('full backup failed', e); gone = true; gz.destroy(); res.destroy(); }
+}
 function listBackups() {
   try { return fs.readdirSync(BK_DIR).filter(f => /^motalla-\d{4}-\d{2}-\d{2}(?:-\d{4})?\.json\.gz$/.test(f)).sort().reverse().map(f => { const st = fs.statSync(path.join(BK_DIR, f)); return { name: f, day: f.slice(8, 18), size: st.size, at: st.mtime.toISOString() }; }); } catch (e) { return []; }
 }
@@ -859,30 +881,71 @@ function restoreDocs(bk, byName, extra) {
 }
 /* فایل پشتیبان بارگذاری‌شده از گوشی مدیر: تکه‌تکه می‌رسد، بررسی می‌شود، بعد با تأیید بازگردانی می‌شود */
 const UP_RE = /^[a-f0-9]{16}$/, upPath = (id, ext) => path.join(BK_DIR, 'up-' + id + ext);
-function readBackupFile(buf) {
-  let bk; try { bk = JSON.parse(zlib.gunzipSync(buf, { maxOutputLength: 2 ** 31 - 1 }).toString('utf8')); } catch (e) { throw Object.assign(new Error('این فایل پشتیبان بده بستون نیست یا خراب است'), { code: 400 }); }
+/* v116.7: فایل کامل (با عکس‌ها) دیگر یک‌جا در حافظه باز نمی‌شود: اول روی دیسک از حالت فشرده درمی‌آید (bkUnz، جریانی)، بعد bkScan آن را
+   تکه‌تکه (۱ مگ) می‌خواند: سر فایل (users/docs، همه کلیدهای پیش از «imgs» در سطح اول) یک JSON عادی می‌شود و عکس‌های آرایه «imgs» یکی‌یکی
+   به onImg داده می‌شوند. کلید «imgs» داخل خود اسناد (رسیدهای واریزی) با عمق تشخیص داده می‌شود، نه با جستجوی متن */
+async function bkUnz(gz, out) {
+  await require('stream/promises').pipeline(fs.createReadStream(gz), zlib.createGunzip(), fs.createWriteStream(out));
+}
+function bkScan(file, onImg, headOnly) {
+  const bad = () => Object.assign(new Error('این فایل پشتیبان بده بستون نیست یا خراب است'), { code: 400 });
+  const fd = fs.openSync(file, 'r'), B = Buffer.allocUnsafe(1048576), dec = new (require('string_decoder').StringDecoder)('utf8');
+  let depth = 0, inStr = false, esc = false, key = null, isImgsKey = false, mode = 0; // mode 0 سر فایل، 1 داخل آرایه عکس‌ها، 2 تمام
+  const head = []; let headLen = 0, cut = -1, obj = null, imgN = 0;
+  try {
+    outer: for (;;) {
+      const n = fs.readSync(fd, B, 0, B.length, null), t = n ? dec.write(B.subarray(0, n)) : dec.end(); if (!n && !t) break;
+      let ks = 0, os = 0, hs = 0;
+      for (let i = 0; i < t.length; i++) {
+        const ch = t.charCodeAt(i);
+        if (inStr) { if (esc) esc = false; else if (ch === 92) esc = true; else if (ch === 34) { inStr = false; if (key !== null) key += t.slice(ks, i); } continue; }
+        if (ch === 34) { inStr = true; key = mode === 0 && depth === 1 ? '' : null; ks = i + 1; continue; }
+        if (mode === 0 && depth === 1) {
+          if (ch === 58) { isImgsKey = key === 'imgs'; key = null; continue; }
+          if (ch === 44) { cut = headLen + (i - hs); isImgsKey = false; continue; }
+        }
+        if (ch === 123 || ch === 91) {
+          depth++;
+          if (mode === 0 && depth === 2 && ch === 91 && isImgsKey) { head.push(t.slice(hs, i)); headLen += i - hs; mode = 1; if (headOnly) break outer; continue; }
+          if (mode === 1 && depth === 3 && ch === 123) { obj = []; os = i; }
+          continue;
+        }
+        if (ch === 125 || ch === 93) {
+          if (mode === 1 && depth === 3 && ch === 125 && obj) { obj.push(t.slice(os, i + 1)); imgN++; if (onImg) { let o; try { o = JSON.parse(obj.join('')); } catch (e) { throw bad(); } onImg(o); } obj = null; }
+          else if (mode === 1 && depth === 2 && ch === 93) mode = 2;
+          depth--;
+        }
+      }
+      if (mode === 0) { head.push(t.slice(hs)); headLen += t.length - hs; }
+      else if (obj) obj.push(t.slice(os));
+      if (inStr && key !== null) key += t.slice(ks);
+    }
+  } finally { fs.closeSync(fd); }
+  let txt = head.join(''); if (mode > 0) { if (cut < 0) throw bad(); txt = txt.slice(0, cut) + '}'; }
+  let bk; try { bk = JSON.parse(txt); } catch (e) { throw bad(); }
   if (!bk || bk.app !== 'motalla' || !Array.isArray(bk.docs)) throw Object.assign(new Error('این فایل پشتیبان بده بستون نیست'), { code: 400 });
-  return bk;
+  bk.imgN = imgN; return bk;
 }
 function backupSummary(bk) {
   const c = k => bk.docs.filter(d => d.coll === k).length;
-  return { created_at: bk.created_at || null, kind: bk.kind || 'data', docs: bk.docs.length, entries: c('entries'), batches: c('batches'), custs: bk.docs.filter(d => d.coll === 'custs' && !(d.data && d.data.sys)).length, imgs: Array.isArray(bk.imgs) ? bk.imgs.length : 0 };
+  return { created_at: bk.created_at || null, kind: bk.kind || 'data', docs: bk.docs.length, entries: c('entries'), batches: c('batches'), custs: bk.docs.filter(d => d.coll === 'custs' && !(d.data && d.data.sys)).length, imgs: Array.isArray(bk.imgs) ? bk.imgs.length : (bk.imgN || 0) };
 }
-function restoreUpload(id, byName) {
-  const f = upPath(id, '.json.gz'); if (!fs.existsSync(f)) throw Object.assign(new Error('فایل بارگذاری‌شده پیدا نشد؛ دوباره انتخاب کنید'), { code: 404 });
-  const bk = readBackupFile(fs.readFileSync(f)), at = now(); let img = 0;
+async function restoreUpload(id, byName) {
+  const f = upPath(id, '.json.gz'), js = upPath(id, '.json'); if (!fs.existsSync(f)) throw Object.assign(new Error('فایل بارگذاری‌شده پیدا نشد؛ دوباره انتخاب کنید'), { code: 404 });
+  if (!fs.existsSync(js)) await bkUnz(f, js);
+  const bk = bkScan(js, null, true), at = now(); let img = 0;
   const n = restoreDocs(bk, byName, () => {
-    // عکس‌ها: عکس‌های فایل برمی‌گردند، عکس‌های فعلی پاک نمی‌شوند، و نسخه فعلی هر عکسِ عوض‌شده ۹۰ روز در imgs_old می‌ماند
-    for (const im of Array.isArray(bk.imgs) ? bk.imgs : []) {
-      if (!im || typeof im.k !== 'string' || typeof im.data !== 'string') continue;
-      const cur = q.getImg.get(im.k); if (cur && cur.data === im.data) continue;
+    // عکس‌ها: عکس‌های فایل برمی‌گردند، عکس‌های فعلی پاک نمی‌شوند، و نسخه فعلی هر عکسِ عوض‌شده ۹۰ روز در imgs_old می‌ماند (یکی‌یکی از فایل خوانده می‌شوند)
+    bkScan(js, im => {
+      if (!im || typeof im.k !== 'string' || typeof im.data !== 'string') return;
+      const cur = q.getImg.get(im.k); if (cur && cur.data === im.data) return;
       if (cur) q.keepOldImg.run(at, byName, im.k);
       q.putImg.run(im.k, im.data, im.updated_at || at); img++;
-    }
+    });
     const aid = Date.now();
     q.putDoc.run('audit', String(aid), JSON.stringify({ id: aid, type: 'restore', user: byName, ts: at, summary: 'بازگردانی از فایل پشتیبان', detail: 'فایل ' + (bk.created_at ? 'ساخته‌شده ' + bk.created_at.slice(0, 16).replace('T', ' ') : 'بدون تاریخ') + ' · ' + bk.docs.length + ' سند' }), 0, nextVer(), at, byName);
   });
-  try { fs.unlinkSync(f); } catch (e) { }
+  for (const x of [f, js]) try { fs.unlinkSync(x); } catch (e) { }
   return { changed: n, imgs: img };
 }
 function cleanUploads() { try { for (const f of fs.readdirSync(BK_DIR)) if (/^up-/.test(f) && Date.now() - fs.statSync(path.join(BK_DIR, f)).mtimeMs > 3 * 3600e3) fs.unlinkSync(path.join(BK_DIR, f)); } catch (e) { } }
