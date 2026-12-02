@@ -150,7 +150,7 @@ function ivBindIn(){const S=IS.W[IS.p],B=(id,f)=>{const e=$(id);if(e)e.oninput=(
 function bindInvSet(){if(!IS||!can('inv'))return;ivBindIn();ivPrev(1);if(!bindInvSet.rz){bindInvSet.rz=1;window.addEventListener('resize',()=>{if(cur==='invset')ivPrev()})}}
 /* مشخصات فروشگاه تا ذخیره نشده فقط در پیش‌نمایش دیده می‌شود: invDoc از cfg می‌خواند، پس هنگام ساختن پیش‌نمایش موقتاً جایش گذاشته می‌شود */
 const ivWithShop=f=>{const r=cfgRec();if(!r)return f();const o=r.shop;r.shop={...IS.shop};try{return f()}finally{if(o===undefined)delete r.shop;else r.shop=o}};
-ACT.invSet=()=>{if(!can('inv')){toast('دسترسی «تنظیمات فاکتور و چاپ» برای حساب شما فعال نیست',true);return}if(cur!=='invset')meRet=cur;PARENT.invset='home';ivOpen({from:'me'});go('invset')};
+ACT.invSet=()=>{if(!can('inv')){toast('دسترسی «تنظیمات فاکتور و چاپ» برای حساب شما فعال نیست',true);return}if(cur!=='invset')meRet=cur;PARENT.invset='home';ivOpen({from:'me'});meSubGo('invset')};
 ACT.invSetDoc=()=>{if(!can('inv')){toast('دسترسی «تنظیمات فاکتور و چاپ» برای حساب شما فعال نیست',true);return}const X=invGet();if(!X)return;const p=invProf(X.t);PARENT.invset='inv';ivOpen({from:'inv',p,doc:{cu:X.c.id,tx:X.t.id,p}});go('invset');/* v113.4 عکس کالاهای همین سند در پیش‌نمایش تنظیمات */invImgLoad(X.t).then(()=>{if(cur==='invset')ivPrev(1)})};
 ACT.ivTab=d=>{if(!IS||IS.p===d.p)return;const sw=(IS.p==='stm')!==(d.p==='stm');IS.p=d.p;if(sw){IS.sec=ivSecs()[0][0];const c=$('ivSc');if(c)c.innerHTML=ivSecBtns()}ivRe({anim:1})};
 ACT.ivSec=d=>{if(!IS||IS.sec===d.s)return;IS.sec=d.s;ivRe({anim:1,noPrev:1});const b=document.querySelector('#ivSc button.on');if(b&&b.scrollIntoView)b.scrollIntoView({inline:'center',block:'nearest',behavior:'smooth'})};

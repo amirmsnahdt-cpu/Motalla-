@@ -64,7 +64,7 @@ window.cdZ=()=>{const k=cdKind(),h=document.documentElement,on=h.classList.conta
   /* v114.9 (صاحب اپ: «صفحه تنظیمات وقتی پنجره‌ای از آن باز می‌شود باید سر جایش بماند و بعد از بستن پنجره به همین تنظیمات برگردیم»):
      کشوی تمام‌عرض تنظیمات ('me') با باز شدن پنجره بسته نمی‌شود؛ پنجره روی آن می‌آید (z-index پنجره بالاتر است) و بستنش همین‌جا برمی‌گرداند.
      فقط رفتن به صفحه دیگر آن را می‌بندد (صفحه‌های کاربران/پشتیبان/موجودی/تنظیمات فاکتور با meRet به تنظیمات برمی‌گردند) */
-  if(on){if((sh&&CD.k!=='me')||cur!==CD.at)cdClose(1);else if(sh){}else if(CD.open&&CD.k==='me'){const w=cdEl(),S=w&&w.querySelector('.cdsc2'),y=S?S.scrollTop:0;if(w){w.innerHTML=cdHTML();const S2=w.querySelector('.cdsc2');if(S2)S2.scrollTop=y}}}
+  if(on&&CD.sub){}else if(on){if((sh&&CD.k!=='me')||cur!==CD.at)cdClose(1);else if(sh){}else if(CD.open&&CD.k==='me'){const w=cdEl(),S=w&&w.querySelector('.cdsc2'),y=S?S.scrollTop:0;if(w){w.innerHTML=cdHTML();const S2=w.querySelector('.cdsc2');if(S2)S2.scrollTop=y}}}
   if(k&&!h.classList.contains('cdon')){cdInit();cdPre()}const z=$('cdez');if(z)z.classList.toggle('on',!!k&&!sh);
   /* پنجره‌ای که از تنظیمات باز شده بود بسته شد: محتوای تنظیمات تازه شود (مثلاً وضعیت قفل) */
   if(h.classList.contains('cdon')&&CD.open&&CD.k==='me'&&cur===CD.at){if(sh)CD.shw=1;else if(CD.shw){CD.shw=0;const w=cdEl(),S=w&&w.querySelector('.cdsc2'),y=S?S.scrollTop:0;if(w){w.innerHTML=cdHTML();const S2=w.querySelector('.cdsc2');if(S2)S2.scrollTop=y}}}};
@@ -85,4 +85,20 @@ function cdGest(w,sc,z){let g=null;
   for(const el of [z,sc,w]){el.addEventListener('touchmove',mv,{passive:false});el.addEventListener('touchend',end,{passive:el!==z});el.addEventListener('touchcancel',end,{passive:true})}
   sc.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();cdClose()});
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&CD.open)cdClose()});
-  addEventListener('resize',()=>{if(CD.open){CD.W=cdW();cdPaint(1,0)}})}
+  addEventListener('resize',()=>{if(CD.open&&!CD.sub){CD.W=cdW();cdPaint(1,0)}})}
+/* v116.5 (صاحب اپ، فیلم: «در صفحه تنظیمات از همین‌جا تغییر کند و از پایین بالا بیاید، نپرد بیرون و دوباره بیاید»):
+   صفحه‌هایی که از کشوی تنظیمات باز می‌شوند (کاربران، پشتیبان‌ها، موجودی کالاها، تنظیمات فاکتور) دیگر کشو را نمی‌بندند:
+   خود #app (که زیر کشو کنار رفته بود) روی تنظیمات از پایین بالا می‌آید (CD.sub، html.cdsub)؛ برگشت (دکمه، هر دو کشیدن، دکمه برگشت گوشی/مرورگر)
+   همان صفحه را پایین/کنار می‌برد و تنظیمات همان‌جا که بود زیرش است — صفحه خانه وسطش دیده نمی‌شود و کشو دوباره باز نمی‌شود. */
+const MESUB=new Set(['users','backups','stock','invset']),MSE='cubic-bezier(.32,.72,0,1)';
+function meSubGo(n){const h=document.documentElement,ap=$('app');
+  if(!(ap&&h.classList.contains('cdon')&&CD.open&&CD.k==='me'&&!CD.sub&&MESUB.has(n))){go(n);return}
+  CD.sub=n;clearTimeout(CD.t);h.classList.add('cdsub');ap.style.transition='none';ap.style.transform='none';
+  noAnim=true;navBack=true;go(n);
+  if(!RM()&&ap.animate){const H=ap.offsetHeight||innerHeight;ap.animate([{transform:`translateY(${H}px)`},{transform:'none'}],{duration:460,easing:MSE})}}
+function meSubClose(o){o=o||{};const h=document.documentElement,ap=$('app'),r=meRet&&meRet!==cur?meRet:(CD.at||'home');meRet=null;
+  ['view','bar','act'].forEach(id=>{const e=$(id);if(e){e.style.transition='';e.style.transform='';e.style.opacity=''}});const v=$('view');if(v)v.classList.remove('edge','edgeback');
+  let done=0;const fin=a=>{if(done)return;done=1;CD.sub=0;noAnim=true;navBack=true;go(r,!!o.pop);h.classList.remove('cdsub');cdPaint(1,0);if(a)a.cancel()};
+  if(!ap||RM()||!ap.animate){fin();return}
+  const H=ap.offsetHeight||innerHeight,Wd=ap.offsetWidth||innerWidth,K=o.side?[{transform:`translateX(${-(o.dx||0)}px)`},{transform:`translateX(${-Wd}px)`}]:[{transform:`translateY(${o.dy||0}px)`},{transform:`translateY(${H}px)`}];
+  const a=ap.animate(K,{duration:o.side?340:420,easing:MSE,fill:'forwards'});a.onfinish=()=>fin(a);setTimeout(()=>fin(a),(o.side?340:420)+300)}

@@ -6574,3 +6574,6 @@ html[data-theme=dark] #qa .stam .stbg.aj i{color:#f0b35a}html[data-theme=dark] #
 #sheet .egtg b{display:block;font-size:13px;font-weight:900}
 #sheet .egtg small{display:block;font-size:12px;line-height:1.7;color:var(--mut);margin-top:2px}
 #sheet .egtg .egi{flex:none}
+/* v116.5 صفحه‌های زیر تنظیمات روی کشوی تنظیمات بالا می‌آیند (CD.sub) */
+html.cdsub #app{border-radius:0;box-shadow:0 -10px 40px -18px rgb(0 0 0/.35)}
+html.cdsub .cdsc{display:none}
