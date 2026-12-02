@@ -58,7 +58,8 @@ function dsSug(o,q,N){N=N||12;const I=dsIx(),qn=nzName(toEn(clean(q||''))),cur=c
    بی‌سرتیتر، بخش تایپ‌شده آبی، کنار هر ردیف «N بار» یا نام کالای دیگر؛ خالی = ۴ پیشنهاد، با تایپ تا ۶؛ زدن = پر شدن و پله بعد */
 const dsKL=k=>{const p=String(k||'').split(':');if(p[0]==='i')return p[1]==='ab'?'آبشده':p[1]||'کالا';if(p[1]==='gold')return p[2]==='pz'?'سکه پارسیان':p[2]||'طلا';return (XA[p[1]]||{}).t||p[1]||''};
 function dsHl(d,q){const v=clean(q||''),i=v?d.indexOf(v):-1;return i<0?esc(d):esc(d.slice(0,i))+'<mark>'+esc(d.slice(i,i+v.length))+'</mark>'+esc(d.slice(i+v.length))}
-function dsSugH(o,q){const L=dsSug(o,q,clean(q||'')?6:4);if(!L.length)return '';
+/* v115.1 (صاحب اپ: «این قسمت باید اسکرول بشه»): همه شرح‌های قبلی (تا ۶۰) در همان کادر می‌آیند و کادر خودش اسکرول می‌خورد؛ ۴ ردیف اول مثل قبل دیده می‌شود */
+function dsSugH(o,q){const L=dsSug(o,q,60);if(!L.length)return '';
   return L.map(x=>`<button type="button" class="stdsc dsr${x.own?' own':''}" data-act="stDsP" data-v="${esc(x.d)}"><span class="dsi">${ic('search')}</span><b class="dst">${dsHl(x.d,q)}</b>${x.own?(x.n>1?`<small>${toFa(x.n)} بار</small>`:''):`<small>${esc(dsKL(x.k))}</small>`}</button>`).join('')}
 ACT.stDsP=d=>{const I=$('stI');if(!I)return;I.value=d.v||'';stRead();svKeep();stPaint();ACT.stNext()};
 function stSteps(){const a=sv.qa,K=stKind();
