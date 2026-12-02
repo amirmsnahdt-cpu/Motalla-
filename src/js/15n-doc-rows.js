@@ -207,6 +207,7 @@ function xrDet(x,C,rate){const g=x.a==='gold',m=x.t==='sell'||x.t==='buy',u=g?'�
   const pM=g&&(x.pgM||!r),pr=pM?+C.pg||0:r;
   return ['تشخیص: '+nm+(x.pul?' پولی':''),'شرح: '+esc(kn)+esc(dsP(x)),
     g?(x.pz&&+x.cnt?'وزن کل: ':'وزن: ')+wFmt(C.n)+' گرم':'مقدار: '+qFmt(C.n)+' '+u,g?(shAyL(x)||'عیار: '+toFa(ay)):'',
+    /* v115.6 (صاحب اپ: «محاسبات ۷۴۰ باید در جزئیات باشه»): خروج متفرقه با عیار ۷۵۰ (حساب ذوب) — معادل همان وزن با عیار ۷۴۰ هم دیده شود */g&&x.t==='out'&&(x.cat||'متفرقه')==='متفرقه'&&ay===750&&+C.n?'با عیار ۷۴۰: '+wFmt(Math.round(C.n*740/750*1000)/1000)+' گرم ۷۵۰':'',
     aj&&!m&&C.amount?'فی: '+dtT(C.amount):'',aj&&+x.ajP?'٪ اجرت: '+toFa(String(+x.ajP))+'٪'+(C.ajg?' = '+wFmt(C.ajg)+' گرم':''):'',
     m&&g&&pr?'قیمت طلا: '+dtT(pr):'',m&&g&&pr?'عیار قیمت: '+toFa(pM?ay:750):'',m&&!g?'فی هر '+u+': '+dtT(C.pg):'',
     aj&&+x.pp?'٪ سود: '+toFa(String(+x.pp))+'٪'+(C.prg?' = '+wFmt(C.prg)+' گرم':''):'',+x.cnt?'تعداد: '+qFmt(x.cnt)+' عدد':'',
