@@ -20,7 +20,7 @@ const INVD={paper:'b14',bg:'c',ink:'c',frame:'g',copy:0,
   cw:'a',cay:'a',cw7:'n',clab:'n',cang:'n',crt:'a',cgv:'n',caj:'a',cpp:'a',ctx:'a',
   aj:'p',pp:'p',rt:'m',
   rh:5.5,fs:0,cap:'a',sum:1,ex:1,py:1,tn:1,fill:'b',
-  acc:1,ap:1,ad:1,ag:'y',ax:'a',an:1,lg:1,wr:'w',wds:1,wdt:'',/* v112.4 عکس طلاهای خریداری‌شده/دریافتی از مشتری زیر فاکتور */bph:1,
+  acc:1,ap:1,ad:1,ag:'y',ax:'a',an:1,lg:1,wr:'w',wds:1,wdt:'',/* v117.8 ساعت تماس و متن جمله پیگیری (خالی = متن همیشگی) */wdh:'',wdx:'',/* v112.4 عکس طلاهای خریداری‌شده/دریافتی از مشتری زیر فاکتور */bph:1,
   /* v100.5 (صاحب اپ: «سود بیشتر از ۷ مثلاً ۷٫۰۱ ذخیره می‌شود؛ همان ۷ بزند») درصد سود در چاپ بدون اعشار (فقط نوشته؛ مبلغ‌ها دست نمی‌خورد) */ppi:1,/* v107.8: کنار ردیف تخفیف «از سود کم شد · سود نهایی n٪» (ردیف کالا دست نمی‌خورد) */dpf:1,/* v110.4 (صاحب اپ: «کنار ریز طلا و مبلغ، بدهکار/بستانکار») کنار مبلغ هر ردیف (و وزن ۷۵۰ ردیفی که به حساب طلا می‌نشیند) طرف حساب نوشته می‌شود */rsd:1,
   /* v99.3 «تنظیم جای چاپ روی کاغذ»، جدا برای هر راه چاپ (a = اپ اندروید، i = آیفون، w = کامپیوتر/مرورگر): psk؟ = اندازه ٪، psx؟ = جابه‌جایی به راست (میلی‌متر، منفی = چپ)،
      psy؟ = جابه‌جایی به پایین. فقط هنگام چاپ اعمال می‌شود (prCal)، نه در خود برگه. نام‌ها عمداً بلندند: py از قبل «هر پرداخت یک ردیف / یک ردیف جمع» است */pska:100,psxa:0,psya:0,pski:100,psxi:0,psyi:0,pskw:100,psxw:0,psyw:0,
@@ -54,10 +54,11 @@ function invOxCSS(S){const T='color:transparent!important',B='border-color:trans
 const INVT={ab:{clab:'a',cang:'a',caj:'n',ctx:'n'}};
 const INVE={paper:['a5','b14','a4','a42'],bg:['c','w'],ink:['c','m'],frame:['g','l','n'],lp:['c','r','n'],aj:['p','o','t','b'],pp:['p','o','t','b'],rt:['m','g'],cap:['a','y','n'],fill:['b','l','r'],ag:['y','a','n'],ax:['a','n'],wr:['w','c']},INVN={rh:[4.6,9],fs:[-1,2],pska:[85,115],psxa:[-25,25],psya:[-25,25],pski:[85,115],psxi:[-25,25],psyi:[-25,25],pskw:[85,115],psxw:[-25,25],psyw:[-25,25],pswa:[-12,12],psha:[-12,12],pswi:[-12,12],pshi:[-12,12],psww:[-12,12],pshw:[-12,12],psra:[-3,3],psri:[-3,3],psrw:[-3,3],pskd:[85,115],psxd:[-25,25],psyd:[-25,25],pswd:[-12,12],pshd:[-12,12],psrd:[-3,3]};
 const INVCOL=[['w','وزن / تعداد'],['ay','عیار'],['w7','وزن ۷۵۰'],['lab','آزمایشگاه'],['ang','انگ'],['rt','نرخ'],['gv','مبلغ طلا'],['aj','اجرت'],['pp','سود'],['tx','مالیات']];
+const WDTX='جهت پیگیری واریزی‌های انجام‌شده و دریافت رسید';
 function invClean(o){const r={};for(const k in INVD){const d=INVD[k],v=o?o[k]:undefined;
     if(INVE[k]||/^c(w|ay|w7|lab|ang|rt|gv|aj|pp|tx)$/.test(k))r[k]=(INVE[k]||['a','y','n']).includes(v)?v:d;
     else if(INVN[k]){const n=+v;r[k]=isFinite(n)&&v!==''&&v!=null?Math.min(INVN[k][1],Math.max(INVN[k][0],k==='fs'?Math.round(n):Math.round(n*10)/10)):d}
-    else if(typeof d==='string')r[k]=typeof v==='string'?clean(v).slice(0,k==='ttl'?28:170):d;
+    else if(typeof d==='string')r[k]=typeof v==='string'?clean(v).slice(0,k==='ttl'?28:k==='wdh'?40:k==='wdx'?90:170):d;
     else r[k]=v==null?d:(v?1:0)}
   return r}
 /* v92.2 (خواسته صاحب اپ: «سایز فاکتورهای فروش و خرید و باقی فرق می‌کند، باید یک اندازه باشد»): ظاهر برگه برای همه قالب‌ها یکی است.
@@ -276,14 +277,19 @@ function invDoc(c,t,o){o=o||{};const PF=o.prof||invProf(t),S=o.S?invClean({...IN
   /* v109.0 (صاحب اپ): به جای «به حساب مشتری» اسم صاحب حساب(های) مقصد؛ اسم بلند کوتاه می‌شود، بیش از دو حساب = «و N حساب دیگر» */
   const wdHn=(x,L)=>{const H=(x&&x.h)||[];if(!H.length)return 'به حساب مشتری';const q=n=>{n=String(n);return `«<b>${esc(n.length>L?n.slice(0,L-1)+'…':n)}</b>»`};
     const bk=x.b?(/بانک/.test(x.b)?` ${esc(x.b)}`:` بانک ${esc(x.b)}`):'';return H.length===1?`به حساب ${q(H[0])}${bk}`:H.length===2?`به حساب‌های ${q(H[0])} و ${q(H[1])}`:`به حساب‌های ${q(H[0])}، ${q(H[1])} و ${toFa(H.length-2)} حساب دیگر`};
-  const wdHf=(x,mk)=>{for(const L of [40,24,16,10]){const l=mk(wdHn(x,L));if(tw(l)*.95<=181)return l}return mk(wdHn(x,8))};
-  let WL=[];if(WS0.length===1){const a1=wdHf(WS0[0],h=>`${DIA}مبلغ ${wdA(WS0[0].a)} ${h} ${wdD(WS0[0])}`),a2=`پس از این واریز، ${wdE}`;WL=tw(a1+' · '+a2)*.95<=181?[a1+'<s>·</s>'+a2]:[a1,'<span class="wsp"></span>'+a2]}
+  /* v117.8: برآورد پهنای خط واریزی‌ها محتاط‌تر — با «بانک …» و روز هفته، خط تک‌سطری در برگه چاپی «است» آخرش بریده می‌شد */
+  const wFit=l=>tw(l)<=178;
+  const wdHf=(x,mk)=>{for(const L of [40,24,16,10]){const l=mk(wdHn(x,L));if(wFit(l))return l}return mk(wdHn(x,8))};
+  let WL=[];if(WS0.length===1){const a1=wdHf(WS0[0],h=>`${DIA}مبلغ ${wdA(WS0[0].a)} ${h} ${wdD(WS0[0])}`),a2=`پس از این واریز، ${wdE}`;WL=wFit(a1+' · '+a2)?[a1+'<s>·</s>'+a2]:[a1,'<span class="wsp"></span>'+a2]}
   else if(WS0.length){const L3=WS0.length>3?WS0.slice(0,2):WS0,RS=WS0.slice(L3.length);/* v109.1: یک خط برای هر حساب (مبلغ · حساب · روز)؛ وقتی همه یک روزند، روز فقط یک‌بار در خط آخر */const sd=WS0.every(x=>x.d===WS0[0].d);
     WL=L3.map((x,i)=>wdHf(x,h=>`${i?'<span class="wsp"></span>':DIA}${i?'و ':'واریزهای در راه: '}${wdA(x.a)} ${h}${sd?'':' '+wdD(x)}`));
     if(RS.length){const lz=RS[RS.length-1],Dz=lz.d?dates(lz.d):null;WL.push(`<span class="wsp"></span>و ${wdA(RS.reduce((s,x)=>s+x.a,0))} در ${toFa(RS.length)} نوبت دیگر${Dz?` تا <b>${esc(Dz.fa)}</b>`:''}`)}
     WL.push(`<span class="wsp"></span>جمع ${wdA(WST)}${sd&&!RS.length?' '+wdD(WS0[0]):''}<s>·</s>پس از این واریزها، ${wdE}`)}
   /* v106.4 (صاحب اپ): زیر واریزی‌های در راه، شماره پیگیری واریزی‌ها و رسید (تنظیمات فاکتور › حساب مشتری؛ خالی = چاپ نمی‌شود) */
-  if(WL.length&&S.wdt)WL.push(`<span class="wsp"></span>جهت پیگیری واریزی‌های انجام‌شده و دریافت رسید با شماره <b class="wa">${esc(toFa(S.wdt))}</b> تماس بگیرید`);
+  /* v117.8 (صاحب اپ: «بنویسم از ساعت ۱۲ ظهر به بعد؛ این قسمت‌ها در تنظیمات فاکتور قابل تنظیم باشد»): متن ابتدای جمله (wdx) و ساعت تماس (wdh) از تنظیمات؛
+     جمله بلند (با ساعت) در دو خط: «… با شماره N» / «ساعت … تماس بگیرید» */
+  if(WL.length&&S.wdt){const a=`${esc(S.wdx||WDTX)} با شماره <b class="wa">${esc(toFa(S.wdt))}</b>`,b=`${S.wdh?esc(toFa(S.wdh))+' ':''}تماس بگیرید`;
+    if(wFit(a+' '+b))WL.push(`<span class="wsp"></span>${a} ${b}`);else WL.push(`<span class="wsp"></span>${a}`,`<span class="wsp"></span>${b}`)}
   const WLH=4,WDH=WL.length?+(WL.length*WLH+1.6).toFixed(1):0,WDS=WL.length?`<div class="wds">${WL.map(l=>`<div class="wl">${l}</div>`).join('')}</div>`:'',HB0=ACH+LGH+WDH;
   /* v112.4 نوار عکس‌ها: فقط در برگه آخر، زیر حساب مشتری؛ تا ۶ عکس در یک ردیف (بیشتر = ۵ عکس + «n عکس دیگر»)؛ جدول، نه flex */
   /* v113.5 تیک «با عکس» در پیش‌نمایش چاپ: خاموش = همین فاکتور بدون نوار عکس (تعداد عکس‌ها در توضیح html می‌ماند تا تیک دیده شود) */

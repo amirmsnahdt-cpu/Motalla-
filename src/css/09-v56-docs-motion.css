@@ -6669,3 +6669,7 @@ html.cdsub .cdsc{display:none}
 }
 /* v117.6: کیبورد روی پنجره نشسته (صفحه کوچک نشده) → ته پنجره به اندازه کیبورد جا تا فیلدهای آخر هم بالای کیبورد بیایند (15zz-zzzn) */
 #ov:not(.hide) #sheet:not(:has(>.ckw.fix))::after{content:"";display:block;flex:none;height:var(--kbh,0px)}
+/* v117.8 جمله پیگیری واریزی‌ها در تنظیمات فاکتور (همان متنی که چاپ می‌شود) */
+.ivwdp{margin:2px 0 4px;padding:9px 12px;border-radius:12px;background:color-mix(in srgb,var(--blu) 7%,var(--card));color:var(--ink);font-size:12.5px;font-weight:700;line-height:1.7}
+.ivwdp small{color:var(--mut);font-weight:800;margin-inline-end:4px}.ivwdp b{color:var(--blu);font-weight:900}
+.ivwdp:empty{display:none}

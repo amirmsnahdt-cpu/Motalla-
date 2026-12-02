@@ -91,7 +91,10 @@ function ivSecHTML(){if(IS.p==='stm')return stmSecHTML();const S=IS.W[IS.p],k=IS
       +ivPick('wr','واژه‌های دو طرف حساب','از دید مطلا یا از دید مشتری',[['w','طلبکاریم / بدهکاریم'],['c','بدهکار / بستانکار']]):'')
     +ivSw('bph','عکس کالاها در فاکتور','زیر جدول، کوچک: عکس کالاهای فروخته‌شده، خریداری‌شده و دریافتی (تا ۶ عکس)؛ برای همه فاکتورها')
     +ivSw('wds','واریزی‌های در راه مشتری','زیر جدول: مانده‌ای که در لیست واریز است با تاریخ واریزش، و اینکه پس از آن حساب تسویه است یا چقدر می‌ماند')
-    +(S.wds?ivRow('شماره پیگیری واریزی‌ها','زیر واریزی‌ها چاپ می‌شود: «جهت پیگیری واریزی‌های انجام‌شده و دریافت رسید با شماره … تماس بگیرید»؛ برای همه فاکتورها یکی است',`<input class="ivin ltr" id="ivWt" inputmode="tel" value="${esc(S.wdt||'')}" placeholder="خالی = چاپ نمی‌شود" maxlength="40" autocomplete="off" enterkeyhint="done">`,'col'):'');
+    +(S.wds?ivRow('شماره پیگیری واریزی‌ها','زیر واریزی‌ها چاپ می‌شود؛ خالی = این جمله چاپ نمی‌شود. برای همه فاکتورها یکی است',`<input class="ivin ltr" id="ivWt" inputmode="tel" value="${esc(S.wdt||'')}" placeholder="خالی = چاپ نمی‌شود" maxlength="40" autocomplete="off" enterkeyhint="done">`,'col')
+      +(S.wdt?ivRow('ساعت تماس','بعد از شماره می‌آید؛ خالی = بدون ساعت',`<input class="ivin" id="ivWh" value="${esc(S.wdh||'')}" placeholder="مثلاً از ساعت ۱۲ ظهر به بعد" maxlength="40" autocomplete="off" enterkeyhint="done">`,'col')
+      +ivRow('متن جمله پیگیری','ابتدای جمله، پیش از «با شماره …»؛ خالی = متن همیشگی',`<input class="ivin" id="ivWx" value="${esc(S.wdx||'')}" placeholder="${esc(WDTX)}" maxlength="90" autocomplete="off" enterkeyhint="done">`,'col')
+      +`<div class="ivwdp" id="ivWp">${ivWdP(S)}</div>`:''):'');
   else h=ivSw('sgc','جای امضای مشتری','')+ivSw('sgs','جای مهر و امضای فروشنده','')+(S.sgs?ivSw('by','نام ثبت‌کننده کنار امضا','نام کاربری که سند را ثبت کرده'):'')+ivSw('th','«با سپاس از اعتماد شما»','')+ivSw('shp','مشخصات فروشگاه','نام، نشانی، تلفن و صفحه؛ اگر همه خالی باشد «طلا و جواهر مطلا»')
     +ivRow('یادداشت پایین فاکتور','مثلاً شرایط مرجوعی. فقط برای قالب «'+pn+'»',`<input class="ivin" id="ivNt" value="${esc(S.note)}" placeholder="خالی = چیزی چاپ نمی‌شود" maxlength="170" autocomplete="off" enterkeyhint="done">`,'col')
     +`</div><div class="ivh">مشخصات فروشگاه · برای همه قالب‌ها</div><div class="ivk">`
@@ -146,7 +149,7 @@ function ivBindIn(){const S=IS.W[IS.p],B=(id,f)=>{const e=$(id);if(e)e.oninput=(
   ['ivcT','ivcB','ivcR','ivcL'].forEach((id,i)=>{const e=$(id);if(e)e.oninput=()=>{IS.cal=IS.cal||{};IS.cal['tbrl'[i]]=e.value}});
   document.querySelectorAll('#view .ivsti input').forEach(e=>{e.onkeydown=ev=>{if(ev.key==='Enter')e.blur()};e.onfocus=()=>{try{e.select()}catch(x){}};e.onchange=()=>{const v=parseFloat(decIn(e.value));if(!IS)return;if(e.dataset.m==='s'){const k=e.dataset.k,hi=+e.dataset.hi||25,S=IS.W[IS.p];if(!isFinite(v)||v<0||v>hi){toast('عددی بین ۰ و '+toFa(String(hi))+' بنویسید',true);ivRe({noPrev:1});return}const sg=(+S[k]||0)<0?-1:(+S[k]||0)>0?1:((IS.sg||{})[k]||1);S[k]=Math.round(v*sg*10)/10;IS.W[IS.p]=ivCl(S);ivRe({noPrev:1});return}if(!isFinite(v)||v<80||v>125){toast('عددی بین ۸۰ و ۱۲۵ درصد بنویسید',true);ivRe({noPrev:1});return}const S=IS.W[IS.p],k=e.dataset.k;S[k]=Math.round((v-(+e.dataset.b||100))*10)/10;IS.W[IS.p]=ivCl(S);ivRe({noPrev:1})}});
   B('ivTt',v=>{S.ttl=clean(v).slice(0,28);document.querySelectorAll('#ivC .ivch button').forEach(b=>b.classList.toggle('on',(b.dataset.v||'')===S.ttl))});
-  B('ivNt',v=>{S.note=clean(v).slice(0,170)});B('ivWt',v=>{S.wdt=clean(v).slice(0,40);ivShSync()});B('ivSNt',v=>{IS.W.stm.note=clean(v).slice(0,170)});B('ivSn',v=>{IS.shop.nm=clean(v).slice(0,40)});B('ivSa',v=>{IS.shop.ad=clean(v).slice(0,90)});B('ivSt',v=>{IS.shop.tel=clean(v).slice(0,40)});B('ivSi',v=>{IS.shop.ig=clean(v).slice(0,50)})}
+  B('ivNt',v=>{S.note=clean(v).slice(0,170)});B('ivWt',v=>{const had=!!S.wdt;S.wdt=clean(v).slice(0,40);ivShSync();if(had!==!!S.wdt)setTimeout(()=>{ivRe({noPrev:1});const e=$('ivWt');if(e){e.focus();const n=e.value.length;try{e.setSelectionRange(n,n)}catch(_){}}},0);ivWdPaint(S)});B('ivWh',v=>{S.wdh=clean(v).slice(0,40);ivShSync();ivWdPaint(S)});B('ivWx',v=>{S.wdx=clean(v).slice(0,90);ivShSync();ivWdPaint(S)});B('ivSNt',v=>{IS.W.stm.note=clean(v).slice(0,170)});B('ivSn',v=>{IS.shop.nm=clean(v).slice(0,40)});B('ivSa',v=>{IS.shop.ad=clean(v).slice(0,90)});B('ivSt',v=>{IS.shop.tel=clean(v).slice(0,40)});B('ivSi',v=>{IS.shop.ig=clean(v).slice(0,50)})}
 function bindInvSet(){if(!IS||!can('inv'))return;ivBindIn();ivPrev(1);if(!bindInvSet.rz){bindInvSet.rz=1;window.addEventListener('resize',()=>{if(cur==='invset')ivPrev()})}}
 /* مشخصات فروشگاه تا ذخیره نشده فقط در پیش‌نمایش دیده می‌شود: invDoc از cfg می‌خواند، پس هنگام ساختن پیش‌نمایش موقتاً جایش گذاشته می‌شود */
 const ivWithShop=f=>{const r=cfgRec();if(!r)return f();const o=r.shop;r.shop={...IS.shop};try{return f()}finally{if(o===undefined)delete r.shop;else r.shop=o}};
@@ -174,3 +177,7 @@ ACT.ivCol=d=>{if(!IS)return;const S=IS.W[IS.p],k='c'+d.f;S[k]=S[k]==='n'?'a':'n'
 
 /* v100.0 جهت جابه‌جایی/چرخش: عدد را قرینه می‌کند؛ وقتی عدد صفر است فقط جهت انتخاب‌شده برای عدد بعدی یادش می‌ماند */
 ACT.ivSgn=d=>{if(!IS)return;const S=IS.W[IS.p],k=d.k,v=+S[k]||0;IS.sg=IS.sg||{};IS.sg[k]=-(+d.v||1);if(v){S[k]=-v;IS.W[IS.p]=ivCl(S)}ivRe({noPrev:1})};
+
+/* v117.8: جمله پیگیری زیر واریزی‌ها همان‌طور که چاپ می‌شود (زیر خانه‌های «شماره / ساعت / متن») */
+const ivWdP=S=>S.wdt?`<small>روی فاکتور:</small> ${esc(S.wdx||WDTX)} با شماره <b>${esc(toFa(S.wdt))}</b>${S.wdh?' '+esc(toFa(S.wdh)):''} تماس بگیرید`:'';
+function ivWdPaint(S){const e=$('ivWp');if(e)e.innerHTML=ivWdP(S)}
