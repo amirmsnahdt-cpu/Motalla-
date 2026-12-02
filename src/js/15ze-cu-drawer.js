@@ -61,8 +61,13 @@ ACT.cdFind=()=>{cdClose();setTimeout(()=>{const q=$('cuq');if(q)q.focus()},RM()?
 const cdPre=()=>{CD.ok='';const run=()=>{const w=cdEl(),k=cdKind();if(!w||!k||document.documentElement.classList.contains('cdon'))return;CD.k=k;w.innerHTML=cdHTML();CD.ok=k+cur};(window.requestIdleCallback||(f=>setTimeout(f,200)))(run,{timeout:1200})};
 window.cdZ=()=>{const k=cdKind(),h=document.documentElement,on=h.classList.contains('cdon'),sh=!$('ov').classList.contains('hide');
   /* باز است: رفتن به صفحه دیگر یا باز شدن پنجره = بسته شدن فوری؛ ساخت دوباره همان صفحه (مثلاً عوض کردن ظاهر) = تازه شدن محتوای کشو */
-  if(on){if(sh||cur!==CD.at)cdClose(1);else if(CD.open&&CD.k==='me'){const w=cdEl(),S=w&&w.querySelector('.cdsc2'),y=S?S.scrollTop:0;if(w){w.innerHTML=cdHTML();const S2=w.querySelector('.cdsc2');if(S2)S2.scrollTop=y}}}
-  if(k&&!h.classList.contains('cdon')){cdInit();cdPre()}const z=$('cdez');if(z)z.classList.toggle('on',!!k&&!sh)};
+  /* v114.9 (صاحب اپ: «صفحه تنظیمات وقتی پنجره‌ای از آن باز می‌شود باید سر جایش بماند و بعد از بستن پنجره به همین تنظیمات برگردیم»):
+     کشوی تمام‌عرض تنظیمات ('me') با باز شدن پنجره بسته نمی‌شود؛ پنجره روی آن می‌آید (z-index پنجره بالاتر است) و بستنش همین‌جا برمی‌گرداند.
+     فقط رفتن به صفحه دیگر آن را می‌بندد (صفحه‌های کاربران/پشتیبان/موجودی/تنظیمات فاکتور با meRet به تنظیمات برمی‌گردند) */
+  if(on){if((sh&&CD.k!=='me')||cur!==CD.at)cdClose(1);else if(sh){}else if(CD.open&&CD.k==='me'){const w=cdEl(),S=w&&w.querySelector('.cdsc2'),y=S?S.scrollTop:0;if(w){w.innerHTML=cdHTML();const S2=w.querySelector('.cdsc2');if(S2)S2.scrollTop=y}}}
+  if(k&&!h.classList.contains('cdon')){cdInit();cdPre()}const z=$('cdez');if(z)z.classList.toggle('on',!!k&&!sh);
+  /* پنجره‌ای که از تنظیمات باز شده بود بسته شد: محتوای تنظیمات تازه شود (مثلاً وضعیت قفل) */
+  if(h.classList.contains('cdon')&&CD.open&&CD.k==='me'&&cur===CD.at){if(sh)CD.shw=1;else if(CD.shw){CD.shw=0;const w=cdEl(),S=w&&w.querySelector('.cdsc2'),y=S?S.scrollTop:0;if(w){w.innerHTML=cdHTML();const S2=w.querySelector('.cdsc2');if(S2)S2.scrollTop=y}}}};
 function cdGest(w,sc,z){let g=null;
   const st=(e,mode)=>{if(e.touches.length!==1)return;const t=e.touches[0];CD.W=cdW();g={mode,x:t.clientX,y:t.clientY,p0:CD.p,lk:null,vx:0,lx:t.clientX,lt:e.timeStamp||performance.now()}};
   const mv=e=>{if(!g)return;const t=e.touches[0],dx=t.clientX-g.x,dy=t.clientY-g.y;
