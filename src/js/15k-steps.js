@@ -53,7 +53,8 @@ function dsIx(){const sig=custs.length+'|'+((typeof DVN!=='undefined'&&DVN.m_cus
   return DSIX={sig,ref:custs,K,A}}
 function dsSug(o,q,N){N=N||12;const I=dsIx(),qn=nzName(toEn(clean(q||''))),cur=clean(q||''),srt=m=>[...(m?m.values():[])].sort((a,b)=>b.n-a.n||String(b.t).localeCompare(String(a.t)));
   const R=[],seen=new Set(),add=(L,own)=>{for(const x of L){if(R.length>=N)return;if(seen.has(x.d)||x.d===cur)continue;if(qn&&!nzName(toEn(x.d)).includes(qn))continue;seen.add(x.d);R.push({...x,own})}};
-  add(srt(I.K.get(dsKey(o))),1);add(srt(I.A.get('')),0);return R}
+  /* v115.2 (صاحب اپ: «هر قسمت باید شرح‌های مخصوص به خودش لیست بشه»): فقط شرح‌های همین کالا/نوع؛ شرح کالاهای دیگر دیگر نمی‌آید */
+  add(srt(I.K.get(dsKey(o))),1);return R}
 /* v113.1 (صاحب اپ: «فضای زیاد نگیرد؛ مثل سرچ انجین با سرچ فیلتر شود»): زیر فیلد فقط چند ردیف یک‌خطی مثل پیشنهاد جستجو —
    بی‌سرتیتر، بخش تایپ‌شده آبی، کنار هر ردیف «N بار» یا نام کالای دیگر؛ خالی = ۴ پیشنهاد، با تایپ تا ۶؛ زدن = پر شدن و پله بعد */
 const dsKL=k=>{const p=String(k||'').split(':');if(p[0]==='i')return p[1]==='ab'?'آبشده':p[1]||'کالا';if(p[1]==='gold')return p[2]==='pz'?'سکه پارسیان':p[2]||'طلا';return (XA[p[1]]||{}).t||p[1]||''};
