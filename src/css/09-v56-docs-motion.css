@@ -6601,3 +6601,10 @@ html.cdsub .cdsc{display:none}
 #sheet .sh-h:has(>.cfclr)>.xgo.xtop{flex:none;white-space:nowrap;width:auto!important;padding:0 11px!important;font-size:13px}
 #sheet .sh-h:has(>.cfclr){gap:5px}
 #sheet .sh-h:has(>.galsv)>div:first-child b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+/* v116.9 پیام حواله مشتری به مشتری */
+.d8eb.d8ms{height:auto;min-height:32px;padding:6px 12px;flex-wrap:wrap;row-gap:0}.d8eb.d8ms small{flex-basis:100%;font-size:10.5px;font-weight:600;color:var(--mut);padding-inline-start:24px}
+.dpmi{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px;scrollbar-width:none}.dpmi::-webkit-scrollbar{display:none}
+.dpmc{flex:none;display:flex;align-items:center;gap:6px;padding:6px 10px;border-radius:12px;border:1.5px solid var(--hair);background:var(--card);color:var(--ink);font:inherit;font-size:12.5px;font-weight:850}
+.dpmc small{font-size:11px;color:var(--mut);font-weight:700;max-width:9em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dpmc.on{border-color:var(--blu);background:color-mix(in srgb,var(--blu) 10%,var(--card));color:var(--blu)}
+.dpmc .bkb,.dpmc img{width:20px;height:20px}

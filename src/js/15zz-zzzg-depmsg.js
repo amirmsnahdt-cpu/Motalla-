@@ -25,10 +25,11 @@ ACT.dpMsg=d=>{const e=entries.find(z=>String(z.id)===String(d.e));if(!e){toast('
   const mv=String(d.i||'').match(/^v(.+)\.(\d+)$/),tv=mv&&c?(c.txs||[]).find(x=>String(x.id)===mv[1]):null;
   const no=d.no!=null&&d.no!==''?d.no:tv?tv.no:(sv&&sv.edit&&String(sv.cuId)===String(c&&c.id)?sv.edit.no:'');
   DPM={e:e.id,a,cu:c?c.id:null,ph:c&&c.phone?String(c.phone):'',t:dpmTxt(e,a,c,no!==''&&no!=null?String(no):'')};sheet(dpmHTML());dpmBind()};
-function dpmHTML(){const c=DPM.cu!=null?custs.find(z=>String(z.id)===String(DPM.cu)):null,ok=dpmOk(DPM.ph);
+function dpmHTML(){const c=DPM.cu!=null?custs.find(z=>String(z.id)===String(DPM.cu)):null,ok=dpmOk(DPM.ph),R=DPM.rc!=null?custs.find(z=>String(z.id)===String(DPM.rc)):null,L=DPM.L||[];
   return `<div class="sh-h"><div><b>پیام اطلاعات واریز</b><small class="shsub">${c?'به «'+esc(cuName(c))+'» · ':''}${fmt(DPM.a)} تومان</small></div><button class="x" data-act="close" aria-label="بستن">×</button></div>
   <div class="dpm"><label class="dpmp"><span>${ic('phone')}</span><input id="dpmP" class="ltr" type="tel" inputmode="tel" value="${esc(toFa(DPM.ph))}" placeholder="شماره همراه گیرنده" autocomplete="off" aria-label="شماره همراه"><em id="dpmPk" class="${ok?'ok':''}">${ok?ic('check'):''}</em></label>
   ${c&&!c.phone?`<small class="dpmn">شماره در حساب «${esc(cuName(c))}» ثبت نیست؛ بعد از ارسال در حسابش ذخیره می‌شود</small>`:''}
+  ${R?(L.length>1?`<div class="dpmi">${L.map((o,i)=>`<button type="button" class="dpmc${i===DPM.ix?' on':''}" data-act="dpmIb" data-i="${i}">${bankBadge(ibanBank('IR'+o.d)||'')}<span>…${toFa(o.d.slice(-4))}</span><small>${esc(o.h||o.nm||'')}</small></button>`).join('')}</div>`:!L.length?`<small class="dpmn">شبای «${esc(cuName(R))}» در برنامه ثبت نیست؛ اطلاعات حساب را در متن بنویسید</small>`:''):''}
   <textarea id="dpmT" rows="10" aria-label="متن پیام">${esc(DPM.t)}</textarea>
   <div class="dpmb"><button type="button" class="s" data-act="dpmGo" data-k="sms">${ic('chat')}<b>پیامک</b></button><button type="button" class="w" data-act="dpmGo" data-k="wa">${ic('chat')}<b>واتس‌اپ</b></button><button type="button" class="o" data-act="dpmGo" data-k="sh">${ic('share')}<b>برنامه‌های دیگر</b></button><button type="button" class="c" data-act="dpmGo" data-k="cp">${ic('copy')}<b>کپی متن</b></button></div></div>`}
 function dpmBind(){const P=$('dpmP'),T=$('dpmT');if(P)P.oninput=()=>{DPM.ph=P.value;const k=$('dpmPk'),ok=dpmOk(P.value);if(k){k.className=ok?'ok':'';k.innerHTML=ok?ic('check'):''}};if(T)T.oninput=()=>{DPM.t=T.value}}
@@ -41,4 +42,16 @@ ACT.dpmGo=async d=>{if(!DPM)return;const t=($('dpmT')||{}).value||DPM.t,ph=dpmPh
   else if(k==='wa'){open('https://wa.me/'+ph+'?text='+encodeURIComponent(t))}
   else if(k==='sh'){if(window.AndroidBridge&&AndroidBridge.share){AndroidBridge.share(t)}else if(navigator.share){try{await navigator.share({text:t})}catch(_){return}}else{cpOut(t,'متن پیام کپی شد');return}}
   else{const ok=await copyText(t);if(ok)toast('متن پیام کپی شد');else cpOut(t,'');return}
-  logA('msg','پیام اطلاعات واریز',(DPM.cu!=null?cuName(custs.find(z=>String(z.id)===String(DPM.cu))||{})+' | ':'')+fmt(DPM.a)+' تومان'+(k==='sms'?' · پیامک':k==='wa'?' · واتس‌اپ':''),{ids:[DPM.e],...(DPM.cu!=null?{cu:DPM.cu}:{})})};
+  logA('msg','پیام اطلاعات واریز',(DPM.cu!=null?cuName(custs.find(z=>String(z.id)===String(DPM.cu))||{})+' | ':'')+fmt(DPM.a)+' تومان'+(DPM.rc!=null?' → '+cuName(custs.find(z=>String(z.id)===String(DPM.rc))||{}):'')+(k==='sms'?' · پیامک':k==='wa'?' · واتس‌اپ':''),{...(DPM.e!=null?{ids:[DPM.e]}:{}),...(DPM.cu!=null?{cu:DPM.cu}:{})})};
+
+/* ---- v116.9 پیام برای حواله مشتری به مشتری (m:'cust') ----
+   صاحب اپ (دستگاه «حواله از مشتری» با «مولایی تهران دلار»): «بعد از ثبت باید بتوانم پیام آماده برای مشتری که بهش حواله می‌دهم بفرستم».
+   پرداخت‌کننده = حسابی که پول را می‌دهد (مبلغ منفی در سند مشتری = حساب طرف مقابل می‌پردازد؛ مثبت = خود مشتری سند می‌پردازد)،
+   گیرنده = طرف دیگر. اطلاعات حساب گیرنده از شباهای ثبت‌شده‌اش (cuIbL)؛ چند شبا = انتخاب با تراشه. همان پنجره پیام v111.2 */
+const cwRole=(p,c)=>{if(!c||p.bk||!p.cuId||!(p.m==='cust'||p.m==='lnk'&&p.lm==='cust'))return null;const a=pAmt(p);if(!a)return null;return a<0?{py:p.cuId,rc:c.id,a:-a}:{py:c.id,rc:p.cuId,a}};
+function cwMsgBtn(p,c,no){const r=cwRole(p,c);if(!r)return '';const Y=custs.find(z=>String(z.id)===String(r.py)),X=custs.find(z=>String(z.id)===String(r.rc));if(!Y||!X||Y.grp==='بانک'||X.grp==='بانک')return '';
+  return `<span class="d8eb d8ms" role="button" data-act="cwMsg" data-py="${esc(r.py)}" data-rc="${esc(r.rc)}" data-a="${r.a}" data-no="${esc(no!=null?no:'')}">${ic('chat')}<span>پیام به «${esc(cuName(Y).replace(/\s*\(.*?\)\s*/g,' ').trim())}»</span><small>شبا و مبلغ برای واریز به «${esc(cuName(X))}»</small></span>`}
+const cwEnt=(X,o)=>o?{iban:'IR'+o.d,holder:o.h||'',card:o.cd||'',name:o.nm||cuName(X)}:{name:cuName(X).replace(/\s*\(.*?\)\s*/g,' ').trim()};
+ACT.cwMsg=d=>{const Y=custs.find(z=>String(z.id)===String(d.py)),X=custs.find(z=>String(z.id)===String(d.rc)),a=Math.round(+d.a||0);if(!Y||!X){toast('حساب پیدا نشد',true);return}if(!(a>0)){toast('مبلغ حواله معلوم نیست',true);return}
+  const L=cuIbL(X),no=d.no!=null&&d.no!==''?String(d.no):'';DPM={e:null,a,cu:Y.id,rc:X.id,L,ix:0,no,ph:Y.phone?String(Y.phone):'',t:dpmTxt(cwEnt(X,L[0]),a,Y,no)};sheet(dpmHTML());dpmBind()};
+ACT.dpmIb=d=>{if(!DPM||!DPM.L)return;DPM.ix=+d.i||0;const X=custs.find(z=>String(z.id)===String(DPM.rc)),Y=custs.find(z=>String(z.id)===String(DPM.cu));DPM.t=dpmTxt(cwEnt(X,DPM.L[DPM.ix]),DPM.a,Y,DPM.no);const T=$('dpmT');if(T)T.value=DPM.t;document.querySelectorAll('#sheet .dpmc').forEach((b,i)=>b.classList.toggle('on',i===DPM.ix))};
