@@ -51,7 +51,13 @@ const glDiffT=()=>{if(!glOk()||!sv||!+sv.rate)return '';const d=(sv.rate-GL.g18)
 /* v116.4: نام فارسی فیلدهای سرویس تابان گوهر؛ فیلد ناشناخته با نام خودش نشان داده می‌شود. سکه‌ها بدون سه صفر می‌آیند (×۱۰۰۰) */
 const GLTN={YekGram18:'یک گرم ۱۸ عیار',YekGram24:'یک گرم ۲۴ عیار',YekGram:'یک گرم',YekMesghal17:'یک مثقال ۱۷ (مظنه)',YekMesghal18:'یک مثقال ۱۸',YekMesghal:'یک مثقال',
   SekehEmam:'سکه امامی',SekehTamam:'سکه تمام بهار',SekehBahar:'سکه بهار آزادی',SekehNim:'نیم سکه',SekehRob:'ربع سکه',SekehGerami:'سکه گرمی',
-  Dollar:'دلار',Euro:'یورو',Derham:'درهم',Pound:'پوند',Lir:'لیر',Yuan:'یوان',Ons:'انس جهانی',Abshode:'آبشده',Hobab:'حباب'};
+  Dollar:'دلار',Euro:'یورو',Derham:'درهم',Pound:'پوند',Lir:'لیر',Yuan:'یوان',Ons:'انس جهانی',Abshode:'آبشده',Hobab:'حباب',
+  KharidMotefaregheh18:'خرید متفرقه ۱۸ عیار',TavizMotefaregheh18:'تعویض متفرقه ۱۸ عیار',YekGram20:'یک گرم ۲۰ عیار',YekGram21:'یک گرم ۲۱ عیار',OunceTala:'انس جهانی طلا · دلار'};
+/* v116.6: یک فیلد خام سرویس (برای ردیف‌های طلا) و فاصله فروش سکه که مغازه تعیین می‌کند (cfg.cmg، تومان) — سرویس فقط قیمت خرید سکه را می‌فرستد */
+const glT=k=>{const A=GL&&GL.src==='tgn'&&Array.isArray(GL.all)?GL.all:[];const r=A.find(a=>Array.isArray(a)&&a[0]===k);return r?+r[1]||0:0};
+const GLCK=['emami','bahar','nim','rob','gerami'];
+const glCm=k=>{const c=cfgRec();return Math.max(0,+((c&&c.cmg)||{})[k]||0)};
+const glCmCan=()=>can('goods')||isAdmin();
 const GLN={emami:'سکه امامی',bahar:'سکه بهار آزادی',nim:'نیم سکه',rob:'ربع سکه',gerami:'سکه گرمی',usd:'دلار',eur:'یورو',aed:'درهم'};
 /* فاصله امن پایین (نوار خانه آیفون) */
 let glSb=null;const glSab=()=>{if(glSb==null){const d=document.createElement('div');d.style.cssText='position:fixed;bottom:0;height:0;padding-bottom:env(safe-area-inset-bottom,0px);visibility:hidden';document.body.appendChild(d);glSb=parseFloat(getComputedStyle(d).paddingBottom)||0;d.remove()}return glSb};
@@ -60,8 +66,11 @@ function glPopHTML(){const k=glOk(),X=(GL&&GL.x)||{},row=(l,v,sub,cl)=>`<div cla
   const sec=(t,R)=>R.length?`<div class="glps"><div class="glpt">${t}</div>${R.join('')}</div>`:'';
   const sw=cur==='sell'&&sv&&!sv.edit?`<button type="button" class="glu2${glOn()?' on':''}" data-act="glLive" aria-pressed="${glOn()}"><span class="tx"><b>نرخ سند همراه بازار</b><small>${glOn()?'با هر تغییر بازار به‌روز می‌شود':sv&&+sv.rate?'نرخ دستی · '+esc(glDiffT())+' از بازار':'روشن کنید تا نرخ از بازار پر شود'}</small></span><i class="tg"></i></button>`:'';
   if(!k)return `<div class="glph"><i class="gldot"></i><b>نرخ‌های بازار</b><small>${esc(glSub())}</small></div>${sw}<button type="button" class="glpre" data-act="glRef">${ic('refresh')} دوباره بپرس</button>`;
-  const G=[row('فروش ۱۸ عیار',GL.g18,'۷۵۰ · هر گرم','k'),row('خرید',glAy(735),'۷۳۵ · هر گرم'),row('تعویض',glAy(740),'۷۴۰ · هر گرم'),row('۲۴ عیار',X.g24||glAy(1000),'هر گرم'),row('مثقال (مظنه)',GL.mz,'')];
-  const C=['emami','bahar','nim','rob','gerami'].filter(z=>X[z]).map(z=>row(GLN[z],X[z],'')),F=['usd','eur','aed'].filter(z=>X[z]).map(z=>row(GLN[z],X[z],''));
+  const tK=glT('KharidMotefaregheh18'),tT=glT('TavizMotefaregheh18'),t20=glT('YekGram20'),t21=glT('YekGram21'),tO=glT('OunceTala');
+  const G=[row('فروش ۱۸ عیار',GL.g18,'۷۵۰ · هر گرم','k'),row('خرید متفرقه',tK||glAy(735),tK?'۱۸ عیار · تابان گوهر':'۷۳۵ · هر گرم'),row('تعویض متفرقه',tT||glAy(740),tT?'۱۸ عیار · تابان گوهر':'۷۴۰ · هر گرم'),...(t20?[row('۲۰ عیار',t20,'هر گرم')]:[]),...(t21?[row('۲۱ عیار',t21,'هر گرم')]:[]),row('۲۴ عیار',X.g24||glAy(1000),'هر گرم'),row('مثقال (مظنه)',GL.mz,''),...(tO?[row('انس جهانی طلا',tO,'دلار')]:[])];
+  const cRow=z=>{const b=X[z],m=glCm(z);return `<div class="glpr glc2"><span><b>${GLN[z]}</b></span><span class="glp2"><i>خرید</i><em class="glpv">${fmt(b)}</em></span><span class="glp2 s"><i>فروش</i><em class="glpv">${m?fmt(b+m):'—'}</em></span></div>`};
+  const cAny=GLCK.some(z=>X[z]),cNo=cAny&&GLCK.some(z=>X[z]&&!glCm(z));
+  const C=GLCK.filter(z=>X[z]).map(cRow).concat(cAny&&glCmCan()?[`<button type="button" class="glcmb" data-act="glCm">${ic('edit')}<span>${cNo?'قیمت فروش سکه‌ها را تعیین کنید':'فاصله خرید و فروش سکه‌ها'}</span></button>`]:cNo?['<div class="glpn">قیمت فروش سکه را مدیر تعیین می‌کند</div>']:[]),F=['usd','eur','aed'].filter(z=>X[z]).map(z=>row(GLN[z],X[z],''));
   const T=GL.src==='tgn'&&Array.isArray(GL.all)?GL.all.filter(a=>Array.isArray(a)&&+a[1]).map(([kk,vv])=>{const L=GLTN[kk],c=/^Sekeh/.test(kk);return row(L||`<bdi dir="ltr">${esc(kk)}</bdi>`,c?Math.round(vv*1000):+vv,L?'':'نام در سرویس')}):[];
   return `<div class="glph${glOld()?' old':''}"><i class="gldot"></i><b>${GL.src==='tgn'?'نرخ‌های تابان گوهر':'نرخ‌های بازار'}</b><small>${esc(glSub())}</small><button type="button" class="glpre i" data-act="glRef" aria-label="دوباره بپرس">${ic('refresh')}</button></div>${sw}
   <div class="glpb">${sec('طلا · تومان',G)}${sec('سکه',C)}${sec('ارز',F)}${sec('همه نرخ‌های تابلو · همان‌طور که تابان گوهر می‌فرستد',T)}${C.length||F.length?'':'<div class="glpn">نرخ سکه و ارز بعد از به‌روزرسانی سرور می‌آید</div>'}</div>`}
@@ -82,6 +91,14 @@ function glSync(){if(!glOn()||!glOk())return;const g=rtK()==='g';sv.rate=g?GL.g1
 function glApply(){if(!glOn()||!glOk())return;const M=$('svM');if(cur!=='sell'||!M){glSync();return}
   const v=glVal();if(num(M.value)===v)return;M.value=String(v);GLset=true;try{if(M.oninput)M.oninput()}finally{GLset=false}
   const w=$('svRate');if(w&&w.animate&&!RM())w.animate([{transform:'scale(1)'},{transform:'scale(1.06)'},{transform:'scale(1)'}],{duration:420,easing:'cubic-bezier(.3,1.4,.5,1)'})}
+/* v116.6 پنجره «فاصله خرید و فروش سکه»: برای هر سکه مبلغی که به قیمت خرید تابلو اضافه می‌شود تا قیمت فروش مغازه شود */
+function glCmHTML(){const X=(GL&&GL.x)||{};
+  return `<div class="sh-h"><div><b>قیمت فروش سکه‌ها</b><small class="shsub">سرویس فقط قیمت خرید سکه را می‌فرستد؛ فروش = خرید + این مبلغ</small></div><button class="x" data-act="close" aria-label="بستن">×</button></div>
+  <div class="glcmw">${GLCK.map(z=>{const b=X[z]||0,m=glCm(z);return `<label class="glcmr"><span class="t"><b>${GLN[z]}</b><small>خرید ${b?fmt(b):'—'} · فروش <em id="glcf_${z}">${b&&m?fmt(b+m):'—'}</em></small></span><span class="i"><input inputmode="numeric" autocomplete="off" data-cm="${z}" value="${m?fmt(m):''}" placeholder="۰"><i>تومان</i></span></label>`}).join('')}</div>
+  <div class="xtw"><button type="button" class="xgo" data-act="glCmSave">ذخیره</button></div>`}
+ACT.glCm=()=>{if(!glCmCan()){toast('فقط مدیر یا دسترسی «تعریف کالا» قیمت فروش سکه را تعیین می‌کند',true);return}const p=$('glpop');if(p&&p._close)p._close();sheet(glCmHTML());
+  document.querySelectorAll('#sheet [data-cm]').forEach(i=>i.oninput=()=>{const v=num(i.value),z=i.dataset.cm,b=((GL&&GL.x)||{})[z]||0;i.value=v?fmt(v):'';const e=$('glcf_'+z);if(e)e.textContent=b&&v?fmt(b+v):'—'})};
+ACT.glCmSave=()=>{if(!glCmCan())return;const r=cfgRec(1),o={};document.querySelectorAll('#sheet [data-cm]').forEach(i=>{const v=num(i.value);if(v>0)o[i.dataset.cm]=v});r.cmg=o;saveCu();logA('cust','قیمت فروش سکه‌ها',GLCK.filter(z=>o[z]).map(z=>GLN[z]+' +'+fmt(o[z])).join(' | ')||'بدون فاصله');closeSheet();toast('قیمت فروش سکه‌ها ذخیره شد')};
 ACT.glRef=()=>{if(GLbusy)return;const b=document.querySelector('#glpop .glpre');if(b)b.classList.add('spin');else toast('در حال گرفتن قیمت بازار…');glPull()};
 ACT.glPop=(d,e)=>glPopOpen(e&&e.target&&e.target.closest?e.target.closest('[data-act=glPop]'):$('glS')||$('glH'));
 ACT.glLive=()=>{if(!sv||sv.edit)return;sv.live=sv.live?0:1;svKeep();if(sv.live){if(!glOk()){toast('قیمت بازار هنوز نرسیده؛ به محض رسیدن نرخ سند پر می‌شود');glPull()}glApply()}glPaint();
