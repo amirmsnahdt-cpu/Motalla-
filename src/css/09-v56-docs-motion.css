@@ -6728,3 +6728,18 @@ html.cdsub .cdsc{display:none}
 .rcvgr{background:var(--card);color:var(--blu);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--blu) 30%,transparent)}
 .rcvgo svg,.rcvgr svg{width:18px;height:18px}
 .rcvgn{display:block;margin-top:8px;font-size:12px;color:var(--mut)}
+/* v118.4 (صاحب اپ: «کادر دور کارتخوان‌ها مثل سند — موقع دریافت و پرداخت آبی و قرمز، تسویه که شد سبز»؛ «در نقدی تیکی برای دریافت/پرداخت»):
+   قاب دور همه دستگاه‌های تسویه (#posD) به همان زبان قاب ردیف سند: خط ۲px + هاله؛ آبی = دریافت، قرمز = پرداخت (رنگ‌های داخل دستگاه هم با --blu همان جهت)،
+   سبز = همین مبلغ سند را تسویه می‌کند (کلاس dvz، با هر رقم زنده عوض می‌شود). سرِ دستگاه نقدی: کلید دریافت/پرداخت (.ptdir) */
+#posD{--ptc:var(--blu)}
+#posD.dvo{--blu:var(--red);--blu2:var(--red2);--ptc:var(--red)}
+#posD.dvz{--ptc:var(--ok)}
+#posD::before{content:"";position:absolute;z-index:0;inset:-9px -9px -15px;border-radius:33px 33px 41px 41px;pointer-events:none;background:color-mix(in srgb,var(--ptc) 6%,transparent);
+ box-shadow:inset 0 0 0 2px var(--ptc),0 0 0 5px color-mix(in srgb,var(--ptc) 15%,transparent);transition:box-shadow .3s ease,background .3s ease}
+html.kbo #posD.pbl::before,#posD.pbl:has(.ptm-sq input:focus)::before{display:none}
+.ptm-st .sz{display:none;align-items:center;gap:3px;color:var(--ok);font-weight:900}.ptm-st .sz svg{width:12px;height:12px}
+#posD.dvz .ptm-st .dt{display:none}#posD.dvz .ptm-st .sz{display:inline-flex}
+#posD .ptdir{flex:none;display:inline-flex;align-items:center;gap:2px;padding:3px;border-radius:99px;background:color-mix(in srgb,var(--ink) 6%,var(--card));box-shadow:inset 0 0 0 1px var(--line)}
+#posD .ptdir button{border:0;margin:0;font:inherit;font-size:12.5px;font-weight:900;line-height:1;padding:8px 11px;border-radius:99px;background:transparent;color:var(--mut);cursor:pointer;transition:background .22s,color .22s,box-shadow .22s}
+#posD .ptdir button.on{color:#fff;background:var(--blu);box-shadow:0 3px 8px -3px color-mix(in srgb,var(--blu) 75%,transparent)}
+@container ptmc (max-height:575px){#posD .ptdir button{padding:7px 9px;font-size:12px}}
