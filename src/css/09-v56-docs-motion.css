@@ -6722,11 +6722,6 @@ html.cdsub .cdsc{display:none}
 .rcvgs>span{flex:1;min-width:0;display:flex;flex-direction:column}
 .rcvgs b{font-size:15px;font-weight:900;color:var(--ink)}.rcvgs small{font-size:12px;color:var(--mut);font-weight:700}
 .rcvgu{flex:none;border:0;border-radius:12px;padding:8px 12px;font:inherit;font-size:13px;font-weight:850;background:var(--card);color:var(--red);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--red) 30%,transparent)}
-.rcvga{display:grid;grid-template-columns:1.4fr 1fr;gap:8px;margin-top:11px}.rcvga:empty{display:none}
-.rcvgo,.rcvgr{display:flex;align-items:center;justify-content:center;gap:7px;height:46px;border:0;border-radius:14px;font:inherit;font-size:14.5px;font-weight:900}
-.rcvgo{background:var(--ok);color:#fff;box-shadow:0 6px 16px -8px color-mix(in srgb,var(--ok) 80%,transparent)}
-.rcvgr{background:var(--card);color:var(--blu);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--blu) 30%,transparent)}
-.rcvgo svg,.rcvgr svg{width:18px;height:18px}
 .rcvgn{display:block;margin-top:8px;font-size:12px;color:var(--mut)}
 /* v118.4 (صاحب اپ: «کادر دور کارتخوان‌ها مثل سند — موقع دریافت و پرداخت آبی و قرمز، تسویه که شد سبز»؛ «در نقدی تیکی برای دریافت/پرداخت»):
    قاب دور همه دستگاه‌های تسویه (#posD) به همان زبان قاب ردیف سند: خط ۲px + هاله؛ آبی = دریافت، قرمز = پرداخت (رنگ‌های داخل دستگاه هم با --blu همان جهت)،
@@ -6743,3 +6738,17 @@ html.kbo #posD.pbl::before,#posD.pbl:has(.ptm-sq input:focus)::before{display:no
 #posD .ptdir button{border:0;margin:0;font:inherit;font-size:12.5px;font-weight:900;line-height:1;padding:8px 11px;border-radius:99px;background:transparent;color:var(--mut);cursor:pointer;transition:background .22s,color .22s,box-shadow .22s}
 #posD .ptdir button.on{color:#fff;background:var(--blu);box-shadow:0 3px 8px -3px color-mix(in srgb,var(--blu) 75%,transparent)}
 @container ptmc (max-height:575px){#posD .ptdir button{padding:7px 9px;font-size:12px}}
+/* v118.5 (صاحب اپ: «تأیید واریز باید بالا کنار اشتراک و ذخیره باشد»): پنجره رسید واریز بانکی — تأیید/لغو تأیید در سرتیتر؛ ذخیره و اشتراک فقط آیکون */
+#sheet .sh-h>.xgo.xtop.rcvho{flex:none;gap:6px;background:var(--ok)!important;color:#fff!important;box-shadow:0 6px 16px -8px color-mix(in srgb,var(--ok) 80%,transparent)!important}
+#sheet .sh-h>.xgo.xtop.rcvhu{flex:none;gap:6px;background:color-mix(in srgb,var(--red) 10%,var(--card))!important;color:var(--red)!important;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--red) 30%,transparent)!important}
+#sheet .sh-h>.xgo.xtop:is(.rcvho,.rcvhu) svg{width:17px;height:17px;flex:none;transform:none!important}
+#sheet .sh-h>.xgo.xtop.rcvho .s{display:none}
+#sheet .sh-h.rcvh>.xgo.xtop:is([data-act="galSave"],[data-act="galShare"]){padding:0;width:38px;justify-content:center}
+#sheet .sh-h.rcvh>.xgo.xtop:is([data-act="galSave"],[data-act="galShare"]) span{display:none}
+@media (max-width:400px){#sheet .sh-h.rcvh>.xgo.xtop:is(.rcvho,.rcvhu){width:auto;padding:0 13px}#sheet .sh-h.rcvh>.xgo.xtop.rcvho .s,#sheet .sh-h.rcvh>.xgo.xtop.rcvhu span{display:inline}#sheet .sh-h.rcvh>.xgo.xtop.rcvho .l{display:none}}
+:root[data-theme="dark"] #sheet .sh-h>.xgo.xtop.rcvho{color:#052e16!important}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) #sheet .sh-h>.xgo.xtop.rcvho{color:#052e16!important}}
+.rcvgu.rb{display:flex;align-items:center;gap:5px;color:var(--blu);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--blu) 30%,transparent)}
+.rcvgu.rb svg{width:15px;height:15px}
+@media (max-width:360px){.rcvgu.rb span{display:none}.rcvgu.rb{padding:8px}}
+@media (max-width:370px){#sheet .sh-h.rcvh{gap:5px}#sheet .sh-h.rcvh>.xgo.xtop:is(.rcvho,.rcvhu){padding:0 10px;gap:4px}#sheet .sh-h.rcvh>.xgo.xtop:is(.rcvho,.rcvhu) svg{width:15px;height:15px}}
