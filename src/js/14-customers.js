@@ -40,7 +40,10 @@ const balU=k=>k==='r'?'تومان':k==='g'?'گرم':(XA[k]||{u:''}).u;
 /* قرص مانده در فهرست: مبلغ و وزن کنار هم */
 const bpill=(k,v)=>v?`<span class="bp ${k==='r'?'r':k==='g'?'g':'x'} ${v<0?'d':'c'}"><b>${balV(k,v)}<i>${esc(balU(k))}</i></b><small>${ourLab(v)}</small></span>`:'';/* v61.6: از دید مغازه: طلبکاریم قرمز، بدهکاریم آبی · v61.23: واحد کامل */
 /* v61.23: مانده‌ها در فهرست مشتری: ردیف جدا زیر نام، دو ستون هم‌اندازه — طلا (گرم) راست، مبلغ (تومان) چپ؛ سکه و ارز بعد از آنها */
-let cuAnim=0,cuCntId=null;/* کاشی‌های صفحه مشتری فقط بار اول ورود حرکت می‌کنند، نه در هر تازه‌سازی */
+let cuAnim=0,cuCntId=null;
+/* v118.2 (خواسته صاحب اپ: «لگ‌ها برطرف شود»): حرکت ورود کاشی‌ها و شمارش عددها فقط بار اول دیدن هر فهرست در همین باز بودن برنامه؛
+   نه در هر عوض کردن زبانه و نه وقتی داده همکار می‌رسد و همان صفحه دوباره ساخته می‌شود */
+const CUSEEN=new Set(),cuAnimOk=()=>{if(render._same||CUSEEN.has(cur))return 0;CUSEEN.add(cur);return 1};/* کاشی‌های صفحه مشتری فقط بار اول ورود حرکت می‌کنند، نه در هر تازه‌سازی */
 const bindCust=()=>{stmBind();if(cuCntId===custId)return;cuCntId=custId;requestAnimationFrame(()=>cuCount('.cub9.anim .cbn'))};
 /* v61.60: ارز (xf) زیر مبلغ، سکه (xc) زیر طلا — CSS .c6vb با grid-auto-flow dense */
 let cbAct=0,cbLst=0;/* v68.2: cbLst = فهرست حساب‌ها؛ کاشی «در انتظار واریز» زرد و کوچک، زدن = برگشتن با انیمیشن و نشان دادن مبلغ در انتظار *//* v67.7: در صفحه حساب مشتری هر کاشی مانده دکمه «تسویه با سند جدید» است */
@@ -77,7 +80,7 @@ const curCu=()=>custs.find(c=>String(c.id)===String(custId))||null;
 /* ---- فهرست حساب‌ها: فقط جستجو و فهرست؛ مشتری تازه از همین جستجو ---- */
 function vCusts(){if(cuNoFix())setTimeout(()=>audBg(()=>ls.set('m_custs',custs)),0);const L=CU();
   if(!L.length&&!cuQ)return `<div class="c6s">${cuSearchHTML(0)}</div><div class="spempty"><div class="spill">${ic('users')}</div><b>هنوز حسابی باز نشده</b><span>نام مشتری را در جستجو بنویسید؛ اگر حسابی نداشته باشد، اول مشخصاتش را می‌گیریم و بعد وارد حساب و سند او می‌شوید.</span></div>`;
-  cuAnim=1;cuCntId=null;return `<div class="c6s cusr"><div class="cusrow">${cuSearchHTML(L.length)}</div>${cuLastBtn()}</div>${shBanner()}<div class="cugw"><nav id="cug" class="cugr" aria-label="گروه‌ها">${cuRailHTML()}</nav><div class="cugm"><div id="cuf">${cuFiltHTML()}</div><div id="cures">${cuListHTML()}</div></div></div>`}
+  cuAnim=cuAnimOk();cuCntId=null;return `<div class="c6s cusr"><div class="cusrow">${cuSearchHTML(L.length)}</div>${cuLastBtn()}</div>${shBanner()}<div class="cugw"><nav id="cug" class="cugr" aria-label="گروه‌ها">${cuRailHTML()}</nav><div class="cugm"><div id="cuf">${cuFiltHTML()}</div><div id="cures">${cuListHTML()}</div></div></div>`}
 /* v72.2 (خواسته صاحب اپ، مثل نرم‌افزار کیمیا): ستون گروه‌ها کنار فهرست (گوشی: نوار افقی بالای فهرست)؛ زدن = فیلتر گروه (همان cuF.g) */
 function cuRailHTML(){const G=groupsList();if(!G.length)return '';const A=CU(),n=g=>A.filter(c=>cuGOk(g,c)).length,nn=n('-');
   const it=(g,lab)=>`<button class="cugi${(cuF.g||'')===g?' on':''}" data-act="cuGR" data-g="${esc(g)}"><span>${lab}</span><em>${fmt(n(g))}</em></button>`;
@@ -185,7 +188,7 @@ function cuInvHits(q0){const d=toEn(q0||'').replace(/[\s,،]/g,'');if(!/^\d{1,6}
 ACT.cuInv=d=>invOpen(d.cu,+d.tx||d.tx);
 function cuWarmRe(){const q=$('cuq'),r=$('cures');if(!q||!r||!clean(cuQ||'')||(cur!=='custs'&&cur!=='banks'))return;const lite=document.activeElement===q;if(lite){q.dispatchEvent(new Event('input'));return}const v=$('view'),y=v.scrollTop;r.innerHTML=cuListHTML();if(typeof phPaint==='function')phPaint(r);v.scrollTop=y}
 const aCusts=()=>'';/* افتتاح حساب از همان جستجو (نام را بنویسید → «حساب تازه») */
-function bindCusts(){const q=$('cuq');if(!q)return;cuMoreObs();requestAnimationFrame(()=>{cuCount();cuCount('#cures .cusum .cbn')});q.oninput=()=>{cuQ=q.value;const x=q.parentNode.querySelector('.x');if(x)x.classList.toggle('hide',!cuQ);
+function bindCusts(){const q=$('cuq');if(!q)return;cuMoreObs();if(document.querySelector('#cures .c6l.anim'))requestAnimationFrame(()=>{cuCount();cuCount('#cures .cusum .cbn')});q.oninput=()=>{cuQ=q.value;const x=q.parentNode.querySelector('.x');if(x)x.classList.toggle('hide',!cuQ);
     /* v99.1: فهرست سبک بعد از مکث کوتاه (بدون انیمیشن جابه‌جایی)، فهرست کامل بعد از مکث بلندتر یا کشیدن فهرست (liteType در 01) */
     liteType(q,()=>{const r=$('cures');if(r){const v=$('view'),y=LITE.on?null:v.scrollTop;r.innerHTML=cuListHTML();if(typeof phPaint==='function')phPaint(r);if(y!=null)v.scrollTop=y}else if(cuQ){const v=$('view');v.innerHTML=vCusts();bindCusts();const n=$('cuq');if(n){n.focus();n.setSelectionRange(n.value.length,n.value.length)}}})};
   q.onkeydown=e=>{if(e.key!=='Enter')return;e.preventDefault();const iv=cuInvHits(q.value);if(iv.length&&String(iv[0][1].no)===toEn(q.value).replace(/\D/g,'')){ACT.cuInv({cu:iv[0][0].id,tx:iv[0][1].id});return}const f=document.querySelector('#cures [data-act=cuOpen]'),ft=document.querySelector('#cures [data-act=cuTxGo]');if(f)ACT.cuOpen({id:f.dataset.id});else if(ft)ACT.cuTxGo({cu:ft.dataset.cu,tx:ft.dataset.tx});else if(clean(q.value)&&!cuQDate(q.value))ACT.cuNewQ()}}

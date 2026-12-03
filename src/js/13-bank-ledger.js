@@ -25,6 +25,12 @@ const srcBal=s=>{const c=srcBk(s);return c?bkCuBal(c):acFin(s)};
 /* تخصیص‌های ارسال‌نشده = رزرو */
 function acRes(s,exPid){let t=0;Object.values(drafts||{}).forEach(L=>(L||[]).forEach(p=>{if(p.sent||p.id===exPid||!p.src||String(p.src.id)!==String(s.id))return;t+=sum(partRows(p))}));return t}
 const acFree=(s,exPid)=>{const e=acEst(s);return e==null?null:e-acRes(s,exPid)};
+/* v118.2 (خواسته صاحب اپ: «مانده بانک باید با کسر مجموع واریزی‌هایی که به همین بانک در صف ارسال است اعلام شود و بعد مانده پس از این مبلغ»):
+   واریزی‌های تخصیص‌خورده و هنوز ارسال‌نشدهٔ یک منبع از همه لیست‌ها (t مبلغ، n تعداد ردیف)، بدون ردیف‌های ex (بخشی که همین کار عوضش می‌کند).
+   ارسال‌شده‌ها جدا کم نمی‌شوند: سند لیست ارسال‌شده از قبل در حساب بانک خورده است (bkDepSync). */
+function acQue(s,ex){let t=0,n=0;if(!s)return {t,n};Object.values(drafts||{}).forEach(L=>(L||[]).forEach(p=>{if(p.sent||!p.src||String(p.src.id)!==String(s.id))return;partRows(p).forEach(r=>{if(ex&&ex.has(String(r.id)))return;t+=+r.amount||0;n++})}));return {t,n}}
+/* قابل تخصیص یک بانک = موجودی کارت همان بانک − واریزی‌های در صف همان بانک */
+const srcAv=(s,ex)=>{const b=srcBal(s);return b==null?null:b-acQue(s,ex).t};
 /* v66.0 (خواسته صاحب اپ: «قسمت بانک — ساده، شفاف، کاربردی»):
    صفحه بانک فقط «حساب‌های مغازه» (s.own=1) را نشان می‌دهد، نه همه منبع‌های واریزی. تا وقتی هیچ حسابی علامت نخورده،
    همه دیده می‌شوند و یک کارت «حساب‌های مغازه را مشخص کنید» بالای فهرست هست.
@@ -75,7 +81,7 @@ function bxBlue(o){return `<div class="bxblue${o.an?' anim':''}"><small>${o.t}</
 /* v83.5 (خواسته صاحب اپ: «قسمت بانک‌ها دقیقاً مثل حساب مشتری‌ها؛ مانده، فهرست، جستجو… از حساب‌های نوع بانک»): زبانه بانک = همان فهرست
    حساب مشتریان در «حالت بانک» (cuBkM: فقط حساب‌های نوع «بانک»، همان جستجو، کارت جمع و ردیف‌ها؛ حساب تازه = نوع بانک).
    بانک‌های قبلی (sources) دست‌نخورده از «⋯» › «بانک‌های قبلی» (vBanksOld در پنجره). */
-function vBanks(){bkDepSyncAll();bkLogoFix();const L=bkCus();cuAnim=1;cuCntId=null;
+function vBanks(){bkDepSyncAll();bkLogoFix();const L=bkCus();cuAnim=cuAnimOk();cuCntId=null;
   return `<div class="c6s cusr"><div class="cusrow"><div class="fsearch c6q0">${ic('search')}<input id="cuq" type="search" placeholder="${L.length?'جستجو در '+toFa(L.length)+' حساب بانک، سند، مبلغ…':'نام بانک تازه، مثل «ملت مغازه»…'}" value="${esc(cuQ)}" autocomplete="off" enterkeyhint="search"><button class="x${cuQ?'':' hide'}" data-act="cuQClr" aria-label="پاک کردن">×</button><button class="fcal${cuDt?' on':''}" data-act="cuCal" aria-label="جستجوی تاریخ">${ic('cal')}</button></div></div></div>
   ${bkUniCard()}<div id="cures">${L.length||cuQ?cuListHTML():`<div class="spempty"><div class="spill">${ic('bank')}</div><b>هنوز حساب بانکی نساخته‌اید</b><span>نام بانک را در جستجو بنویسید؛ حساب نوع «بانک» ساخته می‌شود و سندهایش مثل حساب مشتری است (واریز، برداشت، چک…).</span></div>`}</div>`}
 function vBanksOld(){cashEnsure();bxWas=!!document.querySelector('#view .bxblue');const L=ownLC(),K=L.filter(s=>s.bal!=null),P=CH('pos'),un=P.filter(c=>!chSrc(c));

@@ -98,7 +98,9 @@ function dockPaint(){const D=$('dock');if(!D)return;const h=dockHTML();if(D._h==
 /* زدن زبانه: همان لحظه عدسی و آیکون حرکت می‌کنند، صفحه یک فریم بعد ساخته می‌شود (حس جواب فوری)؛ صفحه تازه نرم ظاهر می‌شود */
 function dockGo(n,go0){const D=$('dock'),b=D&&D.querySelector('.tb[data-n="'+n+'"]');if(!b||RM()){go0();return}
   D.querySelectorAll('.tb.on').forEach(x=>x.classList.remove('on'));b.classList.add('on');dockInd();
-  requestAnimationFrame(()=>setTimeout(()=>{go0();if(D.isConnected){D._h=null;dockPaint();dockInd()}const V=$('view');if(V&&!RM()){V.classList.remove('tabin');void V.offsetWidth;V.classList.add('tabin');clearTimeout(dockGo.t);dockGo.t=setTimeout(()=>V.classList.remove('tabin'),320)}},0))}
+  /* v118.2 (ویدیو صاحب اپ، لگ زبانه‌ها در اندروید): قبلاً سه حرکت با هم بود — کپی تصویری صفحه قبلی که کنار می‌رفت (pageTurn، ۸۰–۱۰۰ میلی‌ثانیه
+     فقط برای کپی کردن)، حرکت جدای هر بخش صفحه (tabin) و حرکت کاشی‌ها؛ دو تصویر روی هم دیده می‌شد. حالا فقط خود صفحه تازه یک حرکت سبک دارد (opacity/transform روی یک لایه) */
+  requestAnimationFrame(()=>setTimeout(()=>{tabQ=1;noAnim=true;try{go0()}finally{tabQ=0;noAnim=false}if(D.isConnected){D._h=null;dockPaint();dockInd()}const V=$('view');if(V&&!RM()&&V.animate)V.animate([{opacity:.3,transform:'translateY(10px)'},{opacity:1,transform:'none'}],{duration:220,easing:'cubic-bezier(.2,.8,.3,1)'})},0))}
 $('view').addEventListener('scroll',()=>{const b=$('bar');if(b)b.classList.toggle('sc',$('view').scrollTop>4)},{passive:true});
 let navBack=false;
 /* ================= v21: پیگیری — هر منبع یک لیست جدا و بازشونده ================= */

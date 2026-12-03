@@ -6431,9 +6431,7 @@ html[data-theme=dark] #sheet .egi.w,html[data-theme=dark] #sheet .egca{color:#fb
 #app:not(.full) #dock .tb{touch-action:manipulation}
 html.andr #app:not(.full) #dock{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:color-mix(in srgb,var(--card) 96%,transparent)!important}
 html.andr[data-theme=dark] #app:not(.full) #dock{background:#1c2333f5!important}
-#view.tabin>*{animation:tabIn .26s cubic-bezier(.2,.8,.3,1) both}
-@keyframes tabIn{0%{opacity:0;transform:translateY(8px)}100%{opacity:1;transform:none}}
-@media (prefers-reduced-motion:reduce){#app:not(.full) #dock::before{transition:none!important}#view.tabin>*{animation:none}}
+@media (prefers-reduced-motion:reduce){#app:not(.full) #dock::before{transition:none!important}}
 
 /* v113.3 خواندن شبا/کارت از عکس در «واریز به مشتری»: دو دکمه کوچک کنار عنوان بخش + یک خط وضعیت */
 #sheet .cdsr{display:flex;align-items:center;gap:10px;margin:0 2px 10px;padding:8px 8px 8px 10px;border-radius:14px;border:1.5px dashed color-mix(in srgb,var(--blu) 35%,var(--line));background:color-mix(in srgb,var(--blu) 5%,var(--card))}
@@ -6691,3 +6689,19 @@ html.cdsub .cdsc{display:none}
 .hsbl{display:flex;align-items:baseline;flex-wrap:wrap;column-gap:6px;padding:4px 8px;border-radius:9px;background:color-mix(in srgb,var(--ink) 4%,var(--card));font-size:12px;line-height:1.5}
 .hsbl i{font-style:normal;color:var(--mut);font-weight:800;min-width:5.5em}.hsbl s{color:color-mix(in srgb,var(--red) 75%,var(--mut));font-weight:700}.hsbl em{font-style:normal;color:var(--mut);font-weight:900}.hsbl b{font-weight:900}.hsbl.c-n b{color:var(--ok)}
 .hsbm{font-size:11px;font-weight:800;color:var(--blu);padding:1px 2px 0}
+/* v118.2: حساب بانک زیر مبلغ پنجره تخصیص — موجودی − در صف ارسال = قابل تخصیص، بعد از این */
+#sheet .px8l.hbq{gap:6px 10px}
+#sheet .px8l .pxbq{flex:1 1 100%;margin-top:2px;padding:8px 10px 9px;border-radius:14px;background:color-mix(in srgb,var(--blu) 7%,var(--card));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--blu) 16%,transparent);color:var(--mut);font-weight:700}
+#sheet .px8l .pxbq>small{display:block;font-size:11.5px;line-height:1.55;color:var(--mut);font-weight:700}
+#sheet .px8l .pxbq>small b{color:var(--ink);font-weight:850}#sheet .px8l .pxbq>small b.q{color:var(--red)}
+#sheet .px8l .pxbq3{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:7px}
+#sheet .px8l .pxbq3>span{display:flex;flex-direction:column;gap:1px;min-width:0;padding:6px 7px;border-radius:11px;background:var(--card);box-shadow:0 1px 0 color-mix(in srgb,var(--ink) 6%,transparent)}
+#sheet .px8l .pxbq3 small{font-size:10.5px;color:var(--mut);font-weight:750;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#sheet .px8l .pxbq3 b{font-size:15px;color:var(--ink);font-weight:900;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;direction:ltr;text-align:right}
+#sheet .px8l .pxbq3 b.n{color:var(--red)}
+#sheet .px8l .pxbq3 .af{background:var(--blu)}#sheet .px8l .pxbq3 .af small{color:rgba(255,255,255,.82)}#sheet .px8l .pxbq3 .af b{color:#fff}
+#sheet .px8l .pxbq3 .af.ng{background:var(--red)}
+/* v118.2 (روانی): کارت‌های فهرست حساب‌ها و ردیف‌های گردش حساب که بیرون از دید هستند چیده و رنگ نمی‌شوند تا به دید برسند
+   (content-visibility؛ قاب .swr خودش overflow:clip است، پس چیزی بریده نمی‌شود). اندازه تقریبی جای خالی = قد واقعی ردیف */
+#cures .swr{content-visibility:auto;contain-intrinsic-size:auto 119px}
+#view .fcard>.swr{content-visibility:auto;contain-intrinsic-size:auto 89px}

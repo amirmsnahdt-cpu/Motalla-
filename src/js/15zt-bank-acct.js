@@ -75,7 +75,10 @@ function bkDepSync(c,noSave){const s=bkSrcOf(c),now=new Date().toISOString();let
   for(const [k,w] of want){if(!w.R.length)continue;(c.txs=c.txs||[]).push({id:nid++,type:'inv',dk:'in',no:invNext(),date:w.date,rate:0,mz:0,items:[],xr:[],tax:false,disc:0,sub:0,total:0,
     pays:w.R,note:'',bl:k,at:w.at||now,by:'خودکار',cn:cnNext(c)});ch=1}
   if(ch){c.lastAt=now;if(!noSave)audBg(()=>saveCu())}return ch}
-function bkDepSyncAll(){let ch=lnkOrph();for(const c of bkCus()){if(bkSrcOf(c)||(c.txs||[]).some(t=>t.bl&&!t.del))ch+=bkDepSync(c,1);ch+=posDaySync(c)}if(ch)audBg(()=>saveCu());return ch}
+/* v118.2 (روانی زبانه بانک): وقتی از آخرین بار هیچ داده‌ای عوض نشده (DVN همه مجموعه‌ها، تعداد، امروز)، دوباره کل حساب‌ها مرور نمی‌شود —
+   قبلاً هر بار باز شدن زبانه بانک ~۳۵ میلی‌ثانیه (گوشی کند) فقط برای فهمیدن اینکه چیزی عوض نشده */
+const bkDsSig=()=>[todayISO(),custs.length,entries.length,batches.length,...['m_custs','m_entries','m_batches','m_sources','m_drafts','m_trash'].map(k=>DVN[k]||0)].join('|');
+function bkDepSyncAll(){if(bkDsSig()===bkDepSyncAll.s)return 0;let ch=lnkOrph();for(const c of bkCus()){if(bkSrcOf(c)||(c.txs||[]).some(t=>t.bl&&!t.del))ch+=bkDepSync(c,1);ch+=posDaySync(c)}if(ch)audBg(()=>saveCu());else bkDepSyncAll.s=bkDsSig();return ch}
 /* ردیف‌های «انتقال» قدیمی که طرف مقابل یک سند بودند (xf با inv) در جا به سند طرف مقابل تبدیل می‌شوند (همان شناسه و همان اثر) */
 function lnkUpgrade(c){let ch=0;for(const t of c.txs||[]){if(t.del||t.type!=='xf'||!t.inv||t.peer)continue;const C=custs.find(z=>String(z.id)===String(t.inv.cu)),T=C&&(C.txs||[]).find(z=>String(z.id)===String(t.inv.tx));
     const p=T&&(T.pays||[]).find(q=>String(q.xfId)===String(t.id));if(!p)continue;const r=+t.r||0;
