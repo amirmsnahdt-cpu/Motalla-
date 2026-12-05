@@ -344,9 +344,9 @@ async function rcpRead(source,worker,opts){const t0=rcpNow(),o=opts||{},tries=[]
   try{const cv=await rcpLoad(source),an=rcpAnalyze(cv);
     /* v111.8: «تیره» فقط برای تصویر صفحه (حالت تاریک برنامه بانک)؛ عکسِ رسید سفید روی میز تیره هم میانه تیره دارد و برعکس کردنش
        متن را سفید روی سیاه می‌کرد (tesseract تا ۴۰ ثانیه) → آستانه محلی */
-    const plan=o.plan||(an.dark&&an.shot?[{id:'inv',inv:1},{id:'inv+thr',inv:1,thr:1}]:an.dark?[{id:'thr',thr:1},{id:'inv+thr',inv:1,thr:1}]:an.shot?[{id:'plain'},{id:'thr',thr:1}]:[{id:'thr',thr:1},{id:'plain'}]),max=o.maxTries||2,good=o.good||7,budget=o.budgetMs||30000;
+    const plan=o.plan||(o.page?[{id:'page',raw:1}]:an.dark&&an.shot?[{id:'inv',inv:1},{id:'inv+thr',inv:1,thr:1}]:an.dark?[{id:'thr',thr:1},{id:'inv+thr',inv:1,thr:1}]:an.shot?[{id:'plain'},{id:'thr',thr:1}]:[{id:'thr',thr:1},{id:'plain'}]),max=o.maxTries||2,good=o.good||7,budget=o.budgetMs||30000;
     for(const v of plan){if(tries.length>=max||(tries.length&&rcpNow()-t0>budget*.55))break;const t1=rcpNow();let text='',cf=0,err='';
-      let lines=[];try{const img=rcpPrep(cv,an,v),r=await worker.recognize(img,{},{text:true,blocks:true,hocr:false,tsv:false});text=(r&&r.data&&r.data.text)||'';cf=(r&&r.data&&r.data.confidence)||0;lines=rcpLines(r,img.width/an.W)}catch(e){err=String(e&&e.message||e)}
+      /* ocr2 page: صفحه بازچینی‌شده (15zz-zzzp) همان‌طور که هست و با PSM 6 خوانده می‌شود */let lines=[];try{const img=v.raw?cv:rcpPrep(cv,an,v),r=v.raw&&typeof ocrRec==='function'?await ocrRec(worker,img,6,{full:1}):await worker.recognize(img,{},{text:true,blocks:true,hocr:false,tsv:false});text=(r&&r.data&&r.data.text)||'';cf=(r&&r.data&&r.data.confidence)||0;lines=rcpLines(r,img.width/an.W)}catch(e){err=String(e&&e.message||e)}
       const parsed=rcpParse(text,o);tries.push({variant:v.id,ms:Math.round(rcpNow()-t1),score:parsed.score||0,ocrConf:cf,chars:text.length,err});all.push({text,parsed});
       if(!best||(parsed.score||0)>(best.parsed.score||0))best={text,parsed,lines};if((parsed.score||0)>=good&&(parsed.conf.amount||0)>=.85)break;
       /* v111.8: تصمیم بیرونی (بررسی رسید واریزی: مبلغ و شبا پیدا شد) → خواندن دوم و رقم‌خوان فارسی لازم نیست */if(o.stop){let st=0;try{st=o.stop(text,parsed)}catch(e){}if(st){best={text,parsed,lines};o.stopped=1;break}}}

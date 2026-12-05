@@ -97,9 +97,9 @@ function fdScan(cv,lines,opt){const o=opt||{},t0=performance.now();const {B,W,H,
     if(s>=4&&(!best||s>best.s||(s===best.s&&+v>+best.v)))best=n}
   /* بی کلمه و بی جداکننده: تنها عددی که با ۰۰۰ تمام می‌شود و در خط شماره/تاریخ نیست (اطمینان کم → از کاربر پرسیده می‌شود) */
   if(!best){const C=out.filter(n=>n.v.length>=5&&n.v.length<=12&&/000$/.test(n.v)&&!/^0/.test(n.v)&&!kwX.test(n.lt));if(C.length===1){best=C[0];best.s=4;best.lo=1}}
-  const tom=/تومان|toman/i.test((lines||[]).map(x=>x.t).join(' '))&&!/ریال|ريال|rial/i.test((lines||[]).map(x=>x.t).join(' '));
+  const ltx=(lines||[]).map(x=>x.t).join(' '),hT=/تومان|تومن|toman/i.test(ltx),hR=/ریال|ريال|rial/i.test(ltx),tom=hT&&!hR;/* ocr2 uk: واحد فقط وقتی معلوم است که دقیقاً یکی از «ریال»/«تومان» در متن هست */
   const amt=best?(tom?+best.v:Math.round(+best.v/10)):0,c=best?(best.lo?.6:(best.g&&best.s>=9?.92:best.g?.82:best.s>=5?.78:.62)*(best.q<.35?1:.9)*(best.alt.length?.8:1)):0;
-  return {nums:out,amt,c:+c.toFixed(2),unit:tom?'toman':'rial',raw:best?best.v:'',ang,ms:Math.round(performance.now()-t0),D:o.D}}
+  return {nums:out,amt,c:+c.toFixed(2),unit:tom?'toman':'rial',uk:hT!==hR?1:0,raw:best?best.v:'',ang,ms:Math.round(performance.now()-t0),D:o.D}}
 /* یک رشته رقم/جداکننده → عدد؛ صفر فارسی و ویرگول هر دو کوچک‌اند → قاعده سه‌رقمی */
 function fdRun(R0,Hd,out,l,k){const isS=c=>c.z.hr<.6&&(c.b.v==='0'||c.b.v===','||c.b.v==='.');
   let R=R0.slice();while(R.length&&!FDV.includes(R[0].b.v)&&!isS(R[0]))R.shift();while(R.length&&!FDV.includes(R[R.length-1].b.v)&&!isS(R[R.length-1]))R.pop();
@@ -127,4 +127,6 @@ function fdSplit(L,W,c,Hd){const P=new Float32Array(c.w);for(let x=0;x<c.w;x++){
   const A=part(0,best.x),B=part(best.x,c.w);if(!A||!B)return null;if(A.b.d<.4&&B.b.d<.4&&A.z.hr>.55&&B.z.hr>.55)return [A,B];return null}
 /* متن کمکی برای ارزیابی‌ها (rcvNums، prvAmtLine) */
 function fdText(F){if(!F||!F.nums.length)return '';const gr=v=>v.replace(/\B(?=(\d{3})+(?!\d))/g,',');
-  return '\n'+F.nums.map(n=>n===F.best||n.v===F.raw?`مبلغ: ${gr(n.v)} ${F.unit==='toman'?'تومان':'ریال'}`:(n.g?gr(n.v):n.v)).join('\n')}
+  /* ocr2: جداکننده فقط برای عددی که واقعاً با جداکننده خوانده شده (n.g: الگوی سه‌رقمی جور درآمده — روی ۶۴ رسید رقم‌فارسی این عددها هیچ‌وقت ده‌برابر/یک‌دهم نبودند،
+     عددهای بی‌جداکننده ۵ بار یک صفر کم یا زیاد داشتند)؛ واحد فقط وقتی معلوم است */
+  return '\n'+F.nums.map(n=>n===F.best||n.v===F.raw?`مبلغ: ${n.g?gr(n.v):n.v}${F.uk===0?'':' '+(F.unit==='toman'?'تومان':'ریال')}`:(n.g?gr(n.v):n.v)).join('\n')}
