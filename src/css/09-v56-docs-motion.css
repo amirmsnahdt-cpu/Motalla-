@@ -6611,16 +6611,6 @@ html.cdsub .cdsc{display:none}
 .depbb.dl{background:color-mix(in srgb,var(--red) 11%,var(--card));color:var(--red)}
 /* ===== v117.4 تاریخچه کارها به سبک کیمیا (15zz-zzzm): کارت تیره بالا، نوار جستجو/انتخاب/بازه، ردیف‌های شماره‌دار با «قبلی ← جدید» ===== */
 .hs9w{display:flex;flex-direction:column;gap:10px;container:hs9/inline-size}
-.hs9w .rphd.hs9h{--tc:#5b6cff}
-.rpp .rphd.hx>.rpsm.hs9sm{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:6px!important}
-.rpp .rphd.hx>.rpsm.hs9sm>div{cursor:pointer;padding:8px 9px!important;transition:background .18s,box-shadow .18s;-webkit-tap-highlight-color:transparent}
-.rpp .rphd.hx>.rpsm.hs9sm>div:last-child:nth-child(odd){grid-column:auto}
-.rpp .rphd.hx>.rpsm.hs9sm>div b{font-variant-numeric:tabular-nums;font-size:17px;font-weight:900;color:#fff}
-.rpp .rphd.hx>.rpsm.hs9sm>div small{font-size:11px;font-weight:800;white-space:nowrap}
-.rpp .rphd.hx>.rpsm.hs9sm>div.hn small{color:#86efac!important}.rpp .rphd.hx>.rpsm.hs9sm>div.he small{color:#fcd34d!important}.rpp .rphd.hx>.rpsm.hs9sm>div.hd small{color:#fda4af!important}.rpp .rphd.hx>.rpsm.hs9sm>div.ht small{color:#fde68a!important}
-.rpp .rphd.hx>.rpsm.hs9sm>div.on{background:rgba(255,255,255,.2)!important;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.55)!important}
-.hs9w .seg.rpseg2.hs9seg button .i{width:15px;height:15px;vertical-align:-3px}
-.hs9w .seg.rpseg2.hs9seg{margin:0}
 .hs9todo,.hs9er{display:flex;align-items:center;gap:8px;padding:9px 12px;border-radius:14px;font-size:12.5px;font-weight:800}
 .hs9todo{background:var(--warn2);color:var(--warn);justify-content:space-between}.hs9todo .btn.sm{min-height:32px;padding:0 12px;border-radius:999px;font-size:12px}
 .hs9er{background:color-mix(in srgb,var(--blu) 9%,var(--card));color:var(--blu)}.hs9er .i{width:16px;height:16px;flex:none}
@@ -6630,19 +6620,6 @@ html.cdsub .cdsc{display:none}
 .hs9l .swr{border-radius:16px}
 .hs9r{position:relative;border-radius:16px;background:var(--card);box-shadow:0 0 0 1px color-mix(in srgb,var(--ink) 8%,transparent),0 1px 2px #16213a0d;overflow:hidden;border-inline-start:4px solid var(--ec)}
 .hs9r.und{opacity:.62}
-.hs9b{display:flex;flex-direction:column;align-items:stretch;gap:4px;width:100%;border:0;background:none;font:inherit;color:inherit;text-align:start;padding:10px 14px 11px 12px;cursor:pointer}
-.hs9t{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0;font-size:11.5px}
-.hs9n{font-style:normal;font-weight:900;font-size:11px;min-width:24px;height:20px;padding:0 6px;border-radius:7px;display:inline-grid;place-items:center;background:color-mix(in srgb,var(--ink) 8%,var(--card));color:var(--mut);font-variant-numeric:tabular-nums}
-.hs9tm{font-weight:900;font-variant-numeric:tabular-nums;color:var(--ink)}
-.hs9e{font-style:normal;font-weight:900;font-size:11px;padding:2px 8px;border-radius:999px;background:color-mix(in srgb,var(--ec) 14%,var(--card));color:var(--ec)}
-.hs9k{font-style:normal;font-weight:800;font-size:11px;padding:1px 7px;border-radius:999px;color:var(--mut);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ink) 14%,transparent)}
-.hs9u{display:inline-flex;align-items:center;gap:3px;color:var(--mut);font-weight:800;min-width:0;max-width:11em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hs9u .i{width:13px;height:13px;flex:none}
-.hs9a{font-style:normal;margin-inline-start:auto;font-size:10.5px;font-weight:900;padding:2px 7px;border-radius:999px;white-space:nowrap}
-.hs9a.ok{background:var(--ok2);color:var(--ok)}.hs9a.w{background:var(--warn2);color:var(--warn)}.hs9a.u{background:color-mix(in srgb,var(--ink) 8%,var(--card));color:var(--mut)}.hs9a.q{background:var(--blu2);color:var(--blu)}
-.hs9s{display:flex;align-items:baseline;gap:7px;min-width:0}
-.hs9s b{font-size:14.5px;font-weight:900;color:var(--ink);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.hs9s em{font-style:normal;flex:none;font-size:11px;font-weight:900;color:var(--blu);background:var(--blu2);padding:1px 7px;border-radius:7px;font-variant-numeric:tabular-nums}
-.hs9d{font-size:12px;color:var(--mut);font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .hs9cs{display:flex;flex-direction:column;gap:0;margin-top:3px;border-radius:11px;background:color-mix(in srgb,var(--ink) 3.5%,var(--card));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ink) 7%,transparent);overflow:hidden}
 .hs9c{display:flex;align-items:baseline;flex-wrap:wrap;column-gap:6px;row-gap:1px;padding:6px 10px;font-size:12px;line-height:1.5;min-width:0}
 .hs9c+.hs9c{border-top:1px solid color-mix(in srgb,var(--ink) 6%,transparent)}
@@ -6656,15 +6633,6 @@ html.cdsub .cdsc{display:none}
 .hs9cd .hs9cs{margin:0 0 6px}
 .hs9hd{display:none}
 .hs9w .hs9nt{margin-top:6px}
-@container hs9 (min-width:760px){
-  .hs9hd{display:grid;grid-template-columns:40px 52px 74px 80px 110px minmax(0,1fr) minmax(0,1.9fr);gap:8px;padding:7px 14px 7px 12px;border-radius:12px;background:color-mix(in srgb,var(--ink) 6%,var(--card));font-size:11.5px;font-weight:900;color:var(--mut);position:sticky;top:0;z-index:3}
-  .hs9b{display:grid;grid-template-columns:40px 52px 74px 80px 110px minmax(0,1fr) minmax(0,1.9fr);column-gap:8px;row-gap:4px;align-items:start}
-  .hs9t{display:contents}
-  .hs9n{grid-column:1;grid-row:1}.hs9tm{grid-column:2;grid-row:1}.hs9e{grid-column:3;grid-row:1;justify-self:start}.hs9k{grid-column:4;grid-row:1;justify-self:start}.hs9u{grid-column:5;grid-row:1;max-width:none}
-  .hs9a{grid-column:5;grid-row:2;justify-self:start;margin:0}
-  .hs9s{grid-column:6;grid-row:1/span 2;flex-direction:column;align-items:flex-start;gap:3px}.hs9s b{white-space:normal}
-  .hs9d{grid-column:7;grid-row:1;white-space:normal}.hs9cs{grid-column:7;grid-row:2;margin:0}
-}
 /* v117.6: کیبورد روی پنجره نشسته (صفحه کوچک نشده) → ته پنجره به اندازه کیبورد جا تا فیلدهای آخر هم بالای کیبورد بیایند (15zz-zzzn) */
 #ov:not(.hide) #sheet:not(:has(>.ckw.fix))::after{content:"";display:block;flex:none;height:var(--kbh,0px)}
 /* v117.8 جمله پیگیری واریزی‌ها در تنظیمات فاکتور (همان متنی که چاپ می‌شود) */
@@ -6672,23 +6640,10 @@ html.cdsub .cdsc{display:none}
 .ivwdp small{color:var(--mut);font-weight:800;margin-inline-end:4px}.ivwdp b{color:var(--blu);font-weight:900}
 .ivwdp:empty{display:none}
 /* ===== v118.0 تاریخچه شفاف‌تر: چه کاری (درشت) · روی چه کسی · تغییرها؛ ردیف تازه روشن می‌شود؛ کارت خلاصه کار برای خود کاربر ===== */
-.hs9w2{font-size:14.5px;font-weight:900;color:var(--ink);line-height:1.5;margin-top:1px}
-.hs9s{font-size:13px}.hs9s>span{font-weight:800;color:color-mix(in srgb,var(--ink) 78%,var(--mut));min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.hs9k.au{color:#5b6cff;box-shadow:inset 0 0 0 1px color-mix(in srgb,#5b6cff 35%,transparent);background:color-mix(in srgb,#5b6cff 8%,var(--card))}
-.hs9r.au .hs9w2{font-weight:800;color:color-mix(in srgb,var(--ink) 82%,var(--mut))}
 .hs9c.c-i b{color:var(--ink);font-weight:800}.hs9dl .hs9c i{min-width:5.5em}
 .hs9r.hs9new{animation:hs9New 1.8s ease-out 1}
 @keyframes hs9New{0%{box-shadow:0 0 0 3px color-mix(in srgb,var(--ec) 55%,transparent),0 0 0 9px color-mix(in srgb,var(--ec) 14%,transparent);background:color-mix(in srgb,var(--ec) 10%,var(--card))}100%{box-shadow:0 0 0 1px color-mix(in srgb,var(--ink) 8%,transparent),0 1px 2px #16213a0d;background:var(--card)}}
 @media (prefers-reduced-motion:reduce){.hs9r.hs9new{animation:none}}
-.hsbn{position:fixed;top:calc(env(safe-area-inset-top,0px) + 8px);left:50%;transform:translateX(-50%);z-index:960;width:min(94vw,520px);display:flex;flex-direction:column;align-items:stretch;gap:4px;padding:10px 12px 9px;border:0;border-radius:20px;text-align:start;font:inherit;color:var(--ink);background:color-mix(in srgb,var(--card) 96%,transparent);box-shadow:0 0 0 1px color-mix(in srgb,var(--ec) 30%,transparent),0 14px 34px -12px #0b142659;border-inline-start:4px solid var(--ec);touch-action:none;-webkit-backdrop-filter:blur(14px) saturate(1.4);backdrop-filter:blur(14px) saturate(1.4)}
-.hsbh{display:flex;align-items:center;gap:9px;min-width:0}
-.hsbi{flex:none;width:32px;height:32px;border-radius:11px;display:grid;place-items:center;background:color-mix(in srgb,var(--ec) 15%,var(--card));color:var(--ec)}.hsbi .i{width:18px;height:18px}
-.hsbh .tx{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.4}
-.hsbh .tx b{font-size:13.5px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.hsbh .tx small{font-size:12px;color:var(--mut);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.hsbl{display:flex;align-items:baseline;flex-wrap:wrap;column-gap:6px;padding:4px 8px;border-radius:9px;background:color-mix(in srgb,var(--ink) 4%,var(--card));font-size:12px;line-height:1.5}
-.hsbl i{font-style:normal;color:var(--mut);font-weight:800;min-width:5.5em}.hsbl s{color:color-mix(in srgb,var(--red) 75%,var(--mut));font-weight:700}.hsbl em{font-style:normal;color:var(--mut);font-weight:900}.hsbl b{font-weight:900}.hsbl.c-n b{color:var(--ok)}
-.hsbm{font-size:11px;font-weight:800;color:var(--blu);padding:1px 2px 0}
 /* v118.2: حساب بانک زیر مبلغ پنجره تخصیص — موجودی − در صف ارسال = قابل تخصیص، بعد از این */
 #sheet .px8l.hbq{gap:6px 10px}
 #sheet .px8l .pxbq{flex:1 1 100%;margin-top:2px;padding:8px 10px 9px;border-radius:14px;background:color-mix(in srgb,var(--blu) 7%,var(--card));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--blu) 16%,transparent);color:var(--mut);font-weight:700}
@@ -6752,3 +6707,76 @@ html.kbo #posD.pbl::before,#posD.pbl:has(.ptm-sq input:focus)::before{display:no
 .rcvgu.rb svg{width:15px;height:15px}
 @media (max-width:360px){.rcvgu.rb span{display:none}.rcvgu.rb{padding:8px}}
 @media (max-width:370px){#sheet .sh-h.rcvh{gap:5px}#sheet .sh-h.rcvh>.xgo.xtop:is(.rcvho,.rcvhu){padding:0 10px;gap:4px}#sheet .sh-h.rcvh>.xgo.xtop:is(.rcvho,.rcvhu) svg{width:15px;height:15px}}
+/* v118.6 (صاحب اپ: «نوتیفیکیشن‌ها فضای زیادی می‌گیرد و کار را مختل می‌کند»): اعلان‌های بالای صفحه = یک قرص کوچک یک‌خطی که لمس نمی‌گیرد؛ پیام‌ها (toast) و «نسخه تازه» هم جمع‌وجور */
+.ntp{position:fixed;z-index:960;top:calc(env(safe-area-inset-top,0px) + 9px);left:50%;transform:translateX(-50%);max-width:min(70vw,330px);height:32px;display:flex;align-items:center;gap:7px;padding:0 5px 0 12px;border-radius:16px;background:color-mix(in srgb,#0f172a 88%,transparent);color:#fff;font-size:12px;font-weight:800;line-height:1;white-space:nowrap;pointer-events:none;box-shadow:0 8px 20px -10px #0b142688;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.ntp.lo{top:calc(env(safe-area-inset-top,0px) + 58px)}
+.ntp>i{flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:var(--c,var(--blu));color:#fff}.ntp>i .i{width:13px;height:13px}
+.ntp>span{min-width:0;overflow:hidden;text-overflow:ellipsis;padding-block:2px}
+.ntp>em{flex:none;font-style:normal;font-size:10.5px;font-weight:800;padding:3px 7px;border-radius:9px;background:#ffffff26}
+html.andr .ntp{-webkit-backdrop-filter:none;backdrop-filter:none;background:#0f172af2}
+#toast{width:auto!important;max-width:min(88vw,420px)!important;padding:6px 7px 6px 13px!important;border-radius:19px!important;gap:8px!important;font-size:12.5px!important;line-height:1.45!important}
+#toast .ti{width:24px!important;height:24px!important}#toast .ti svg{width:14px;height:14px}
+#toast button{padding:6px 11px!important;font-size:12.5px!important}
+#toast.show{pointer-events:none}#toast.show button{pointer-events:auto}
+#updn{left:50%!important;right:auto!important;width:max-content;max-width:min(92vw,400px)!important;margin:0!important;translate:-50% 0;padding:5px 5px 5px 6px!important;gap:8px!important;border-radius:20px!important}
+#updn .ui{width:28px!important;height:28px!important}#updn .ui svg{width:15px!important;height:15px!important}
+#updn .tx small{display:none}#updn .tx b{font-size:12.5px!important}
+#updn .go{padding:7px 11px!important;font-size:12.5px!important;border-radius:13px!important}
+#updn .ux{width:28px!important;height:28px!important;font-size:17px!important}
+
+/* ===== v118.6 تاریخچه جمع‌وجور (صاحب اپ: «تاریخچه باید بهتر بشه»): بالای صفحه = نوار چهار شمارنده + جستجو + یک خط؛ هر کار دو خط + حداکثر دو تغییر، بقیه با «N تغییر دیگر» ===== */
+.hs9k4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:6px;border-radius:20px;background:linear-gradient(135deg,#171a2b,#2b2f55);box-shadow:0 10px 22px -14px #171a2bcc}
+.hs9k4>button{display:flex;flex-direction:column;align-items:flex-start;gap:1px;min-width:0;border:0;font:inherit;cursor:pointer;padding:7px 10px 8px;border-radius:14px;background:rgba(255,255,255,.07);color:#fff;text-align:start;-webkit-tap-highlight-color:transparent}
+.hs9k4>button small{font-size:11px;font-weight:800;white-space:nowrap}.hs9k4>button b{font-size:17px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.25}
+.hs9k4>.hn small{color:#86efac}.hs9k4>.he small{color:#fcd34d}.hs9k4>.hd small{color:#fda4af}.hs9k4>.ht small{color:#fde68a}
+.hs9k4>button.on{background:rgba(255,255,255,.22);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.6)}
+.hs9ml{display:flex;align-items:center;gap:10px;margin:-2px 4px 0;font-size:12.5px;color:var(--mut);font-weight:700;min-height:28px}
+.hs9ml>span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hs9ml>span b{color:var(--ink);font-weight:900}
+.hs9ml .lnk{flex:none;margin:0;padding:4px 0;font-size:12.5px;font-weight:800}
+.hs9ord{flex:none;display:inline-flex;align-items:center;gap:4px;border:0;background:none;font:inherit;font-size:12.5px;font-weight:900;color:var(--blu);padding:4px 0;cursor:pointer}.hs9ord .i{width:15px;height:15px}
+.hs9l{gap:7px}
+.hs9l>.swr{content-visibility:auto;contain-intrinsic-size:auto 92px}
+.hs9r{display:flex;flex-direction:column}
+.hs9b{display:flex;flex-direction:column;align-items:stretch;gap:3px;width:100%;border:0;background:none;font:inherit;color:inherit;text-align:start;padding:9px 12px 10px 12px;cursor:pointer;min-width:0}
+.hs9t{display:flex;align-items:baseline;gap:7px;min-width:0;padding-inline-end:92px;min-height:24px}
+.hs9n{display:none}
+.hs9e{flex:none;font-style:normal;font-weight:900;font-size:11px;line-height:1.5;padding:1px 8px;border-radius:999px;background:color-mix(in srgb,var(--ec) 14%,var(--card));color:var(--ec)}
+.hs9w2{min-width:0;font-size:14px;font-weight:900;color:var(--ink);line-height:1.5;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+.hs9r.au .hs9w2{font-weight:800;color:color-mix(in srgb,var(--ink) 82%,var(--mut))}
+.hs9s{display:flex;align-items:center;gap:6px;min-width:0;font-size:12px;color:var(--mut);font-weight:700;white-space:nowrap}
+.hs9sn{min-width:0;flex:0 1 auto;overflow:hidden;text-overflow:ellipsis;font-weight:800;color:color-mix(in srgb,var(--ink) 80%,var(--mut));font-size:12.5px}
+.hs9s>em{font-style:normal;flex:none;font-size:11px;font-weight:900;color:var(--blu);background:var(--blu2);padding:0 6px;border-radius:7px;font-variant-numeric:tabular-nums;line-height:1.6}
+.hs9k{display:none;font-style:normal}
+.hs9k.au{display:inline;flex:none;font-size:10.5px;font-weight:800;color:#5b6cff;padding:0 6px;border-radius:999px;box-shadow:inset 0 0 0 1px color-mix(in srgb,#5b6cff 35%,transparent);line-height:1.6}
+.hs9u{flex:0 1 auto;display:inline-flex;align-items:center;gap:3px;min-width:3.5em;overflow:hidden;text-overflow:ellipsis;margin-inline-start:auto}.hs9u .i{width:12px;height:12px;flex:none}
+.hs9tm{flex:none;font-weight:800;font-variant-numeric:tabular-nums;color:var(--mut)}
+.hs9a{position:absolute;inset-inline-end:9px;top:8px;z-index:1;display:inline-flex;align-items:center;gap:3px;font:inherit;font-style:normal;font-size:11px;font-weight:900;line-height:1;height:26px;padding:0 9px;border-radius:13px;border:0;white-space:nowrap}
+.hs9a .i{width:12px;height:12px}
+.hs9a.ok{background:var(--ok2);color:var(--ok)}.hs9a.w{background:var(--warn2);color:var(--warn)}.hs9a.u{background:color-mix(in srgb,var(--ink) 8%,var(--card));color:var(--mut)}.hs9a.q{background:var(--blu2);color:var(--blu)}
+button.hs9a{cursor:pointer;box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--warn) 45%,transparent);-webkit-tap-highlight-color:transparent}
+button.hs9a::after{content:"";position:absolute;inset:-8px -6px}
+.hs9x{display:flex;flex-direction:column;gap:0;margin-top:3px;padding-inline-start:9px;border-inline-start:2px solid color-mix(in srgb,var(--ec) 38%,transparent)}
+.hs9y{display:flex;align-items:baseline;gap:7px;font-size:12px;line-height:1.6;min-width:0}
+.hs9y>i{flex:none;font-style:normal;color:var(--mut);font-weight:800;font-size:11.5px;max-width:9.5em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hs9y>i u{text-decoration:none;color:var(--ink);opacity:.75}
+.hs9y>span{min-width:0;display:flex;flex-wrap:wrap;align-items:baseline;column-gap:5px}
+.hs9y s{color:color-mix(in srgb,var(--red) 70%,var(--mut));text-decoration-thickness:1px;font-weight:700;overflow-wrap:anywhere}
+.hs9y em{font-style:normal;color:var(--mut);font-weight:900}
+.hs9y b{color:var(--ink);font-weight:800;overflow-wrap:anywhere}
+.hs9y.c-n b{color:var(--ok)}.hs9y.c-d s{color:var(--red)}
+.hs9mo2{display:flex;align-items:center;justify-content:center;gap:4px;width:100%;border:0;border-top:1px solid color-mix(in srgb,var(--ink) 7%,transparent);background:color-mix(in srgb,var(--ink) 2.5%,var(--card));font:inherit;font-size:11.5px;font-weight:900;color:var(--blu);padding:6px 10px;cursor:pointer}
+.hs9mo2 .i{width:13px;height:13px;rotate:90deg;transition:rotate .18s}.hs9r.op .hs9mo2 .i{rotate:-90deg}
+@container hs9 (min-width:760px){
+  .hs9hd{display:grid;grid-template-columns:40px 52px 74px 80px 110px minmax(0,1fr) minmax(0,1.9fr);gap:8px;padding:7px 14px 7px 12px;border-radius:12px;background:color-mix(in srgb,var(--ink) 6%,var(--card));font-size:11.5px;font-weight:900;color:var(--mut);position:sticky;top:0;z-index:3}
+  .hs9b{display:grid;grid-template-columns:40px 52px 74px 80px 110px minmax(0,1fr) minmax(0,1.9fr);column-gap:8px;row-gap:4px;align-items:start;padding-inline-end:104px}
+  .hs9t,.hs9s{display:contents}
+  .hs9n{display:inline-grid;place-items:center;grid-column:1;grid-row:1;font-style:normal;font-weight:900;font-size:11px;height:20px;border-radius:7px;background:color-mix(in srgb,var(--ink) 8%,var(--card));color:var(--mut)}
+  .hs9tm{grid-column:2;grid-row:1;color:var(--ink)}.hs9e{grid-column:3;grid-row:1;justify-self:start}.hs9k{display:inline;grid-column:4;grid-row:1;justify-self:start;font-size:11.5px;font-weight:800;color:var(--mut)}.hs9k.au{grid-row:2}
+  .hs9u{grid-column:5;grid-row:1;margin:0;font-size:12px;color:var(--mut);font-weight:700}
+  .hs9sn{grid-column:6;grid-row:1;white-space:normal}.hs9s>em{grid-column:6;grid-row:2;justify-self:start}
+  .hs9w2{grid-column:7;grid-row:1}.hs9x{grid-column:7;grid-row:2;margin:0}
+}
+.hs9w .fday.hs9dh{margin:-4px 2px -2px;padding-block:6px}
+.hs9l+.hs9l{margin-top:-3px}
+/* v118.6 (روانی): ردیف‌های کشیدنی بیرون از دید در همه فهرست‌های صفحه حساب و چیده نمی‌شوند (خانه سه فهرست ۳۰ ردیفی = ۲۸۰۰ جزء می‌ساخت)؛ .swr خودش overflow:clip است. :where تا اندازه‌های دقیق‌تر بالا (مشتری‌ها، گردش حساب، تاریخچه) سر جایشان بمانند */
+:where(#view) .swr{content-visibility:auto;contain-intrinsic-size:auto 72px}

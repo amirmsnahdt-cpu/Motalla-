@@ -80,7 +80,7 @@ function tlAcc(of,un){const n=(of||[]).length+(un||[]).length;if(!n)return;logA(
   if(!$('ov').classList.contains('hide')&&$('sheet').querySelector('.tldoc2')){const x=audit.find(a=>String(a.id)===String((of||un)[0]));if(x&&(of||un).length===1)sheetKeep(tlDocHTML(x));else closeSheet()}
   const v=$('view'),y=v?v.scrollTop:0;render();if(v)v.scrollTop=y;
   if(!RM()&&of)of.slice(0,20).forEach(id=>{const b=document.querySelector(`.swr [data-ev="${id}"] .bri`)||document.querySelector(`[data-act=tlOpen][data-ev="${id}"] .bri`);if(b&&b.animate)b.animate([{transform:'scale(.4)'},{transform:'scale(1.2)'},{transform:'none'}],{duration:360,easing:'cubic-bezier(.3,1.4,.5,1)'})})}
-ACT.tlChk=d=>{const x=audit.find(a=>String(a.id)===String(d.ev));if(!x||tlDone(x))return;tlAcc([x.id]);toast('«'+(x.summary||'فعالیت')+'» وارد سیستم شد ✓')};
+ACT.tlChk=d=>{const x=audit.find(a=>String(a.id)===String(d.ev));if(!x||tlDone(x))return;tlAcc([x.id]);/* v118.6: «وارد نشده» حالا با یک لمس تأیید می‌شود → همان‌جا «لغو» هم دارد */toast('«'+(x.summary||'فعالیت')+'» وارد سیستم شد ✓',false,'لغو',()=>ACT.tlUn({ev:x.id}))};
 ACT.tlUn=d=>{const x=audit.find(a=>String(a.id)===String(d.ev));if(!x||!tlDone(x))return;tlAcc(null,[x.id]);toast('تأیید برداشته شد')};
 ACT.tlChkAll=()=>{const L=audit.filter(x=>x.ts&&x.type!=='acc'&&!x.undone&&!tlDone(x));if(!L.length)return;askConfirm(toFa(L.length)+' فعالیتِ واردنشده همه «وارد سیستم حسابداری شد» علامت بخورند؟','تأیید همه',()=>{tlAcc(L.map(x=>x.id));toast(toFa(L.length)+' فعالیت تأیید شد ✓')})};
 ACT.tlF=d=>{tlF=d.f;histOpen=new Set();const v=$('view');render();if(v)v.scrollTop=0};
@@ -88,20 +88,25 @@ ACT.tlF=d=>{tlF=d.f;histOpen=new Set();const v=$('view');render();if(v)v.scrollT
 const tlNtOk=()=>typeof Notification!=='undefined'&&Notification.permission==='granted';
 const tlNtBtn=()=>typeof Notification==='undefined'?'':tlNtOk()?`<span class="tlnb on">${ic('check')} اعلان روی گوشی روشن است</span>`:`<button class="tlnb" data-act="tlNtOn">${ic('bell')} روشن کردن اعلان روی گوشی</button>`;
 ACT.tlNtOn=async()=>{try{const p=await Notification.requestPermission();toast(p==='granted'?'اعلان روشن شد ✓':'اجازه اعلان داده نشد',p!=='granted');render()}catch(e){toast('این مرورگر اعلان را پشتیبانی نمی‌کند',true)}};
-function tlNotify(L){L=L.filter(x=>x&&x.ts&&x.type!=='acc'&&x.user!==who());if(!L.length)return;const x=L[0],[,lab,ico,col]=TLK(x),title=L.length>1?toFa(L.length)+' فعالیت تازه':(x.summary||lab),body=L.length>1?L.slice(0,3).map(z=>z.summary).join('، '):(x.user||'')+(x.detail?' · '+String(x.detail).split(' | ')[0]:'');
-  let B=$('tlbn');if(B)B.remove();B=document.createElement('button');B.id='tlbn';B.className='tlbn';B.style.setProperty('--c',col);B.innerHTML=`<span class="tld">${ic(ico)}</span><span class="tx"><b>${esc(title)}</b><small>${esc(body)}</small></span><em>${hm(x.ts)}</em>`;
-  B.onclick=()=>{if(B._sw)return;B.remove();if(cur!=='audit'){histTab='ev';go('audit')}};document.body.appendChild(B);
-  /* v77.5 (خواسته صاحب اپ): اعلان با کشیدن به بالا، چپ یا راست کنار می‌رود */
-  {let g=null;B.addEventListener('touchstart',e=>{const t=e.touches[0];g={x:t.clientX,y:t.clientY,dx:0,dy:0};B.style.transition='none'},{passive:true});
-   B.addEventListener('touchmove',e=>{if(!g)return;const t=e.touches[0];g.dx=t.clientX-g.x;g.dy=Math.min(0,t.clientY-g.y);if(Math.abs(g.dx)>6||g.dy<-6){B._sw=1;if(e.cancelable)e.preventDefault()}
-     const h=Math.abs(g.dx)>-g.dy;B.style.transform=h?`translate(calc(-50% + ${g.dx}px),0)`:`translate(-50%,${g.dy}px)`;B.style.opacity=String(1-Math.min(.8,(h?Math.abs(g.dx)/220:-g.dy/120)))},{passive:false});
-   B.addEventListener('touchend',()=>{if(!g)return;const z=g;g=null;const h=Math.abs(z.dx)>-z.dy,far=h?Math.abs(z.dx)>70:z.dy<-30;
-     B.style.transition='transform .26s cubic-bezier(.2,.9,.3,1),opacity .26s ease';
-     if(far){clearTimeout(tlNotify.t);B.style.transform=h?`translate(calc(-50% + ${z.dx>0?'110vw':'-110vw'}),0)`:'translate(-50%,-160%)';B.style.opacity='0';setTimeout(()=>B.remove(),270)}
-     else{B.style.transform='translate(-50%,0)';B.style.opacity='1';setTimeout(()=>{B._sw=0},50)}},{passive:true})}
-  if(!RM()&&B.animate)B.animate([{transform:'translate(-50%,-140%)',opacity:0},{transform:'translate(-50%,0)',opacity:1}],{duration:520,easing:'cubic-bezier(.2,1.25,.4,1)',fill:'backwards'});
-  clearTimeout(tlNotify.t);tlNotify.t=setTimeout(()=>{if(!B.isConnected)return;if(RM()||!B.animate){B.remove();return}B.animate([{transform:'translate(-50%,0)',opacity:1},{transform:'translate(-50%,-140%)',opacity:0}],{duration:300,easing:'ease-in',fill:'forwards'}).onfinish=()=>B.remove()},6000);
-  try{if('vibrate' in navigator)navigator.vibrate(30)}catch(e){}
-  if(tlNtOk()&&document.visibilityState!=='visible'){const o={body,tag:'motalla-'+x.id,icon:'icon-192.png'};(navigator.serviceWorker&&navigator.serviceWorker.ready?navigator.serviceWorker.ready.then(r=>r.showNotification(title,o)):Promise.reject()).catch(()=>{try{new Notification(title,o)}catch(e){}})}}
+/* v118.6 (صاحب اپ: «نوتیفیکیشن‌ها فضای زیادی می‌گیرد و کار با نرم‌افزار را مختل می‌کند»): همه اعلان‌های بالای صفحه یک «قرص» کوچک یک‌خطی است
+   (ntPill): خودش لمس نمی‌گیرد (pointer-events:none) پس هیچ دکمه‌ای را نمی‌پوشاند؛ اگر جای خالی زیرش زده شود همان کار اعلان (رفتن به تاریخچه/جزئیات) انجام می‌شود.
+   اعلان کار همکاران: حداکثر هر ۱۵ ثانیه یک بار (بقیه جمع می‌شود: «N کار تازه»)، ۲٫۶ ثانیه، بدون لرزش؛ خاموش/روشن در «به انتخاب خودم» تاریخچه (m_tlbn). */
+const tlBnOn=()=>{try{return LS.getItem('m_tlbn')!=='0'}catch(e){return true}};
+ACT.tlBn=()=>{try{LS.setItem('m_tlbn',tlBnOn()?'0':'1')}catch(e){}if(typeof hsFiltHTML==='function')sheetKeep(hsFiltHTML());toast(tlBnOn()?'اعلان کار همکاران روشن شد':'اعلان کار همکاران خاموش شد')};
+function ntHide(B,fast){if(!B||!B.isConnected)return;clearTimeout(B._t);B._tap=null;if(RM()||!B.animate){B.remove();return}B.animate([{opacity:1,transform:'translate(-50%,0) scale(1)'},{opacity:0,transform:'translate(-50%,-8px) scale(.94)'}],{duration:fast?120:220,easing:'ease-in',fill:'forwards'}).onfinish=()=>B.remove()}
+function ntPill(o){let B=$('ntp');if(B)B.remove();B=document.createElement('div');B.id='ntp';B.className='ntp'+(o.cls?' '+o.cls:'');B.setAttribute('role','status');if(o.col)B.style.setProperty('--c',o.col);
+  const T=$('toast');if(T&&T.classList.contains('show'))B.classList.add('lo');
+  B.innerHTML=`<i>${ic(o.ico||'check')}</i><span>${esc(o.t||'')}</span>${o.n?`<em>${esc(o.n)}</em>`:''}`;B._tap=o.tap||null;document.body.appendChild(B);
+  if(!RM()&&B.animate)B.animate([{opacity:0,transform:'translate(-50%,-10px) scale(.92)'},{opacity:1,transform:'translate(-50%,0) scale(1)'}],{duration:240,easing:'cubic-bezier(.2,1.2,.4,1)',fill:'backwards'});
+  B._t=setTimeout(()=>ntHide(B),o.ms||2400);return B}
+/* لمس روی جای قرص: اگر زیرش دکمه/ورودی است همان کار خودش را می‌کند؛ اگر جای خالی است کار اعلان انجام می‌شود */
+document.addEventListener('click',e=>{const B=$('ntp');if(!B||!B._tap)return;const r=B.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)return;
+  if(e.target&&e.target.closest&&e.target.closest('button,a,input,select,textarea,label,[data-act],[role="button"]'))return;const f=B._tap;ntHide(B,1);try{f()}catch(x){}},true);
+function tlNotify(L){L=L.filter(x=>x&&x.ts&&x.type!=='acc'&&x.user!==who());if(!L.length)return;const x=L[0],[,lab,ico,col]=TLK(x);
+  /* اعلان سیستم وقتی برنامه جلوی چشم نیست (مثل قبل) */
+  if(tlNtOk()&&document.visibilityState!=='visible'){const title=L.length>1?toFa(L.length)+' فعالیت تازه':(x.summary||lab),body=L.length>1?L.slice(0,3).map(z=>z.summary).join('، '):(x.user||'')+(x.detail?' · '+String(x.detail).split(' | ')[0]:''),o={body,tag:'motalla-'+x.id,icon:'icon-192.png'};(navigator.serviceWorker&&navigator.serviceWorker.ready?navigator.serviceWorker.ready.then(r=>r.showNotification(title,o)):Promise.reject()).catch(()=>{try{new Notification(title,o)}catch(e){}})}
+  if(!tlBnOn()||cur==='audit')return;
+  const now=Date.now();tlNotify.n=(tlNotify.n||0)+L.length;if(now-(tlNotify.at||0)<15000)return;const n=tlNotify.n;tlNotify.n=0;tlNotify.at=now;
+  ntPill({ico,col,t:n>1?toFa(n)+' کار تازه از همکاران':((x.user?String(x.user).split(' ')[0]+': ':'')+(x.summary||lab)),ms:2600,tap:()=>{if(cur!=='audit'){histTab='ev';go('audit')}}})}
 
 ACT.tlMore=()=>{tlLim+=300;const v=$('view'),y=v.scrollTop;render();v.scrollTop=y};

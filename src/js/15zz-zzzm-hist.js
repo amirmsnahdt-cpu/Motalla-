@@ -99,7 +99,7 @@ function audChAttach(A,CH){const R=(A.rows||[]).map(id=>audit.find(a=>String(a.i
 
 /* ================= صفحه ================= */
 /* v118.0 (صاحب اپ: «به‌روز نیست و فعالیت‌های قدیمی را نشان می‌دهد»): پیش‌فرض تازه‌ترین بالا؛ انتخاب روی همین گوشی می‌ماند */
-const HS={f:'',t:'',q:'',ev:'all',us:[],ks:[],lim:40,o:(()=>{try{return LS.getItem('m_hso')==='a'?'a':'d'}catch(e){return 'd'}})(),seen:null,srv:null,ld:0,er:'',init:0,d:null};
+const HS={op:new Set(),f:'',t:'',q:'',ev:'all',us:[],ks:[],lim:40,o:(()=>{try{return LS.getItem('m_hso')==='a'?'a':'d'}catch(e){return 'd'}})(),seen:null,srv:null,ld:0,er:'',init:0,d:null};
 const HSEV={n:['ثبت','#178049'],e:['ویرایش','#b7791f'],d:['حذف','#d23c48'],o:['سایر','#6b7385']};
 const HSK={doc:'سند',acc:'حساب',dep:'واریزی',bank:'بانک',list:'لیست واریز',al:'تخصیص',set:'تنظیمات',tr:'سطل',tag:'اتیکت',msg:'پیام',o:'سایر'};
 function hsInit(){if(HS.init)return;HS.init=1;HS.f=HS.t=todayISO()}
@@ -119,11 +119,11 @@ function hsMeta(x){let m=HSMC.get(x);if(m)return m;let L=Array.isArray(x.ch)?x.c
   const core=L.filter(z=>z[4]!=='ردیف'&&!/^مانده/.test(z[4])),evs=new Set((core.length?core:L).map(z=>z[0])),ev=L.length?(evs.size===1?[...evs][0]:'e'):hsEv0(x),k=L.length?L[0][1]:hsK0(x);
   const parts=String(x.detail||'').split(' | ').filter(Boolean);let s=L.length?L[0][2]:'',r=L.length?L.find(z=>z[3])?.[3]||'':'';
   if(!s){const c=x.cu!=null&&custs.find(z=>String(z.id)===String(x.cu));s=c?cuName(c):(parts[0]||'')}if(!r){const n=tlNum(x);r=n?toFa(n):''}
-  const txt=toFa([x.summary,x.detail,x.user,s,r,HSK[k],HSEV[ev][0],...L.flat().filter(z=>typeof z==='string')].join(' ')).replace(/ي/g,'ی').replace(/ك/g,'ک');
+  /* متن جستجو فقط وقتی جستجو می‌شود ساخته می‌شود (v118.6) */const mkTxt=()=>toFa([x.summary,x.detail,x.user,s,r,HSK[k],HSEV[ev][0],...L.flat().filter(z=>typeof z==='string')].join(' ')).replace(/ي/g,'ی').replace(/ك/g,'ک');
   /* v118.0: ردیف‌های قدیمی (بدون «قبلی ← جدید») = بخش‌های شرح همان کار، هر کدام یک خط («برچسب: مقدار» جدا می‌شود) */
   const D=L.length?[]:parts.slice(parts[0]&&parts[0]===s?1:0).slice(0,4).map(p=>{const q=p.match(/^([^:：]{2,22})[:：]\s*(.+)$/);return q?[q[1],toFa(q[2])]:['',toFa(p)]});
   const au=/خودکار/.test(String(x.summary||''))||x.type==='sync';
-  m={ev,k,s,r,L,D,au,txt};HSMC.set(x,m);return m}
+  m={ev,k,s,r,L,D,au,get txt(){const v=mkTxt();Object.defineProperty(m,'txt',{value:v});return v}};HSMC.set(x,m);return m}
 function hsX(id){return audit.find(a=>String(a.id)===String(id))||(HS.srv&&HS.srv.rows.find(a=>String(a.id)===String(id)))||null}
 /* همه ردیف‌های بازه: گوشی + سرور (قدیمی‌ترها) */
 function hsRange(){const a=hsUtc(HS.f),b=hsUtc(HS.t,1),M=new Map(),ok=x=>{if(!x||!x.ts||x.type==='acc')return false;const v=Date.parse(x.ts);return (a==null||v>=a)&&(b==null||v<b)};
@@ -149,35 +149,46 @@ function hsChL(m,max){const L=m.L;if(!L.length)return '';const S=L.slice(0,max||
 const HSNEW=new Map();function hsNewMs(x){const id=String(x.id);if(HS.seenOk&&HS.seen&&!HS.seen.has(id)&&!HSNEW.has(id))HSNEW.set(id,Date.now());const t=HSNEW.get(id);if(t==null)return 0;const e=Date.now()-t;if(e>1800){HSNEW.delete(id);return 0}return e+1}
 /* عنوان «چه کاری»: ردیف‌های خودکار تاریخچه (15zl، auto:1) متن «دکمه · صفحه» دارند → «ثبت حساب · «حساب تازه»» */
 function hsWhat(x,m,lab){const sm=String(x.summary||'');if(!x.auto)return sm||lab;const q=(sm.match(/«([^»]{1,40})»/)||[])[1]||'',K=HSK[m.k]||'',t=(m.ev==='o'?lab:HSEV[m.ev][0])+(K?' '+K:'');return q&&!q.includes(K)&&!t.includes(q)?t+' · «'+q+'»':t}
-function hsRowH(x,no){const m=hsMeta(x),E=HSEV[m.ev],dn=!x._s&&tlDone(x),st=x._s?'':x.undone?'<em class="hs9a u">لغو شد</em>':dn?'<em class="hs9a ok">✓ وارد شد</em>':'<em class="hs9a w">وارد نشده</em>',q=typeof SY!=='undefined'&&SY.pend&&(('audit|'+x.id) in SY.pend)?'<em class="hs9a q">در صف ارسال</em>':'';
-  const lab=m.ev==='o'?((EVT[x.type]||[])[0]||'سایر'):E[0],nw=hsNewMs(x);
-  /* v118.0 (صاحب اپ: «تغییراتش شفاف باشد؛ کاربر حتماً بفهمد چه اتفاقی می‌افتد»): خط اول = چه کاری (درشت)، خط دوم = روی چه کسی/چه سندی، بعد تغییرها یا جزئیات */
-  const det=m.L.length?hsChL(m,5):m.D.length?`<span class="hs9cs hs9dl">${m.D.map(z=>`<span class="hs9c c-i">${z[0]?`<i>${esc(z[0])}</i>`:''}<b>${esc(z[1])}</b></span>`).join('')}</span>`:'';
-  const inner=`<div class="hs9r e-${m.ev}${x.undone?' und':''}${m.au?' au':''}${nw?' hs9new':''}" style="--ec:${E[1]}${nw?';animation-delay:-'+(nw-1)+'ms':''}"><button type="button" class="hs9b" data-act="hsGo" data-ev="${esc(x.id)}">
-  <span class="hs9t"><em class="hs9n">${toFa(no)}</em><b class="hs9tm">${hm(x.ts)}</b><i class="hs9e">${esc(lab)}</i><i class="hs9k">${esc(HSK[m.k]||'سایر')}</i>${m.au?'<i class="hs9k au">خودکار</i>':''}<span class="hs9u">${ic('user')}${esc(x.user||'—')}</span>${q||st}</span>
-  <b class="hs9w2">${esc(hsWhat(x,m,lab))}</b>
-  ${m.s&&m.s!==x.summary?`<span class="hs9s"><span>${esc(m.s)}</span>${m.r?`<em>${esc(m.r)}</em>`:''}</span>`:m.r?`<span class="hs9s"><em>${esc(m.r)}</em></span>`:''}${det}</button></div>`;
+/* v118.6 (صاحب اپ: «تاریخچه باید بهتر بشه»؛ ویدئو: هر کار یک کارت بلند ۵ تا ۱۵ خطی بود و در هر صفحه فقط سه کار دیده می‌شد):
+   هر کار = خط ۱ «چه کاری» + دکمه «وارد نشده» (یک لمس = وارد سیستم شد)، خط ۲ «روی چه کسی · شناسه · کاربر · ساعت»، بعد حداکثر دو تغییر؛
+   بقیه تغییرها با «N تغییر دیگر» در همان‌جا باز می‌شود (HS.op) — لمس ردیف همان سند/حساب را باز می‌کند */
+const hsLn=(z,m)=>`<span class="hs9y c-${z[0]}"><i>${esc(z[4])}${z[2]&&z[2]!==m.s?` <u>${esc(z[2])}</u>`:''}</i><span>${z[5]?`<s>${esc(z[5])}</s>`:''}${z[5]&&z[6]?'<em>←</em>':''}${z[6]?`<b>${esc(z[6])}</b>`:''}</span></span>`;
+function hsRowH(x,no){const m=hsMeta(x),E=HSEV[m.ev],id=String(x.id),dn=!x._s&&tlDone(x),pend=typeof SY!=='undefined'&&SY.pend&&(('audit|'+x.id) in SY.pend);
+  const lab=m.ev==='o'?((EVT[x.type]||[])[0]||'سایر'):E[0],nw=hsNewMs(x),what=hsWhat(x,m,lab),op=HS.op.has(id);
+  const LL=m.L.length?m.L.map(z=>hsLn(z,m)):m.D.map(z=>`<span class="hs9y c-i">${z[0]?`<i>${esc(z[0])}</i>`:''}<span><b>${esc(z[1])}</b></span></span>`),S=op||LL.length<=3?LL:LL.slice(0,2),k=LL.length-S.length;
+  const sub=m.s&&m.s!==x.summary&&!what.includes(m.s)?m.s:'';
+  const st=x._s?'':x.undone?'<em class="hs9a u">لغو شد</em>':pend?'<em class="hs9a q">در صف ارسال</em>':dn?`<em class="hs9a ok">${ic('check')}وارد شد</em>`:canAct('tlChk')?`<button type="button" class="hs9a w" data-act="tlChk" data-ev="${esc(x.id)}" aria-label="وارد سیستم حسابداری شد">${ic('clock')}وارد نشده</button>`:`<em class="hs9a w">${ic('clock')}وارد نشده</em>`;
+  const inner=`<div class="hs9r e-${m.ev}${x.undone?' und':''}${m.au?' au':''}${nw?' hs9new':''}${op?' op':''}" data-no="${no}" style="--ec:${E[1]}${nw?';animation-delay:-'+(nw-1)+'ms':''}"><button type="button" class="hs9b" data-act="hsGo" data-ev="${esc(x.id)}">
+  <span class="hs9t"><em class="hs9n">${toFa(no)}</em><i class="hs9e">${esc(lab)}</i><b class="hs9w2">${esc(what)}</b></span>
+  <span class="hs9s">${sub?`<span class="hs9sn">${esc(sub)}</span>`:''}${m.r?`<em>${esc(m.r)}</em>`:''}<i class="hs9k">${esc(HSK[m.k]||'سایر')}</i>${m.au?'<i class="hs9k au">خودکار</i>':''}<span class="hs9u">${ic('user')}${esc(x.user||'—')}</span><b class="hs9tm">${hm(x.ts)}</b></span>
+  ${S.length?`<span class="hs9x">${S.join('')}</span>`:''}</button>${st}${LL.length>3?`<button type="button" class="hs9mo2" data-act="hsOp" data-ev="${esc(x.id)}" aria-expanded="${op?'true':'false'}">${op?'بستن تغییرها':toFa(k)+' تغییر دیگر'}${ic('chev')}</button>`:''}</div>`;
   const R=x._s||x.undone?[]:dn?[['tlUn','لغو تأیید','undo','#6b7385']]:[['tlChk','وارد شد','check','#178049']],Lf=[['tlOpen','جزئیات','inv','#3b6fd6']];
-  return swW(inner,{r:R,l:Lf,data:{ev:x.id}})}
+  /* قد تقریبی ردیف برای وقتی بیرون از دید است (content-visibility): برگشت به همان‌جای اسکرول دقیق‌تر می‌شود */const est=68+S.length*21+(LL.length>3?29:0);
+  return swW(inner,{r:R,l:Lf,data:{ev:x.id}}).replace('class="swr','style="contain-intrinsic-size:auto '+est+'px" class="swr')}
+/* باز و بسته کردن بقیه تغییرهای یک کار، بدون ساختن دوباره کل صفحه */
+ACT.hsOp=(d,e)=>{const id=String(d.ev),x=hsX(id);if(!x)return;HS.op.has(id)?HS.op.delete(id):HS.op.add(id);const r=e&&e.target&&e.target.closest&&e.target.closest('.hs9r'),w=r&&(r.closest('.swr')||r);
+  if(!w){render();return}const T=document.createElement('template');T.innerHTML=hsRowH(x,+r.dataset.no||0);const n=T.content.firstElementChild;if(n){const q=n.querySelector('.hs9new');if(q)q.classList.remove('hs9new');w.replaceWith(n)}else render()};
 function hsPage(){hsInit();const all=hsRange(),base=hsFilt(all,1),C={all:base.length,n:0,e:0,d:0,todo:0};
   for(const x of base){C[hsMeta(x).ev]=(C[hsMeta(x).ev]||0)+1;if(!x._s&&!x.undone&&!tlDone(x))C.todo++}
   const L=hsFilt(all),need=hsNeed()&&!(HS.srv&&HS.srv.k===hsKey());if(need&&!HS.ld)setTimeout(hsFetch,0);
-  const cell=(k,l,cl)=>`<div class="${cl||''}${HS.ev===k?' on':''}" role="button" data-act="hsEv" data-v="${k}"><small>${l}</small><b>${fmt(C[k]||0)}</b></div>`;
-  let h=`<div class="rpw rpp hs9w"><div class="rphd t-b hx hs9h"><i>${ic('clock')}</i><span><b>تاریخچه کارها</b><small>${esc(hsPer())} · ${fmt(C.all)} کار${HS.ld||need?' · در حال آوردن روزهای قدیمی‌تر…':''}</small></span>
-  <div class="rpsm hs9sm">${cell('n','ثبت','hn')}${cell('e','ویرایش','he')}${cell('d','حذف','hd')}${cell('todo','وارد نشده','ht')}</div></div>`;
+  const cell=(k,l,cl)=>`<button type="button" class="${cl||''}${HS.ev===k?' on':''}" data-act="hsEv" data-v="${k}" aria-pressed="${HS.ev===k?'true':'false'}"><small>${l}</small><b>${fmt(C[k]||0)}</b></button>`;
+  /* v118.6: بالای صفحه جمع‌وجور — نوار چهار شمارنده (لمس = فقط همان‌ها)، جستجو + انتخاب + بازه، یک خط «بازه · تعداد · ترتیب» */
+  let h=`<div class="rpw rpp hs9w"><div class="hs9k4" role="group" aria-label="نوع کار">${cell('n','ثبت','hn')}${cell('e','ویرایش','he')}${cell('d','حذف','hd')}${cell('todo','وارد نشده','ht')}</div>`;
   h+=`<div class="stmbar rpsb"><div class="fsearch stms2">${ic('search')}<input id="hsQ" type="search" enterkeyhint="search" autocomplete="off" placeholder="جستجو: نام، شماره سند، کاربر، مبلغ…" value="${esc(HS.q)}">${HS.q?`<button type="button" class="x" data-act="hsQClr" aria-label="پاک کردن جستجو">×</button>`:''}<button type="button" class="cufbtn${hsFN()?' on':''}" data-act="hsFilt" aria-label="به انتخاب خودم">${ic('filter')}<span>انتخاب</span>${hsFN()?`<em>${toFa(hsFN())}</em>`:''}</button><button type="button" class="cufbtn on" data-act="hsRange" aria-label="بازه تاریخ">${ic('cal')}<span>${esc(hsPer())}</span></button></div></div>`;
-  h+=`<div class="seg rpseg2 hs9seg"><button class="${HS.ev==='all'&&!hsFN()?'on':''}" data-act="hsAll">هرچی هست</button><button class="${hsFN()?'on':''}" data-act="hsFilt">به انتخاب خودم</button><button class="${HS.o==='d'?'on':''}" data-act="hsOrd">${ic('sort')} ${HS.o==='d'?'تازه‌ها بالا':'قدیمی‌ها بالا'}</button></div>`;
+  const flt=HS.ev!=='all'||hsFN()||HS.q;
+  h+=`<div class="hs9ml"><span><b>${esc(hsPer())}</b> · ${fmt(L.length)}${flt?' از '+fmt(all.length):''} کار${HS.ld||need?' · در حال آوردن روزهای قدیمی‌تر…':''}</span>${flt?`<button type="button" class="lnk" data-act="hsAll">نمایش همه</button>`:''}<button type="button" class="hs9ord" data-act="hsOrd">${ic('sort')}${HS.o==='d'?'تازه‌ها بالا':'قدیمی‌ها بالا'}</button></div>`;
   if(HS.ev==='todo'&&C.todo)h+=`<div class="hs9todo"><span>${fmt(C.todo)} کار هنوز وارد سیستم حسابداری نشده</span><button type="button" class="btn sm" data-act="tlChkAll">${ic('check')} تأیید همه</button></div>`;
   if(HS.er)h+=`<div class="hs9er">${ic('info')}<span>${esc(HS.er)}</span></div>`;
   if(HS.srv&&HS.srv.k===hsKey()&&HS.srv.more)h+=`<div class="hs9er">${ic('info')}<span>فقط ۳٬۰۰۰ کار آخر این بازه آمد؛ بازه را کوچک‌تر کنید</span></div>`;
   if(!L.length)return h+`<div class="stmno hs9no">${ic('clock')}<b>${all.length?'کاری با این انتخاب پیدا نشد':'در این بازه کاری ثبت نشده'}</b><small>${all.length?'جستجو یا انتخاب را عوض کنید':'بازه را بزرگ‌تر کنید'}</small>${all.length&&(HS.q||hsFN()||HS.ev!=='all')?`<button type="button" class="lnk" data-act="hsAll">نمایش همه این بازه</button>`:''}</div></div>`;
   /* ردیف تازه (از همکار یا کار خود کاربر) وقتی همین صفحه با همین انتخاب باز است، یک بار روشن می‌شود */
   const sk=[hsKey(),HS.ev,HS.q,HS.us.join(','),HS.ks.join(','),HS.o].join('|');HS.seenOk=HS.seenK===sk;HS.seenK=sk;
-  const NO=new Map();L.forEach((x,i)=>NO.set(x,i+1));const V=(HS.o==='d'?L.slice().reverse():L).slice(0,HS.lim),DC=new Map();L.forEach(x=>{const d=isoOfTs(x.ts);DC.set(d,(DC.get(d)||0)+1)});
+  const NO=new Map();L.forEach((x,i)=>NO.set(x,i+1));const O=HS.o==='d'?L.slice().reverse():L,V=O.slice(0,HS.lim),DC=new Map();L.forEach(x=>{const d=isoOfTs(x.ts);DC.set(d,(DC.get(d)||0)+1)});
+  HS.cur={O,NO,DC};/* برای «ردیف‌های بعدی» بدون ساختن دوباره صفحه (hsMore) */
   h+=`<div class="hs9hd"><span>#</span><span>ساعت</span><span>رویداد</span><span>نوع</span><span>کاربر</span><span>تراکنش · شناسه</span><span>شرح و تغییرها (قبلی ← جدید)</span></div>`;
-  let last='',open=false;for(const x of V){const d=isoOfTs(x.ts);if(d!==last){if(open)h+='</div>';last=d;open=true;h+=`<div class="fday sticky hs9dh"><span>${esc(relDay(d)+'، '+dates(d).fa)}</span><small>${fmt(DC.get(d)||0)} کار</small></div><div class="hs9l">`}h+=hsRowH(x,NO.get(x))}
-  /* v118.1 (روانی): اول ۴۰ ردیف، با رسیدن به ته فهرست ۶۰ ردیف دیگر خودش اضافه می‌شود (hsMoreObs) — ۲۰۰ ردیف یک‌جا در گوشی کند نزدیک ۲ ثانیه صفحه را قفل می‌کرد */
-  if(open)h+='</div>';if(L.length>HS.lim)h+=`<button class="cumore" id="hsMoreB" data-act="hsMore">${ic('chev')}<span>${fmt(L.length-HS.lim)} کار دیگر</span></button>`;
+  h+=hsChunk(V,'');
+  /* v118.1 (روانی): اول ۴۰ ردیف، با رسیدن به ته فهرست ۶۰ ردیف دیگر خودش اضافه می‌شود (hsMoreObs) */
+  if(L.length>HS.lim)h+=`<button class="cumore" id="hsMoreB" data-act="hsMore">${ic('chev')}<span>${fmt(L.length-HS.lim)} کار دیگر</span></button>`;
   HS.seen=new Set(V.map(x=>String(x.id)));
   return h+`<div class="tlnt hs9nt">${tlNtBtn()}</div></div>`}
 /* بعد از رسم: جستجو در جا (کیبورد بسته نمی‌شود) */
@@ -186,7 +197,12 @@ ACT.hsQClr=()=>{HS.q='';render()};
 ACT.hsEv=d=>{HS.ev=HS.ev===d.v&&d.v!=='all'?'all':d.v;HS.lim=40;render()};
 ACT.hsAll=()=>{HS.ev='all';HS.us=[];HS.ks=[];HS.q='';HS.lim=40;render()};
 ACT.hsOrd=()=>{HS.o=HS.o==='d'?'a':'d';try{LS.setItem('m_hso',HS.o)}catch(e){}render();const v=$('view');if(v)v.scrollTop=0};
-ACT.hsMore=()=>{HS.lim+=60;const v=$('view'),y=v?v.scrollTop:0;render();if(v)v.scrollTop=y};
+/* یک تکه از فهرست: سرتیتر روز (اگر روز عوض شد) + ردیف‌ها؛ last = روز آخرین ردیفِ قبلی */
+function hsChunk(V,last){const C=HS.cur;let h='',open=false;for(const x of V){const d=isoOfTs(x.ts);if(d!==last||!open){if(open)h+='</div>';if(d!==last)h+=`<div class="fday sticky hs9dh"><span>${esc(relDay(d)+'، '+dates(d).fa)}</span><small>${fmt(C.DC.get(d)||0)} کار</small></div>`;last=d;open=true;h+='<div class="hs9l">'}h+=hsRowH(x,C.NO.get(x))}return open?h+'</div>':h}
+/* v118.6 (روانی): «کارهای بعدی» فقط به ته فهرست اضافه می‌شود — قبلاً کل صفحه (همه ردیف‌های قبلی) از نو ساخته می‌شد و اسکرول یک مکث ۰٫۷ ثانیه‌ای داشت */
+ACT.hsMore=()=>{const b=$('hsMoreB'),C=HS.cur;if(!b||!C||cur!=='audit'){HS.lim+=60;render();return}const a=HS.lim,V=C.O.slice(a,a+30);HS.lim+=30;
+  const T=document.createElement('template');T.innerHTML=hsChunk(V,a?isoOfTs(C.O[a-1].ts):'');b.before(T.content);V.forEach(x=>HS.seen&&HS.seen.add(String(x.id)));
+  if(C.O.length>HS.lim){const n=b.querySelector('span');if(n)n.textContent=fmt(C.O.length-HS.lim)+' کار دیگر';hsMoreObs()}else{moreObsOff();b.remove()}};
 /* زدن ردیف = خود سند / واریزی / حساب (مثل کیمیا)؛ پیدا نشد = جزئیات کار */
 ACT.hsGo=d=>{const x=hsX(d.ev);if(!x)return;const m=hsMeta(x),l=(m.L.find(z=>z[7]&&z[7][0]==='c')||m.L.find(z=>z[7])||[])[7];
   if(l){if(l[0]==='c'){const c=custs.find(z=>String(z.id)===String(l[1])),t=c&&(c.txs||[]).find(z=>String(z.id)===String(l[2]));if(t&&!t.del){invOpen(c.id,t.id);PARENT.inv='audit';return}}
@@ -213,7 +229,7 @@ function hsFiltHTML(){const all=hsRange(),U=new Map(),K=new Map();for(const x of
   return `<div class="sh-h"><div><b>به انتخاب خودم</b><small class="shsub">${esc(hsPer())} · چند مورد با هم</small></div><button class="x" data-act="close" aria-label="بستن">×</button></div>
   <div class="srw"><div class="f6h">کاربر</div><div class="cufg2">${[...U].sort((a,b)=>b[1]-a[1]).map(([u,c])=>row('hsFU',u,u,'user',c,HS.us.includes(u))).join('')||'<div class="muted">کاری در این بازه نیست</div>'}</div>
   <div class="f6h">نوع</div><div class="cufg2">${[...K].sort((a,b)=>b[1]-a[1]).map(([k,c])=>row('hsFK',k,HSK[k]||k,{doc:'inv',acc:'user',dep:'plus',bank:'bank',list:'track',al:'split',set:'gear',tr:'trash',tag:'tag',msg:'share'}[k]||'list',c,HS.ks.includes(k))).join('')}</div>
-  <div class="f6h">بعد از هر کار</div><div class="cufg2"><button type="button" class="cufr${hsBnOn()?' on':''}" data-act="hsBn"><span class="cufi">${ic('bell')}</span><span class="tx"><b>خلاصه آنچه عوض شد، بالای صفحه</b><small>بعد از ثبت هر کار روی همین گوشی: چه چیزی از چه به چه شد</small></span><span class="cufc">${ic('check')}</span></button></div>
+  <div class="f6h">اعلان‌های بالای صفحه</div><div class="cufg2"><button type="button" class="cufr${hsBnOn()?' on':''}" data-act="hsBn"><span class="cufi">${ic('bell')}</span><span class="tx"><b>خلاصه آنچه عوض شد، بالای صفحه</b><small>بعد از ثبت هر کار روی همین گوشی: چه چیزی از چه به چه شد</small></span><span class="cufc">${ic('check')}</span></button><button type="button" class="cufr${tlBnOn()?' on':''}" data-act="tlBn"><span class="cufi">${ic('users')}</span><span class="tx"><b>اعلان کار همکاران، بالای صفحه</b><small>یک خط کوچک و کوتاه؛ نشان قرمز روی «تاریخچه» همیشه هست</small></span><span class="cufc">${ic('check')}</span></button></div>
   <div class="cufbar">${hsFN()?`<button class="btn sec" data-act="hsFClr">پاک کردن</button>`:''}<button class="xgo" data-act="close">${ic('check')} نمایش ${fmt(n)} کار</button></div></div>`}
 ACT.hsFilt=()=>sheet(hsFiltHTML());
 const hsTg=(A,v)=>A.includes(v)?A.filter(z=>z!==v):A.concat([v]);
@@ -245,17 +261,10 @@ function aAudit(){if(histTab==='ev')setTimeout(hsBindQ,0);return ''}
 const hsBnOn=()=>{try{return LS.getItem('m_hsbn')!=='0'}catch(e){return true}};
 ACT.hsBn=()=>{try{LS.setItem('m_hsbn',hsBnOn()?'0':'1')}catch(e){}sheetKeep(hsFiltHTML());toast(hsBnOn()?'خلاصه هر کار روشن شد':'خلاصه هر کار خاموش شد')};
 function hsDone(x){try{if(!x||!hsBnOn()||window.__audbg)return;const m=hsMeta(x),L=m.L.filter(z=>z[5]||z[6]);if(!L.length)return;const E=HSEV[m.ev];
-  let B=$('hsbn');if(B)B.remove();const T=$('tlbn');if(T)T.remove();B=document.createElement('button');B.id='hsbn';B.type='button';B.className='hsbn';B.style.setProperty('--ec',E[1]);
-  const ln=z=>`<span class="hsbl c-${z[0]}"><i>${esc(z[4])}${z[2]&&z[2]!==m.s?' · '+esc(z[2]):''}</i>${z[5]?`<s>${esc(z[5])}</s>`:''}${z[5]&&z[6]?'<em>←</em>':''}${z[6]?`<b>${esc(z[6])}</b>`:''}</span>`;
-  B.innerHTML=`<span class="hsbh"><span class="hsbi">${ic(m.ev==='d'?'trash':'check')}</span><span class="tx"><b>${esc(String(x.summary||'').includes(E[0])?x.summary:E[0]+' شد · '+(x.summary||''))}</b><small>${esc(m.s||'')}${m.r?' · '+esc(m.r):''}</small></span></span>${L.slice(0,3).map(ln).join('')}${L.length>3?`<span class="hsbm">${toFa(L.length-3)} تغییر دیگر · زدن = جزئیات</span>`:'<span class="hsbm">زدن = جزئیات در تاریخچه</span>'}`;
-  B.onclick=()=>{if(B._sw)return;B.remove();ACT.tlOpen({ev:x.id})};document.body.appendChild(B);
-  let g=null;B.addEventListener('touchstart',e=>{const t=e.touches[0];g={x:t.clientX,y:t.clientY,dx:0,dy:0};B.style.transition='none';clearTimeout(B._t)},{passive:true});
-  B.addEventListener('touchmove',e=>{if(!g)return;const t=e.touches[0];g.dx=t.clientX-g.x;g.dy=Math.min(0,t.clientY-g.y);if(Math.abs(g.dx)>6||g.dy<-6){B._sw=1;if(e.cancelable)e.preventDefault()}const h=Math.abs(g.dx)>-g.dy;B.style.transform=h?`translate(calc(-50% + ${g.dx}px),0)`:`translate(-50%,${g.dy}px)`;B.style.opacity=String(1-Math.min(.8,h?Math.abs(g.dx)/220:-g.dy/120))},{passive:false});
-  B.addEventListener('touchend',()=>{if(!g)return;const z=g;g=null;const h=Math.abs(z.dx)>-z.dy,far=h?Math.abs(z.dx)>70:z.dy<-30;B.style.transition='transform .26s cubic-bezier(.2,.9,.3,1),opacity .26s ease';
-    if(far){B.style.transform=h?`translate(calc(-50% + ${z.dx>0?'110vw':'-110vw'}),0)`:'translate(-50%,-160%)';B.style.opacity='0';setTimeout(()=>B.remove(),270)}else{B.style.transform='translate(-50%,0)';B.style.opacity='1';setTimeout(()=>{B._sw=0},50);B._t=setTimeout(hide,4000)}},{passive:true});
-  const hide=()=>{if(!B.isConnected)return;if(RM()||!B.animate){B.remove();return}B.animate([{transform:'translate(-50%,0)',opacity:1},{transform:'translate(-50%,-140%)',opacity:0}],{duration:300,easing:'ease-in',fill:'forwards'}).onfinish=()=>B.remove()};
-  if(!RM()&&B.animate)B.animate([{transform:'translate(-50%,-140%)',opacity:0},{transform:'translate(-50%,0)',opacity:1}],{duration:480,easing:'cubic-bezier(.2,1.25,.4,1)',fill:'backwards'});
-  B._t=setTimeout(hide,6000)}catch(e){console.warn('hsDone',e)}}
+  /* v118.6: قرص کوچک یک‌خطی (ntPill در 15zg) به‌جای کارت چندخطی؛ وقتی همان کار پیام خودش را بالای صفحه داده، دوباره چیزی نمی‌آید */
+  const T=$('toast');if(T&&T.classList.contains('show'))return;
+  const z=L[0],one=z[5]&&z[6]?z[4]+': '+z[5]+' ← '+z[6]:z[6]?z[4]+': '+z[6]:z[4]+' برداشته شد',hd=String(x.summary||'').includes(E[0])?x.summary:E[0]+' شد · '+(x.summary||'');
+  ntPill({cls:'own',col:E[1],ico:m.ev==='d'?'trash':'check',t:hd+(L.length===1&&one.length<34?' · '+one:''),n:L.length>1?toFa(L.length)+' تغییر':'',ms:2200,tap:()=>ACT.tlOpen({ev:x.id})})}catch(e){console.warn('hsDone',e)}}
 
 /* v118.1: دکمه «N کار دیگر» وقتی نزدیک دیده شدن است خودش ردیف‌های بعدی را می‌آورد */
-function hsMoreObs(){const b=$('hsMoreB');if(!b||b._io||typeof IntersectionObserver==='undefined')return;const v=$('view');b._io=new IntersectionObserver(E=>{if(E.some(e=>e.isIntersecting)&&b.isConnected&&cur==='audit'){b._io.disconnect();setTimeout(()=>{if(b.isConnected)ACT.hsMore()},30)}},{root:v||null,rootMargin:'0px 0px 600px 0px'});b._io.observe(b)}
+function hsMoreObs(){moreObs($('hsMoreB'),()=>cur==='audit'&&histTab==='ev',()=>ACT.hsMore())}
