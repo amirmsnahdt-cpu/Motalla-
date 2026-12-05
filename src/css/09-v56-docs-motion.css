@@ -6813,3 +6813,13 @@ button.hs9a::after{content:"";position:absolute;inset:-8px -6px}
 .py7r.dd.up .py7v b{color:var(--red)}
 [data-theme=dark] .py7k .d,[data-theme=dark] .py9t.d,[data-theme=dark] .py7a.dd{color:#5eead4}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) :is(.py7k .d,.py9t.d,.py7a.dd){color:#5eead4}}
+/* v119.6 پله‌های ردیف سند = یک ردیف کوچک که داخل قاب پنل اسکرول می‌شود (جای شبکه v119.1) */
+#qa .stps.strw{display:flex;gap:6px;overflow-x:auto;overflow-y:hidden;margin:0 0 8px;padding:3px 8px 5px;scroll-padding-inline:14px;overscroll-behavior-x:contain;
+  -webkit-mask:linear-gradient(90deg,transparent,#000 8px,#000 calc(100% - 8px),transparent);mask:linear-gradient(90deg,transparent,#000 8px,#000 calc(100% - 8px),transparent)}
+#qa .stps.strw::before,#qa .stps.strw::after{content:none}
+#qa .stps.strw .stp{flex:0 0 auto;min-width:56px;max-width:118px;margin:0;padding:4px 10px 5px;border-radius:12px}
+#qa .stps.strw .stp small,#qa .stps.strw .stp b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#qa .stps.strw .stp small{font-size:10.5px;line-height:1.4}
+#qa .stps.strw .stp b{font-size:13px;line-height:1.35}
+#qa .stps.strw .stp b.op{font-size:10.5px;font-weight:600;color:var(--mut);opacity:.85}
+#qa .stps.strw .stp.dn::after{top:4px;left:4px;width:5px;height:5px}
