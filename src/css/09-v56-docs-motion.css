@@ -6784,3 +6784,9 @@ button.hs9a::after{content:"";position:absolute;inset:-8px -6px}
 .smh{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.smh>.i{width:15px;height:15px;flex:none;color:var(--blu)}
 .smh>span{font-weight:900;color:var(--ink)}.smh>small{font-weight:700;color:var(--mut);font-size:11.5px;margin-inline-start:auto}
 .stsh.smh,.cblh.smh{padding-top:10px}
+/* v119.0: زمان ثبت هر ردیف دریافت/پرداخت کنار عنوان؛ روزی غیر از تاریخ سند = کهربایی */
+.d6r .d6t .pyat{display:inline-flex;align-items:center;gap:3px;width:max-content;max-width:100%;margin-top:4px;order:9;padding:1px 8px;border-radius:999px;font-size:11.5px;font-weight:700;line-height:1.6;font-style:normal;color:var(--mut);background:color-mix(in srgb,var(--mut) 12%,transparent);vertical-align:1px;white-space:nowrap}
+.d6r .d6t .pyat svg{width:11px;height:11px;flex:none}
+.d6r .d6t .pyat.od{color:#92400e;background:#fef3c7}
+[data-theme=dark] .d6r .d6t .pyat.od{color:#fcd34d;background:rgba(245,158,11,.18)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .d6r .d6t .pyat.od{color:#fcd34d;background:rgba(245,158,11,.18)}}

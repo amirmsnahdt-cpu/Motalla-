@@ -178,7 +178,7 @@ function invDoc(c,t,o){o=o||{};const PF=o.prof||invProf(t),S=o.S?invClean({...IN
   let inS=0,outS=0,pvS=0,offR=0;const PY={i:[],o:[]};
   pays.forEach((p,pi)=>{const a=pAmt(p);if(!a)return;if(PG.sp.has(pi)){pvS+=a;GR.p.push({n:esc(nl(pyLab(p,1))),sdw:a,e:[],am:nm(a)});return}
     const k=a>0?'دریافت':'پرداخت',off=p.m==='adj'&&p.why==='تخفیف'||p.m==='off',ds=off?'تخفیف':esc(nl(pyLab(p,1)).replace(/^(دریافت|پرداخت)\s*/,''))||k;if(a>0){inS+=a;if(off)offR=1}else outS-=a;
-    PY[a>0?'i':'o'].push({sd:a>0?1:-1,n:ds,py:k,off,e:[S.tn&&p.tn?'پیگیری '+esc(toFa(p.tn)):''],am:nm(a),av:Math.abs(a)})});
+    PY[a>0?'i':'o'].push({sd:a>0?1:-1,n:ds,py:k,off,e:[S.tn&&p.tn?'پیگیری '+esc(toFa(p.tn)):'',p.pat?pyAtD(p).replace(/\s\S+$/,'')+' ساعت '+hm(p.pat):''],am:nm(a),av:Math.abs(a)})});
   const disc=+t.disc||0;if(disc){PY.i.push({sd:1,n:'تخفیف',py:'دریافت',off:1,e:[],am:nm(disc),av:disc});offR=1}
   /* v107.8 (صاحب اپ: «ستون ردیف را خراب نکند، ولی درصد سود نهایی را بزند؛ در ردیف تخفیف بزند که چقدر از سود کم شده»):
      ردیف کالا همان می‌ماند (مبلغ و سود ثبت‌شده)؛ کنار ردیف «تخفیف» نوشته می‌شود که از سود کم شده و سود نهایی کالاها چند درصد شده است */
