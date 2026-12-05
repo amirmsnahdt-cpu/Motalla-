@@ -63,8 +63,12 @@ async function pdfMake(html,title,keep){
       /* v104.4 (خواسته صاحب اپ: «کیفیت چاپ و رنگ‌ها بهتر شود»): JPEG خط‌ها و نوشته‌های رنگی ریز (قرمز، آبی، طلایی روی کرم) را مات می‌کرد
          (رنگ نیم‌وضوح ذخیره می‌شود). برگه‌های فاکتور: برای چاپ (اندروید و چاپ مستقیم) نسخه بی‌افت PNG نگه داشته می‌شود و داخل PDF عکس
          بی‌افت Flate (pdfFlate) گذاشته می‌شود؛ مرورگری که CompressionStream ندارد همان JPEG با کیفیت ۰٫۹۵ */
-      const j=cv.toDataURL('image/jpeg',SHM?.95:.9),pn=SHM&&keep?cv.toDataURL('image/png'):'',fz=SHM?await pdfFlate(x,cv.width,cv.height):null;
-      imgs.push({b:fz||Uint8Array.from(atob(j.split(',')[1]),c=>c.charCodeAt(0)),fl:!!fz,w:cv.width,h:cv.height,hp,j:keep?j:'',pn})};
+      const j=cv.toDataURL('image/jpeg',SHM?.95:.9),fz=SHM?await pdfFlate(x,cv.width,cv.height):null;
+      /* v119.8 (صاحب اپ: «چاپ آیفون کم‌رنگ‌تر از اندروید است؛ هر دو یک کیفیت؛ قسمت‌های رنگی در چاپ یکدست شده»): نسخه چاپی برگه = همان عکس با «رنگ چاپ» (prTone):
+         کاغذ سفید، زمینه کم‌رنگ (عنوان ستون‌ها، نوار گروه، ردیف‌های حساب) خاکستری روشن، زمینه پررنگ (ردیف جمع، مانده نهایی) خاکستری تیره‌تر، خط و نوشته پررنگ.
+         فایل اشتراک (j، fz) رنگی و دست‌نخورده می‌ماند؛ چاپ آیفون (pdfShare(1))، چاپ اندروید (pdfPrintAnd) و چاپ مستقیم همین نسخه را می‌گیرند. */
+      let pn='',ft=null;if(SHM){const D=x.getImageData(0,0,cv.width,cv.height);prTone(D.data);x.putImageData(D,0,0);if(keep)pn=cv.toDataURL('image/png');ft=await pdfFlateD(D.data,cv.width,cv.height)}
+      imgs.push({b:fz||Uint8Array.from(atob(j.split(',')[1]),c=>c.charCodeAt(0)),fl:!!fz,bt:ft,w:cv.width,h:cv.height,hp,j:keep?j:'',pn,pt:SHM?1:0})};
     for(const [a,b] of pages){const P=B.cloneNode(true),E2=[...P.querySelectorAll('*')];
       /* همان ترتیب عنصرها در iframe و در نسخه (اسکریپت‌ها و دکمه‌ها قبلاً از نسخه برداشته شده‌اند؛ با ترتیب نسبی تطبیق داده می‌شود) */
       let k=0;EL.forEach((el,i)=>{if(el.matches('script,.pb,.pb0')||el.closest('.pb,.pb0'))return;const e2=E2[k++];if(!e2)return;const r=RC[i];if(!r.h||r.abs)return;
@@ -81,10 +85,17 @@ async function pdfMake(html,title,keep){
     const blob=pdfBuild(PP,PW,PH,MX,MY);
     const fl=new File([blob],String(title||'motalla').replace(/[\\/:*?"<>|]/g,'-').replace(/[۰-۹]/g,d=>d.charCodeAt(0)-1776).replace(/[٠-٩]/g,d=>d.charCodeAt(0)-1632)/* v61.87: عددهای نام فایل ارسالی انگلیسی */+'.pdf',{type:'application/pdf'});
     /* keep: عکس صفحه‌ها هم برگردانده می‌شود (چاپ اندروید همان صفحه‌ها را چاپ می‌کند تا دقیقاً همان PDF باشد) */
-    fl._pb={PP,PW,PH,MX,MY};if(keep)fl._pages=PP.map(o=>({j:o.j,pn:o.pn,wmm:(mmW-2*Q.mh)*o.k,hmm:(mmW-2*Q.mh)*o.k*o.hp/W})),fl._spec=Q;return fl}
+    fl._pb={PP,PW,PH,MX,MY};if(keep)fl._pages=PP.map(o=>({j:o.j,pn:o.pn,pt:o.pt,wmm:(mmW-2*Q.mh)*o.k,hmm:(mmW-2*Q.mh)*o.k*o.hp/W})),fl._spec=Q;return fl}
   finally{f.remove()}}
 /* PDF ساده: هر صفحه A5 یک عکس JPEG (DCTDecode) بالای صفحه با حاشیه */
 /* عکس صفحه بی‌افت برای PDF: پیکسل‌های RGB با zlib (CompressionStream 'deflate' = همان FlateDecode پی‌دی‌اف) */
+/* v119.8 «رنگ چاپ»: منحنی روشنایی (کاغذ ≥۲۴۴ → سفید؛ زمینه کم‌رنگ ۲۳۰ → ۲۱۰؛ زمینه پررنگ ۲۰۷ → ۱۷۰؛ خط و نوشته ≈ ۰٫۵۳×) و رنگ هر نقطه با همان نسبت تیره/روشن می‌شود
+   (رنگ چاپگر رنگی حفظ می‌شود؛ چاپگر سیاه‌وسفید فاصله خاکستری‌ها را می‌گیرد) */
+const PTL=(()=>{const P=[[0,0],[150,80],[195,148],[207,170],[230,210],[238,226],[244,255],[255,255]],t=new Float32Array(256);for(let v=0;v<256;v++){let i=1;while(P[i][0]<v)i++;const [a,A]=P[i-1],[b,B]=P[i];t[v]=b===a?B:A+(B-A)*(v-a)/(b-a)}return t})();
+function prTone(d){for(let i=0;i<d.length;i+=4){const r=d[i],g=d[i+1],b=d[i+2],L=(r*299+g*587+b*114)/1000,T=PTL[L|0];
+  if(T<L){const k=T/(L||1);d[i]=r*k;d[i+1]=g*k;d[i+2]=b*k}else if(T>L){const k=(255-T)/(255-L||1);d[i]=255-(255-r)*k;d[i+1]=255-(255-g)*k;d[i+2]=255-(255-b)*k}}}
+async function pdfFlateD(D,w,h){try{if(typeof CompressionStream!=='function')return null;const R=new Uint8Array(w*h*3);for(let i=0,k=0;i<D.length;i+=4){R[k++]=D[i];R[k++]=D[i+1];R[k++]=D[i+2]}
+  const st=new Blob([R]).stream().pipeThrough(new CompressionStream('deflate'));return new Uint8Array(await new Response(st).arrayBuffer())}catch(e){return null}}
 async function pdfFlate(x,w,h){try{if(typeof CompressionStream!=='function')return null;const D=x.getImageData(0,0,w,h).data,R=new Uint8Array(w*h*3);for(let i=0,k=0;i<D.length;i+=4){R[k++]=D[i];R[k++]=D[i+1];R[k++]=D[i+2]}
   const st=new Blob([R]).stream().pipeThrough(new CompressionStream('deflate'));return new Uint8Array(await new Response(st).arrayBuffer())}catch(e){return null}}
 function pdfBuild(P,PW,PH,M,MY){if(MY==null)MY=M;const enc=new TextEncoder(),parts=[],off=[];let len=0;const put=x=>{const u=typeof x==='string'?enc.encode(x):x;parts.push(u);len+=u.length};
@@ -106,7 +117,8 @@ const pdfTtl=h=>pdfTitle(h).replace(/&amp;/g,'&').replace(/&quot;/g,'"').replace
 function pdfPrep(html){PDFK.html=html;PDFK.file=null;PDFK.p=pdfMake(html,pdfTtl(html),!!window.AndroidBridge).then(fl=>{if(PDFK.html===html)PDFK.file=fl;return fl}).catch(e=>{if(PDFK.html===html)PDFK.file=false;return false});return PDFK.p}
 /* «چاپ / ذخیره PDF» و «اشتراک» روی آیفون: همان لحظه منوی اشتراک با فایل PDF A5 (چاپ هم داخلش هست) */
 /* v116.2: cp = برای «چاپ» با چند نسخه، فایل PDF با صفحه‌های تکرارشده (اشتراک همیشه یک نسخه) */
-function pdfShare(cp){let fl=PDFK.file;if(fl&&cp&&PVCP>1&&fl._pb){const B=fl._pb;fl=new File([pdfBuild(pvCpRep(B.PP),B.PW,B.PH,B.MX,B.MY)],fl.name,{type:'application/pdf'})}if(!fl||!navigator.canShare||!navigator.canShare({files:[fl]}))return false;
+/* v119.8: چاپ (cp) همیشه نسخه «رنگ چاپ» صفحه‌ها (bt) را می‌گیرد؛ اشتراک همان فایل رنگی */
+function pdfShare(cp){let fl=PDFK.file;if(fl&&cp&&fl._pb&&(PVCP>1||fl._pb.PP.some(o=>o.bt))){const B=fl._pb,PP=B.PP.map(o=>o.bt?{...o,b:o.bt,fl:true}:o);fl=new File([pdfBuild(PVCP>1?pvCpRep(PP):PP,B.PW,B.PH,B.MX,B.MY)],fl.name,{type:'application/pdf'})}if(!fl||!navigator.canShare||!navigator.canShare({files:[fl]}))return false;
   navigator.share({files:[fl],title:fl.name.replace(/\.pdf$/,'')}).catch(e=>{if(e&&e.name!=='AbortError')toast('اشتراک PDF انجام نشد',true)});return true}
 
 /* v61.84 اندروید: «اشتراک» = فایل PDF در پنجره برنامه‌ها (پل shareFiles با نوع application/pdf؛ اپ تازه pdfShare دارد).
