@@ -6790,3 +6790,19 @@ button.hs9a::after{content:"";position:absolute;inset:-8px -6px}
 .d6r .d6t .pyat.od{color:#92400e;background:#fef3c7}
 [data-theme=dark] .d6r .d6t .pyat.od{color:#fcd34d;background:rgba(245,158,11,.18)}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) .d6r .d6t .pyat.od{color:#fcd34d;background:rgba(245,158,11,.18)}}
+/* v119.1: پله‌های ردیف سند = شبکه داخل قاب (هیچ خانه‌ای بیرون نمی‌زند و بریده نمی‌شود)؛ تا ۴ پله یک ردیف، بیشتر دو ردیف */
+#qa .stps.stg{display:grid;grid-template-columns:repeat(var(--sc,4),minmax(0,1fr));gap:6px;overflow:visible;margin:0 0 8px;padding:2px 0 4px;-webkit-mask:none;mask:none}
+#qa .stps.stg::before,#qa .stps.stg::after{content:none}
+#qa .stps.stg .stp{min-width:0;width:100%;margin:0;padding:5px 8px 6px;border-radius:12px}
+#qa .stps.stg .stp small,#qa .stps.stg .stp b{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#qa .stps.stg .stp small{font-size:10.5px;line-height:1.45}
+#qa .stps.stg .stp b{font-size:13px;line-height:1.4}
+#qa .stps.stg .stp b.op{font-size:10.5px;font-weight:600;color:var(--mut);opacity:.85}
+#qa .stps.stg.c5 .stp{padding-inline:6px}
+#qa .stps.stg.c5 .stp b{font-size:12px}
+#qa .stps.stg .stp.dn::after{top:4px;left:4px;width:5px;height:5px}
+#qa .stps.stg .stp{container-type:inline-size}
+#qa .stps.stg .stp small{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow-wrap:anywhere}
+#qa .stps.stg .stp b.ln{font-size:clamp(9px,calc(100cqi / 6.6),13px);letter-spacing:-.2px}
+/* گوشی‌های باریک (آیفون SE، گلکسی ۳۶۰): چهار ستون برای نرخ ۲۶,۰۰۰,۰۰۰ تنگ است → سه ستون */
+@media (max-width:389px){#qa .stps.stg.c4{grid-template-columns:repeat(3,minmax(0,1fr))}}
