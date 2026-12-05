@@ -6780,3 +6780,7 @@ button.hs9a::after{content:"";position:absolute;inset:-8px -6px}
 .hs9l+.hs9l{margin-top:-3px}
 /* v118.6 (روانی): ردیف‌های کشیدنی بیرون از دید در همه فهرست‌های صفحه حساب و چیده نمی‌شوند (خانه سه فهرست ۳۰ ردیفی = ۲۸۰۰ جزء می‌ساخت)؛ .swr خودش overflow:clip است. :where تا اندازه‌های دقیق‌تر بالا (مشتری‌ها، گردش حساب، تاریخچه) سر جایشان بمانند */
 :where(#view) .swr{content-visibility:auto;contain-intrinsic-size:auto 72px}
+/* v118.7 عنوان «حساب‌های شبیه» زیر نتیجه جستجو */
+.smh{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.smh>.i{width:15px;height:15px;flex:none;color:var(--blu)}
+.smh>span{font-weight:900;color:var(--ink)}.smh>small{font-weight:700;color:var(--mut);font-size:11.5px;margin-inline-start:auto}
+.stsh.smh,.cblh.smh{padding-top:10px}

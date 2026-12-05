@@ -158,6 +158,8 @@ function cuListHTML(){const q0=clean(cuQ||''),qd=cuQDate(q0),dq=cuDt||qd,q=qd?''
   /* v73.2: عدد خالی = شماره مشتری → همان حساب اول از همه (جدا، بالای سندها)، حتی اگر فیلتر گروه دیگری روشن باشد */
   const nq=toEn(q0).replace(/[\s#]/g,''),NH=!dq&&/^\d{1,7}$/.test(nq)?A.find(c=>String(c.cno)===String(+nq)):null;if(NH)B=B.filter(([c])=>c!==NH);
   /* v68.1 (خواسته صاحب اپ): حساب‌های مانده‌دار (و در انتظار) بالا، تسویه‌شده‌ها پایین؛ داخل هر دسته ترتیب قبلی */
+  /* v118.7: کمتر از ۶ نتیجه → «حساب‌های شبیه» (غلط تایپی، کیبورد انگلیسی) جدا زیرش، با همان فیلتر گروه/مانده */
+  const SM=q&&!dq&&!NH&&B.length<6?cuSim(A.filter(c=>bm||((c.grp!=='بانک'||cuF.g==='بانک')&&cuGOk(cuF.g,c)&&cuFOk(cuF.b,cuBal(c),c))),q0,8,new Set(B.map(([c])=>String(c.id)))):[];
   const PW=pendMap(),zOf=([c,b])=>cuZero(b)&&!PW.get(String(c.id))&&!(cuWP.get(String(c.id))||0)?1:0;
   B.sort((a,b)=>(zOf(a)-zOf(b))||(q?(nzName(b[0].name).startsWith(q)-nzName(a[0].name).startsWith(q)):0)||String(b[0].lastAt||b[0].createdAt||'').localeCompare(String(a[0].lastAt||a[0].createdAt||'')));
   /* v98.6 (خواسته صاحب اپ: «دو مشتری هم‌نام پیش می‌آید؛ بشود حساب جدا باز کرد با شماره جدا، فقط هشدار بدهد»): حساب هم‌نام دیگر جلوی «حساب تازه» را نمی‌گیرد؛ هشدار در cuSave */
@@ -171,10 +173,11 @@ function cuListHTML(){const q0=clean(cuQ||''),qd=cuQDate(q0),dq=cuDt||qd,q=qd?''
   const IV=dq?[]:cuInvHits(q0).filter(([c])=>!bm||c.grp==='بانک');IV.length=Math.min(IV.length,liteCap(IV.length,6,3));const ivh=IV.length?`<div class="c6gh">سندها</div><div class="c6l c6iv">${IV.map(([c,t])=>{const d=txD(t);return `<button class="c6r" data-act="cuInv" data-cu="${c.id}" data-tx="${t.id}"><span class="c6a iv">${ic('inv')}</span><span class="tx"><b>${esc(invTitle(t))}</b><small>${esc(cuName(c))} · ${esc(dates(t.date).fa)}</small></span><span class="c6ivv${d.r<0?' d':d.r>0?' c':''}"><b>${fmt(Math.abs(+t.total||0))}</b><small>تومان</small></span></button>`}).join('')}</div>`:'';
   const IVS=new Set(IV.map(([,t])=>String(t.id))),txh=cuTxHTML(TX.filter(([,t])=>!IVS.has(String(t.id)))),dch=cuDtChip(qd);
   const nhh=NH?`<div class="c6gh">شماره مشتری ${toFa(NH.cno)}</div><div class="c6l c6lb cuL cunoh">${cuRowH(NH,cuBal(NH),0,PW)}</div>`:'';
+  const smh=SM.length?cuSimH(SM,q0)+`<div class="c6l c6lb cuL">${SM.map((c,ri)=>cuRowH(c,cuBal(c),ri,PW)).join('')}</div>`:'';
   if(!B.length&&nhh)return dch+nhh+ivh+txh;
-  if(!B.length)return dch+((dq?txh:ivh+txh+mem+add)||`<div class="bempty">${ic(dq?'cal':'search')}<b>${dq?'در این روز سندی ثبت نشده':cuF.b||cuF.g?'حسابی با این فیلتر نیست':'حسابی پیدا نشد'}</b>${!dq&&(cuF.b||cuF.g)?'<button class="fchip on" data-act="cuFClr">برداشتن فیلتر</button>':''}</div>`);
+  if(!B.length)return dch+((dq?txh:smh+ivh+txh+mem+add)||`<div class="bempty">${ic(dq?'cal':'search')}<b>${dq?'در این روز سندی ثبت نشده':cuF.b||cuF.g?'حسابی با این فیلتر نیست':'حسابی پیدا نشد'}</b>${!dq&&(cuF.b||cuF.g)?'<button class="fchip on" data-act="cuFClr">برداشتن فیلتر</button>':''}</div>`);
   const G=q&&groupsList().find(g=>nzName(g)===q),an=cuAnim?' anim':'';cuAnim=0;const LIM=liteCap(B.length,cuLim,10);
-  return `${dch}${nhh}${ivh}${dq?txh:''}${cuSumHTML(B)}${dq?`<div class="c6gh">حساب‌های این روز · ${fmt(B.length)} حساب</div>`:''}${G?`<div class="c6gh">گروه «${esc(G)}» · ${fmt(B.length)} حساب</div>`:''}<div class="c6l c6lb cuL${an}">${B.slice(0,LIM).map(([c,b],ri)=>cuRowH(c,b,ri,PW)).join('')}</div>${B.length>LIM?`<button class="cumore" data-act="cuMore">${ic('chev')}<span>${fmt(B.length-LIM)} حساب دیگر</span></button>`:''}${dq?'':txh}${mem}${add}`}
+  return `${dch}${nhh}${ivh}${dq?txh:''}${cuSumHTML(B)}${dq?`<div class="c6gh">حساب‌های این روز · ${fmt(B.length)} حساب</div>`:''}${G?`<div class="c6gh">گروه «${esc(G)}» · ${fmt(B.length)} حساب</div>`:''}<div class="c6l c6lb cuL${an}">${B.slice(0,LIM).map(([c,b],ri)=>cuRowH(c,b,ri,PW)).join('')}</div>${B.length>LIM?`<button class="cumore" data-act="cuMore">${ic('chev')}<span>${fmt(B.length-LIM)} حساب دیگر</span></button>`:''}${smh}${dq?'':txh}${mem}${add}`}
 /* v69.8: ردیف یک حساب در فهرست حساب مشتریان — یک جا تعریف شده تا پنل «پرداخت از کجا؟» دقیقاً همین ردیف را نشان دهد.
    o.act/o.k = کار زدن ردیف (پیش‌فرض باز کردن حساب)، o.sw=false یعنی بدون کشیدن */
 function cuRowH(c,b,ri,PW,o){o=o||{};{const w=cuWait(c).v;if(w)b={...b,R:Math.round((+b.R||0)-w)}}/* v104.1: حواله‌های در انتظار تأیید (زرد، pendMap) */const pw=PW&&PW.get(String(c.id)),wp=cuWP.get(String(c.id))||0,z=cuZero(b)&&!pw&&!wp,nT=(b.G?1:0)+(b.R||pw||wp?1:0)+Object.keys(b.X||{}).filter(k=>b.X[k]).length;cbLst=1;const bp=z?'':balPills(b,pw,wp,cuWA.get(String(c.id))||0);cbLst=0;
@@ -581,7 +584,7 @@ function sxGet(){const X=SXC;if(X&&X.c===custs&&X.cn===custs.length&&X.cv===(DVN
 /* v109.8 (خواسته صاحب اپ: «بانک‌ها را بتوانم سرچ کنم»): متن جستجوی حساب = خود حساب + بانک، صاحب حساب و رقم‌های شبای همه حساب‌های بانکی‌اش (cuIbL)؛ رقم‌های شبا جدا (ib) و از ۴ رقم به بالا */
 const cuIbHay=c=>{if(typeof cuIbL!=='function'||c.grp==='بانک')return {t:'',d:''};const L=cuIbL(c);return {t:L.map(o=>[ibBk(o),'بانک '+ibBk(o),o.h,o.nm].filter(Boolean).join(' ')).join(' '),d:L.map(o=>o.d+(o.cd?' '+String(o.cd).replace(/\D/g,''):'')).join(' ')}};
 const cuHayC=c=>{const X=sxGet();let h=X.cu.get(c);if(!h){const s=cuHay(c),I=cuIbHay(c);h={s:nzName(s+' '+I.t),d:toEn(s).replace(/\D/g,''),ib:I.d};X.cu.set(c,h)}return h};
-const cuHit=(c,q,dOk)=>{const h=cuHayC(c),qd=dOk?dOk.qd:null;return h.s.includes(q)||(qd!=null?(qd.length>=3&&h.d.includes(qd))||(qd.length>=4&&!!h.ib&&h.ib.includes(qd)):!!dOk&&(dOk(cuHay(c))||(!!h.ib&&dOk(h.ib))))};
+/* v118.7: نوشتار یکسان، هم‌صداها، ترتیب کلمه‌ها و فاصله هم (smHit، 15zz-zzzo) */const cuHit=(c,q,dOk)=>{const h=cuHayC(c),qd=dOk?dOk.qd:null;return h.s.includes(q)||smHit(c,q)||(qd!=null?(qd.length>=3&&h.d.includes(qd))||(qd.length>=4&&!!h.ib&&h.ib.includes(qd)):!!dOk&&(dOk(cuHay(c))||(!!h.ib&&dOk(h.ib))))};
 /* ساختن نمایه در تکه‌های چند میلی‌ثانیه‌ای، بیرون از کار کاربر */
 /* sxWarm(cb): cb یک بار، وقتی نمایه آماده شد (اگر همین حالا آماده است، هیچ) — جستجویی که وسط ساخت نمایه شروع شده بعدش کامل می‌شود */
 let SXCB=[];

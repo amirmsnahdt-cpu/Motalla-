@@ -315,7 +315,7 @@ const pxCuDay=c=>!PX.dt||(c.txs||[]).some(t=>!t.del&&t.date===PX.dt);
 const pxCuF=(c,b)=>(!PX.fg||(c.grp||'')===PX.fg)&&(!PX.fk||(PX.fk==='g'?b.G<0:b.R<0))&&pxCuDay(c);
 const pxBkDay=s=>!PX.dt||srcMoves(s).some(m=>m.date===PX.dt)||(s.led||[]).some(x=>!x.del&&x.date===PX.dt);
 const pxTok=q=>nzName(toEn(clean(q||''))).split(/\s+/).filter(Boolean);
-const pxHitC=(c,T,dOk)=>{if(!T.length)return true;const h=nzName(toEn(cuHay(c)));return T.every(t=>h.includes(t))||dOk(cuHay(c))};
+const pxHitC=(c,T,dOk)=>{if(!T.length)return true;const h=nzName(toEn(cuHay(c)));return T.every(t=>h.includes(t))||smHit(c,T.join(' '))||dOk(cuHay(c))};
 /* v69.8 (خواسته صاحب اپ): فهرست مشتری‌ها دقیقاً همان فهرست صفحه «حساب مشتریان» (همان ردیف cuRowH و همان سبک، .cuLs) */
 /* v93.4 (خواسته صاحب اپ: «ظاهرشان مرتب‌تر»): مشتری و بانک یک شکل ردیف دارند — نشان گرد، نام یک‌خطی، یک خط ریز، و مبلغ در یک کادر کوچک در انتها */
 const pxRow=o=>`<${o.tag||'button type="button"'} class="pxu${o.tag?'':' px7o'}${o.cls?' '+o.cls:''}"${o.at||''} style="--r:${Math.min(o.ri||0,8)}">${o.av}<span class="pxut"><b>${esc(o.nm)}</b><small>${o.sub||''}</small></span>${o.v||''}</${o.tag?'div':'button'}>`;
