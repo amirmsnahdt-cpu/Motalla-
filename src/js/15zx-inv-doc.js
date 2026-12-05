@@ -238,8 +238,13 @@ function invDoc(c,t,o){o=o||{};const PF=o.prof||invProf(t),S=o.S?invClean({...IN
   let RH=Math.max(S.rh,+(4.7*fz).toFixed(1)),RH2=+Math.max(RH*1.36,7.3*fz).toFixed(1),CAPH=+Math.max(4.6,4.6*fz).toFixed(1);const HEADH=+Math.max(5.6,5.4*fz).toFixed(1);
   ALLR.forEach(r=>{const E=(r.e||[]).filter(Boolean);/* v107.4 (صاحب اپ: «عیار آبشده را قید نکرده؛ این اشتباه نباید پیش بیاید»): عیار آبشده همیشه چاپ می‌شود — اگر ستون عیار نیست، کنار نام */if(r.abA&&!UC.includes('ay'))E.unshift('عیار '+r.abA);if(S.ex){if(r.lab&&!UC.includes('lab'))E.push('آزمایشگاه '+r.lab);if(r.ang&&!UC.includes('ang'))E.push('انگ '+r.ang);if(r.eq&&(r.eqA||!UC.includes('w7')))E.push(r.eq)}else if(r.gq&&!UC.includes('w7'))E.push(r.eq);
     r.x=(r.sdw?`<em class="${cls(r.sdw)}">${side(r.sdw)}</em>`:'')+((S.ex||r.py!=null)?E.join(' · '):(r.e||[]).filter(v=>/^در حساب /.test(v)).join(' · '));r.full=UC.some(f=>r.c[f]&&r.c[f][0]);r.two=UC.some(f=>r.c[f]&&r.c[f][1])});
+  /* v119.4 (صاحب اپ، عکس فاکتور: «مانده قبلی طلا (مانده از فاکتو…» — «توضیحات فاکتور درست نوشته شود»): نام ردیفی که در ستونش جا نمی‌شود دیگر با «…» بریده نمی‌شود؛
+     شرح داخل پرانتز به خط دوم همان ردیف می‌رود (ردیف دوخطی، ارتفاع RH2 که صفحه‌بندی هم حسابش می‌کند) */
+  ALLR.forEach(r=>{const av=(r.full?NMW:TBW-KW-AMW)-2.5,f=Math.max(.8,fz);if(tw(r.n)*f+(r.x?tw(r.x)*.78*f+1.5:0)<=av)return;const n=String(r.n),k=n.indexOf(' (');
+    if(k>0){r.n=n.slice(0,k);r.x=n.slice(k+1)+(r.x?' '+r.x:'');r.two=true}else if(r.x)r.two=true;else{r.two=true;r.wn=1}if(r.x){const w=tw(r.x)*1.15*f+3;if(w>av)r.t3=Math.min(4,Math.ceil(w/av))}});
+  const XLH=()=>+(2.75*fz).toFixed(2),rhOf=r=>r.t3?+(RH2+(r.t3-1)*XLH()).toFixed(2):r.two?RH2:RH;
   const cell=(r,f)=>{const v=r.c[f]||[];return v[1]?`<span class="d"${cs(f)}><b>${v[0]}</b><i>${v[1]}</i></span>`:`<span${f==='w7'&&G7?' class="c7"':''}${cs(f)}>${v[0]||''}</span>`};
-  const row=(r,i,pre)=>`<div class="r${r.two?' t2':''}"><span class="k">${toFa(i+1)}</span><span class="nm${r.two&&r.x?' d':''}"><b>${pre||''}${r.n}</b>${r.x?` <i>${r.x}</i>`:''}</span>${r.full?UC.map(f=>cell(r,f)).join(''):''}<span class="am${r.dl?' dl':''}">${amS(r,r.am)}</span></div>`;
+  const row=(r,i,pre)=>`<div class="r${r.two?' t2':''}${r.t3?' t3 x'+r.t3:''}"><span class="k">${toFa(i+1)}</span><span class="nm${r.two&&r.x?' d':''}${r.wn?' wn':''}"><b>${pre||''}${r.n}</b>${r.x?` <i>${r.x}</i>`:''}</span>${r.full?UC.map(f=>cell(r,f)).join(''):''}<span class="am${r.dl?' dl':''}">${amS(r,r.am)}</span></div>`;
   const DIA='<svg class="dia" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10" width="1.7mm" height="1.7mm"><path d="M5 0L10 5L5 10L0 5Z"/></svg>';
   const capR=tx=>`<div class="r cp"><span class="ct">${DIA}${tx}</span></div>`;
   /* v91.5 (خواسته صاحب اپ: «جمع وزن و مبلغ هر قسمت زیر ردیف‌ها که تمام می‌شود، در یک کادر»): ردیف جمع در پایان هر گروه — وزن طلا در ستون وزن، مبلغ در ستون مبلغ */
@@ -304,14 +309,14 @@ function invDoc(c,t,o){o=o||{};const PF=o.prof||invProf(t),S=o.S?invClean({...IN
   const LNS=[];let rn=0;GM.forEach(([k,cap])=>{GR[k].forEach((r,i)=>LNS.push({r,i:caps?i:rn++,gi:i,cap:caps?cap:'',pre:!caps&&GM.length>1&&r.py?r.py+' · ':''}));if(S.sum&&'sbiouv'.includes(k)&&(GR[k].filter(y=>y.av).length>1||('uv'.includes(k)&&GR[k].filter(y=>y.g7).length>1)))LNS.push({smk:k,lab:{s:'فروش',b:bW,i:'دریافت',o:'پرداخت',u:'تحویل '+kdL('u'),v:'دریافت '+kdL('v')}[k],cap:caps?cap:''})});
   /* v92.2: اگر سند فقط کمی از یک برگه بیشتر است (تا حدود ۱۴٪)، ردیف‌ها و نوارها کمی کوتاه‌تر می‌شوند تا همه‌چیز در همان یک برگه بماند —
      به‌جای برگه دومی که فقط «جمع» و «حساب مشتری» دارد. قلم‌ها عوض نمی‌شوند؛ کف ارتفاع ردیف همان کمینه خوانا است */
-  {const meas=()=>{let h=HEADH,lc='';for(const L of LNS){if(L.smk){h+=SMH;continue}if(L.cap&&L.cap!==lc){h+=CAPH;lc=L.cap}h+=L.r.two?RH2:RH}return h};const room=ZN-.4-HB,t0=meas();
+  {const meas=()=>{let h=HEADH,lc='';for(const L of LNS){if(L.smk){h+=SMH;continue}if(L.cap&&L.cap!==lc){h+=CAPH;lc=L.cap}h+=rhOf(L.r)}return h};const room=ZN-.4-HB,t0=meas();
     if(t0>room+.01&&t0-HEADH>0){const q=(room-HEADH)/(t0-HEADH);if(q>=.86){const fl=v=>Math.floor(v*q*10)/10,mn=+(4.6*Math.max(1,fz)).toFixed(1),r0=RH,r2=RH2,c0=CAPH,s0=SMH;
       RH=Math.max(mn,fl(RH));RH2=Math.max(+(mn*1.3).toFixed(1),fl(RH2));CAPH=Math.max(3.9,fl(CAPH));SMH=+(RH+.8).toFixed(1);if(meas()>room+.01){RH=r0;RH2=r2;CAPH=c0;SMH=s0}}}}
   const pagin=()=>{const SH=[];let cur={H:[],h:HEADH},lastCap='';
   /* v107.6 (صاحب اپ: «برگه اول باید تا انتهای صفحه برود و لیست را پر کند، بعد برود صفحه بعد»): ردیف‌ها برگه را تا پایین پر می‌کنند؛
      اگر «حساب مشتری» دیگر جا نشد، تنها به برگه بعد می‌رود (پیش‌تر ردیف آخر را هم با خودش می‌برد و برگه اول نیمه‌خالی می‌ماند) */
   LNS.forEach((L,k)=>{if(L.smk){const room=ZN-.4;if(cur.H.length&&cur.h+SMH>room+.01){SH.push(cur);cur={H:[],h:HEADH};lastCap=''}cur.H.push(smR(L.smk,L.lab));cur.h+=SMH;return}
-    const rh=L.r.two?RH2:RH,need=(L.cap&&L.cap!==lastCap?CAPH:0)+rh,room=ZN-.4;
+    const rh=rhOf(L.r),need=(L.cap&&L.cap!==lastCap?CAPH:0)+rh,room=ZN-.4;
     if(cur.H.length&&cur.h+need>room+.01){SH.push(cur);cur={H:[],h:HEADH};lastCap=''}
     if(L.cap&&L.cap!==lastCap){cur.H.push(capR(L.cap+(L.gi?' (ادامه)':'')));cur.h+=CAPH;lastCap=L.cap}
     cur.H.push(row(L.r,L.i,L.pre));cur.h+=rh});
@@ -356,7 +361,7 @@ u,em,i,s{text-decoration:none;font-style:normal}
 .r .k{width:${KW}mm;color:${C.mu};font-size:${z(7.4)}pt}.r .nm{flex:1 1 0;min-width:0;text-align:right}.r .nm b{font-weight:700;font-size:${z(8.8)}pt}.r .nm i{font-size:${z(6.6)}pt;color:${C.mu};margin-inline-start:2mm}.r .nm i em{font-weight:700}
 .r .am{width:${AMW}mm;text-align:right;font-weight:700;font-size:${z(8.9)}pt}.r .c7{font-weight:700;font-size:${z(8.9)}pt${G7A?';text-align:right':''}}.r .am.dl{font-size:${z(7.2)}pt;font-weight:700;color:${C.t2}}.r u{font-size:${z(6.4)}pt;color:${C.mu};margin-inline-start:.6mm}
 .r.t2{height:${RH2}mm}.r.t2>span{line-height:${+(RH2-.2).toFixed(2)}mm}.r.t2>span.d{display:flex;flex-direction:column;justify-content:center;align-items:center;line-height:1.22}.r.t2>span.d b{font-weight:400;max-width:100%;overflow:hidden;text-overflow:ellipsis}.r.t2>span.d i{font-size:${z(6.5)}pt;color:${C.mu};max-width:100%;overflow:hidden;text-overflow:ellipsis}
-.r.t2>span.nm.d{align-items:flex-start}.r.t2>span.nm.d b{font-weight:700}.r.t2>span.nm.d i{margin:0}
+${[2,3,4].map(n=>`.r.x${n}{height:${+(RH2+(n-1)*XLH()).toFixed(2)}mm}.r.x${n}>span{line-height:${+(RH2+(n-1)*XLH()-.2).toFixed(2)}mm}.r.x${n}>span.nm.d i{-webkit-line-clamp:${n}}`).join('')}.r.t3>span.nm.d i{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;line-height:1.18;overflow:hidden}.r.t2>span.nm.wn b{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;line-height:1.2}.r.t2>span.nm.wn{line-height:1.2!important;vertical-align:middle}.r.t2>span.nm.d{align-items:flex-start}.r.t2>span.nm.d b{font-weight:700}.r.t2>span.nm.d i{margin:0}
 .r.h{height:${HEADH}mm;border-bottom:.6mm solid ${C.gd}}.r.h>span{font-size:${z(6.6)}pt;font-weight:700;color:${C.gl};line-height:${+(HEADH-.5).toFixed(2)}mm}.r.h .k{color:${C.gl};font-size:${z(6.6)}pt}
 .r.cp{height:${CAPH}mm;background:${C.ti}}.r.cp>span{line-height:${+(CAPH-.2).toFixed(2)}mm;border:0}.r.cp .ct{flex:1 1 0;min-width:0;text-align:right;font-size:${z(7)}pt;font-weight:700}.r.cp .cs{font-size:${z(6.2)}pt;font-weight:700;color:${C.mu};padding:0}.r.cp .am{font-size:${z(8.3)}pt;color:${C.gl}}
 .dia{display:inline-block;vertical-align:middle;margin-inline-end:1.6mm;margin-top:-.4mm;fill:${C.gd}}
