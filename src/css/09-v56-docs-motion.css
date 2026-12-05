@@ -6806,3 +6806,10 @@ button.hs9a::after{content:"";position:absolute;inset:-8px -6px}
 #qa .stps.stg .stp b.ln{font-size:clamp(9px,calc(100cqi / 6.6),13px);letter-spacing:-.2px}
 /* گوشی‌های باریک (آیفون SE، گلکسی ۳۶۰): چهار ستون برای نرخ ۲۶,۰۰۰,۰۰۰ تنگ است → سه ستون */
 @media (max-width:389px){#qa .stps.stg.c4{grid-template-columns:repeat(3,minmax(0,1fr))}}
+/* v119.5: پرداخت‌های خودِ سند در «پرداخت این واریزی» (خاکستری-سبزآبی، جدا از مشتری و بانک) */
+.py7bar i.d{background:#0f766e}.py7k .d{color:#0f766e}.py7k .d::before{background:#0f766e}
+.py9t.d{background:color-mix(in srgb,#0f766e 13%,var(--card));color:#0f766e}
+.py7a.dd{background:color-mix(in srgb,#0f766e 12%,var(--card));color:#0f766e}.py7a.dd .i{width:18px;height:18px}
+.py7r.dd.up .py7v b{color:var(--red)}
+[data-theme=dark] .py7k .d,[data-theme=dark] .py9t.d,[data-theme=dark] .py7a.dd{color:#5eead4}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) :is(.py7k .d,.py9t.d,.py7a.dd){color:#5eead4}}
