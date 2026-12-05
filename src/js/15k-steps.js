@@ -33,14 +33,19 @@ function stItRnd(a,b,S,it){const g=b.gold,p=(+a.pp||0)/100,T=Math.round(+a.ppT||
   if(f==='ppT'){const n=S-b.aj-Math.round((g+b.aj)*p);if(n>=0){a.ppT=String(n);return}a.ppT='';toPp();return}
   if(f==='ajT'||f==='ajP'){const A=Math.round((S-g*p-T)/(1+p));if(f==='ajT'){const n=A-aP;if(n>=0){a.ajT=String(n);a.ajG='';return}}else if(g>0){const n=Math.round((A-aT)/g*10000)/100;if(n>=0){a.ajP=n;return}}}
   toPp()}
-const stItAm=a=>stS('amT','مبلغ','تومان','num',()=>{const c=itCalc(qaIt(a),sv.rate,sv.tax);return c.tot||''},v=>{v=Math.round(+v||0);const it={...qaIt(a),amT:0},b=itCalc(it,sv.rate,sv.tax);
+const stItAm=a=>stS('amT','مبلغ','تومان','num',()=>{const c=itCalc(qaIt(a),sv.rate,sv.tax);return c.tot||''},v=>{/* v118.8 رفع باگ (ویدئوی صاحب اپ: مبلغ ۳۱۲,۰۰۰,۰۰۰ تایپ شد، اجرت «NaN/Infinity» و سود −۱۰۰٪ شد): این تابع با هر حرف تایپ‌شده اجرا می‌شود؛
+     قبلاً هر حرف اجرت/سود را روی نتیجه حرف قبلی حساب می‌کرد («۳» تومان → سود −۱۰۰٪ → بقیه حرف‌ها روی همان خراب). حالا هر بار از همان اجرت/سودی که کاربر زده (amB) حساب می‌شود؛
+     amB با عوض شدن وزن/عیار/نرخ/کالا یا زدن دوباره اجرت/سود (stLf) از نو گرفته می‌شود */
+  const AMK=['ajP','ajT','ajG','pp','ppT','amN0'],sig=[a.k,a.w,a.ay,a.mz,a.mzE,a.ab?1:0,sv.tax?1:0,sv.rate].join('|');
+  if(!a.amB||a.amB.sig!==sig)a.amB={sig,...Object.fromEntries(AMK.map(k=>[k,a[k]]))};else AMK.forEach(k=>{a[k]=a.amB[k]});
+  v=Math.round(+v||0);const it={...qaIt(a),amT:0},b=itCalc(it,sv.rate,sv.tax);
   if(!v||v===b.tot){a.amT='';return}const t=sv.tax&&!it.ab;
   /* v115.8 (بررسی کامل حساب): با مالیات، مبلغ پیش از مالیات طوری انتخاب می‌شود که «پیش از مالیات + ۱۰٪ گرد‌شده» دقیقاً همان مبلغ تایپ‌شده شود
      (قبلاً گاهی ۱ تومان بیشتر/کمتر)؛ زیر بهای طلا مالیاتی نیست (itCalc مالیات منفی نمی‌گیرد) */
   let S=v-b.gold,ex=1;a.amN0=0;if(t&&S>0){S=Math.round(S/1.1);ex=0;for(const d of [0,1,-1,2,-2]){const s2=S+d;if(s2>=0&&b.gold+s2+Math.round(s2*0.1)===v){S=s2;ex=1;break}}}/* v61.46: مبلغ تایپ‌شده با مالیات است؛ پیش از مالیات نگه داشته می‌شود */
-  if(it.ab){const base=b.gold+b.aj;if(base>0)a.pp=Math.round((S-b.aj)/base*10000)/100}else stItRnd(a,b,S,it);/* هیچ مبلغ پیش از مالیاتی دقیقاً به این عدد نمی‌رسد (پله‌های ۱٫۱ تومانی): خود مبلغ با مالیات نگه داشته می‌شود (amN0 → itCalc مالیات = باقی‌مانده) */if(ex)a.amT=b.gold+S;else{a.amT=v;a.amN0=1}},{opt:1});
+  if(it.ab){const base=b.gold+b.aj;if(base>0)a.pp=Math.round((S-b.aj)/base*10000)/100}else stItRnd(a,b,S,it);/* عدد نامعتبر هیچ‌وقت در اجرت/سود نمی‌نشیند */if(['ajP','ajT','pp','ppT'].some(k=>a[k]!==''&&a[k]!=null&&!isFinite(+a[k])))AMK.forEach(k=>{a[k]=a.amB[k]});/* هیچ مبلغ پیش از مالیاتی دقیقاً به این عدد نمی‌رسد (پله‌های ۱٫۱ تومانی): خود مبلغ با مالیات نگه داشته می‌شود (amN0 → itCalc مالیات = باقی‌مانده) */if(ex)a.amT=b.gold+S;else{a.amT=v;a.amN0=1}},{opt:1});
 /* پله‌های اجرت/سود: آخرین خانه‌ای که کاربر زده (a.lf) */
-const stLf=(a,k)=>v=>{if(stNv(v)!==stNv(a[k]))a.lf=k;stCl(a,k)(v)};
+const stLf=(a,k)=>v=>{if(stNv(v)!==stNv(a[k])){a.lf=k;a.amB=null}stCl(a,k)(v)};
 const stNv=x=>x===''||x==null||(typeof x==='string'&&!x.trim())?'':isNaN(+toEn(String(x)))?String(x):+toEn(String(x));
 /* v61.60: تعداد (دلار، سکه، قطعه) با جداکننده هزارگان: ۲,۰۰۰ */
 const grpIn=v=>{const r=decIn(toEn(String(v==null?'':v)).replace(/,/g,'')),i=r.split('.');return (i[0]?(+i[0]).toLocaleString('en-US'):(r.includes('.')?'0':''))+(r.includes('.')?'.'+i.slice(1).join(''):'')};
