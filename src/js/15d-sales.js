@@ -166,8 +166,10 @@ function xrCalc(x,rate){const g=x.a==='gold',money=x.t==='sell'||x.t==='buy';
   /* v115.4 (صاحب اپ: «مرجوعی همان ردیف فروش را برعکس کند، با درصد و اجرت و مبلغی که دریافت شد»): مرجوعیِ وصل به کالای فروخته‌شده (x.rfP = مبلغ فروش ÷ وزن فروش)
      مبلغش را از همان فروش می‌گیرد، نه نرخ امروز؛ وزن کمتر = همان نسبت */
   const rp=money&&!(g&&+x.am)&&!(+x.amT>0)&&+x.rfP>0&&n>0;
-  const fx=money&&!(g&&+x.am)&&+x.amT>0&&n>0,amount=money?(fx?Math.round(+x.amT):rp?Math.round(n*(+x.rfP)):g&&+x.am?Math.round(+x.am):Math.round((AYW?q0:n)*(fx?0:pg))):(n>0?ajT:0),pgF=fx?Math.round(amount/(AYW&&q0?q0:n)):rp?Math.round(+x.rfP):pg;
-  const e=x.t==='in'?q:x.t==='out'?-q:x.pul?(x.t==='sell'?q:-q):0;return{n,pg:pgF,q,amount,e,...(fx?{fx:1}:{}),...(J&&(ajg||prg||amount)?{q0,ajg,prg}:{})}}
+  /* v119.3 (صاحب اپ، عکس «فروش › پولی»: «سود در ردیف پولی در نظر گرفته شود، اختیاری»): فروش پولی طلا سود ٪ اختیاری دارد — روی مبلغ طلا (وزن × هر گرم) اضافه می‌شود؛ مبلغ دستی (amT) یا «از مبلغ» (am) همان می‌ماند */
+  const PP=g&&x.pul&&x.t==='sell'?Math.max(0,+x.pp||0):0;
+  const fx=money&&!(g&&+x.am)&&+x.amT>0&&n>0,amount=money?(fx?Math.round(+x.amT):rp?Math.round(n*(+x.rfP)):g&&+x.am?Math.round(+x.am):Math.round((AYW?q0:n)*(fx?0:pg)*(1+PP/100))):(n>0?ajT:0),pgF=fx?Math.round(amount/(AYW&&q0?q0:n)):rp?Math.round(+x.rfP):pg;
+  const e=x.t==='in'?q:x.t==='out'?-q:x.pul?(x.t==='sell'?q:-q):0;return{n,pg:pgF,q,amount,e,...(PP&&!fx&&!(g&&+x.am)?{prT:amount-Math.round(n*pg)}:{}),...(fx?{fx:1}:{}),...(J&&(ajg||prg||amount)?{q0,ajg,prg}:{})}}
 /* اجرت و سودِ بدون مظنه فقط برای دریافت/تحویل واقعی طلا */
 const xrAjOn=x=>x.a==='gold'&&(x.t==='in'||x.t==='out')&&!x.pul&&x.cat!=='مانده قبلی';
 /* مبلغ تومانی یک ردیف طلا/سکه در حساب مشتری: فروش و اجرتِ تحویل = طلبکار می‌شویم (منفی)، خرید و اجرتِ دریافت = بدهکار می‌شویم */
@@ -376,7 +378,7 @@ ACT.xrSave=()=>{xrRead();const x=sv.qa.x;if(!x)return;labLearn(x);const C=xrCalc
   if(typeof bphNeed==='function'&&bphNeed(x)){bphMsg(x);return}
   if(!g&&m)ls.set('m_px_'+x.a,x.pg);const o={t:x.t,a:x.a,pul:!!x.pul,w:g?C.n:0,q:g?0:C.n,ay:g?+x.ay:0,pg:x.pgM||!g?+x.pg:0,pgM:!!(g&&x.pgM),cat:g?x.cat||'متفرقه':''};if(x.lab)o.lab=x.lab;if(x.sw&&x.t==='buy')o.sw=1;if(g&&x.ayw&&x.t==='buy'&&!x.pul&&!x.pgM)o.ayw=1;if(clean(x.ds||''))o.ds=clean(x.ds);if(x.ang)o.ang=x.ang;if(x.sh)o.sh=x.sh;if(x.pv)o.pv=x.pv;if(x.pz){o.pz=1;o.cnt=+x.cnt||0}if(x.img)o.img=x.img;if(Array.isArray(x.imgs)&&x.imgs.length){o.imgs=x.imgs.slice();o.img=x.imgs[0]}if(g&&m&&+x.am)o.am=Math.round(+x.am);if(m&&!(g&&+x.am)&&+x.amT)o.amT=Math.round(+x.amT);if(g&&m&&+x.mz){o.mz=+x.mz;if(+x.mzE&&Math.abs(x.mzE-x.mz)<=8)o.mzE=+x.mzE};
   /* v90.9: کالای تعدادی (غیر پارسیان) و فی خرید/فروش ردیف دریافت کالا؛ فی زده‌شده «فی فعلی» همان کالا می‌شود (15zz) */
-  if(xrAjOn(o)){if(+x.ajP>0)o.ajP=+x.ajP;if(+x.pp>0)o.pp=+x.pp;if(+x.ajT>0)o.ajT=Math.round(+x.ajT)}
+  if(o.pul&&o.t==='sell'&&g&&+x.pp>0)o.pp=+x.pp;if(xrAjOn(o)){if(+x.ajP>0)o.ajP=+x.ajP;if(+x.pp>0)o.pp=+x.pp;if(+x.ajT>0)o.ajT=Math.round(+x.ajT)}
   if(g&&!x.pz&&+x.cnt>0)o.cnt=+x.cnt;if(g&&+x.fb>0)o.fb=+x.fb;if(g&&+x.fs>0)o.fs=+x.fs;gdFeeKeep(o);
   /* v96.1: آبشده ورودی = یک تکه با شناسه ثابت (pid)؛ آبشده خروجی می‌تواند به یک تکه وصل باشد (pc) — 15zz */if(abIn(o))o.pid=x.pid||'P'+(nid++);if(abOutX(o)&&x.pc)o.pc=x.pc;/* v96.4: مرجوعی وصل به کالای فروخته‌شده */if(o.cat==='مرجوعی'&&x.rf){o.rf=x.rf;if(+x.rfP>0){o.rfP=+x.rfP;if(x.rfI)o.rfI=x.rfI}}if(x.bc)o.bc=x.bc;
   if(x.i!=null)sv.xr[x.i]=o;else sv.xr.push(o);qaDone()};
