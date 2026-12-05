@@ -23,17 +23,18 @@ function rdData(){const sig=Object.values(DVN).join()+'|'+custs.length+'|'+today
     if(!RDX.has(c.grp||'')){const b=cuBal(c),R=Math.round(b.R||0),G=+b.G||0;
       if(R<=-1){B.r.a+=-R;B.r.an++}else if(R>=1){B.r.b+=R;B.r.bn++}
       if(G<=-.0005){B.g.a+=-G;B.g.an++}else if(G>=.0005){B.g.b+=G;B.g.bn++}
-      if(R<=-1||G<=-.0005){let M=null;try{M=cuOpenMap(c)}catch(_){}
-        if(M){const dt=new Map((c.txs||[]).map(t=>[String(t.id),t.date]));const first={r:'',g:''},sum={r:0,g:0};
-          M.forEach((o,id)=>{const d=dt.get(id);if(!d)return;for(const k of ['r','g']){const e=o[k];if(!e||!(e.v<0)||!(e.rem>0))continue;const n=rpDays(d);AG[k][bucket(n)]+=e.rem;sum[k]+=e.rem;if(!first[k]||d<first[k])first[k]=d}});
-          if(first.r&&sum.r>=1)OLD.r.push({id:c.id,n:cuName(c),d:rpDays(first.r),v:sum.r});
-          if(first.g&&sum.g>=.0005)OLD.g.push({id:c.id,n:cuName(c),d:rpDays(first.g),v:sum.g})}}}
-    if(bk)continue;
-    for(const t of (c.txs||[])){if(!t||t.del||t.draft||t.type!=='inv'||!t.date||t.lk||t.bd||t.pd||t.bl)continue;
+      /* بازبینی گزارش‌ها: سن طلب‌ها با همان صف «اول بیاید، اول تسویه شود» گزارش «مانده حساب و مدت» (rpOpenQ، روی همه سندها) —
+         جمع چهار دسته = همان «طلبکاریم» ترازو و فهرست «بدحساب‌ها» همان حساب‌هاست. قبلاً از cuOpenMap می‌آمد که سندهای «در انتظار تأیید» را کنار می‌گذارد (برای صفحه مشتری)، پس جمعش از طلبکاریم کمتر بود */
+      if(R<=-1||G<=-.0005)for(const k of ['r','g']){const Q=rpOpenQ(c,k,'').filter(q=>q.s<0);if(!Q.length)continue;let sum=0;Q.forEach(q=>{AG[k][bucket(rpDays(q.d))]+=q.a;sum+=q.a});
+        if(sum>=(k==='g'?.0005:1))OLD[k].push({id:c.id,n:cuName(c),d:rpDays(Q[0].d),v:sum})}}
+    /* بازبینی گزارش‌ها: شمار سندها («N سند»، کار کاربران، تعداد حساب) = همان سندهای دفتر روزنامه: هر سند اصلیِ هر حساب (بانک و سندهای قدیمی غیر inv هم) یک بار؛ مبلغ‌ها فقط از حساب‌های غیربانکی.
+       وزن طلا = وزن خود سند (xrWt). قبلاً «N سند» این‌جا با فهرستی که با زدنش باز می‌شد نمی‌خواند */
+    for(const t of (c.txs||[])){if(!t||t.del||t.draft||!t.date||!rpPrim(t))continue;
+      if(bk||t.type!=='inv'){const d0=bk?null:rpDocSum(t);D.push({d:t.date,s:d0?d0.s:0,b:d0?d0.b:0,gs:0,gb:0,pf:0,ci:0,co:0,by:t.by0||t.by||'',it:[],c:c.id});continue}
       const rate=+t.rate||(+t.mz?(+t.mz)/MZK:0);let s=0,b=0,gs=0,gb=0,pf=0,ci=0,co=0;const it=[];
       (t.items||[]).forEach(i=>{const a=+i.tot||0,w=(+i.w||0)*(+i.ay||750)/750;s+=a;gs+=w;try{const C=itCalc(i,rate,t.tax);pf+=(+C.aj||0)+(+C.pr||0)}catch(_){}it.push([i.ab?'آبشده':(i.k||'کالا'),a,w])});if((t.items||[]).length)pf-=docDisc(t);/* v107.6: سود واقعی پس از تخفیف */
-      (t.xr||[]).forEach(x=>{const g=x.a==='gold',a=+x.amount||0,w=g?(+x.w||0)*(+x.ay||750)/750:0;
-        if(x.t==='sell'){s+=a;gs+=w;it.push([g?(x.pul?'طلای پولی':(x.cat&&x.cat!=='تعویض'&&x.cat!=='مرجوعی'?x.cat:'متفرقه')):((XA[x.a]||{}).t||x.a),a,w])}else if(x.t==='buy'){b+=a;gb+=w}});
+      (t.xr||[]).forEach(x=>{const g=x.a==='gold',a=+x.amount||0,w=g?xrWt(x)*(+x.ay||750)/750:0;
+        if(x.t==='sell'){s+=a;gs+=w;it.push([g?(x.pul?'طلای پولی':x.pz?'سکه پارسیان':(x.cat&&x.cat!=='تعویض'&&x.cat!=='مرجوعی'?x.cat:'متفرقه')):((XA[x.a]||{}).t||x.a),a,w])}else if(x.t==='buy'){b+=a;gb+=w}});
       (t.pays||[]).forEach(p=>{if(!RDCASH.has(p.m))return;const a=pAmt(p);if(a>0)ci+=a;else co-=a});
       D.push({d:t.date,s,b,gs,gb,pf,ci,co,by:t.by0||t.by||'',it,c:c.id})}}
   OLD.r.sort((x,y)=>y.d-x.d||y.v-x.v);OLD.g.sort((x,y)=>y.d-x.d||y.v-x.v);
@@ -56,7 +57,7 @@ function rdAgg(D,f,t,full){const A=rdZ(),cu=new Set(),G=new Map(),U=new Map();
     if(!full)continue;cu.add(r.c);const u=U.get(r.by)||{k:r.by,n:0,s:0};u.n++;u.s+=r.s;U.set(r.by,u);r.it.forEach(([k,a,w])=>{const o=G.get(k)||{k,a:0,w:0,n:0};o.a+=a;o.w+=w;o.n++;G.set(k,o)})}
   A.cu=cu.size;A.G=[...G.values()];A.U=[...U.values()].filter(u=>u.k);return A}
 function rdView(){const D=rdData(),P=rdRange(RD.p),g=RD.m==='g';const byDay=new Map();
-  const lo=P.bk[0].f,hi=P.bk[P.bk.length-1].t;for(const r of D.D){if(r.d<lo||r.d>hi)continue;let o=byDay.get(r.d);if(!o){o=rdZ();byDay.set(r.d,o)}o.s+=r.s;o.b+=r.b;o.gs+=r.gs;o.gb+=r.gb;o.n++}
+  const lo=P.bk[0].f,hi=P.bk[P.bk.length-1].t;const td=todayISO();/* بازبینی گزارش‌ها: سند با تاریخ آینده در ستون‌ها هم نمی‌آید (عددهای بالا تا امروز است و «N سند» هم تا امروز باز می‌شود) */for(const r of D.D){if(r.d<lo||r.d>hi||r.d>td)continue;let o=byDay.get(r.d);if(!o){o=rdZ();byDay.set(r.d,o)}o.s+=r.s;o.b+=r.b;o.gs+=r.gs;o.gb+=r.gb;o.n++}
   const bk=P.bk.map(b=>{const o={...b,up:0,dn:0,n:0};if(b.f===b.t){const x=byDay.get(b.f);if(x){o.up=g?x.gs:x.s;o.dn=g?x.gb:x.b;o.n=x.n}}else byDay.forEach((x,d)=>{if(d>=b.f&&d<=b.t){o.up+=g?x.gs:x.s;o.dn+=g?x.gb:x.b;o.n+=x.n}});return o});
   return RDS={D,P,g,bk,A:rdAgg(D.D,P.f,P.t,1),A0:rdAgg(D.D,P.pf,P.pt,0)}}
 /* ---- تکه‌های صفحه ---- */

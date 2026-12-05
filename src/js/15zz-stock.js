@@ -21,17 +21,20 @@ const gdC=()=>cfgRec()||{};
 const gdCnt=k=>!!k&&(!!(gdC().gcnt||{})[k]||k==='سکه پارسیان');
 const feeTx=v=>!(+v>0)?'':+v<=100?toFa(String(Math.round(+v*100)/100))+'٪':fmt(Math.round(+v));
 const gdNamed=x=>!!(x&&x.a==='gold'&&!x.pul&&x.cat&&!GDNOFEE.includes(x.cat)&&goodsList().includes(x.cat));
+/* بازبینی گزارش‌ها: وزن ردیف طلای سندِ ثبت‌شده = همان وزنی که سند با آن حساب شده (n)؛ w ورودی کاربر است و وقتی ردیف «فقط مبلغ» بوده و نرخ سند بعداً عوض شده کهنه می‌ماند (موجودی با سند نمی‌خواند).
+   ردیف «مانده قبلی» (طلا، سکه یا ارز) بدهی/طلب از قبل است، نه کالایی که به مغازه آمده یا رفته → در موجودی و گردش هیچ کالایی شمرده نمی‌شود (قبلاً فقط برای طلا رعایت می‌شد) */
+const xrWt=x=>x&&x.n!=null&&isFinite(+x.n)?+x.n:(parseFloat(x&&x.w)||0);
 function gdStockAll(){if(window.__gsc)return window.__gsc;const M=new Map(),B=gdC().gstk||{};
   const mv=(k,w,n,at,rc)=>{if(!k)return;const b=B[k];if(b&&b.at&&String(at||'')<=String(b.at))return;let o=M.get(k);if(!o)M.set(k,o={w:0,n:0,rc:0});o.w+=w||0;o.n+=n||0;if(rc)o.rc++;if(at&&(!o.la||String(at)>o.la))o.la=String(at)};
   for(const c of custs){if(!c||c.del||c.sys)continue;for(const t of c.txs||[]){if(!t||t.del||t.type!=='inv')continue;const at=t.at0||t.at;
     /* v115.7: آبشده شرطی که فروخته/تحویل شده از موجودی شرطی کم می‌شود (نه آبشده)؛ وقتی عیارش ثبت شد همان‌جا به آبشده منتقل می‌شود (مثل ورودی‌اش) */
     const shOut=(o,w)=>{if(!(o.sh===1||(o.sh===2&&o.sht)))return false;mv(STK_SH,-w,0,at,0);if(o.sh===2){mv(STK_SH,w,0,o.sht,0);mv('آبشده',-w,0,o.sht,0)}return true};
     for(const it of t.items||[]){if(it.ab&&shOut(it,+it.w||0))continue;mv(it.k,-(+it.w||0),-(+it.cnt||0),at,0)}
-    for(const x of t.xr||[]){if(!x||x.pul)continue;const s=x.t==='buy'||x.t==='in'?1:-1;
+    for(const x of t.xr||[]){if(!x||x.pul||x.cat==='مانده قبلی')continue;const s=x.t==='buy'||x.t==='in'?1:-1;
       if(x.a==='gold'){if(x.cat==='مانده قبلی')continue;
-        if(x.cat==='آبشده'&&s<0&&!x.pz&&shOut(x,parseFloat(x.w)||0))continue;
-        if(x.cat==='آبشده'&&s>0&&!x.pz&&(x.sh===1||(x.sh===2&&x.sht))){const w=parseFloat(x.w)||0;mv(STK_SH,w,0,at,1);if(x.sh===2){mv(STK_SH,-w,0,x.sht,0);mv('آبشده',w,0,x.sht,1)}continue}
-        const k=x.pz?'سکه پارسیان':!x.cat||x.cat==='تعویض'||x.cat==='مرجوعی'?'متفرقه':x.cat;mv(k,s*(parseFloat(x.w)||0),s*(+x.cnt||0),at,s>0)}
+        if(x.cat==='آبشده'&&s<0&&!x.pz&&shOut(x,xrWt(x)))continue;
+        if(x.cat==='آبشده'&&s>0&&!x.pz&&(x.sh===1||(x.sh===2&&x.sht))){const w=xrWt(x);mv(STK_SH,w,0,at,1);if(x.sh===2){mv(STK_SH,-w,0,x.sht,0);mv('آبشده',w,0,x.sht,1)}continue}
+        const k=x.pz?'سکه پارسیان':!x.cat||x.cat==='تعویض'||x.cat==='مرجوعی'?'متفرقه':x.cat;mv(k,s*xrWt(x),s*(+x.cnt||0),at,s>0)}
       else mv(x.a,0,s*(parseFloat(x.q)||0),at,s>0)}}}
   for(const k in B){const b=B[k]||{},o=M.get(k)||{w:0,n:0,rc:0};o.w+=+b.w||0;o.n+=+b.n||0;o.base=1;M.set(k,o)}
   M.forEach(o=>{o.w=Math.round(o.w*1000)/1000;o.n=Math.round(o.n*1000)/1000});return window.__gsc=M}
@@ -174,15 +177,17 @@ const abOutX=x=>!!x&&x.a==='gold'&&!x.pul&&x.cat==='آبشده'&&(x.t==='sell'||
 const abKey=(x,t,i)=>x.pid||'L'+t.id+':'+i;
 const abR3=v=>Math.round(v*1000)/1000;
 function abBase(ex){ex=ex==null?'':String(ex);const C=window.__abp;if(C&&C.k===ex)return C.L;
-  const b=(gdC().gstk||{})['آبشده'],bat=b&&b.at?String(b.at):'',P=[],U=new Map();let free=0;
-  const out=(pc,w)=>{if(!(w>0))return;if(pc)U.set(pc,(U.get(pc)||0)+w);else free+=w};
+  const b=(gdC().gstk||{})['آبشده'],bat=b&&b.at?String(b.at):'',P=[],U=new Map();let free=0,freeS=0;
+  const out=(pc,w,sh)=>{if(!(w>0))return;if(pc)U.set(pc,(U.get(pc)||0)+w);else if(sh)freeS+=w;else free+=w};
   for(const c of custs){if(!c||c.del||c.sys)continue;for(const t of c.txs||[]){if(!t||t.del||t.type!=='inv')continue;const at=String(t.at0||t.at||'');if(bat&&at<=bat)continue;const own=!!ex&&String(t.id)===ex;
-    (t.xr||[]).forEach((x,i)=>{if(abIn(x))P.push({key:abKey(x,t,i),w:parseFloat(x.w)||0,ay:x.sh===1?0:+x.ay||750,sh:x.sh===1?1:0,lab:x.lab||'',ang:x.ang||'',ds:x.ds||'',cu:cuName(c),cid:c.id,tx:t.id,no:t.no,date:t.date||'',at});else if(abOutX(x)&&!own)out(x.pc,parseFloat(x.w)||0)});
-    if(!own)for(const it of t.items||[])if(it&&it.ab)out(it.pc,+it.w||0)}}
+    (t.xr||[]).forEach((x,i)=>{if(abIn(x))P.push({key:abKey(x,t,i),w:xrWt(x),ay:x.sh===1?0:+x.ay||750,sh:x.sh===1?1:0,lab:x.lab||'',ang:x.ang||'',ds:x.ds||'',cu:cuName(c),cid:c.id,tx:t.id,no:t.no,date:t.date||'',at});else if(abOutX(x)&&!own)out(x.pc,xrWt(x),x.sh===1)});
+    if(!own)for(const it of t.items||[])if(it&&it.ab)out(it.pc,+it.w||0,it.sh===1)}}
   if(bat&&+b.w>0)P.push({key:'B',w:+b.w,ay:750,sh:0,lab:'',ang:'',ds:'',cu:'',base:1,date:bat.slice(0,10),at:bat});
   P.sort((x,y)=>x.at<y.at?-1:x.at>y.at?1:0);const K=new Set(P.map(p=>p.key));U.forEach((w,k)=>{if(!K.has(k))free+=w});
   for(const p of P)p.av=p.w-(U.get(p.key)||0);
-  for(const p of P){if(!(free>0.0004))break;if(p.av<=0)continue;const d=Math.min(p.av,free);p.av-=d;free-=d}
+  /* بازبینی گزارش‌ها: خروجیِ بدون تکه از قدیمی‌ترین تکه‌های هم‌نوع خودش کم می‌شود — آبشده شرطیِ عیارنخورده از تکه‌های شرطی، بقیه از تکه‌های عیاردار — همان تفکیک «آبشده» و «آبشده شرطی» در gdStockAll (v115.7).
+     قبلاً فروش/تحویل شرطی تکه‌های عیاردار را می‌خورد و فهرست آبشده با موجودی آبشده نمی‌خواند */
+  const eat=(f,sh)=>{for(const p of P){if(!(f>0.0004))break;if(!!p.sh!==sh||p.av<=0)continue;const d=Math.min(p.av,f);p.av-=d;f-=d}};eat(free,false);eat(freeS,true);
   for(const p of P)p.av=abR3(p.av);window.__abp={k:ex,L:P};return P}
 /* فهرست برای سندِ باز: ردیف‌های همین سند (ذخیره‌نشده) هم کم می‌شود، جز ردیفی که همین حالا ویرایش می‌شود */
 function abList(){const hs=typeof sv!=='undefined'&&sv&&cur==='sell',B=abBase(hs&&sv.edit?sv.edit.tx:'');if(!hs)return B.filter(p=>p.av>0.0004);

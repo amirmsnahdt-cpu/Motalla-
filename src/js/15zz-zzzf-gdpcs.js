@@ -10,8 +10,8 @@ function gdMoves(k){if(!k||k==='آبشده'||(typeof STK_SH!=='undefined'&&k===S
   for(const c of custs){if(!c||c.del||c.sys)continue;for(const t of c.txs||[]){if(!t||t.del||t.type!=='inv')continue;const at=t.at0||t.at;if(b&&b.at&&String(at||'')<=String(b.at))continue;
       const R=(o,s,w,n,i)=>L.push({at:String(at||''),date:t.date||'',s,w:+w||0,n:+n||0,cu:cuName(c),cuId:c.id,tx:t.id,no:t.no,ds:typeof dsOf==='function'?dsOf(o):'',ay:+o.ay||0,i});
       (t.items||[]).forEach((it,i)=>{if(it&&it.k===k)R(it,-1,+it.w||0,+it.cnt||0,'i'+i)});
-      (t.xr||[]).forEach((x,i)=>{if(!x||x.pul)return;const s=x.t==='buy'||x.t==='in'?1:-1;
-        if(x.a==='gold'){if(x.cat==='مانده قبلی'||(x.cat==='آبشده'&&!x.pz))return;const kk=x.pz?'سکه پارسیان':!x.cat||x.cat==='تعویض'||x.cat==='مرجوعی'?'متفرقه':x.cat;if(kk===k)R(x,s,parseFloat(x.w)||0,+x.cnt||0,'x'+i)}
+      (t.xr||[]).forEach((x,i)=>{if(!x||x.pul||x.cat==='مانده قبلی')return;const s=x.t==='buy'||x.t==='in'?1:-1;
+        if(x.a==='gold'){if(x.cat==='مانده قبلی'||(x.cat==='آبشده'&&!x.pz))return;const kk=x.pz?'سکه پارسیان':!x.cat||x.cat==='تعویض'||x.cat==='مرجوعی'?'متفرقه':x.cat;if(kk===k)R(x,s,xrWt(x),+x.cnt||0,'x'+i)}
         else if(x.a===k)R(x,s,0,parseFloat(x.q)||0,'x'+i)})}}
   return L.sort((a,b2)=>a.at<b2.at?-1:a.at>b2.at?1:0)}
 /* تکه‌های موجود (FIFO) */
