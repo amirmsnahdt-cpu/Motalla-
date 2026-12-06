@@ -60,8 +60,8 @@ let GI=null;
 const giNum=id=>{const e=$(id);return e?decIn(toEn(e.value).replace(/,/g,'')):''};
 function gdInfoHTML(){const k=GI.k,isX=!!XA[k],o=gdStockAll().get(k),f=gdFee(k)||{},st=gdStkTx(k),cn=GI.cn;
   const fld=(id,lab,v,ph,u)=>`<label class="gif" for="${id}"><span>${lab}</span><span class="gifv"><input id="${id}" class="ltr" inputmode="decimal" autocomplete="off" value="${esc(v===0||v?String(v):'')}" placeholder="${ph}"><i id="${id}u">${u||''}</i></span></label>`;
-  return `<div class="sh-h"><div><b>فی و موجودی</b><small class="shsub">«${esc(XA[k]?XA[k].t:k)}»</small></div><button class="x" data-act="close" aria-label="بستن">×</button></div>
-  <div class="gih">${ic('coin')}<span class="tx"><small>موجودی از روی سندها</small><b class="${o&&(isX?o.n<0:o.w<0)?'ng':''}">${st||'هنوز دریافتی ثبت نشده'}</b></span></div>
+  return `<div class="sh-h"><div><b>فی، عکس و موجودی</b><small class="shsub">«${esc(XA[k]?XA[k].t:k)}»</small></div><button class="x" data-act="close" aria-label="بستن">×</button></div>
+  ${gimPick('i')}<div class="gih">${ic('coin')}<span class="tx"><small>موجودی از روی سندها</small><b class="${o&&(isX?o.n<0:o.w<0)?'ng':''}">${st||'هنوز دریافتی ثبت نشده'}</b></span></div>
   <div class="gil">فی (قیمت تمام‌شده و قیمت فروش)</div>
   <div class="gic">${fld('giB','فی خرید',+f.b||'','چقدر برای ما تمام شده',feeTx(f.b))}${fld('giS','فی فروش',+f.s||'','چقدر می‌خواهیم بفروشیم',feeTx(f.s))}</div>
   <small class="gin">عدد تا ۱۰۰ درصد حساب می‌شود (مثلاً ۷ = ۷٪)؛ بیشتر از آن تومان (هر ${isX?esc(XA[k].u||'عدد'):'گرم'}).</small>
@@ -71,14 +71,15 @@ function gdInfoHTML(){const k=GI.k,isX=!!XA[k],o=gdStockAll().get(k),f=gdFee(k)|
   ${isX||k==='سکه پارسیان'?'':`<label class="sw gisw"><input type="checkbox" id="giC"${cn?' checked':''} data-act="gdInfoCn"><span class="tr"></span><span class="sbt"><b>این کالا تعدادی است</b><small>در فروش و دریافت «تعداد» هم پرسیده می‌شود</small></span></label>`}
   <button class="xgo" data-act="gdInfoSave">${ic('check')} ذخیره</button>`}
 function gdInfoBind(){['giB','giS'].forEach(id=>{const e=$(id),u=$(id+'u');if(e)e.oninput=()=>{e.value=decIn(toEn(e.value).replace(/,/g,''));if(u)u.textContent=feeTx(e.value)}});['giW','giN'].forEach(id=>{const e=$(id);if(e)e.oninput=()=>{e.value=decIn(toEn(e.value).replace(/,/g,''))}})}
-ACT.gdInfo=d=>{const k=d.k;if(!k)return;if(!can('goods')&&!can('stock')){toast('دسترسی «تعریف کالا و اتیکت» برای حساب شما فعال نیست',true);return}GI={k,cn:gdCnt(k)};sheet(gdInfoHTML());gdInfoBind()};
+ACT.gdInfo=d=>{const k=d.k;if(!k)return;if(!can('goods')&&!can('stock')){toast('دسترسی «تعریف کالا و اتیکت» برای حساب شما فعال نیست',true);return}GI={k,cn:gdCnt(k),img:gimOf(k)};sheet(gdInfoHTML());gdInfoBind()};
 ACT.gdInfoCn=()=>{if(!GI)return;const keep={};['giB','giS','giW','giN'].forEach(id=>{const e=$(id);if(e)keep[id]=e.value});const c=$('giC');GI.cn=!!(c&&c.checked);$('sheet').innerHTML=gdInfoHTML();gdInfoBind();Object.keys(keep).forEach(id=>{const e=$(id);if(e){e.value=keep[id];if(e.oninput)e.oninput()}})};
 ACT.gdInfoSave=()=>{if(!GI)return;const k=GI.k,isX=!!XA[k],r=cfgRec(1),b=+giNum('giB')||0,s=+giNum('giS')||0,w=giNum('giW'),n=giNum('giN');
   if(b>0&&s>0&&(b<=100)===(s<=100)&&s<b){askWarn({t:'فی فروش از فی خرید کمتر است',h:'فی خرید <b>'+feeTx(b)+'</b> و فی فروش <b>'+feeTx(s)+'</b> زده شده؛ با این فی، فروش این کالا ضرر است.',ok:'اصلاح می‌کنم'});return}
   r.gfee={...(r.gfee||{})};if(b||s)r.gfee[k]={b,s};else delete r.gfee[k];
+  /* v120.6 عکس کالا */r.gimg={...(r.gimg||{})};if(GI.img)r.gimg[k]=GI.img;else delete r.gimg[k];
   if(!isX&&k!=='سکه پارسیان'){r.gcnt={...(r.gcnt||{})};if(GI.cn)r.gcnt[k]=1;else delete r.gcnt[k]}
   if(w!==''||n!==''){const o=gdStockAll().get(k)||{w:0,n:0};r.gstk={...(r.gstk||{}),[k]:{w:isX?0:(w!==''?+w||0:o.w),n:n!==''?+n||0:(isX||GI.cn?o.n:0),at:ns()}}}
-  saveCu();window.__gsc=null;logA('cust','فی و موجودی کالا',k+(b?' | فی خرید '+feeTx(b):'')+(s?' | فی فروش '+feeTx(s):'')+(w!==''||n!==''?' | موجودی '+gdStkTx(k):''));GI=null;closeSheet();if(typeof gdRe==='function')gdRe();toast('ذخیره شد')};
+  saveCu();window.__gsc=null;logA('cust','فی و موجودی کالا',k+(b?' | فی خرید '+feeTx(b):'')+(s?' | فی فروش '+feeTx(s):'')+(w!==''||n!==''?' | موجودی '+gdStkTx(k):''));GI=null;closeSheet();if(typeof gdRe==='function')gdRe();if(cur==='stock')render();toast('ذخیره شد')};
 
 /* ===== v92.5 (خواسته صاحب اپ: «یک قسمتی برای موجودی کالاها و ادیت مانده‌هایشان می‌خواهیم؛ اصلاح موجودی باید انجام شود») =====
    صفحه «موجودی کالاها» (stock): همه طلاها، کالاهای مغازه، سکه‌ها و ارزها با موجودی‌شان (حتی منفی و صفر)، جستجو و فیلتر.
@@ -102,7 +103,7 @@ const stkIc=r=>ic(r.g==='o'?'tag':r.g==='f'?'usd':r.g==='c'||r.k==='سکه پا�
 /* v111.0 (صاحب اپ: «طراحی این قسمت بهتر و دلچسب‌تر، شبیه نرم‌افزارهای قوی»): ردیف تمیز — آیکون رنگی گروه، نام، یک خط اطلاعات مفید
    (آخرین اصلاح یا آخرین حرکت، تعداد)، عدد با ارقام هم‌عرض و واحد ریز؛ منفی = عدد قرمز + برچسب «منفی»، صفر = کم‌رنگ */
 function stkRow(r,i){const L=stkLast(r.k),sub=[L?'اصلاح '+stkDay(L.at)+(L.by?' · '+esc(L.by):''):r.la?'آخرین حرکت '+stkDay(r.la):r.base?'موجودی دستی':'بدون حرکت',!r.isX&&r.cn&&r.n?gdSgn(r.n,qFmt)+' عدد':'',r.k===STK_SH?'با ثبت عیار به آبشده می‌رود':''].filter(Boolean).join(' · ');
-  return `<button type="button" class="sk2r${r.v<0?' ng':r.v>0?' ps':' zr'}" data-act="stkFix" data-k="${esc(r.k)}" style="--i:${Math.min(i,14)}"><span class="sk2i g-${r.g}">${stkIc(r)}</span><span class="tx"><b>${esc(r.t)}</b><small>${sub}</small></span><span class="sk2v">${r.v?`<b>${r.isX?gdSg2(r.n,qFmt):gdSg2(r.w,wFmt)}</b><i>${r.v<0?'<em>منفی</em>':''}${r.isX?esc((XA[r.k]||{}).u||'عدد'):'گرم'}</i>`:'<b>—</b><i>ندارد</i>'}</span></button>`}
+  return `<button type="button" class="sk2r${r.v<0?' ng':r.v>0?' ps':' zr'}" data-act="stkFix" data-k="${esc(r.k)}" style="--i:${Math.min(i,14)}">${gimOf(r.k)?`<span class="sk2i g-${r.g} gdph" data-gi="ring">${gimImg(gimOf(r.k))}</span>`:`<span class="sk2i g-${r.g}">${stkIc(r)}</span>`}<span class="tx"><b>${esc(r.t)}</b><small>${sub}</small></span><span class="sk2v">${r.v?`<b>${r.isX?gdSg2(r.n,qFmt):gdSg2(r.w,wFmt)}</b><i>${r.v<0?'<em>منفی</em>':''}${r.isX?esc((XA[r.k]||{}).u||'عدد'):'گرم'}</i>`:'<b>—</b><i>ندارد</i>'}</span></button>`}
 function stkListHTML(){const q=nzName(STK.q||''),f=STK.f,A=stkAll(),L=A.filter(r=>(f==='all'||(f==='neg'?r.v<0:r.g===f))&&(!q||nzName(r.t).includes(q)||nzName(r.k).includes(q)));
   if(!L.length)return `<div class="sk2e"><span>${ic(q?'search':'check')}</span><b>${q?'چیزی با این نام پیدا نشد':f==='neg'?'موجودی منفی نداریم':'موردی نیست'}</b><small>${q?'نام کالا، سکه یا ارز را کوتاه‌تر بنویسید':'همه چیز مرتب است'}</small></div>`;
   let h='',i=0;STK.z=STK.z||{};for(const [g,t] of STKG){const R0=L.filter(r=>r.g===g);if(!R0.length)continue;
@@ -152,7 +153,7 @@ function stkFixHTML(){const r=skRow();if(!r)return '';const L=stkLast(r.k),u=r.i
   <div class="ckq skq"><button type="button" data-act="skZero">موجودی صفر است</button></div>
   <div id="skL">${skRes()}</div>`}${r.k==='آبشده'?abStkHTML():typeof gdPcsHTML==='function'?gdPcsHTML(r.k):''}
   ${L?`<div class="skl">${ic('clock')}<span>آخرین اصلاح: ${stkDay(L.at)}${L.by?' · '+esc(L.by):''} · از ${r.isX?gdSgn(+L.n0||0,qFmt):gdSgn(+L.w0||0,wFmt)} به ${r.isX?gdSgn(+L.n||0,qFmt):gdSgn(+L.w||0,wFmt)} ${u}</span></div>`:''}
-  ${can1?`<button type="button" class="bf3c skfe" data-act="skFee">${ic('gear')} فی خرید و فروش و تنظیم کالا</button><button type="button" class="xgo" data-act="skSave">${ic('check')} ثبت</button>`:''}</div>`}
+  ${can1?`<button type="button" class="bf3c skfe" data-act="skFee">${ic('gear')} فی، عکس و تنظیم کالا</button><button type="button" class="xgo" data-act="skSave">${ic('check')} ثبت</button>`:''}</div>`}
 function skRead(){if($('skW'))SKX.w=skNum('skW');if($('skN'))SKX.n=skNum('skN')}
 function skBind(f){['skW','skN'].forEach(id=>{const e=$(id);if(!e)return;selOnFocus(e);e.oninput=()=>{e.value=decIn(toEn(e.value).replace(/,/g,''));skRead();const L=$('skL');if(L)L.innerHTML=skRes()};e.onkeydown=ev=>{if(ev.key==='Enter'){ev.preventDefault();e.blur()}}});const el=f&&$(f);if(el)sheetFocus(el)}
 ACT.stkFix=d=>{const k=d.k;if(!k)return;SKX={k,w:'',n:''};const r=skRow();if(!r){SKX=null;return}sheet(stkFixHTML());skBind(stkCan()?(r.isX?'skN':'skW'):'')};
