@@ -6938,3 +6938,13 @@ img.gdim{width:100%;height:100%;object-fit:cover;border-radius:inherit;display:b
 .gimvx{position:absolute;top:calc(env(safe-area-inset-top,0px) + 12px);inset-inline-end:14px;width:42px;height:42px;border:0;border-radius:50%;display:grid;place-items:center;background:rgb(255 255 255/.16);color:#fff;cursor:pointer}.gimvx .i{width:20px;height:20px}
 @keyframes gimvIn{from{opacity:0}to{opacity:1}}
 @media (prefers-reduced-motion:reduce){.gimv{animation:none}}
+/* v120.7 (صاحب اپ: «کادرها به اندازه نوشته‌ها کش بیاید؛ مبلغ کوچک نشود»): خانه پله به اندازه نوشته‌اش (کمتر از سهم برابر نه)، عدد همیشه ۱۴ پیکسل و کامل؛
+   stPack (15k) خانه‌ها را صفحه‌صفحه می‌چیند (هر صفحه پهنای کامل ردیف) و اسکرول فقط سر صفحه‌ها (pg0) می‌ایستد. container-type برداشته شد (پهنا را از نوشته جدا می‌کرد) */
+#qa .stps.strw .stp{flex:0 0 auto;min-width:64px;container-type:normal;scroll-snap-align:none}
+#qa .stps.strw .stp.pg0{scroll-snap-align:start}
+#qa .stps.strw .stp:has(b.tx){max-width:64%}
+#qa .stps.strw .stp b{font-size:14px;text-overflow:clip;letter-spacing:0}
+#qa .stps.strw .stp b.tx{font-size:13px;text-overflow:ellipsis}
+#qa .stps.strw .stp b.op{font-size:10.5px}
+@container stw (min-width:470px){#qa .stps.strw .stp{flex-basis:auto}}
+@container stw (max-width:320px){#qa .stps.strw .stp{flex-basis:auto}}

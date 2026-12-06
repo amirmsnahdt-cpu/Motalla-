@@ -177,7 +177,7 @@ function stRead(){const a=sv.qa,S=stSteps(),s=S[Math.min(a.st||0,S.length-1)],I=
   if(s.type==='wam'){const v=toEn(t).replace(/,/g,'');s.set(+v>=1000?{am:Math.round(+v)}:decIn(v));return}
   s.set(s.type==='num'?num(t):s.type==='dec'?decIn(s.grp?toEn(t).replace(/,/g,''):t):s.type==='int'?(+toEn(t).replace(/\D/g,'')||750):s.type==='dig'?toEn(t).replace(/\D/g,''):clean(t))}
 /* مقدار پله فعلی در ردیف پله‌ها همان لحظه نوشته می‌شود */
-function stPaint(){const P=$('stPv');if(P)numMorph('#stPv .stam .fz>b',()=>{const Q=$('stPv');if(Q)Q.innerHTML=stLive()+stRefHTML()});const a=sv.qa,S=stSteps();/* v61.57: همه پله‌ها تازه می‌شوند (مثلاً مبلغ که زده شود، پله وزن «از مبلغ: … گرم» را نشان می‌دهد) */document.querySelectorAll('#qa .stp').forEach((el,k)=>{const s=S[k],b=el.querySelector('b');if(!s||!b)return;const v=stFmt(s,s.get());b.innerHTML=v||(k===a.st?'…':'—');el.classList.toggle('dn',!!v&&k!==a.st)})
+function stPaint(){const P=$('stPv');if(P)numMorph('#stPv .stam .fz>b',()=>{const Q=$('stPv');if(Q)Q.innerHTML=stLive()+stRefHTML()});const a=sv.qa,S=stSteps();/* v61.57: همه پله‌ها تازه می‌شوند (مثلاً مبلغ که زده شود، پله وزن «از مبلغ: … گرم» را نشان می‌دهد) */document.querySelectorAll('#qa .stp').forEach((el,k)=>{const s=S[k],b=el.querySelector('b');if(!s||!b)return;const v=stFmt(s,s.get());b.innerHTML=v||(k===a.st?'…':'—');el.classList.toggle('dn',!!v&&k!==a.st)});stPackQ()
   if(S[a.st]&&S[a.st].mz){const l=document.querySelector('#qa .stp.on small');if(l)l.textContent=S[a.st].lab}}
 /* v66.7 (خواسته صاحب اپ): رسیدن به هر پله عددی (عیار، وزن/گرم خام، مبلغ و هر گرم ۱۸، انگ) کل مقدار را انتخاب می‌کند تا با اولین رقم عوض شود؛
    پله متنی مکان‌نما را آخر متن می‌گذارد. با onfocus (نه addEventListener) چون همان فیلد بین پله‌ها می‌ماند و شنونده‌ها روی هم جمع می‌شدند */
@@ -199,10 +199,12 @@ function stPatch(O,I0){const T=document.createElement('div');T.innerHTML=stHTML(
   nI.replaceWith(I0);o3.className=n3.className;o3.replaceChildren(...n3.childNodes);O.className=N.className;O.replaceChildren(...[...N.childNodes].map(n=>n===n3?o3:n));return true}
 /* v67.0 (خواسته صاحب اپ: «پله فعال کامل دیده نمی‌شود»): پله فعال وسط ردیف می‌آید و اگر نزدیک لبه است دست‌کم کامل و با فاصله دیده می‌شود.
    مقصد محاسبه و در بازه اسکرول (راست‌به‌چپ: منفی) محدود می‌شود؛ اسکرول نرم آیفون گاهی وسط راه می‌ایستاد، پس بعدش یک بار بررسی و اصلاح می‌شود. */
-function stStrip(){const w=document.querySelector('#qa .stps'),o=w&&w.querySelector('.stp.on');if(!o)return;
-  const tgt=()=>{const r=o.getBoundingClientRect(),q=w.getBoundingClientRect(),max=w.scrollWidth-w.clientWidth,rtl=getComputedStyle(w).direction==='rtl',lo=rtl?-max:0,hi=rtl?0:max;
-    return Math.max(lo,Math.min(hi,w.scrollLeft+(r.left+r.width/2)-(q.left+q.width/2)))};
-  const ok=()=>{const r=o.getBoundingClientRect(),q=w.getBoundingClientRect();return r.left>=q.left+8&&r.right<=q.right-8};
+function stStrip(){stPack();const w=document.querySelector('#qa .stps'),o=w&&w.querySelector('.stp.on');if(!o)return;
+  /* v120.7: صفحه‌ای که پله فعال در آن است از سرش (pg0، stPack) در دید می‌آید */
+  const pg=()=>{let p=o;while(p&&!(p.classList&&p.classList.contains('pg0')))p=p.previousElementSibling;return p||o};
+  const tgt=()=>{const r=pg().getBoundingClientRect(),q=w.getBoundingClientRect(),c=getComputedStyle(w),max=w.scrollWidth-w.clientWidth,rtl=c.direction==='rtl',lo=rtl?-max:0,hi=rtl?0:max;
+    const d=rtl?r.right-(q.right-(parseFloat(c.paddingRight)||0)):r.left-(q.left+(parseFloat(c.paddingLeft)||0));return Math.max(lo,Math.min(hi,w.scrollLeft+d))};
+  const ok=()=>{const r=o.getBoundingClientRect(),q=w.getBoundingClientRect();return r.left>=q.left-1&&r.right<=q.right+1};
   const t=tgt();if(Math.abs(t-w.scrollLeft)<2)return;try{w.scrollTo({left:t,behavior:RM()?'auto':'smooth'})}catch(_){w.scrollLeft=t}
   clearTimeout(w._fx);w._fx=setTimeout(()=>{if(o.isConnected&&!ok())w.scrollLeft=tgt()},520)}
 /* v66.9 (خواسته صاحب اپ: «همش میره از اول می‌پره»): ردیف پله‌ها با هر «بعدی» از نو ساخته می‌شد و اسکرول افقی‌اش به اول برمی‌گشت،
@@ -299,8 +301,20 @@ let QPIN=null;
 const qaPinned=()=>!!(QPIN||$('qasp')||document.documentElement.classList.contains('qapn')||($('view')&&$('view').classList.contains('qapin')));
 function qaUnpin(){const V=$('view'),y0=QPIN&&cur==='sell'?QPIN.y0:null;QPIN=null;clearTimeout(qaPin.t);document.documentElement.classList.remove('qapn');if(V)V.classList.remove('qapin');const sp=$('qasp');if(sp)sp.remove();if(V&&y0!=null)V.scrollTop=y0}
 /* v120.2: عدد خانه پله‌ها کامل دیده شود — اگر جا نشد، خود خانه قلم را ریزتر می‌کند (هیچ رقمی بریده نمی‌شود) */
-function stFitB(){const w=document.querySelector('#qa .stps');if(!w)return;w.querySelectorAll('.stp b:not(.tx):not(.op)').forEach(b=>{b.style.fontSize='';let f=parseFloat(getComputedStyle(b).fontSize)||13,n=0;while(b.scrollWidth>b.clientWidth+.5&&f>7&&n++<14){f-=.5;b.style.fontSize=f+'px'}})}
-function qaPin(){stFitB();const V=$('view'),q=$('qa');if(!V||!q||cur!=='sell'||!(q.querySelector('.stw')||q.querySelector('.dkbox.open'))){if(qaPinned())qaUnpin();return}
+/* v120.7 (صاحب اپ، عکس خانه «مبلغ ۱۰۰٬۰۰۰٬۰۰۰» ریزشده: «کادرها به اندازه نوشته‌ها بزرگ شود و کش بیاید؛ مبلغ کوچک نشود»): stFitB (ریز کردن عدد) برداشته شد.
+   هر خانه به اندازه نوشته‌اش است (کمتر از سهم برابر نه، CSS)؛ خانه‌ها صفحه‌صفحه چیده می‌شوند: هر صفحه دقیقاً پهنای ردیف را پر می‌کند (جای اضافه بین خانه‌های
+   همان صفحه پخش می‌شود) و اسکرول فقط از سر صفحه‌ها می‌ایستد (pg0) — پس هیچ خانه‌ای نیمه دیده نمی‌شود و عدد هیچ‌وقت ریز یا بریده نیست. پهنا از used width (بی‌اثر transform) */
+function stPack(){const w=document.querySelector('#qa .stps.strw');if(!w)return;const B=[...w.querySelectorAll('.stp')];if(!B.length)return;
+  B.forEach(b=>{b.style.flex='';b.style.maxWidth='';b.classList.remove('pg0')});const cs=getComputedStyle(w),W=w.clientWidth-(parseFloat(cs.paddingLeft)||0)-(parseFloat(cs.paddingRight)||0),g=parseFloat(cs.columnGap)||6;if(!(W>20))return;
+  const N=B.map(b=>{const c=getComputedStyle(b);let x=parseFloat(c.width)||b.offsetWidth;if(c.boxSizing!=='border-box')x+=['paddingLeft','paddingRight','borderLeftWidth','borderRightWidth'].reduce((t,k)=>t+(parseFloat(c[k])||0),0);return Math.min(W,x)});
+  /* کمترین تعداد صفحه (حریصانه)، بعد همان تعداد صفحه طوری تقسیم می‌شود که بیشترین کشِ هر خانه کم باشد (نه یک خانه تنها و پهن در صفحه آخر) */
+  const n=B.length,tw=(i,j)=>{let t=0;for(let k=i;k<=j;k++)t+=N[k];return t+g*(j-i)};let P=0;for(let i=0;i<n;){let j=i;while(j+1<n&&tw(i,j+1)<=W+.5)j++;P++;i=j+1}
+  const F=[...Array(n+1)].map(()=>Array(P+1).fill(Infinity)),C=[...Array(n+1)].map(()=>Array(P+1).fill(-1));F[0][0]=0;
+  for(let p=1;p<=P;p++)for(let j=1;j<=n;j++)for(let i=j-1;i>=0;i--){const t=tw(i,j-1);if(t>W+.5)break;const c=Math.max(F[i][p-1],(W-t)/(j-i));if(c<F[j][p]){F[j][p]=c;C[j][p]=i}}
+  const G=[];if(C[n][P]>=0){for(let j=n,p=P;p>0;p--){const i=C[j][p];G.unshift([i,j-1]);j=i}}else{for(let i=0;i<n;){let j=i;while(j+1<n&&tw(i,j+1)<=W+.5)j++;G.push([i,j]);i=j+1}}
+  G.forEach(([i,j])=>{const ex=(W-tw(i,j))/(j-i+1);for(let k=i;k<=j;k++){B[k].style.flex='0 0 '+Math.max(0,N[k]+ex-.01).toFixed(2)+'px';B[k].style.maxWidth='none'}B[i].classList.add('pg0')})}
+let stPkR=0;const stPackQ=()=>{if(stPkR)return;stPkR=requestAnimationFrame(()=>{stPkR=0;stStrip()})};
+function qaPin(){stPack();const V=$('view'),q=$('qa');if(!V||!q||cur!=='sell'||!(q.querySelector('.stw')||q.querySelector('.dkbox.open'))){if(qaPinned())qaUnpin();return}
   /* نوار مانده پایین سند تا بسته شدن پنجره کنار می‌رود (مثل وقتی کیبورد باز است) تا پنجره همیشه جا شود و قفل بماند */document.documentElement.classList.add('qapn');
   let sp=$('qasp');if(!sp||sp.parentNode!==V){sp=document.createElement('div');sp.id='qasp';sp.setAttribute('aria-hidden','true');V.appendChild(sp)}
   const vv=window.visualViewport,vr=V.getBoundingClientRect(),avail=Math.max(120,Math.min(V.clientHeight,(vv?vv.height+vv.offsetTop:innerHeight)-vr.top));sp.style.height=Math.round(avail)+'px';
