@@ -6891,3 +6891,32 @@ html[data-theme=dark] .phqo,html[data-theme=dark] .phqub .phqr{color:#f3c35b}
 @media (prefers-reduced-motion:no-preference){#sheet label.ptm-k.ckcam i{animation:ckcamP 2.2s ease-in-out infinite}}
 @keyframes ckcamP{0%,70%,100%{transform:none}35%{transform:scale(1.12)}}
 #qa .sthok.cam{background:var(--ok);box-shadow:0 6px 14px -8px var(--ok)}#qa .sthok.cam svg{width:19px;height:19px;stroke-width:2}
+/* v120.5 ماشین‌حساب پارسیان: دکمه زیر فیلد پله تعداد/وزن + پنجره با صفحه‌کلید خود برنامه */
+#qa .stpzc{display:flex;align-items:center;gap:10px;width:100%;margin:8px 0 2px;padding:8px 12px 8px 10px;border:0;border-radius:16px;background:color-mix(in srgb,var(--blu) 6%,var(--card));color:var(--ink);font:inherit;text-align:start;cursor:pointer;outline:1.4px dashed color-mix(in srgb,var(--blu) 50%,transparent);outline-offset:-1.4px;touch-action:manipulation}
+#qa .stpzc .pzi{flex:none;width:34px;height:34px;border-radius:11px;display:grid;place-items:center;background:linear-gradient(160deg,#e9c766,#b8862a);color:#3b2600;box-shadow:0 3px 8px -4px #8a6410}
+#qa .stpzc .pzi .i{width:20px;height:20px;stroke-width:2}
+#qa .stpzc .tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}#qa .stpzc .tx b{font-size:14px;font-weight:900;color:var(--blu)}#qa .stpzc .tx small{font-size:12px;color:var(--mut);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#qa .stpzc>.i{flex:none;width:16px;height:16px;color:var(--blu);transform:scaleX(-1)}
+.pzc{display:flex;flex-direction:column;gap:10px}
+.pzcd{position:relative;overflow:hidden;padding:13px 15px 12px;border-radius:22px;color:#fff;background:linear-gradient(150deg,#d9ad45 0%,#a8791d 55%,#7d5612 100%);box-shadow:0 12px 26px -16px #7d5612,inset 0 1px 0 rgb(255 255 255/.3);animation:bf3Up .34s cubic-bezier(.2,.9,.3,1.15)}
+.pzcd::after{content:"";position:absolute;inset:-40% -20% auto auto;width:180px;height:180px;border-radius:50%;background:radial-gradient(circle,rgb(255 255 255/.22),transparent 65%);pointer-events:none}
+.pzcs{display:flex;align-items:flex-end;gap:12px}
+.pzcs small{display:block;font-size:12px;font-weight:800;opacity:.86}
+.pzct{flex:1;min-width:0}.pzct b{display:block;font-size:38px;font-weight:900;line-height:1.1;font-variant-numeric:tabular-nums;white-space:nowrap}.pzct b i,.pzcn b i{font-style:normal;font-size:14px;font-weight:800;margin-inline-start:5px;opacity:.9}
+.pzcn{flex:none;text-align:end;padding:6px 12px;border-radius:14px;background:rgb(255 255 255/.18);box-shadow:inset 0 0 0 1px rgb(255 255 255/.22)}.pzcn b{display:block;font-size:22px;font-weight:900;line-height:1.15}
+.pzce{direction:ltr;justify-content:flex-end;display:flex;align-items:center;gap:6px;margin-top:9px;min-height:40px;padding:6px 12px;border-radius:13px;background:rgb(0 0 0/.16);font-size:22px;font-weight:900;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden}
+.pzce .pzv i{font-style:normal;opacity:.8;padding:0 2px}.pzce small{order:-1;font-size:13px;font-weight:800;opacity:.86;margin-inline-end:auto}.pzce .pzph{font-size:15px;font-weight:700;opacity:.82}
+.pzcur{display:inline-block;width:2px;height:22px;border-radius:1px;background:#fff;animation:pzBl 1s steps(1) infinite}
+@keyframes pzBl{50%{opacity:0}}
+.pzcw{margin-top:7px;font-size:12px;font-weight:700;opacity:.9}
+.pzcl{display:flex;gap:7px;overflow-x:auto;scrollbar-width:none;min-height:38px;align-items:center;padding:1px 2px 3px;overscroll-behavior-x:contain}.pzcl::-webkit-scrollbar{display:none}
+.pzce0{font-size:12.5px;color:var(--mut);font-weight:600;padding:0 4px}
+.pzcc{flex:none;display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 12px;border:0;border-radius:17px;background:var(--card);color:var(--ink);font:inherit;font-size:14px;font-weight:800;font-variant-numeric:tabular-nums;box-shadow:inset 0 0 0 1.3px color-mix(in srgb,#b8862a 45%,transparent),0 1px 2px rgba(15,23,42,.06);animation:stlbPop .26s cubic-bezier(.3,1.4,.5,1);cursor:pointer}
+.pzcc .pzcx{display:grid;place-items:center;width:18px;height:18px;border-radius:50%;background:color-mix(in srgb,var(--mut) 16%,transparent);color:var(--mut)}.pzcc .pzcx .i{width:11px;height:11px;stroke-width:3}
+.pzcc.clr{color:var(--red,#c62f3c);box-shadow:inset 0 0 0 1.3px color-mix(in srgb,#c62f3c 35%,transparent);font-size:13px;animation:none}
+#sheet .pzck{flex:none;height:clamp(232px,38dvh,300px);margin-top:0}
+#sheet .pzck .ptm-k.pzx{font-size:26px;color:var(--blu)}
+#sheet .pzck .ptm-k.pzr{flex-direction:column;gap:2px;font-size:13px;font-weight:900;color:#8a6410}#sheet .pzck .ptm-k.pzr small{font-size:10.5px;font-weight:700;color:var(--mut)}
+#sheet .pzck .ptm-k.dot{font-size:28px;font-weight:900}
+@media (max-height:700px){.pzct b{font-size:31px}.pzce{min-height:34px;font-size:19px;margin-top:7px}#sheet .pzck{height:clamp(210px,36dvh,260px)}.pzc{gap:8px}}
+@media (prefers-reduced-motion:reduce){.pzcd,.pzcc{animation:none}.pzcur{animation:none}}

@@ -60,7 +60,7 @@ const stAyX=x=>v=>{const n=+v||xrAy(x.t,x.pul,x.cat);if(n!==(+x.ay||0))x.amT='';
 const stCntN=o=>({need:()=>+o.cnt>0&&Math.abs(+o.cnt-Math.round(+o.cnt))>1e-9,msg:'تعداد باید عدد کامل باشد؛ وزن را در پله «وزن» بزنید'});
 /* v94.2 (خواسته صاحب اپ: «شرح کالا در همان قالب پله‌ها باشد؛ مثلاً بعد از وزن بیاید و نوشته شود»): «شرح» یک پله معمولیِ اختیاری است، درست بعد از وزن (سکه و ارز: بعد از تعداد)؛
    با «بعدی» خالی هم رد می‌شود. (خط جدای زیر سرتیتر و پله دُمِ نسخه ۹۴.۰ برداشته شد) */
-const stDsS=o=>stS('ds','شرح','','text',()=>o.ds,v=>o.ds=clean(v||''),o.pz?{opt:1,ph:'نام آزمایشگاه‌ها',lbo:{m:1}}:{opt:1,ph:'شرح · مثلاً دستبند کارتیر',dso:o});/* v113.6: سکه پارسیان = فهرست آزمایشگاه‌ها (15zz-zzzl) */
+const stDsS=o=>stS('ds','شرح','','text',()=>o.ds,v=>o.ds=clean(v||''),{opt:1,ph:tkPz(o)?'جستجو یا نام تازه':'جستجو یا شرح تازه',tko:o});/* v120.5: شرح = چند نام جدا با چیپ، فیلد فقط جستجو/نام تازه (15zz-zzzs؛ پارسیان: فهرست آزمایشگاه‌ها) */
 /* v112.1 (صاحب اپ: «شرح حافظه داشته باشد و چیزهایی که وارد می‌شود را پیشنهاد بدهد»): شرح‌های قبلی همه سندها، اول همان کالا
    (همان کالای ساخته / آبشده / متفرقه / همان سکه یا ارز)، بعد بقیه؛ به ترتیب دفعات و تازگی. با تایپ فیلتر می‌شود؛ زدن = پر شدن و پله بعد */
 const dsKey=o=>!o?'':o.a?'x:'+o.a+':'+(o.pz?'pz':o.a==='gold'?(o.cat||''):''):'i:'+(o.ab?'ab':(o.k||''));
@@ -71,26 +71,15 @@ function dsIx(){const sig=custs.length+'|'+((typeof DVN!=='undefined'&&DVN.m_cus
     for(const it of (t.items||[])){const d=dsOf(it);if(d){put(K,dsKey(it),d,at);put(A,'',d,at,dsKey(it))}}
     for(const x of (t.xr||[])){const d=dsOf(x);if(d){put(K,dsKey(x),d,at);put(A,'',d,at,dsKey(x))}}}}catch(e){}
   return DSIX={sig,ref:custs,K,A}}
-function dsSug(o,q,N){N=N||12;const I=dsIx(),qn=nzName(toEn(clean(q||''))),cur=clean(q||''),srt=m=>[...(m?m.values():[])].sort((a,b)=>b.n-a.n||String(b.t).localeCompare(String(a.t)));
-  const R=[],seen=new Set(),add=(L,own)=>{for(const x of L){if(R.length>=N)return;if(seen.has(x.d)||x.d===cur)continue;if(qn&&!nzName(toEn(x.d)).includes(qn))continue;seen.add(x.d);R.push({...x,own})}};
-  /* v115.2 (صاحب اپ: «هر قسمت باید شرح‌های مخصوص به خودش لیست بشه»): فقط شرح‌های همین کالا/نوع؛ شرح کالاهای دیگر دیگر نمی‌آید */
-  add(srt(I.K.get(dsKey(o))),1);return R}
-/* v113.1 (صاحب اپ: «فضای زیاد نگیرد؛ مثل سرچ انجین با سرچ فیلتر شود»): زیر فیلد فقط چند ردیف یک‌خطی مثل پیشنهاد جستجو —
-   بی‌سرتیتر، بخش تایپ‌شده آبی، کنار هر ردیف «N بار» یا نام کالای دیگر؛ خالی = ۴ پیشنهاد، با تایپ تا ۶؛ زدن = پر شدن و پله بعد */
-const dsKL=k=>{const p=String(k||'').split(':');if(p[0]==='i')return p[1]==='ab'?'آبشده':p[1]||'کالا';if(p[1]==='gold')return p[2]==='pz'?'سکه پارسیان':p[2]||'طلا';return (XA[p[1]]||{}).t||p[1]||''};
-function dsHl(d,q){const v=clean(q||''),i=v?d.indexOf(v):-1;return i<0?esc(d):esc(d.slice(0,i))+'<mark>'+esc(d.slice(i,i+v.length))+'</mark>'+esc(d.slice(i+v.length))}
-/* v115.1 (صاحب اپ: «این قسمت باید اسکرول بشه»): همه شرح‌های قبلی (تا ۶۰) در همان کادر می‌آیند و کادر خودش اسکرول می‌خورد؛ ۴ ردیف اول مثل قبل دیده می‌شود */
-function dsSugH(o,q){const L=dsSug(o,q,60);if(!L.length)return '';
-  return L.map(x=>`<button type="button" class="stdsc dsr${x.own?' own':''}" data-act="stDsP" data-v="${esc(x.d)}"><span class="dsi">${ic('search')}</span><b class="dst">${dsHl(x.d,q)}</b>${x.own?(x.n>1?`<small>${toFa(x.n)} بار</small>`:''):`<small>${esc(dsKL(x.k))}</small>`}</button>`).join('')}
-ACT.stDsP=d=>{const I=$('stI');if(!I)return;I.value=d.v||'';stRead();svKeep();stPaint();ACT.stNext()};
+/* v120.5: پیشنهاد شرح‌های کامل (dsSug/dsSugH، v112.1–v115.2) جای خود را به نام‌های جدا داد — 15zz-zzzs tkSug/tkH */
 function stSteps(){const a=sv.qa,K=stKind();
-  if(K==='it')return [...(a.pz||gdCnt(a.k)?[stS('cnt','تعداد','عدد','dec',()=>a.cnt,v=>a.cnt=v,{grp:1,...(a.pz?{}:{opt:1}),...stCntN(a)})]:[]),stS('w',a.pz?'وزن کل':'وزن','گرم','dec',()=>a.w,v=>{stCl(a,'w')(v);if(+a.ajG)a.ajT=String(Math.round(+a.ajG*(parseFloat(toEn(String(v||'')))||0)))||''}),stDsS(a),stS('ay','عیار','','int',()=>a.ay||750,stCl(a,'ay')),stMz(a),/* v61.60: اجرت درصدی و تومانی برای همه کالاها (ساخته، سایر/دست دوم، متفرقه، پارسیان) */stS('ajP','اجرت ٪','٪','dec',()=>a.ajP,stLf(a,'ajP'),{opt:1,kg:'aj'}),stS('ajT','اجرت تومان','تومان','num',()=>a.ajT,v=>{a.ajG='';stLf(a,'ajT')(v)},{kg:'aj',opt:1,...(+a.ajG?{ph:'فی فروش '+fmt(+a.ajG)+' تومان هر گرم'}:{})}),stS('pp','سود ٪','٪','dec',()=>a.pp,stLf(a,'pp'),{opt:1,kg:'pp'}),stS('ppT','سود تومان','تومان','num',()=>a.ppT,stLf(a,'ppT'),{opt:1,kg:'pp',ph:'سود ثابت تومانی · اختیاری'}),stItAm(a)];
+  if(K==='it')return [...(a.pz||gdCnt(a.k)?[stS('cnt','تعداد','عدد','dec',()=>a.cnt,v=>a.cnt=v,{grp:1,...(a.pz?{pzc:1}:{opt:1}),...stCntN(a)})]:[]),stS('w',a.pz?'وزن کل':'وزن','گرم','dec',()=>a.w,v=>{stCl(a,'w')(v);if(+a.ajG)a.ajT=String(Math.round(+a.ajG*(parseFloat(toEn(String(v||'')))||0)))||''},a.pz?{pzc:1}:{}),stDsS(a),stS('ay','عیار','','int',()=>a.ay||750,stCl(a,'ay')),stMz(a),/* v61.60: اجرت درصدی و تومانی برای همه کالاها (ساخته، سایر/دست دوم، متفرقه، پارسیان) */stS('ajP','اجرت ٪','٪','dec',()=>a.ajP,stLf(a,'ajP'),{opt:1,kg:'aj'}),stS('ajT','اجرت تومان','تومان','num',()=>a.ajT,v=>{a.ajG='';stLf(a,'ajT')(v)},{kg:'aj',opt:1,...(+a.ajG?{ph:'فی فروش '+fmt(+a.ajG)+' تومان هر گرم'}:{})}),stS('pp','سود ٪','٪','dec',()=>a.pp,stLf(a,'pp'),{opt:1,kg:'pp'}),stS('ppT','سود تومان','تومان','num',()=>a.ppT,stLf(a,'ppT'),{opt:1,kg:'pp',ph:'سود ثابت تومانی · اختیاری'}),stItAm(a)];
   if(K==='ab')return [...stPcS(a),stS('w','وزن آبشده','گرم','dec',()=>a.w,stCl(a,'w'),stPcN(a)),stDsS(a),...(a.sh===1?[]:[stS('ay','عیار','','int',()=>a.ay||750,stCl(a,'ay'))]),stMz(a),stS('pp','سود','٪','dec',()=>a.pp,stCl(a,'pp'),{opt:1}),stItAm(a),stS('lab','آزمایشگاه','','text',()=>a.lab,v=>a.lab=v,{opt:1}),stS('ang','شماره انگ','','dig',()=>a.ang,v=>a.ang=v,{opt:1})];
   if(K==='xr'){const x=a.x,g=x.a==='gold',m=x.t==='sell'||x.t==='buy',pcx=abOutX(x),ab=x.cat==='آبشده'?[stS('lab','آزمایشگاه','','text',()=>x.lab,v=>x.lab=v,{opt:1}),stS('ang','شماره انگ','','dig',()=>x.ang,v=>x.ang=v,{opt:1})]:[];
     /* خرید/فروش طلا (پولی و غیرپولی): مظنه، وزن، عیار، مبلغ. v61.56 (خواسته صاحب اپ): وزن و مبلغ جدا — پله وزن فقط گرم است (۱۰۰۰ = یک کیلو، نه مبلغ)؛
        اگر وزن خالی بماند، مبلغ پله آخر (x.am) وزن را از مظنه می‌سازد */
     /* v90.9 (خواسته صاحب اپ: «خرید و فروش اول وزن گرفته شود بعد قیمت»): ترتیب مثل کالای ساخته — وزن، عیار، بعد نرخ (هر گرم/مظنه)، بعد مبلغ */
-    if(g&&m)return [...(pcx?stPcS(x):[]),...(x.cat==='مرجوعی'?stRfS(x):[]),...(x.pz||gdCnt(x.cat)?[stS('cnt','تعداد','عدد','dec',()=>x.cnt,v=>x.cnt=v,{grp:1,...(x.pz?{}:{opt:1}),...stCntN(x)})]:[]),stS('w','وزن','گرم','dec',()=>x.w,v=>{if(stNv(v)!==stNv(x.w))x.amT='';x.w=v;if(+v)x.am=''},{...(x.pz?{ph:'وزن کل (گرم)'}:{wOr:x,ph:'وزن (گرم) · خالی = فقط مبلغ'}),fm:v=>!+v&&+x.am?'از مبلغ: '+wFmt(xrCalc(x,sv.rate).n)+' گرم':null,...(pcx?stPcN(x):{}),...(x.cat==='مرجوعی'?stRfN(x):{})}),stDsS(x),...(x.sh===1?[]:[stS('ay','عیار','','int',()=>x.ay||750,stAyX(x),x.t==='buy'&&!x.pul&&!x.pgM?{ayo:x}:{}),...(x.cat==='آبشده'?[stW75(x)]:[])]),stMz(x,stBuyF(x)),...(x.pul&&x.t==='sell'?[stS('pp','سود','٪','dec',()=>x.pp,v=>{if(stNv(v)!==stNv(x.pp))x.amT='';x.pp=v},{opt:1,kg:'pp',ph:'سود ٪ · روی مبلغ طلا اضافه می‌شود'})]:[]),stAmT(x),...ab,...gdFeeSteps(x)];
+    if(g&&m)return [...(pcx?stPcS(x):[]),...(x.cat==='مرجوعی'?stRfS(x):[]),...(x.pz||gdCnt(x.cat)?[stS('cnt','تعداد','عدد','dec',()=>x.cnt,v=>x.cnt=v,{grp:1,...(x.pz?{pzc:1}:{opt:1}),...stCntN(x)})]:[]),stS('w','وزن','گرم','dec',()=>x.w,v=>{if(stNv(v)!==stNv(x.w))x.amT='';x.w=v;if(+v)x.am=''},{...(x.pz?{ph:'وزن کل (گرم)',pzc:1}:{wOr:x,ph:'وزن (گرم) · خالی = فقط مبلغ'}),fm:v=>!+v&&+x.am?'از مبلغ: '+wFmt(xrCalc(x,sv.rate).n)+' گرم':null,...(pcx?stPcN(x):{}),...(x.cat==='مرجوعی'?stRfN(x):{})}),stDsS(x),...(x.sh===1?[]:[stS('ay','عیار','','int',()=>x.ay||750,stAyX(x),x.t==='buy'&&!x.pul&&!x.pgM?{ayo:x}:{}),...(x.cat==='آبشده'?[stW75(x)]:[])]),stMz(x,stBuyF(x)),...(x.pul&&x.t==='sell'?[stS('pp','سود','٪','dec',()=>x.pp,v=>{if(stNv(v)!==stNv(x.pp))x.amT='';x.pp=v},{opt:1,kg:'pp',ph:'سود ٪ · روی مبلغ طلا اضافه می‌شود'})]:[]),stAmT(x),...ab,...gdFeeSteps(x)];
     if(g)return [...(pcx?stPcS(x):[]),...(gdCnt(x.cat)&&!x.pul?[stS('cnt','تعداد','عدد','dec',()=>x.cnt,v=>x.cnt=v,{grp:1,opt:1,...stCntN(x)})]:[]),stS('w','وزن','گرم','dec',()=>x.w,v=>x.w=v,pcx?stPcN(x):{}),stDsS(x),...(x.sh===1?[]:[stS('ay','عیار','','int',()=>x.ay||750,stAyX(x),x.t==='buy'&&!x.pul&&!x.pgM?{ayo:x}:{})]),
       /* v91.7: دریافت/تحویل طلا — اجرت و سود مثل فروش، فقط بدون مظنه (درصدها به طلا، اجرت تومانی به تومان)؛ آبشده فقط سود */
       ...(xrAjOn(x)?[...(x.cat==='آبشده'?[]:[stS('ajP','اجرت','٪','dec',()=>x.ajP,v=>x.ajP=v,{opt:1,ph:'اجرت ٪ · به طلا حساب می‌شود'}),stS('ajT','اجرت تومانی','تومان','num',()=>x.ajT,v=>x.ajT=v,{opt:1})]),stS('pp','سود','٪','dec',()=>x.pp,v=>x.pp=v,{opt:1,ph:'سود ٪ · به طلا حساب می‌شود'})]:[]),...ab,...gdFeeSteps(x)];
@@ -164,11 +153,11 @@ function stHTML(){const a=sv.qa,S=stSteps(),n=S.length;if(a.st==null||a.st>=n)a.
   /* v119.6 (صاحب اپ: شبکه v119.1 جای زیاد می‌گیرد، «ردیف باشد»): پله‌ها یک ردیف کوچک‌اند که داخل خود قاب اسکرول می‌شود (`strw`)؛ پله فعلی همیشه در دید است (stStrip)
      v120.2 (صاحب اپ، عکس: «این قسمت‌ها نباید از کادر بزند بیرون»): هم‌پهنا؛ `--k` خانه کامل در دید (پهن‌تر `--k2`)، اسکرول فقط خانه‌به‌خانه، متن داخل خانه کوتاه یا ریز می‌شود */
   const val=cur.get(),ph=cur.ph?cur.ph:cur.type==='wam'?'وزن (گرم) یا مبلغ (تومان)':cur.mz?(stBuyF(sv.qa.x)!==1?'مظنه خرید یا هر گرم خرید (تومان)':'مظنه یا هر گرم ۱۸ (تومان)'):cur.lab+(cur.u?' ('+cur.u+')':'')+(cur.opt?' · اختیاری':''),
-    inp=cur.type==='pick'?`<input id="stI" class="stin" type="search" placeholder="جستجوی ${cur.lab}…" autocomplete="off" enterkeyhint="search" value="${esc(a.sq||'')}">`:`<input class="stkb" data-kbn="-1" aria-hidden="true" tabindex="-1" ${cur.type==='text'?'':'inputmode="decimal"'} autocomplete="off"><input id="stI" data-kb="${stKbT(cur)}" ${cur.type==='num'?'data-z3 ':''}class="stin${cur.type==='text'?'':' ltr'}" ${cur.type==='text'?'':'inputmode="decimal"'} value="${cur.type==='wam'?(+val>=1000?Number(val).toLocaleString('en-US'):esc(val||'')):cur.type==='num'?(+val?Number(val).toLocaleString('en-US'):''):cur.grp?esc(grpIn(val)):esc(val==null?'':String(val))}" placeholder="${ph}" autocomplete="off" enterkeyhint="${last?'done':'next'}"><input class="stkb" data-kbn="1" aria-hidden="true" tabindex="-1" ${cur.type==='text'?'':'inputmode="decimal"'} autocomplete="off">`;
+    inp=cur.type==='pick'?`<input id="stI" class="stin" type="search" placeholder="جستجوی ${cur.lab}…" autocomplete="off" enterkeyhint="search" value="${esc(a.sq||'')}">`:`<input class="stkb" data-kbn="-1" aria-hidden="true" tabindex="-1" ${cur.type==='text'?'':'inputmode="decimal"'} autocomplete="off"><input id="stI" data-kb="${stKbT(cur)}" ${cur.type==='num'?'data-z3 ':''}class="stin${cur.type==='text'?'':' ltr'}" ${cur.type==='text'?'':'inputmode="decimal"'} value="${cur.tko?esc(a.dq||''):cur.type==='wam'?(+val>=1000?Number(val).toLocaleString('en-US'):esc(val||'')):cur.type==='num'?(+val?Number(val).toLocaleString('en-US'):''):cur.grp?esc(grpIn(val)):esc(val==null?'':String(val))}" placeholder="${ph}" autocomplete="off" enterkeyhint="${last?'done':'next'}"><input class="stkb" data-kbn="1" aria-hidden="true" tabindex="-1" ${cur.type==='text'?'':'inputmode="decimal"'} autocomplete="off">`;
   const canFin=S.every(s=>s.need&&s.need()?false:s.wOr||s.opt||s.type==='int'||stFmt(s,s.get()));
   return `<div class="stw">${stHead(T.D,T.it,1,{ed,cam:bphNeed(bphCur())})}<div class="stps strw" style="--k:${Math.min(n,4)};--k2:${Math.min(n,6)};--k3:${Math.min(n,3)}">${seg}</div>
     <div class="fsearch sm st3">${cur.type==='pick'?ic('search'):''}${inp}${/* v119.2 (صاحب اپ، عکس «آبشده موجود»): پله انتخابی هم دکمه «بعدی» دارد — بدون انتخاب از فهرست هم می‌شود رفت */''}${last&&typeof bphNeed==='function'&&bphNeed(bphCur())?bphBtn(ed,bphCur()):`<button type="button" class="stnx${last?' go':''}" data-act="stNext">${last?ic('check')+'<span>'+(ed?'ذخیره':'افزودن')+'</span>':'<span>بعدی</span>'+ic('back').replace('class="i"','class="i flip"')}</button>`}${stPhIn()}</div>
-    ${cur.type==='pick'?`<div id="stPk">${stPick(cur)}</div>`:''}${cur.dso?`<div class="stdsg" id="stDsg">${dsSugH(cur.dso,val)}</div>`:''}${cur.lbo?`<div class="stlb" id="stLb">${labH(cur,val)}</div>`:''}${cur.ayo?ayoH(cur.ayo):''}
+    ${cur.type==='pick'?`<div id="stPk">${stPick(cur)}</div>`:''}${cur.tko?`<div class="stlb" id="stTk">${tkH(cur.tko,a.dq||'')}</div>`:''}${cur.pzc?pzcBtnH():''}${cur.lbo?`<div class="stlb" id="stLb">${labH(cur,val)}</div>`:''}${cur.ayo?ayoH(cur.ayo):''}
     <div class="stlv" id="stPv">${stLive()}${stRefHTML()}</div>
     ${stPhRow()}
     ${ed?`<div class="stft"><button type="button" class="stdel" data-act="stDel" aria-label="حذف ردیف">${ic('trash')}<span>حذف</span></button></div>`:''}
@@ -184,7 +173,7 @@ function stPick(s){const q=sv.qa.sq||'',qn=nzName(toEn(clean(q))),L0=s.opts(q),L
   if(!L.length&&L0.length)return '<div class="eh" style="padding:8px">چیزی پیدا نشد</div>';if(!L.length)return `<div class="eh" style="padding:8px">${s.k==='chId'?'کارتخوانی تعریف نشده؛ نامش را بنویسید و «افزودن» بزنید':'موردی نیست'}</div>${s.k==='chId'?`<div class="fsearch sm chadd">${ic('plus')}<input id="pyCn" placeholder="نام کارتخوان تازه" autocomplete="off"><button class="lnk" data-act="stChAdd">افزودن</button></div>`:''}`;
   let gh0=null;/* v115.4: سرتیتر گروه (مثلاً روز فروش) وقتی گزینه‌ها gh دارند */
   return `<div class="bzsug cbl dkl${L.some(o=>o.gh)?' stpg':''}">${L.map(o=>`${o.gh&&o.gh!==gh0?`<div class="stpgh">${esc(gh0=o.gh)}</div>`:''}<button type="button" class="bzsr dkrw${String(o.v)===String(v)?' on':''}" data-act="stPickV" data-v="${esc(o.v)}"><span class="av">${o.bk?bankBadge(o.bk):ic(o.ico||'check')}</span><span class="tx"><b>${esc(o.t)}</b><small class="${o.cls||''}">${esc(o.sub||'')}</small></span>${o.amt!=null?`<span class="stpv ${o.cls||''}"><b>${o.amt}</b><small>${o.lab||''}</small></span>`:''}</button>`).join('')}</div>`}
-function stRead(){const a=sv.qa,S=stSteps(),s=S[Math.min(a.st||0,S.length-1)],I=$('stI');if(!s||!I||s.type==='pick')return;const t=I.value;
+function stRead(){const a=sv.qa,S=stSteps(),s=S[Math.min(a.st||0,S.length-1)],I=$('stI');if(!s||!I||s.type==='pick')return;const t=I.value;if(s.tko){a.dq=t;return}
   if(s.type==='wam'){const v=toEn(t).replace(/,/g,'');s.set(+v>=1000?{am:Math.round(+v)}:decIn(v));return}
   s.set(s.type==='num'?num(t):s.type==='dec'?decIn(s.grp?toEn(t).replace(/,/g,''):t):s.type==='int'?(+toEn(t).replace(/\D/g,'')||750):s.type==='dig'?toEn(t).replace(/\D/g,''):clean(t))}
 /* مقدار پله فعلی در ردیف پله‌ها همان لحظه نوشته می‌شود */
@@ -196,12 +185,12 @@ function stSel(I,s){try{const n=I.value.length;if(s&&/^(int|num|dec|wam|dig)$/.t
 function stBind(){phPaint($('qa'));const I=$('stI'),a=sv.qa;if(!I)return;const S=stSteps(),s=S[Math.min(a.st||0,S.length-1)];
   if(s.type==='pick'){I.oninput=()=>{a.sq=I.value;const P=$('stPk');if(P)P.innerHTML=stPick(s)};return}
   I.onfocus=()=>setTimeout(()=>stSel(I,s),0);I.oninput=()=>{if(s.type==='num'){const pos=I.selectionStart||0,b=toEn(I.value.slice(0,pos)).replace(/\D/g,'').length,v=num(I.value);I.value=v?v.toLocaleString('en-US'):'';let p=0,d=0;while(p<I.value.length&&d<b){if(/\d/.test(I.value[p]))d++;p++}try{I.setSelectionRange(p,p)}catch(_){}}
-    else if(s.type==='wam'){const v=toEn(I.value).replace(/,/g,'');if(+v>=1000&&/^\d+$/.test(v))I.value=(+v).toLocaleString('en-US');else I.value=decIn(I.value)}else if(s.type==='dec')I.value=s.grp?grpIn(I.value):decIn(I.value);else if(s.type==='int')I.value=toEn(I.value).replace(/\D/g,'').slice(0,3);else if(s.type==='dig')I.value=toEn(I.value).replace(/\D/g,'');stRead();svKeep();stPaint();if(s.dso){const G=$('stDsg');if(G)G.innerHTML=dsSugH(s.dso,I.value)}if(s.lbo)labPaint(s,I.value)};
+    else if(s.type==='wam'){const v=toEn(I.value).replace(/,/g,'');if(+v>=1000&&/^\d+$/.test(v))I.value=(+v).toLocaleString('en-US');else I.value=decIn(I.value)}else if(s.type==='dec')I.value=s.grp?grpIn(I.value):decIn(I.value);else if(s.type==='int')I.value=toEn(I.value).replace(/\D/g,'').slice(0,3);else if(s.type==='dig')I.value=toEn(I.value).replace(/\D/g,'');stRead();svKeep();stPaint();if(s.tko)tkPaint(s.tko,I.value);if(s.lbo)labPaint(s,I.value)};
   I.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();ACT.stNext()}};
   /* v61.94 (خواسته صاحب اپ): «بعدی» روی خود کیبورد — فلش‌های ⌃⌄ بالای کیبورد آیفون به این دو فیلد نامرئی می‌روند و پله را عوض می‌کنند؛
      در اندروید کلید «بعدی» کیبورد همان Enter است. فوکوس همیشه روی همان فیلد می‌ماند (کیبورد بسته و باز نمی‌شود). */
   document.querySelectorAll('#qa .stkb').forEach(k=>{k.onfocus=()=>{const n=+k.dataset.kbn,J=$('stI');if(J)try{J.focus({preventScroll:true})}catch(_){J.focus()}if(n>0)ACT.stNext();else if((sv.qa.st||0)>0)ACT.stUp()}});
-  document.querySelectorAll('#qa .stnx,#qa .stp,#qa .stdone,#qa .stdsc,#qa .stlbc,#qa .stayb').forEach(b=>{b.onpointerdown=b.onmousedown=e=>{if(document.activeElement===I)e.preventDefault()}})}
+  document.querySelectorAll('#qa .stnx,#qa .stp,#qa .stdone,#qa .stdsc,#qa .stlbc,#qa .stayb,#qa .stpzc').forEach(b=>{b.onpointerdown=b.onmousedown=e=>{if(document.activeElement===I)e.preventDefault()}})}
 const stKbT=s=>!s?'':s.type==='pick'?'pick':s.type==='text'?'text':'num';
 /* v61.94 (خواسته صاحب اپ): با «بعدی» پنجره نمی‌پرد — اگر نوع کیبورد پله بعد همان است، فقط تکه‌ها عوض می‌شوند و همان فیلد
    (با همان فوکوس و کیبورد) می‌ماند؛ ردیف پله‌ها فقط افقی جابه‌جا می‌شود (scrollIntoView عمودی صفحه را تکان می‌داد) */
@@ -248,11 +237,11 @@ function stLens(k0){const w=document.querySelector('#qa .stps'),o=w&&w.querySele
     mid={left:Math.min(f.offsetLeft,o.offsetLeft)+'px',top:(o.offsetTop+o.offsetHeight*.06)+'px',width:(Math.max(f.offsetLeft+f.offsetWidth,o.offsetLeft+o.offsetWidth)-Math.min(f.offsetLeft,o.offsetLeft))+'px',height:(o.offsetHeight*.88)+'px'};
   Object.assign(z.style,B);/* v75.8 (خواسته صاحب اپ: «لیکوئید نباشد»): همان لغزیدن، بدون کش آمدن مایع */const an=z.animate([{...A},{...B}],{duration:420,easing:STE});
   const end=()=>{z.remove();w.classList.remove('lensing');o.animate([{transform:'scale(1.04)'},{transform:'none'}],{duration:280,easing:STE})};an.onfinish=end;an.oncancel=()=>{z.remove();w.classList.remove('lensing')}}
-function stFinish(){const K=stKind();if(K==='pv'){ACT.pvSave();return}if(K==='it'||K==='ab')ACT.qaAdd();else if(K==='xr')ACT.xrSave();else if(K==='py')ACT.pySave()}
+function stFinish(){stTkC();const K=stKind();if(K==='pv'){ACT.pvSave();return}if(K==='it'||K==='ab')ACT.qaAdd();else if(K==='xr')ACT.xrSave();else if(K==='py')ACT.pySave()}
 /* v71.4 رفع باگ («تأیید پنجره را نمی‌بندد»): انتخاب از فهرست (pick) با هر شناسه‌ای درست است؛ قبلاً با +get بررسی می‌شد و
    واریزی (شناسه «d…») عدد نبود → تأیید هر بار به پله «حواله به» برمی‌گشت */
 const stOk=s=>s.need&&s.need()?false:s.wOr?true:s.opt||s.type==='int'||(s.type==='wam'?(+sv.qa.x.w||+sv.qa.x.am):s.type==='text'?s.get():s.type==='pick'?(v=>v!==''&&v!=null&&v!=='dundefined')(s.get()):+s.get());
-ACT.stNext=()=>{stRead();const a=sv.qa,S=stSteps(),i=Math.min(a.st||0,S.length-1),s=S[i];
+ACT.stNext=()=>{stRead();stTkC();const a=sv.qa,S=stSteps(),i=Math.min(a.st||0,S.length-1),s=S[i];
   if(!stOk(s)){toast(s.msg||s.lab+' را بزنید',true);const I=$('stI');if(I)I.focus();return}
   if(s.type==='int')s.set(+s.get()||750);
   /* v61.82 (خواسته صاحب اپ): در مانده قبلی «بعدی» بعد از آخرین مقدار به «+ دلار، سکه» نمی‌رود؛ همان «افزودن به سند» است */
@@ -261,13 +250,13 @@ ACT.stNext=()=>{stRead();const a=sv.qa,S=stSteps(),i=Math.min(a.st||0,S.length-1
   let nx=i+1;if(a.stMax>i){nx=a.stMax;for(let k=i+1;k<a.stMax;k++)if(!stOk(S[k])){nx=k;break}}
   a.st=Math.min(nx,S.length-1);a.stMax=Math.max(a.stMax||0,a.st);svKeep();stRe()};
 /* v69.2: تیک بالا — اول همه پله‌ها بررسی می‌شود؛ درست بود: دکمه سبز می‌شود و تیک کشیده می‌شود، بعد ثبت. اگر ثبت به هر دلیل انجام نشد، دکمه به حال قبل برمی‌گردد */
-ACT.stFin=()=>{stRead();const S=stSteps(),miss=S.findIndex(s=>!stOk(s));if(miss>=0){sv.qa.st=miss;stRe();toast(S[miss].msg||S[miss].lab+' را بزنید',true);return}
+ACT.stFin=()=>{stRead();stTkC();const S=stSteps(),miss=S.findIndex(s=>!stOk(s));if(miss>=0){sv.qa.st=miss;stRe();toast(S[miss].msg||S[miss].lab+' را بزنید',true);return}
   /* v120.4: عکس لازم → پله آخر و همان لحظه دوربین (بدون مکث انیمیشن، تا لمس کاربر از دست نرود) */if(bphNeed(bphCur())){if((sv.qa.st||0)!==S.length-1){sv.qa.st=S.length-1;stRe()}stFinish();return}
   const b=document.querySelector('#qa .sthok');if(!b||RM()){stFinish();return}if(b.classList.contains('go'))return;
   b.classList.add('go');const w=b.closest('.stw');if(w)w.classList.add('okd');setTimeout(()=>{stFinish();if(b.isConnected){b.classList.remove('go');if(w)w.classList.remove('okd')}},430)};
 /* v69.2: انصراف از بالای کادر — کادر کمی کوچک و محو می‌شود، بعد بسته */
 ACT.stCancel=()=>{const w=document.querySelector('#qa .stw');if(!w||RM()||w.classList.contains('bye')){ACT.qaCancel();return}w.classList.add('bye');setTimeout(()=>{if(w.isConnected)ACT.qaCancel()},220)};
-ACT.stGo=d=>{stRead();const a=sv.qa;a.stMax=Math.max(a.stMax||0,a.st||0);a.st=+d.i;a.sq='';svKeep();stRe()};
+ACT.stGo=d=>{stRead();stTkC();const a=sv.qa;a.stMax=Math.max(a.stMax||0,a.st||0);a.st=+d.i;a.sq='';svKeep();stRe()};
 ACT.stPickV=d=>{const a=sv.qa,S=stSteps(),s=S[Math.min(a.st||0,S.length-1)];s.set(d.v);a.sq='';if(a.p&&a.p.m==='cust')pyCuCap(a.p);if(a.p&&!a.p.amount)a.p.amount=pyLeft(a.p);a.st=(a.st||0)+1;a.stMax=Math.max(a.stMax||0,a.st);svKeep();stRe()};
 ACT.stPkAdd=()=>{const a=sv.qa,S=stSteps(),i=Math.min(a.st||0,S.length-1),s=S[i];if(!s||!s.add)return;const n=clean(a.sq||'');
   if(s.add.form){if(!svCu()){toast('اول مشتری سند را انتخاب کنید',true);return}cuRet='peer';sheet(cuFormHTML({name:n}));cuBind();setTimeout(()=>{const f=$(n?'cuP':'cuN');if(f)f.focus()},320);return}
@@ -279,7 +268,7 @@ ACT.stChAdd=()=>{const n=$('pyCn'),name=clean((n&&n.value)||'');if(!name){toast(
 ACT.stDel=()=>{const K=stKind();if(K==='pv'){if(sv.qa.pv.gid)pvDel(sv.qa.pv.gid);return}if(K==='it'||K==='ab')ACT.qaDel();else if(K==='xr')ACT.xrDel();else if(K==='py')ACT.pyDel()};
 ACT.stBack0=()=>{const a=sv.qa;sv.qa={...qaBlank(),d:a.d||(a.pv&&a.pv.dir)||(a.x&&a.x.fd)||(a.p&&a.p.dir)||''};svKeep();qaDir='bw';qaRe('qK')};
 /* برگشت یک مرحله: پله قبلی؛ از پله اول به فهرست جنس‌ها (ردیف ثبت‌شده‌ای که ویرایش می‌شود: بستن بدون تغییر)؛ از فهرست جنس‌ها به فهرست کارها */
-ACT.stUp=()=>{const a=sv.qa,ed=a.i!=null||(a.x&&a.x.i!=null)||(a.p&&a.p.i!=null)||(a.pv&&a.pv.gid);
+ACT.stUp=()=>{try{stRead();stTkC()}catch(_){}const a=sv.qa,ed=a.i!=null||(a.x&&a.x.i!=null)||(a.p&&a.p.i!=null)||(a.pv&&a.pv.gid);
   if(a.k||a.x||a.p||a.pv){if((a.st||0)>0){stRead();a.stMax=Math.max(a.stMax||0,a.st);a.st--;a.sq='';svKeep();qaDir='bw';stRe();return}if(ed){ACT.qaCancel();return}ACT.stBack0();return}
   if(a.pk){a.pk='';a.q='';svKeep();qaDir='bw';qaRe();return}
   qaRead();sv.qa={...qaBlank()};dkOpen=true;svKeep();qaDir='bw';qaRe();dkShow()};
