@@ -156,7 +156,7 @@ ACT.smDef=()=>{const C=RPC.sum;C.off=SMOFF0.slice();C.sum=1;C.cap=1;C.at='';rpCu
 /* پنجره قیمت تبدیل (فقط همین صفحه؛ ذخیره نمی‌شود) */
 function smPrHTML(){const C=RPC.sum,D=smData(C.at),X=new Set();D.R.forEach(o=>{Object.keys(o.xp).forEach(k=>X.add(k));Object.keys(o.xm).forEach(k=>X.add(k))});const g0=D.cut?D.P0:+rtRef0()||0;
   const inp=(id,l,sub,v,ph,at)=>`<label class="f6r ss9pr"><span class="t"><b>${l}</b><small>${sub}</small></span><input ${at} id="${id}" inputmode="numeric" autocomplete="off" value="${v?fmt(v):''}" placeholder="${ph?fmt(ph):'قیمت'}"></label>`;
-  return `<div class="sh-h"><div><b>قیمت تبدیل</b><small class="shsub">خلاصه وضعیت · فقط همین صفحه</small></div><button type="button" class="xgo" data-act="smPrOk">${ic('check')} اعمال</button><button class="x" data-act="close" aria-label="بستن">×</button></div>
+  return `<div class="sh-h"><div><b>قیمت تبدیل</b><small class="shsub">خلاصه وضعیت · فقط همین صفحه</small></div><button type="button" class="xgo xtop" data-act="smPrOk">${ic('check')} اعمال</button><button class="x" data-act="close" aria-label="بستن">×</button></div>
   <div class="srw">${inp('smPg','هر گرم ۱۸ عیار','خالی = '+(g0?fmt(g0)+' تومان · '+esc(D.cut?'آخرین سند تا آن روز':typeof glOk==='function'&&glOk()?'بازار':'آخرین سند'):'قیمتی در دست نیست'),C.P,g0,'')}
   ${[...X].map(k=>{const g=!D.cut&&GL&&GL.x&&+GL.x[SMXG[k]],l=+D.lx[k]||0;return inp('smx_'+k,esc((XA[k]||{}).t||k),'خالی = '+(g?fmt(g)+' بازار':l?fmt(Math.round(l))+' آخرین سند':'قیمتی نیست، صفر حساب می‌شود'),(C.xp||{})[k],g||Math.round(l),`data-smx="${esc(k)}"`)}).join('')}
   ${C.P||Object.keys(C.xp||{}).length?`<button type="button" class="btn sec" data-act="smPr0">${ic('refresh')} برگشت به قیمت بازار</button>`:''}</div>`}
