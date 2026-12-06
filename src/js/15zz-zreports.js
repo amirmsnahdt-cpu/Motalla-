@@ -39,6 +39,7 @@ const rpDays=iso=>Math.max(0,Math.round((new Date(todayISO()+'T12:00:00')-new Da
 const rpN=v=>toFa(String(v));
 /* ---------- تعریف گزارش‌ها: [کلید، عنوان، توضیح، آیکون، رنگ، گروه، بازه دارد؟] ---------- */
 const RPL=[
+  ['sum','خلاصه وضعیت','موجودی، طلب و بدهی به طلا و تومان؛ کل وضعیت و مانده سود','rep','g','a',0],
   ['bal','مانده حساب و مدت','مانده هر حساب و از چند روز پیش باز است','users','v','a',0],
   ['moin','دفتر معین','گردش یک یا چند حساب در یک بازه','list','b','a',1],
   ['ppl','کارکرد اشخاص','فروش، خرید، دریافت و پرداخت هر حساب','user','v','a',1],
@@ -58,7 +59,7 @@ const RPL=[
 const RPG=[['a','حساب‌ها'],['g','طلا و کالا'],['s','فروش و دفترها'],['x','سیستم']];
 const rpDef=k=>RPL.find(z=>z[0]===k);
 function vReports(){if(PARENT.cust==='reports')PARENT.cust='custs';const ic2=k=>IC[k]?ic(k):ic('list');let dash='';try{dash=rdHTML()}catch(e){console.error(e)}
-  return `<div class="rpw rdw${RD.re?' noan':''}">${dash}<div class="rdall">همه گزارش‌ها</div>${RPG.map(([g,gt])=>`<div class="rpgh">${gt}</div><div class="rpgr">${RPL.filter(z=>z[5]===g).map((z,i)=>`<button class="rpti t-${z[4]}" data-act="rpGo" data-k="${z[0]}" style="--i:${i}"><i>${ic2(z[3])}</i><span><b>${z[1]}</b><small>${z[2]}</small></span></button>`).join('')}</div>`).join('')}</div>`}
+  return `<div class="rpw rdw${RD.re?' noan':''}">${typeof smHubHTML==='function'?smHubHTML():''}${dash}<div class="rdall">همه گزارش‌ها</div>${RPG.map(([g,gt])=>`<div class="rpgh">${gt}</div><div class="rpgr">${RPL.filter(z=>z[5]===g).map((z,i)=>`<button class="rpti t-${z[4]}" data-act="rpGo" data-k="${z[0]}" style="--i:${i}"><i>${ic2(z[3])}</i><span><b>${z[1]}</b><small>${z[2]}</small></span></button>`).join('')}</div>`).join('')}</div>`}
 ACT.rpGo=d=>{const k=d.k;if(k==='stkp'){STK.f='all';STK.q='';meRet='reports';closeSheet();go('stock');return}
   if(k==='hist'){histTab='ev';go('audit');return}
   if(RPT.k!==k){RPT.s='all';RPT.o='a';RPT.q=''}RPT.k=k;const D=rpDef(k);TITLES.rpt=D?D[1]:'گزارش';go('rpt')};
@@ -217,6 +218,7 @@ function rpCusHTML(){const k=RPT.k,C=rpC(),D=rpDef(k)||[],sec=(t,h)=>`<div class
      +`<div class="f6h">حساب‌ها${C.ids.length?' · '+toFa(C.ids.length)+' انتخاب':''}</div><div class="fsearch rpmq">${ic('search')}<input id="rpMq" type="search" placeholder="نام یا شماره حساب…" value="${esc(RPT.mq||'')}" autocomplete="off"></div><div class="cufg2" id="rpMl">${L.map(c=>rpCk(C.ids.includes(c.id),'rpMul',`data-f="ids" data-v="${c.id}"`,`${c.cno?`<i class="rpno2">${toFa(c.cno)}</i>`:''}${esc(cuName(c))}`,esc(c.grp||''),null,ic('user'))).join('')||'<div class="rpem"><b>حسابی پیدا نشد</b></div>'}</div>`}
   if(k==='stk'){const G=[['g','طلای خام'],['m','طلای ساخته'],['o','غیر طلا'],['c','سکه'],['f','ارز']];
     b=sec('گروه کالا'+(C.grp.length?' · '+toFa(C.grp.length)+' انتخاب':' · همه'),G.map(([v,l])=>rpCk(C.grp.includes(v),'rpMul',`data-f="grp" data-v="${v}"`,l,'',null,ic(v==='c'||v==='f'?'coin':'ring'))).join(''))+sec('نمایش',rpSw(C.z,'z','کالاهای با موجودی صفر هم بیاید',''))}
+  if(k==='sum')b=smCusH(sec);
   if(k==='abs'){b=sec('چه چیزی بیاید',[['a','آبشده','تکه‌های آبشده موجود'],['s','آبشده شرطی','عیارش هنوز ثبت نشده'],['m','متفرقه','طلای دست‌دوم']].map(([v,l,s])=>rpCk(C.kd.includes(v),'rpMul',`data-f="kd" data-v="${v}"`,l,s,null,ic('coin'))).join(''))}
   return `<div class="sh-h"><div><b>به انتخاب خودم</b><small class="shsub">${esc(D[1]||'')}</small></div><button class="x" data-act="close" aria-label="بستن">×</button></div><div class="srw">${b}<button type="button" class="btn gold srgo" data-act="rpCusOk">${ic('check')} تأیید</button></div>`}
 ACT.rpCus=()=>{if(!RPC[RPT.k])return ACT.rpFilt&&ACT.rpFilt();sheet(rpCusHTML());rpMqBind()};
@@ -319,8 +321,8 @@ function rpPdfHTML(X){const n=X.R.filter(r=>!r.h).length;
   .rpt2 td.n{color:#544c42;text-align:center;width:7mm}.rpt2 td.ds b{font-weight:700}.rpt2 td.dt{color:#38322b;font-size:6.8pt}.rpt2 td.am{text-align:left;white-space:nowrap;font-weight:700;font-size:7.8pt}
   .rpt2 tr.gh td{background:#f4ecd8;font-weight:800;color:#5a3f08;border-bottom:.3mm solid #a87b1f}.rpt2 thead{display:table-header-group}.rpt2 tr{break-inside:avoid}`;
   return pdfDoc(rpFile(X),html).replace(/@page\{size:A5 landscape;[^}]*\}/,'@page{size:A4;margin:10mm 10mm}').replace('</head>','<style>'+css+'</style></head>')}
-ACT.rpPdf=()=>{const X=rpExData();if(!X||!X.R.length){toast('ردیفی برای چاپ نیست',true);return}openPrint(()=>rpPdfHTML(X))};
-ACT.rpXls=()=>{const X=rpExData();if(!X||!X.R.length){toast('ردیفی برای Excel نیست',true);return}if(typeof XLSX==='undefined'){toast('برای Excel اینترنت لازم است',true);return}
+ACT.rpPdf=()=>{/* v121.8: خلاصه وضعیت ستون‌های خودش را دارد (کیمیا) */if(RPT.k==='sum'){openPrint(()=>smPdfHTML());return}const X=rpExData();if(!X||!X.R.length){toast('ردیفی برای چاپ نیست',true);return}openPrint(()=>rpPdfHTML(X))};
+ACT.rpXls=()=>{if(RPT.k==='sum'){smXls();return}const X=rpExData();if(!X||!X.R.length){toast('ردیفی برای Excel نیست',true);return}if(typeof XLSX==='undefined'){toast('برای Excel اینترنت لازم است',true);return}
   const wb=XLSX.utils.book_new();wb.Workbook={Views:[{RTL:true}]};const mx=Math.max(1,...X.R.map(r=>(r.e||[]).length));/* بازبینی گزارش‌ها: هر مقدار ردیف (تومان، طلا، سکه…) ستون عدد خودش را دارد */
   const A=[['گزارش '+X.t+' — مطلا'],['تاریخ گزارش',dates().fa],X.per?['بازه',X.per]:null,X.at?['مانده',X.at]:null,X.q?['جستجو',X.q+(X.qn?' — '+X.qn[0]+' ردیف از '+X.qn[1]+'؛ جمع‌ها برای همه ردیف‌هاست':'')]:null,[],...X.S.map(([l,v,u])=>[l,rpNumOf(v)!=null&&!/[\/:]/.test(v)?rpNumOf(v):v,u||'']),[],['ردیف','شرح','جزئیات',...Array.from({length:mx},(_,j)=>j?['مقدار '+toFa(j+1),'واحد '+toFa(j+1)]:['مقدار','واحد / توضیح']).flat()]];
   let i=0;X.R.forEach(r=>{if(r.h){A.push(['',r.h]);return}A.push([++i,r.t,r.s,...(r.e&&r.e.length?r.e:[r.v]).flatMap(tx=>{const nv=rpNumOf(tx);return nv!=null?[nv,clean(toEn(tx).replace(/[-−]?\d[\d,]*(\.\d+)?/,''))]:[tx,'']})])});
