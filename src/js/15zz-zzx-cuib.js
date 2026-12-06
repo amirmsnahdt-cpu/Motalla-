@@ -7,10 +7,24 @@ let CIBC=null;
 const ibD=i=>String(i||'').replace(/^IR/i,'').replace(/\D/g,'').slice(-24);
 function cuIbMap(){const sig=[DVN.m_entries||0,DVN.m_custs||0,entries.length,custs.length].join('|');if(CIBC&&CIBC.s===sig)return CIBC.m;const M=new Map();
   const add=(cu,iban,holder,card,at,nm,pf)=>{const d=ibD(iban);if(d.length<20)return;const k=String(cu);let L=M.get(k);if(!L)M.set(k,L=new Map());const o=L.get(d);
-    if(o){if(!pf)o.n++;if(at&&at>o.at){o.at=at;if(holder)o.h=holder;if(card)o.cd=card}else if(!o.h&&holder)o.h=holder}else L.set(d,{d,h:holder||'',cd:card||'',at:at||'',n:pf?0:1,nm:nm||''})};
-  for(const c of custs)if(!c.del&&!c.sys&&c.bk&&c.bk.iban)add(c.id,c.bk.iban,clean(c.bk.holder||''),c.bk.card||'','9',cuName(c),1);
-  for(const e of entries){if(e.del||!e.iban||e.splitOf!=null)continue;/* v111.5: بخش‌های یک واریزی یک بار شمرده می‌شوند */const cu=mgCu(e);if(cu==null||cu==='')continue;add(cu,e.iban,clean(e.holder||''),e.card||'',e.payDate||e.entryDate||String(e.createdAt||'').slice(0,10),clean(e.name||''))}
-  const R=new Map();M.forEach((L,k)=>R.set(k,[...L.values()].sort((a,b)=>String(b.at).localeCompare(String(a.at))||b.n-a.n)));CIBC={s:sig,m:R};return R}
+    if(o){if(!pf)o.n++;if(at&&at>o.at){o.at=at;if(holder)o.h=holder;if(card)o.cd=card}else if(!o.h&&holder)o.h=holder}else L.set(d,{d,h:holder||'',cd:card||'',at:at||'',n:pf?0:1,nm:nm||'',pf:pf?1:0})};
+  /* v121.2 (صاحب اپ: «شبای واریزی سحر رفیعی به سامان تغییر کرد ولی در لیست همان حساب قبلی بالا می‌آید»): ریشه = شبای پروفایل حساب (c.bk) که با اولین واریزی
+     ذخیره شده بود همیشه اول می‌نشست (at:'9') و با ویرایش واریزی عوض نمی‌شد. حالا ترتیب = تازه‌ترین (پروفایل با زمان خودش c.bk.at، واریزی با روز پرداخت/ساخت)؛
+     شبای پروفایلی که از یک واریزی آمده (همان چند دقیقه ساخته شده) ولی آن واریزی حالا شبای دیگری دارد و هیچ واریزی دیگری از آن استفاده نمی‌کند = کهنه، نشان داده نمی‌شود.
+     ویرایش شبای واریزی هم از این به بعد پروفایل را با خودش عوض می‌کند (cuBkFollow در entSave). */
+  const U=new Map(),T=new Map();
+  for(const e of entries){if(e.del||!e.iban||e.splitOf!=null)continue;/* v111.5: بخش‌های یک واریزی یک بار شمرده می‌شوند */const cu=mgCu(e);if(cu==null||cu==='')continue;const k=String(cu),t=typeof entAt==='function'?entAt(e):null;
+    add(cu,e.iban,clean(e.holder||''),e.card||'',e.payDate||e.entryDate||String(e.createdAt||'').slice(0,10),clean(e.name||''));if(!U.has(k))U.set(k,new Set());U.get(k).add(ibD(e.iban));if(t){if(!T.has(k))T.set(k,[]);T.get(k).push(+t)}}
+  for(const c of custs){if(c.del||c.sys||!c.bk||!c.bk.iban)continue;const k=String(c.id),d=ibD(c.bk.iban),at=c.bk.at||'',ta=at?+new Date(at):NaN;
+    if(!(U.get(k)||new Set()).has(d)&&!isNaN(ta)&&(T.get(k)||[]).some(x=>Math.abs(x-ta)<180000))continue;
+    add(c.id,c.bk.iban,clean(c.bk.holder||''),c.bk.card||'',at?at.slice(0,10):'0',cuName(c),1)}
+  const R=new Map();M.forEach((L,k)=>R.set(k,[...L.values()].sort((a,b)=>String(b.at).localeCompare(String(a.at))||b.pf-a.pf||b.n-a.n)));CIBC={s:sig,m:R};return R}
+/* ویرایش شبا/کارت/صاحب حساب یک واریزی: اگر شبای پروفایل حساب همان شبای قبلی این واریزی بود، پروفایل هم با آن عوض می‌شود (دفعه بعد «واریز به مشتری» همین را پر می‌کند) */
+function cuBkFollow(e0,e1){if(!e0||!e1)return;const o=ibD(e0.iban),n=ibD(e1.iban);if(o===n&&String(e0.card||'')===String(e1.card||'')&&String(e0.holder||'')===String(e1.holder||''))return;
+  const cu=mgCu(e1),c=cu!=null&&custs.find(z=>String(z.id)===String(cu)&&!z.del);if(!c||!c.bk||c.grp==='بانک')return;const p=ibD(c.bk.iban),ta=c.bk.at?+new Date(c.bk.at):NaN,te=typeof entAt==='function'&&entAt(e1)?+entAt(e1):NaN;
+  /* پروفایل کهنه (از همین واریزی آمده بود، v121.2 بالا) هم همراه می‌شود */const stale=p&&p!==o&&!isNaN(ta)&&!isNaN(te)&&Math.abs(ta-te)<180000&&!entries.some(z=>!z.del&&z.id!==e1.id&&z.splitOf==null&&String(mgCu(z))===String(c.id)&&ibD(z.iban)===p);
+  if(!(p&&p===o||stale||!p&&o===''&&String(c.bk.card||'')===String(e0.card||'')))return;
+  const now=new Date().toISOString();c.bk={iban:n.length===24?'IR'+n:'',card:e1.card||'',holder:clean(e1.holder||'')||clean(e1.name||'')||c.bk.holder||'',at:now};c.updatedAt=now;saveCu()}
 const cuIbL=c=>c?(cuIbMap().get(String(c.id))||[]):[];
 const ibHold=(o,c)=>o.h||o.nm||(c?cuName(c):'');
 const ibBk=o=>ibanBank('IR'+o.d)||'';
