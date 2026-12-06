@@ -24,20 +24,23 @@ const gdNamed=x=>!!(x&&x.a==='gold'&&!x.pul&&x.cat&&!GDNOFEE.includes(x.cat)&&go
 /* بازبینی گزارش‌ها: وزن ردیف طلای سندِ ثبت‌شده = همان وزنی که سند با آن حساب شده (n)؛ w ورودی کاربر است و وقتی ردیف «فقط مبلغ» بوده و نرخ سند بعداً عوض شده کهنه می‌ماند (موجودی با سند نمی‌خواند).
    ردیف «مانده قبلی» (طلا، سکه یا ارز) بدهی/طلب از قبل است، نه کالایی که به مغازه آمده یا رفته → در موجودی و گردش هیچ کالایی شمرده نمی‌شود (قبلاً فقط برای طلا رعایت می‌شد) */
 const xrWt=x=>x&&x.n!=null&&isFinite(+x.n)?+x.n:(parseFloat(x&&x.w)||0);
-function gdStockAll(){if(window.__gsc)return window.__gsc;const M=new Map(),B=gdC().gstk||{};
-  const mv=(k,w,n,at,rc)=>{if(!k)return;const b=B[k];if(b&&b.at&&String(at||'')<=String(b.at))return;let o=M.get(k);if(!o)M.set(k,o={w:0,n:0,rc:0});o.w+=w||0;o.n+=n||0;if(rc)o.rc++;if(at&&(!o.la||String(at)>o.la))o.la=String(at)};
-  for(const c of custs){if(!c||c.del||c.sys)continue;for(const t of c.txs||[]){if(!t||t.del||t.type!=='inv')continue;const at=t.at0||t.at;
+/* v121.8 cut = «تا تاریخ» (خلاصه وضعیت): موجودی در پایان آن روز — سندهای بعد از آن روز حساب نمی‌شود؛ اگر موجودی اولیه (gstk) بعد از آن روز ثبت شده، موجودی آن روز = همان موجودی اولیه − حرکت‌های بین آن روز و ثبت موجودی اولیه. بدون cut همان قبلی (و حافظه __gsc) */
+function gdStockAll(cut){if(!cut&&window.__gsc)return window.__gsc;const M=new Map(),B=gdC().gstk||{},cT=cut?cut+'T23:59:59.999Z':'';
+  const mv=(k,w,n,at,rc,dt)=>{if(!k)return;const b=B[k];
+    if(cut){const late=dt?dt>cut:String(at||'')>cT;if(b&&b.at&&String(b.at).slice(0,10)>cut){if(!late||String(at||'')>String(b.at))return;w=-w;n=-n;rc=0}else{if(late)return;if(b&&b.at&&String(at||'')<=String(b.at))return}}
+    else if(b&&b.at&&String(at||'')<=String(b.at))return;let o=M.get(k);if(!o)M.set(k,o={w:0,n:0,rc:0});o.w+=w||0;o.n+=n||0;if(rc)o.rc++;if(at&&(!o.la||String(at)>o.la))o.la=String(at)};
+  for(const c of custs){if(!c||c.del||c.sys)continue;for(const t of c.txs||[]){if(!t||t.del||t.type!=='inv')continue;const at=t.at0||t.at,dt=t.date||'';
     /* v115.7: آبشده شرطی که فروخته/تحویل شده از موجودی شرطی کم می‌شود (نه آبشده)؛ وقتی عیارش ثبت شد همان‌جا به آبشده منتقل می‌شود (مثل ورودی‌اش) */
-    const shOut=(o,w)=>{if(!(o.sh===1||(o.sh===2&&o.sht)))return false;mv(STK_SH,-w,0,at,0);if(o.sh===2){mv(STK_SH,w,0,o.sht,0);mv('آبشده',-w,0,o.sht,0)}return true};
-    for(const it of t.items||[]){if(it.ab&&shOut(it,+it.w||0))continue;mv(it.k,-(+it.w||0),-(+it.cnt||0),at,0)}
+    const shOut=(o,w)=>{if(!(o.sh===1||(o.sh===2&&o.sht)))return false;mv(STK_SH,-w,0,at,0,dt);if(o.sh===2){mv(STK_SH,w,0,o.sht,0);mv('آبشده',-w,0,o.sht,0)}return true};
+    for(const it of t.items||[]){if(it.ab&&shOut(it,+it.w||0))continue;mv(it.k,-(+it.w||0),-(+it.cnt||0),at,0,dt)}
     for(const x of t.xr||[]){if(!x||x.pul||x.cat==='مانده قبلی')continue;const s=x.t==='buy'||x.t==='in'?1:-1;
       if(x.a==='gold'){if(x.cat==='مانده قبلی')continue;
         if(x.cat==='آبشده'&&s<0&&!x.pz&&shOut(x,xrWt(x)))continue;
-        if(x.cat==='آبشده'&&s>0&&!x.pz&&(x.sh===1||(x.sh===2&&x.sht))){const w=xrWt(x);mv(STK_SH,w,0,at,1);if(x.sh===2){mv(STK_SH,-w,0,x.sht,0);mv('آبشده',w,0,x.sht,1)}continue}
-        const k=x.pz?'سکه پارسیان':!x.cat||x.cat==='تعویض'||x.cat==='مرجوعی'?'متفرقه':x.cat;mv(k,s*xrWt(x),s*(+x.cnt||0),at,s>0)}
-      else mv(x.a,0,s*(parseFloat(x.q)||0),at,s>0)}}}
+        if(x.cat==='آبشده'&&s>0&&!x.pz&&(x.sh===1||(x.sh===2&&x.sht))){const w=xrWt(x);mv(STK_SH,w,0,at,1,dt);if(x.sh===2){mv(STK_SH,-w,0,x.sht,0);mv('آبشده',w,0,x.sht,1)}continue}
+        const k=x.pz?'سکه پارسیان':!x.cat||x.cat==='تعویض'||x.cat==='مرجوعی'?'متفرقه':x.cat;mv(k,s*xrWt(x),s*(+x.cnt||0),at,s>0,dt)}
+      else mv(x.a,0,s*(parseFloat(x.q)||0),at,s>0,dt)}}}
   for(const k in B){const b=B[k]||{},o=M.get(k)||{w:0,n:0,rc:0};o.w+=+b.w||0;o.n+=+b.n||0;o.base=1;M.set(k,o)}
-  M.forEach(o=>{o.w=Math.round(o.w*1000)/1000;o.n=Math.round(o.n*1000)/1000});return window.__gsc=M}
+  M.forEach(o=>{o.w=Math.round(o.w*1000)/1000;o.n=Math.round(o.n*1000)/1000});return cut?M:(window.__gsc=M)}
 const gdSgn=(v,t)=>(v<0?'−':'')+t(Math.abs(v));
 /* v111.3: موجودی با علامت: مثبت «+» سبز، منفی «−» قرمز */
 const gdSg2=(v,t)=>(v<0?'−':v>0?'+':'')+t(Math.abs(v));

@@ -7219,3 +7219,11 @@ html[data-theme=dark] .ss9hv b,html[data-theme=dark] .ss9c em.a{color:#f2c96b}
 .ss9ch{align-self:center}
 .rpnote.ss9wn{background:color-mix(in srgb,var(--red) 8%,var(--card));color:color-mix(in srgb,var(--red) 70%,var(--ink))}
 .rpp:has(.ss9w) .rphd.hx>.rpsm small{white-space:normal;overflow:visible}
+/* v121.9 نوار تاریخ و «به انتخاب خودم» خلاصه وضعیت */
+.ss9b{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:8px}
+.ss9bt{display:flex;align-items:center;gap:9px;min-width:0;padding:9px 11px;border:0;border-radius:16px;font:inherit;text-align:start;color:var(--ink);background:var(--card);box-shadow:0 0 0 1px color-mix(in srgb,var(--ink) 9%,transparent),0 4px 12px -10px #0b142640}
+.ss9bt .i{flex:none;width:32px;height:32px;border-radius:10px;display:grid;place-items:center;color:var(--blu);background:color-mix(in srgb,var(--blu) 11%,transparent)}.ss9bt .i svg{width:17px;height:17px}
+.ss9bt .tx{min-width:0;display:flex;flex-direction:column;gap:1px}.ss9bt small{font-size:10.5px;font-weight:800;color:var(--mut)}.ss9bt b{font-size:12.5px;font-weight:850;line-height:1.45;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.ss9bt.on{box-shadow:0 0 0 1.5px color-mix(in srgb,var(--blu) 55%,transparent),0 4px 12px -10px #0b142640}.ss9bt.on .i{color:#fff;background:var(--blu)}
+.ss9rw.kid{margin-inline-start:14px}
+.ss9df{width:100%;margin-top:4px}
