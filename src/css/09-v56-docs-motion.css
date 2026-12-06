@@ -6845,3 +6845,17 @@ button.hs9a::after{content:"";position:absolute;inset:-8px -6px}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) #qa .stpv.abc b,:root:not([data-theme="light"]) #qa .stpv.abc small{color:#ecd08a}:root:not([data-theme="light"]) #qa .stpv.abc small{background:rgba(201,153,46,.18)}}
 :root[data-theme="dark"] #qa .stpv.abc b,:root[data-theme="dark"] #qa .stpv.abc small{color:#ecd08a}
 :root[data-theme="dark"] #qa .stpv.abc small{background:rgba(201,153,46,.18)}
+/* v120.2 پله‌های ردیف سند داخل کادر: .stp ستونی با align-items:flex-start بود و نوشته به اندازه خودش پهن می‌شد و از خانه بیرون می‌زد (شرح بلند روی «عیار»).
+   حالا خانه‌ها هم‌پهنا: --k خانه کامل پر می‌کنند (بیشتر = اسکرول خانه‌به‌خانه با snap، هیچ خانه‌ای نیمه دیده نمی‌شود)؛ نوشته کوتاه می‌شود یا ریزتر */
+#qa .stw{container:stw/inline-size}
+#qa .stps.strw{gap:6px;padding:3px 3px 5px;scroll-padding-inline:3px;scroll-snap-type:x mandatory;-webkit-mask:none;mask:none;scrollbar-width:none}
+#qa .stps.strw::-webkit-scrollbar{display:none}
+#qa .stps.strw .stp{flex:0 0 calc((100% - (var(--k,4) - 1) * 6px) / var(--k,4));min-width:0;max-width:none;align-items:stretch;overflow:hidden;padding:4px 8px 5px;scroll-snap-align:start;container-type:inline-size}
+#qa .stps.strw .stp small,#qa .stps.strw .stp b{min-width:0;max-width:100%}
+/* عدد هیچ‌وقت «…» نمی‌خورد (رقم‌های اول گم می‌شد)؛ به اندازه تعداد نویسه ریز می‌شود. فقط متن آزاد (شرح) کوتاه می‌شود */
+#qa .stps.strw .stp b{font-size:clamp(8.5px,calc(100cqi / (var(--c,6) * .6)),13px);text-overflow:clip}
+#qa .stps.strw .stp b.ln{letter-spacing:-.2px}
+#qa .stps.strw .stp b.tx{font-size:clamp(11px,calc(100cqi / 6.4),13px);text-overflow:ellipsis}
+#qa .stps.strw .stp b.op{font-size:10.5px}
+@container stw (min-width:470px){#qa .stps.strw .stp{flex-basis:calc((100% - (var(--k2,6) - 1) * 6px) / var(--k2,6))}}
+@container stw (max-width:320px){#qa .stps.strw .stp{flex-basis:calc((100% - (var(--k3,3) - 1) * 6px) / var(--k3,3))}}
