@@ -260,7 +260,7 @@ function qaBlank(){const L=sv&&sv.items&&sv.items[sv.items.length-1],J=L?ajPT(L)
 const pAmt=p=>+p.amount||0,svPaid=skip=>sv.pays.reduce((s,p,i)=>i===skip?s:s+pAmt(p),0);
 const srcName=id=>{const s=sources.find(z=>String(z.id)===String(id));return s?s.name:''};
 function pyLab(p,long){const ch=p.chId&&custs.find(z=>String(z.id)===String(p.chId)),acc=p.bk?(p.cuName||((CU().find(z=>String(z.id)===String(p.cuId))||{}).name)||''):p.srcId!=null?srcName(p.srcId):ch?ch.name:'',out=pAmt(p)<0,nm=p.cuName||((p.cuId&&custs.find(z=>String(z.id)===String(p.cuId)))||{}).name||'';
-  switch(p.m){case 'cash':return out?'پرداخت نقد':'دریافت نقد';case 'pos':return 'کارتخوان'+(acc?' · '+acc:'');case 'hav':return (out?'پرداخت حواله':'دریافت حواله')+(acc?' · '+acc:'');
+  switch(p.m){case 'chk':return chkLab(p,long);case 'cash':return out?'پرداخت نقد':'دریافت نقد';case 'pos':return 'کارتخوان'+(acc?' · '+acc:'');case 'hav':return (out?'پرداخت حواله':'دریافت حواله')+(acc?' · '+acc:'');
     case 'gold':return 'طلای مشتری · '+wFmt(p.w)+' گرم'+(long?' عیار '+toFa(p.ay||750):'');case 'dep':return long?'حواله به «'+depName(p)+'»':'حواله · '+depName(p);case 'cust':return long?(out?'حواله به حساب «'+nm+'»':'حواله از حساب «'+nm+'»'):'حواله · '+nm;/* v75.1: در ردیف کوتاه — جهت را برچسب دریافت/پرداخت و رنگ می‌گوید، نام کامل دیده شود */case 'nm':return (out?'حواله از «':'حواله به «')+(p.cuName||'')+'» · دستی';case 'off':return out?'پرداخت تخفیف':'دریافت تخفیف';case 'adj':return (out?'کسر':'اضافه')+(p.why?' · '+p.why:'');case 'bkx':return bkxLab(p)+(p.why?' · '+p.why:'');case 'blg':return p.lab||'سند بانکی قبلی';case 'lnk':return lnkLab(p)+(p.why?' · '+p.why:'');case 'dls':return p.nm?'واریز به «'+p.nm+'»':'لیست واریز «'+(p.src||'')+'» · '+toFa(p.n||0)+' واریزی';case 'prev':return 'مانده قبلی تومان · '+(out?'طلبکاریم':'بدهکاریم');case 'wd':return p.nm?'تسویه از «'+p.nm+'» · '+(wdSetDoc(p)||'روی واریزی')+(p.w?' · در انتظار تأیید':''):(out?'پرداخت حواله از «':'دریافت حواله از «')+(p.src||'بانک')+'»';default:return (PM[p.m]||{}).t||''}}
 const numV=(v,dec)=>v===''||v==null||(!dec&&!+v)?'':dec?esc(v):Number(v).toLocaleString('en-US');
 const cell=(id,lab,val,o={})=>`<label class="d6c${o.cls?' '+o.cls:''}"><small>${lab}</small><input id="${id}" class="ltr" inputmode="${o.im||'decimal'}" value="${val}" placeholder="${o.ph||''}" autocomplete="off" enterkeyhint="done"${o.ro?' readonly':''}></label>`;
@@ -484,9 +484,10 @@ ACT.pySave=()=>{pyRead();const p=sv.qa.p;if(!p)return;const amt=+p.amount||0;
   if(p.m==='pos'&&!p.bk&&!p.chId&&(p.srcId==null||p.srcId==='')){toast('حساب کارتخوان را انتخاب کنید',true);return}if(p.m==='hav'&&!p.bk&&p.srcId==null&&!p.chId){toast('حساب را انتخاب یا اضافه کنید',true);return}
   if(p.m==='cust'&&!p.cuId){toast('حساب مشتری را انتخاب کنید',true);return}if((p.m==='adj'||p.m==='bkx'&&(BKX[p.k]||[])[2])&&!clean(p.why||'')){toast('علت را انتخاب کنید یا بنویسید',true);return}if(p.m==='nm'&&!clean(p.cuName||'')){toast('نام طرف حواله را بنویسید',true);return}
   if(!(amt>0)){toast('مبلغ را وارد کنید',true);const a=$('pyA');if(a)a.focus();return}
+  if(p.m==='chk'){const e=chkErr(p);if(e){toast(e,true);return}}
   /* v120.4: همه بررسی‌ها پیش از دروازه عکس (اجرای آزمایشی پیش از باز شدن دوربین هیچ چیز را عوض نمی‌کند) */if((p.m==='pos'||p.m==='hav')&&p.bk&&p.cuId&&String(p.cuId)===String(sv.cuId)){toast('حساب دیگری انتخاب کنید',true);return}if(p.m==='dep'&&!p.entId){toast('واریزی این حواله پیدا نشد؛ ردیف را حذف و دوباره اضافه کنید',true);return}
   if(bphGate(p,'py'))return;
-  const sg=p.dir==='out'&&p.m!=='pos'?-1:1,o={m:p.m,amount:sg*amt};
+  const sg=p.dir==='out'&&p.m!=='pos'?-1:1,o={m:p.m,amount:sg*amt};if(p.m==='chk')chkPut(o,p,amt);
   if((p.m==='pos'||p.m==='hav')&&p.bk&&p.cuId){Object.assign(o,{cuId:p.cuId,cuName:p.cuName||'',bk:1});if(p.m==='hav')o.tn=p.tn||'';ls.set('m_bk_cu',p.cuId)}
   else if(p.m==='pos'){if(p.srcId!=null&&p.srcId!==''){o.srcId=p.srcId;ls.set('m_src_pos',p.srcId)}else o.chId=p.chId}
   else if(p.m==='hav'){if(p.srcId!=null){o.srcId=p.srcId;ls.set('m_src_hav',p.srcId)}else o.chId=p.chId;o.tn=p.tn||''}
@@ -495,7 +496,7 @@ ACT.pySave=()=>{pyRead();const p=sv.qa.p;if(!p)return;const amt=+p.amount||0;
   /* v61.75: ویرایش ردیف «حواله به فروشنده واریزی» پیوند واریزی را نگه می‌دارد (قبلاً entId پاک می‌شد → سند ثبت نمی‌شد و موقت می‌ماند) */if(p.m==='dep'){if(!p.entId){toast('واریزی این حواله پیدا نشد؛ ردیف را حذف و دوباره اضافه کنید',true);return}Object.assign(o,{entId:p.entId,entName:p.entName||depName(p),...(p.stlId?{stlId:p.stlId}:{})})}
   if(p.i!=null){const q=sv.pays[p.i]||{};['pat','pby','_ld'].forEach(k=>{if(q[k]!=null&&o[k]==null)o[k]=q[k]});sv.pays[p.i]=o}else sv.pays.push(pyStamp(o));qaDone()};
 ACT.pyDel=()=>{const p=sv.qa.p;if(!p||p.i==null)return;const o=sv.pays.splice(p.i,1)[0];qaDone();toast('ردیف حذف شد','', 'بازگردانی',()=>{if(o){sv.pays.push(o);svKeep();svRe()}})};
-ACT.svPayEdit=d=>{const o=sv.pays[+d.i];if(!o)return;qaRead();if(o.m==='adj')sv.qa.d=pAmt(o)<0?'out':'in';if(o.m==='bkx')sv.qa.d=(BKX[o.k]||[])[1]?o.k:pAmt(o)<0?'out':'in';const p={...o,i:+d.i,dir:pAmt(o)<0?'out':'in',amount:Math.abs(pAmt(o)),q:''};pyStart(p);const q=$('qa');if(q)q.scrollIntoView({behavior:'smooth',block:'center'})};
+ACT.svPayEdit=d=>{const o=sv.pays[+d.i];if(!o)return;qaRead();if(o.m==='adj')sv.qa.d=pAmt(o)<0?'out':'in';if(o.m==='bkx')sv.qa.d=(BKX[o.k]||[])[1]?o.k:pAmt(o)<0?'out':'in';const p={...o,i:+d.i,dir:o.m==='chk'?(chkOut(o)?'out':'in'):pAmt(o)<0?'out':'in',amount:o.m==='chk'?chkV(o):Math.abs(pAmt(o)),q:''};pyStart(p);const q=$('qa');if(q)q.scrollIntoView({behavior:'smooth',block:'center'})};
 ACT.svDisc=()=>{qaRead();pyStart(pyNew('disc'));const q=$('qa');if(q)q.scrollIntoView({behavior:'smooth',block:'center'})};
 ACT.svRowDel=d=>{if(d.k==='pv'){pvDel(d.i);return}if(d.k==='py'&&sv.pays[+d.i]&&sv.pays[+d.i].m==='wd'){ACT.svWdRow();svRe();return}const L=d.k==='it'?sv.items:d.k==='xr'?sv.xr:d.k==='py'?sv.pays:null;let o;if(d.k==='dc'){o=sv.disc;sv.disc=0}else if(L)o=L.splice(+d.i,1)[0];if(sv.qa.i!=null||(sv.qa.p&&sv.qa.p.i!=null)||(sv.qa.x&&sv.qa.x.i!=null))sv.qa=qaBlank();svKeep();qaRe();svRe();
   toast('ردیف حذف شد','', 'بازگردانی',()=>{if(d.k==='dc')sv.disc=o;else if(L&&o)L.splice(+d.i,0,o);svKeep();svRe()})};
@@ -503,7 +504,7 @@ ACT.svRowDel=d=>{if(d.k==='pv'){pvDel(d.i);return}if(d.k==='py'&&sv.pays[+d.i]&&
 /* v61.6: برچسب تشخیص روی هر ردیف سند */
 const dkOfX=x=>x.cat==='تعویض'||(x.sw&&x.t==='buy')?'swap':x.cat==='مرجوعی'?'ret':x.t;
 /* v83.3: نوع ردیف پرداخت (در حساب، پاس شدن، اضافه/کسر…)؛ bk = حساب نوع بانک (واریز/برداشت به‌جای دریافت/پرداخت) */
-const pyTagK=p=>p.m==='bkx'&&(BKX[p.k]||[])[1]?p.k:pAmt(p)<0?'out':'in';
+const pyTagK=p=>p.m==='bkx'&&(BKX[p.k]||[])[1]?p.k:p.m==='chk'?(chkOut(p)?'out':'in'):pAmt(p)<0?'out':'in';
 const dkTag=(id,bk)=>{const D=(bk?DKBK.find(z=>z[0]===id):null)||DKA().find(z=>z[0]===id)||DK.find(z=>z[0]===id)||DKBK.find(z=>z[0]===id);return D?`<em class="d6k k-${id}">${D[1]}</em>`:''};
 /* v61.47: ردیف سند فشرده و منظم (خواسته صاحب اپ): آیکون نوع کار، نام با برچسب، مشخصات به شکل تکه‌های کوچک مرتب (نه یک جمله بلند)،
    مبلغ پررنگ با رنگ اثرش — قرمز طلبکاریم، آبی بدهکاریم — و یک نوار باریک هم‌رنگ کنار ردیف */
@@ -540,7 +541,7 @@ function svRowsHTML(){const R=[],eff=d6Eff;
   sv.items.forEach((it,i)=>{const c=itCalc(it,sv.rate,sv.tax);R.push(row('it',i,'svItEdit',d6Ico('sell'),dkTag('sell'),esc(it.k)+(it.sh===1?' شرطی':'')+dsH(it),itDet(it,sv.rate,sv.tax),sv.rate?eff(-c.tot):'<small class="d6nr">نرخ را بزنید</small>',xrPh(it)))});
   (sv.xr||[]).forEach((x,i)=>{if(PG.sx.has(i))return;const C=xrCalc(x,sv.rate),R0=xrR(x,C.amount),k=dkOfX(x);R.push(row('xr',i,'svXrEdit',d6Ico(k,'coin'),dkTag(k),esc(xrLab(x))+dsH(x),xrDet(x,C,sv.rate),eff(R0)+eff(C.e,x.a==='gold'?'g':x.a),xrPh(x)))});
   if(+sv.disc)R.push(row('dc',0,'svDisc','tag','','تخفیف','از جمع سند کم می‌شود',eff(+sv.disc)));
-  sv.pays.forEach((p,i)=>{if(PG.sp.has(i))return;const out=pAmt(p)<0,M=PM[p.m]||PM.cash;R.push(row('py',i,p.m==='wd'?'svWdRow':'svPayEdit',M.i,dkTag(pyTagK(p)),esc(pyLab(p))+pyAtH(p,sv.date),pyDet(p,sv.edit&&sv.edit.tx),eff(pAmt(p)),xrPh(p),p.m==='dep'?depActs(p,'s'+i):pyActs(p,svCu(),sv.edit&&sv.edit.tx,sv.edit?sv.edit.no:'')))});
+  sv.pays.forEach((p,i)=>{if(PG.sp.has(i))return;const out=pAmt(p)<0,M=PM[p.m]||PM.cash;R.push(row('py',i,p.m==='wd'?'svWdRow':'svPayEdit',M.i,dkTag(pyTagK(p)),esc(pyLab(p))+pyAtH(p,sv.date),pyDet(p,sv.edit&&sv.edit.tx),p.m==='chk'&&!pAmt(p)?chkAmH(p):eff(pAmt(p)),xrPh(p),p.m==='dep'?depActs(p,'s'+i):pyActs(p,svCu(),sv.edit&&sv.edit.tx,sv.edit?sv.edit.no:'')))});
   wdRowsHTML(svCu(),sv.edit?sv.edit.no:null).forEach(h=>R.push(h));
   PG.L.forEach(G=>R.push(row('pv',G.id,'svPvEdit','clock',dkTag(G.dir),'مانده قبلی',pvSub(G,sv.pays,sv.xr||[]),pvEffs(G,sv.pays,sv.xr||[],x=>xrCalc(x,sv.rate).e),pvPh(G,sv.pays,sv.xr||[]))));
   if(!R.length)return '';
@@ -764,7 +765,7 @@ function ivDet(c,t){const D=dates(t.date),eff=d6Eff,R=[];
   (t.items||[]).forEach(it=>R.push(row(d6Ico('sell'),'sell',esc(it.k)+(it.sh===1?' شرطی':'')+dsH(it),itDet(it,t.rate,t.tax,1),eff(-(+it.tot||0)),xrPh(it))));
   (t.xr||[]).forEach((x,xi)=>{if(PG.sx.has(xi))return;const C={n:x.n!=null?x.n:(x.a==='gold'?x.w:x.q),pg:x.pg,amount:+x.amount||0,e:+x.e||0,...(x.q0!=null?{q0:+x.q0,ajg:+x.ajg||0,prg:+x.prg||0}:{})},R0=xrR(x,C.amount),k=dkOfX(x);R.push(row(d6Ico(k,'coin'),k,esc(xrLab(x))+dsH(x),xrDet(x,C,t.rate),eff(R0)+eff(C.e,x.a==='gold'?'g':x.a),xrPh(x)))});
   if(+t.disc)R.push(row('tag','','تخفیف','از جمع سند کم شد',eff(+t.disc)));
-  (t.pays||[]).forEach((p,pi)=>{if(PG.sp.has(pi))return;const out=pAmt(p)<0,M=PM[p.m]||PM.cash;R.push(row(M.i,pyTagK(p),esc(pyLab(p))+pyAtH(p,t.date),pyDet(p,t.id),eff(pAmt(p)),xrPh(p),p.m==='dep'?depActs(p,'v'+t.id+'.'+pi,c):pyActs(p,c,t.id,t.no)))});
+  (t.pays||[]).forEach((p,pi)=>{if(PG.sp.has(pi))return;const out=pAmt(p)<0,M=PM[p.m]||PM.cash;R.push(row(M.i,pyTagK(p),esc(pyLab(p))+pyAtH(p,t.date),pyDet(p,t.id),p.m==='chk'&&!pAmt(p)?chkAmH(p):eff(pAmt(p)),xrPh(p),p.m==='dep'?depActs(p,'v'+t.id+'.'+pi,c):pyActs(p,c,t.id,t.no)))});
   wdRowsHTML(c,t.no,t.id).forEach(h=>R.push(h));/* v103.4: کارت «مبلغ خرید با مبلغ واریزی یکی نیست» بالای ردیف‌ها */const GP=t.del?'':entries.filter(e=>!e.del&&e.splitOf==null&&e.wd&&String(e.wd.cu)===String(c.id)&&String(e.wd.no)===String(t.no)).map(depGapHTML).join('');
   PG.L.forEach(G=>R.push(row('clock',G.dir,'مانده قبلی',pvSub(G,t.pays||[],t.xr||[]),pvEffs(G,t.pays||[],t.xr||[],x=>+x.e||0),pvPh(G,t.pays||[],t.xr||[]))));
   const E=txD(t),ef=[E.r?eff(E.r):'',E.g?eff(E.g,'g'):'',...Object.keys(E.x||{}).filter(k=>+E.x[k]).map(k=>eff(E.x[k],k))].filter(Boolean);

@@ -7120,3 +7120,14 @@ button.sktr{cursor:pointer}button.sktr:active{background:color-mix(in srgb,var(-
   .sktb.ab5 .sktr>span:nth-child(4){display:flex}.sktb.ab5 .sktr.skth>span:nth-child(4){display:block}
   .sktb.ab5 .skn{display:none}
 }
+/* v121.6 چک: جدول «چک‌های در دست» (مبلغ · سررسید · شماره و بانک · دریافتی از)، ردیف امانی کم‌رنگ، مبلغ امانی بی‌اثر در ردیف سند */
+.sktb.ck4{container-type:inline-size}
+.sktb.ck4 .sktr{grid-template-columns:minmax(94px,1fr) minmax(58px,.62fr) minmax(0,1.45fr)}
+.sktb.ck4 .sktr>span:nth-child(3){display:none}
+@container (min-width:460px){.sktb.ck4 .sktr{grid-template-columns:minmax(100px,1fr) minmax(62px,.6fr) minmax(0,1fr) minmax(0,1.2fr)}.sktb.ck4 .sktr>span:nth-child(3){display:flex}.sktb.ck4 .sktr.skth>span:nth-child(3){display:block}.sktb.ck4 .skn{display:none}}
+.sktb.ck4 .sktr.sk0{grid-template-columns:24px 1fr}
+.sktb.ck4 .sktr:not(.skth)>span:first-child>b{color:color-mix(in srgb,var(--blu) 78%,var(--ink))}
+.sktb.ck4 .sktr.chka:not(.skth)>span:first-child>b{color:var(--mut)}
+.sktb.ck4 .sktr>span:nth-child(3)>b{font-variant-numeric:tabular-nums;direction:ltr;text-align:end}
+.sktb.ck4 .sktr>span:first-child>b{overflow:visible;text-overflow:clip}
+.d6e.chz{color:var(--mut)}.d6e.chz small{color:var(--mut)}.d6e.chz b{color:var(--mut)!important}

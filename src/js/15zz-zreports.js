@@ -53,7 +53,7 @@ const RPL=[
   ['tr','تراز خرید و فروش','جمع فروش و خرید طلا، سکه و ارز','rep','g','s',1],
   ['prof','سود فروش','اجرت و سود کالاهای فروخته‌شده','rep','g','s',1],
   ['day','دفتر روزانه','همه سندهای ثبت‌شده در بازه','cal','b','s',1],
-  ['chq','دفتر چک','چک‌های ثبت‌شده در حساب‌های بانکی','bank','b','s',1],
+  ['chq','دفتر چک','چک‌های دریافتی، پرداختی و بانکی','bank','b','s',1],
   ['hist','تاریخچه کارها','همه کارهای کاربران','clock','b','x',0]];
 const RPG=[['a','حساب‌ها'],['g','طلا و کالا'],['s','فروش و دفترها'],['x','سیستم']];
 const rpDef=k=>RPL.find(z=>z[0]===k);
@@ -173,10 +173,14 @@ fwd(){const R=[];for(const {c,t} of rpDocs(0)){if(t.type!=='inv')continue;(t.xr|
   const ws=R.filter(z=>z.x.t==='sell').reduce((s,z)=>s+xrWt(z.x),0),wb=R.filter(z=>z.x.t==='buy').reduce((s,z)=>s+xrWt(z.x),0);
   return rpPerH()+rpSum([['فروش فردایی',wFmt(ws)+' گرم','r'],['خرید فردایی',wFmt(wb)+' گرم','b'],['خالص',wFmt(Math.abs(ws-wb))+' گرم',ws>=wb?'r':'b',ws>=wb?'فروش بیشتر':'خرید بیشتر']])
    +(R.length?`<div class="rpls">${R.sort((a,b)=>String(b.t.date).localeCompare(String(a.t.date))).map(({c,t,x})=>rpRow({av:rpAv(c),t:esc(cuName(c)),s:`${x.t==='sell'?'فروش':'خرید'} پولی · ${dates(t.date).fa} · ${fmt(+x.amount||0)} تومان`,v:`<em class="${x.t==='sell'?'r':'b'}"><b>${wFmt(xrWt(x))}</b><small>گرم</small></em>`,at:` data-act="rpTx" data-cu="${c.id}" data-tx="${t.id}"`})).join('')}</div>`:rpEmpty())},
-chq(){const R=[];for(const {c,t} of rpDocs(1)){if(t.type!=='inv')continue;(t.pays||[]).forEach(p=>{if(p.m==='bkx'&&(p.k==='chk'||p.k==='chq'||p.k==='pass'||p.k==='vos'))R.push({c,t,p})})}
+chq(){const R=[];for(const {c,t} of rpDocs(1)){if(t.type!=='inv')continue;(t.pays||[]).forEach(p=>{if(p.m==='bkx'&&(p.k==='chk'||p.k==='chq'||p.k==='pass'||p.k==='vos'))R.push({c,t,p});else if(p.m==='chk'&&c.grp!=='بانک')R.push({c,t,p,q:1})})}
   R.sort((a,b)=>String(b.t.date).localeCompare(String(a.t.date)));/* بازبینی گزارش‌ها: تازه‌ترین بالا (قبلاً به ترتیب حساب‌ها بود) */
-  const lab=k=>({chk:'چک',chq:'در حساب',pass:'پاس شدن',vos:'وصول'})[k]||k,tot=R.reduce((s,z)=>s+Math.abs(+z.p.amount||0),0);
-  return rpPerH()+rpSum([['جمع',fmt(tot),'b','تومان'],['چک',rpN(R.length),'']])+(R.length?`<div class="rpls">${R.map(({c,t,p})=>rpRow({av:rpAv(c),t:esc(cuName(c)),s:`${lab(p.k)} · ${dates(t.date).fa}${p.why?' · '+esc(p.why):''}`,v:`<em class="b"><b>${fmt(Math.abs(+p.amount||0))}</b><small>تومان</small></em>`,at:` data-act="rpTx" data-cu="${c.id}" data-tx="${t.id}"`})).join('')}</div>`:rpEmpty('چکی در این بازه ثبت نشده'))},
+  /* v121.6: چک‌های سند مشتری (m:'chk') — دریافتی (در دست / خرج شد)، پرداختی، امانی */
+  const lab=k=>({chk:'چک',chq:'در حساب',pass:'پاس شدن',vos:'وصول'})[k]||k,Q=R.filter(z=>z.q),B=R.filter(z=>!z.q),qi=Q.filter(z=>!chkOut(z.p)),qo=Q.filter(z=>chkOut(z.p)),hd=qi.filter(z=>z.p.ck&&!chkSpent(z.p.ck)),sm=L=>L.reduce((s,z)=>s+chkV(z.p),0),tot=B.reduce((s,z)=>s+Math.abs(+z.p.amount||0),0);
+  const row=({c,t,p,q})=>{if(!q)return rpRow({av:rpAv(c),t:esc(cuName(c)),s:`${lab(p.k)} · ${dates(t.date).fa}${p.why?' · '+esc(p.why):''}`,v:`<em class="b"><b>${fmt(Math.abs(+p.amount||0))}</b><small>تومان</small></em>`,at:` data-act="rpTx" data-cu="${c.id}" data-tx="${t.id}"`});
+    const o=chkOut(p),sp=!o&&p.ck?chkSpent(p.ck):null,st=o?(p.cfu?'از چک «'+esc(p.cfu)+'»':'پرداخت'):sp?'خرج شد · «'+esc(cuName(sp.c))+'»':'در دست';
+    return rpRow({av:rpAv(c),t:esc(cuName(c)),s:`${o?'پرداخت':'دریافت'} چک ${esc(p.ct||'')} · ${[p.cb?esc(p.cb):'',p.cn?esc(toFa(p.cn)):''].filter(Boolean).join(' ')} · سررسید ${p.cd?chkDS(p.cd):'—'} · ${st}`,v:`<em class="${o?'r':'b'}"><b>${fmt(chkV(p))}</b><small>${chkAm0(p)?'امانی':'تومان'}</small></em>`,at:` data-act="rpTx" data-cu="${c.id}" data-tx="${t.id}"`})};
+  return rpPerH()+rpSum([['چک دریافتی',fmt(sm(qi)),'b',rpN(qi.length)+' چک'],['چک پرداختی',fmt(sm(qo)),'r',rpN(qo.length)+' چک'],['در دست',fmt(sm(hd)),'g',rpN(hd.length)+' چک · خرج‌نشده'],...(B.length?[['چک‌های بانکی',fmt(tot),'a',rpN(B.length)+' ردیف']]:[])])+(R.length?`<div class="rpls">${R.map(row).join('')}</div>`:rpEmpty('چکی در این بازه ثبت نشده'))},
 gfx(){let gOwe=0,gDue=0;for(const c of CU()){if(c.grp==='بانک')continue;const g=cuBal(c).G;if(g>0)gOwe+=g;else gDue+=-g}
   let st=0;try{for(const [k,o] of gdStockAll()){if(XA[k]||gCat(k)==='سایر')continue;st+=+o.w||0}}catch(_){}
   const net=st+gDue-gOwe,P=+rtRef0()||0,v=Math.round(net*P),p1=Math.round(Math.abs(net)*P/100);
