@@ -50,6 +50,10 @@ import javax.crypto.spec.GCMParameterSpec;
 /** پوسته اندروید مطلا: برنامه وب را از سرور باز می‌کند و ذخیره فایل، چاپ و انتخاب عکس را فراهم می‌کند. */
 public class MainActivity extends Activity {
     private static final int FILE_REQ = 1001;
+    private static final int GEO_REQ = 1002;
+    /* v122.3: موقعیت برای «حضور و غیاب» (فقط سایت خود مغازه، با اجازه گوشی) */
+    private android.webkit.GeolocationPermissions.Callback geoCb;
+    private String geoOrigin;
     private WebView web;
     private WebView printView;
     private ValueCallback<Uri[]> fileCb;
@@ -77,6 +81,7 @@ public class MainActivity extends Activity {
         s.setMediaPlaybackRequiresUserGesture(false);
         s.setCacheMode(WebSettings.LOAD_DEFAULT);
         s.setUserAgentString(s.getUserAgentString() + " MotallaAndroid/1.0");
+        s.setGeolocationEnabled(true);
 
         web.addJavascriptInterface(new Bridge(), "AndroidBridge");
         web.setWebViewClient(new WebViewClient() {
@@ -94,6 +99,22 @@ public class MainActivity extends Activity {
             try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))); } catch (Exception e) { toast("مرورگری برای دانلود پیدا نشد"); }
         });
         web.setWebChromeClient(new WebChromeClient() {
+            /* موقعیت فقط برای آدرس خود برنامه؛ اگر اجازه گوشی داده نشده، همان لحظه پرسیده می‌شود */
+            @Override
+            public void onGeolocationPermissionsShowPrompt(String origin, android.webkit.GeolocationPermissions.Callback cb) {
+                String host = Uri.parse(serverUrl).getHost();
+                String oh = origin == null ? null : Uri.parse(origin).getHost();
+                if (host == null || oh == null || !host.equalsIgnoreCase(oh)) { cb.invoke(origin, false, false); return; }
+                if (geoGranted()) { cb.invoke(origin, true, false); return; }
+                if (Build.VERSION.SDK_INT < 23) { cb.invoke(origin, false, false); return; }
+                if (geoCb != null) geoCb.invoke(geoOrigin, false, false);
+                geoCb = cb;
+                geoOrigin = origin;
+                requestPermissions(new String[]{
+                        android.Manifest.permission.ACCESS_FINE_LOCATION,
+                        android.Manifest.permission.ACCESS_COARSE_LOCATION}, GEO_REQ);
+            }
+
             @Override
             public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams params) {
                 if (fileCb != null) fileCb.onReceiveValue(null);
@@ -192,6 +213,22 @@ public class MainActivity extends Activity {
             b.recycle();
             return "data:image/jpeg;base64," + Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP);
         } catch (Exception | OutOfMemoryError e) { return null; }
+    }
+
+    private boolean geoGranted() {
+        if (Build.VERSION.SDK_INT < 23) return true;
+        return checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+                || checkSelfPermission(android.Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED;
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int req, String[] perms, int[] res) {
+        super.onRequestPermissionsResult(req, perms, res);
+        if (req == GEO_REQ && geoCb != null) {
+            geoCb.invoke(geoOrigin, geoGranted(), false);
+            geoCb = null;
+            geoOrigin = null;
+        }
     }
 
     @Override
@@ -436,6 +473,10 @@ public class MainActivity extends Activity {
         /** v61.8: هر فیلد عکس (بدون دکمه جدای دوربین) پنجره «دوربین / گالری» خود برنامه را نشان می‌دهد */
         @JavascriptInterface
         public boolean camPick() { return true; }
+
+        /** v122.3: موقعیت گوشی برای «حضور و غیاب» در این نسخه کار می‌کند */
+        @JavascriptInterface
+        public boolean geoOk() { return true; }
 
         @JavascriptInterface
         public boolean camera() { return getPackageManager().hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY); }

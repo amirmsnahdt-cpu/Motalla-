@@ -106,10 +106,11 @@ async function api(path,body,method){let r;
   const av=r.headers.get('X-App-Version');if(av)noteApp(av);
   let j=null;try{j=await r.json()}catch(e){}
   if(r.status===401&&TOKEN&&!/\/api\/(login|setup|bio\/login)$/.test(path)){forceLogout('نشست شما تمام شده یا رمز تغییر کرده؛ دوباره وارد شوید');throw Object.assign(new Error('auth'),{status:401})}
+  /* v122.3: بیرون از ساعت کاری (server/staff.js) → صفحه قفل */if(r.status===423&&j&&j.off&&TOKEN&&typeof whLock==='function')whLock(j.off,j.error);
   if(!r.ok)throw Object.assign(new Error((j&&j.error)||('خطای سرور ('+r.status+')')),{status:r.status});return j}
 function noteApp(v){if(!SY.app){SY.app=v;return}if(v!==SY.app&&!SY.updNote){SY.updNote=true;toast('نسخه جدید برنامه آماده است','','به‌روزرسانی',()=>location.reload())}}
 function findIdx(arr){const m=new Map();arr.forEach((r,i)=>{if(r&&r.id!=null)m.set(String(r.id),i)});return m}
-async function syncNow(){if(!TOKEN||!SY.boot)return;if(SY.busy){SY.again=true;return}SY.busy=true;clearTimeout(SY.t);
+async function syncNow(){if(!TOKEN||!SY.boot)return;if(typeof whHeld==='function'&&whHeld())return;if(SY.busy){SY.again=true;return}SY.busy=true;clearTimeout(SY.t);
   try{
     if(!SY.scanned){for(const c in SYNC)markDirty(c);SY.scanned=true}
     const sent={},changes=[];
@@ -118,13 +119,13 @@ async function syncNow(){if(!TOKEN||!SY.boot)return;if(SY.busy){SY.again=true;re
       const j=r?sj(r):null;sent[pk]=j;changes.push({coll:c,id,base:SY.pend[pk]===null?null:JSON.parse(SY.pend[pk]),data:r?JSON.parse(j):null})}
     if(changes.length)setSync('busy');
     let res=await api('/api/sync',{since:SY.since,changes});try{if(res&&res.me)meUpdate(res.me)}catch(e){}try{if(res&&+res.v>APP_V){if(location.hostname==='raw.githack.com')checkUpdate(false);else updFound(+res.v)}}catch(e){}
-    applyRemote(res,sent);try{chgNote(res.chg)}catch(e){}
+    applyRemote(res,sent);try{chgNote(res.chg)}catch(e){}try{if(typeof chtCv==='function')chtCv(res.cv)}catch(e){}try{if(typeof staffTick==='function')staffTick()}catch(e){}
     while(res.more){res=await api('/api/sync',{since:SY.since,changes:[]});applyRemote(res,{})}
     ckCheck(res.ck);
     if(res.rejected&&res.rejected.length)toastBg(res.rejected[0].why||'این تغییر مجاز نبود');
     if(SY.rsy){SY.rsy=0;rawSet('m_rsy1',1)}/* v104.0: همگام‌سازی کامل یک‌باره انجام شد */
     SY.last=Date.now();rawSet('m_srv',1);setSync(pendN()?'busy':'ok','');flushImgs();
-  }catch(e){if(e.status!==401)setSync(e.net?'off':'err',e.message)}
+  }catch(e){if(e.status!==401&&e.status!==423)setSync(e.net?'off':'err',e.message)}
   finally{SY.busy=false;if(SY.again){SY.again=false;syncSoon(50)}}}
 /* نقش یا دسترسی‌های این کاربر روی سرور عوض شد → فوراً در برنامه اعمال کن */
 function meUpdate(u){if(!ME||!u||u.id!==ME.id)return;const k=x=>JSON.stringify([x.role,(x.perms||[]).slice().sort()]);if(k(ME)===k(u)){if(ME.name!==u.name||(ME.av||'')!==(u.av||'')){ME={...ME,...u};rawSet('m_me',ME);user=ME.name;try{remoteRefresh()}catch(e){}}return}
@@ -173,7 +174,7 @@ function ckCheck(ck){if(!ck||typeof ck!=='object'){/* سرور قدیمی بی �
   for(const c in SYNC){if(c==='audit')continue;const s=ck[c]||{n:0,x:0},l=ckLocal(c);if(l.n!==(+s.n||0)||l.x!==(+s.x||0))bad.push(c+' '+l.n+'/'+(+s.n||0))}
   SY.ckBad=bad;if(!bad.length){ckOkSet(1);return}ckOkSet(0);const now=Date.now();if(now-(SY.ckAt||0)<10*60e3)return;SY.ckAt=now;
   try{console.warn('sync check: phone data differs from server → full sync',bad)}catch(e){}SY.since=0;SY.quiet=1;syncSoon(30);setTimeout(()=>{SY.quiet=0},8000)}
-/* v71.8: فرم خرید دستی (buy) هم وسط پر کردن با داده همکارها دوباره ساخته نمی‌شود */const canRender=()=>!['entry','bulk','cwiz','pwiz','buy','bdoc','invset'].includes(cur)&&$('ov').classList.contains('hide')&&$('pv').classList.contains('hide')&&!(document.activeElement&&/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName))&&!document.querySelector('.swr.on');
+/* v71.8: فرم خرید دستی (buy) هم وسط پر کردن با داده همکارها دوباره ساخته نمی‌شود */const canRender=()=>!['entry','bulk','cwiz','pwiz','buy','bdoc','invset','chat'].includes(cur)&&$('ov').classList.contains('hide')&&$('pv').classList.contains('hide')&&!(document.activeElement&&/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName))&&!document.querySelector('.swr.on');
 function remoteRefresh(){window.__audbg=(window.__audbg||0)+1;try{if(autoOk())entItSyncAll()}catch(e){}finally{window.__audbg--}/* v72.0 */if(!canRender()){SY.needRender=true;try{dockPaint();dockInd()}catch(e){}return}SY.needRender=false;const v=$('view'),y=v.scrollTop;render();v.scrollTop=y;flashNew()}
 document.addEventListener('focusout',()=>setTimeout(()=>{if(SY.needRender&&canRender())remoteRefresh()},250));
 setInterval(()=>{if(TOKEN&&document.visibilityState==='visible')syncNow()},4000);
@@ -319,6 +320,7 @@ function vSettings(){const sgi=(act,icn,cls,t,sub,extra,attrs)=>`<button class="
   /* v91.5 (خواسته صاحب اپ: «تنظیمات فاکتور در قسمت تنظیمات»): گروه جدای «فاکتور و چاپ» بالای تنظیمات، با کارت پررنگ */
   /* v120.4: عکس اجباری ردیف‌های سند (15zz-zzzr) — هر بخش و هر کاربر */if(isAdmin()){const n=BPHK.filter(r=>bphAll(r[0])).length,uo=Object.keys(bphCfg().u||{}).length;h+=`<div class="sgh">سند</div><div class="sgr">${sgi('go','cam','g','عکس اجباری سند',toFa(String(n))+' از '+toFa(String(BPHK.length))+' بخش روشن'+(uo?' · '+toFa(String(uo))+' کاربر با تنظیم جدا':' · برای همه کاربران یکی'),null,' data-n="phreq"')}</div>`}
   if(can('inv'))h+=`<div class="sgh">فاکتور و چاپ</div><div class="sgr sginv">${sgi('invSet','print','g','تنظیمات فاکتور و صورت‌حساب','قالب فروش، آبشده، خرید و رسید · صورت‌حساب مشتری · ستون‌ها، جمع‌ها، مانده حساب، سربرگ')}</div>`;
+  /* v122.3: پیام‌رسان، حضور و غیاب، ساعت کاری (15zz-zzzz-zrw/zrx) */if(ME&&typeof chtUnread==='function'){const un=chtUnread();h+=`<div class="sgh">همکاران</div><div class="sgr">${sgi('go','chat','g','پیام‌رسان','گفتگو، گروه و کانال همکاران'+(un?' · '+toFa(String(un))+' پیام تازه':''),null,' data-n="chats"')}${(ATD.cfg&&ATD.cfg.on)||isAdmin()?sgi('atdOpen','pinL','g','حضور و غیاب',ATD.cfg&&ATD.cfg.on?(atdIn()?'حاضر از ساعت '+atdHM(ATD.last.at):'ثبت ورود و خروج داخل مغازه'):'خاموش · موقعیت مغازه و گزارش'):''}${isAdmin()?sgi('whSet','moon','g','ساعت کاری برنامه',WH.h&&WH.h.on?'بسته از '+whT(WH.h.f)+' تا '+whT(WH.h.t):'خاموش · کاربران همیشه وارد می‌شوند'):''}</div>`}
   if(ME){h+=`<div class="sgh">حساب</div><div class="sgr">${sgi('pwSheet','key','','تغییر رمز عبور','رمز ورود خودتان را عوض کنید')}${sgi('lockSheet','padlock','',"قفل برنامه",lockCfg()?'روشن · رمز ۶ رقمی'+(lockCfg().bio?' و '+bioName():''):'خاموش · رمز ۶ رقمی و '+bioName())}</div>`;
     if(!isAdmin())h+=`<div class="sgh">دسترسی‌های من</div><div class="sgr"><div class="mpl">${PERMS.map(([k,t])=>`<span class="pill ${can(k)?'okp':'g off'}">${can(k)?'✓':'—'} ${t}</span>`).join('')}</div></div>`+(can('src')?`<div class="sgh">مدیریت</div><div class="sgr">${sgi('tab','bank','g','حساب‌های بانکی','موجودی، لوگو و منبع‌های تقسیم',null,' data-n="banks"')}</div>`:'');
     if(isAdmin())h+=`<div class="sgh">مدیریت</div><div class="sgr">${sgi('go','users','g','کاربران','افزودن همکار، رمز عبور و دسترسی',null,' data-n="users"')}${sgi('tab','bank','g','حساب‌های بانکی','موجودی، لوگو و منبع‌های تقسیم',null,' data-n="banks"')}${sgi('go','clock','g','تغییرات شبا و مبلغ','چه کسی، کی، از چه به چه'+(CHG?'، '+toFa(CHG)+' تغییر تازه':''),null,' data-n="chg"')}${sgi('egIp','open','g','آی‌پی خروجی سرور','برای ثبت در سامانه‌های بیرونی، مثل تابان گوهر نفیس')}${sgi('go','down','g','پشتیبان‌ها','خودکار هر شب · دانلود و بازگردانی'+(bkDlAgo()===null||bkDlAgo()>=7?' · نسخه روی گوشی قدیمی است':''),null,' data-n="backups"')}${sgi('shareInstall','share','g','لینک نصب آیفون','برای همکاران · از Safari به صفحه اصلی',null,' data-os="ios"')}${sgi('shareInstall','share','g','لینک نصب اندروید','برای همکاران · فایل نصب اپ',null,' data-os="and"')}</div>`}
@@ -346,7 +348,7 @@ function refreshMsg(r){if(r.off){toastBg('اتصال به اینترنت یا س
 /* صفحه را با نوار بارگذاری از سرور تازه کن (هنگام رفتن به هر صفحه، بدون پیام) */
 let quietT=0;function quietRefresh(){if(!TOKEN||Date.now()-quietT<2500)return;quietT=Date.now();loading(true);refreshAll().finally(()=>loading(false))}
 (()=>{const V=()=>$('view'),P=$('ptr'),TH=70,MAX=120;let st=null,d=0,busy=false;
-  const okStart=()=>!slideDown()&&!busy&&$('ov').classList.contains('hide')&&$('pv').classList.contains('hide')&&$('auth').classList.contains('hide')&&!document.querySelector('.swr.on');
+  const okStart=()=>!slideDown()&&!busy&&cur!=='chat'&&$('ov').classList.contains('hide')&&$('pv').classList.contains('hide')&&$('auth').classList.contains('hide')&&!document.querySelector('.swr.on');
   const place=()=>{const b=$('bar');P.style.top=((b?b.getBoundingClientRect().bottom:60)+6)+'px'};
   const hp=()=>cur==='home'&&V().querySelector('.bpanel');
   const show=(y,spin)=>{const pn=hp();if(pn){/* v59: عنوان و ردیف‌ها با هم پایین می‌آیند و هنگام تازه‌سازی همان‌جا می‌مانند (بدون اسکلت خاکستری و بدون جابه‌جایی چیدمان) */

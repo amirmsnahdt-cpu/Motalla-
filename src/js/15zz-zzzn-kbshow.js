@@ -11,7 +11,7 @@ function kbTyping(el){return !!el&&!el.readOnly&&!el.disabled&&el.inputMode!=='n
    همین کار حالا در هر صفحه (#view)، کشوی تنظیمات و هر قاب اسکرول‌دار دیگر هم انجام می‌شود، نه فقط در پنجره‌ها. بالای جای دید = زیر هر
    چیز چسبان/ثابتی که روی قاب افتاده (پیش‌نمایش و زبانه‌های تنظیمات فاکتور، سرتیترهای چسبان) — با elementFromPoint پیدا می‌شود.
    ردیف سند (#qa) قفل خودش را دارد (qaPin) و دستگاه‌های تسویه صفحه‌کلید خودشان؛ به آن‌ها دست نمی‌زند. */
-function kbOk(el){if(!el||!el.closest)return false;if(el.closest('#sheet'))return true;if(el.closest('#qa,.ptm,#ov'))return false;if(typeof qaPinned==='function'&&qaPinned())return false;return !!el.closest('#view,.cdw,#app')}
+function kbOk(el){if(!el||!el.closest)return false;if(el.closest('#sheet'))return true;if(el.closest('#qa,.ptm,#ov,.mgxc'))return false;if(typeof qaPinned==='function'&&qaPinned())return false;return !!el.closest('#view,.cdw,#app')}
 function kbStk(e){for(let p=e;p&&p!==document.body&&p!==document.documentElement;p=p.parentElement){const ps=getComputedStyle(p).position;if(ps==='sticky'||ps==='fixed')return true}return false}
 function kbTop(S,sr,x){const lim=Math.min(sr.bottom,kbVisB())-60;let y=Math.max(sr.top,0)+1;for(let i=0;i<80&&y<lim;i++){const e=document.elementFromPoint(x,y);if(!e||e===S||!kbStk(e)||(S.contains(e)&&!kbStk2(e,S)))break;y+=6}return y}
 function kbStk2(e,S){for(let p=e;p&&p!==S;p=p.parentElement){const ps=getComputedStyle(p).position;if(ps==='sticky'||ps==='fixed')return true}return false}

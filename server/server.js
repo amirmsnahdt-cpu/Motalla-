@@ -264,7 +264,7 @@ function send(res, code, obj) { const b = JSON.stringify(obj); res.writeHead(cod
 function secHeaders(req, res) {
   res.setHeader('X-Frame-Options', 'DENY'); res.setHeader('X-Content-Type-Options', 'nosniff'); res.setHeader('Referrer-Policy', 'same-origin');
   res.setHeader('Content-Security-Policy', CSP);
-  res.setHeader('Permissions-Policy', 'geolocation=(), microphone=(), payment=(), usb=()');
+  res.setHeader('Permissions-Policy', 'geolocation=(self), microphone=(), payment=(), usb=()');
   res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
   if (String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim() === 'https') res.setHeader('Strict-Transport-Security', 'max-age=15552000');
 }
@@ -599,6 +599,8 @@ async function goldGet() {
 }
 
 /* ---------- مسیرها ---------- */
+/* v122.3: ساعت کاری، حضور و غیاب، پیام‌رسان (server/staff.js) */
+const ST = require('./staff')({ db, q, now, send, bad, readBody, pubUser });
 async function handle(req, res) {
   cors(req, res); secHeaders(req, res);
   if (req.method === 'OPTIONS') { res.writeHead(204); res.end(); return; }
@@ -641,6 +643,7 @@ async function handle(req, res) {
     if (!u.active) return bad(res, 403, 'این حساب غیرفعال است؛ با مدیر تماس بگیرید');
     if (fromPreview(req) && u.role !== 'admin') return bad(res, 403, PREVIEW_MSG);
     fails.delete(key);
+    { const oh = ST.offFor(u); if (oh) return send(res, 423, { error: ST.offMsg(oh), off: oh }); }
     return send(res, 200, { token: newSession(u, req), user: pubUser(u) });
   }
 
@@ -654,6 +657,7 @@ async function handle(req, res) {
     const u = q.userById.get(k.user_id);
     if (!u || !u.active) return bad(res, 403, 'این حساب غیرفعال است؛ با مدیر تماس بگیرید');
     if (fromPreview(req) && u.role !== 'admin') return bad(res, 403, PREVIEW_MSG);
+    { const oh = ST.offFor(u); if (oh) return send(res, 423, { error: ST.offMsg(oh), off: oh }); }
     fails.delete(key); q.usedBioKey.run(now(), k.id);
     return send(res, 200, { token: newSession(u, req), user: pubUser(u) });
   }
@@ -662,6 +666,10 @@ async function handle(req, res) {
   if (!a) return bad(res, 401, 'دوباره وارد شوید');
   const me = a.user;
   if (fromPreview(req) && me.role !== 'admin') return bad(res, 403, PREVIEW_MSG);
+  /* v122.3: بیرون از ساعت کاری فقط وضعیت، خروج و ثبت حضور باز است */
+  ST.seen(me.id);
+  { const oh = ST.offFor(me); if (oh && !ST.OPEN.test(p)) return send(res, 423, { error: ST.offMsg(oh), off: oh }); }
+  if (p === '/api/hours' || p === '/api/att' || p.startsWith('/api/att/') || p.startsWith('/api/chat/')) { const r = await ST.handle(req, res, p, url, me); if (r !== false) return; }
 
   if (p === '/api/gold' && req.method === 'GET') { const g = await goldGet(); return g ? send(res, 200, g) : bad(res, 503, 'قیمت بازار الان در دسترس نیست'); }
   if (p === '/api/me' && req.method === 'GET') return send(res, 200, { user: pubUser(me), app: APP_VER });
@@ -688,7 +696,7 @@ async function handle(req, res) {
     db.prepare('UPDATE users SET pass=? WHERE id=?').run(hashPass(b.password), me.id); q.delOtherSessions.run(me.id, a.tokenHash);
     return send(res, 200, { ok: true });
   }
-  if (p === '/api/sync' && req.method === 'POST') { const b = await readBody(req, 30e6); return send(res, 200, doSync(me, b)); }
+  if (p === '/api/sync' && req.method === 'POST') { const b = await readBody(req, 30e6); return send(res, 200, { ...doSync(me, b), cv: ST.cv() }); }
 
   const im = p.match(/^\/api\/img\/(.{1,200})$/);
   let imk = null; if (im) { try { imk = decodeURIComponent(im[1]); } catch (e) { } }

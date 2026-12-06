@@ -213,7 +213,7 @@ function stStrip(){stPack();const w=document.querySelector('#qa .stps'),o=w&&w.q
 function stRe(){const sp=document.querySelector('#qa .stps'),sl=sp?sp.scrollLeft:null,gh=stGhost(),bw=qaDir==='bw',O=document.querySelector('#qa .stw'),I0=$('stI'),S0=stSteps(),c0=S0[Math.min(sv.qa.st||0,S0.length-1)],kb=stKbT(c0);
   let same=false;if(O&&I0&&I0.isConnected&&kb!=='pick'&&I0.dataset.kb===kb){qaDir='';same=stPatch(O,I0);if(same){stBind();phPaint($('qa'));if(document.activeElement!==I0&&$('ov').classList.contains('hide'))try{I0.focus({preventScroll:true})}catch(_){}stSel(I0,c0)}}
   if(!same){qaRe();const I=$('stI');if(I&&document.activeElement!==I&&$('ov').classList.contains('hide')&&!(c0&&c0.type==='pick'&&!c0.search)){try{I.focus({preventScroll:true})}catch(_){I.focus()}}}
-  if(sl!=null){const np=document.querySelector('#qa .stps');if(np&&np!==sp)np.scrollLeft=sl}stSlide(bw,gh);stStrip();qaPin()}
+  if(sl!=null){const np=document.querySelector('#qa .stps');if(np&&np!==sp){stPack();np.scrollLeft=sl}}stSlide(bw,gh);stStrip();qaPin()}
 /* v61.98 (خواسته صاحب اپ): رفتن به پله بعد نرم و پیدا — تصویر فیلد قبلی به سمت راست محو می‌شود و فیلد تازه از چپ می‌آید
    (در راست‌به‌چپ «بعدی» سمت چپ است)، کادر مبلغ کمی بعدش، و پله فعال در ردیف بالا یک بار می‌پرد */
 /* v66.8 (خواسته صاحب اپ: «مثل Liquid Glass اپل، روان؛ الان می‌پرد و انگار خطا دارد»):
@@ -307,14 +307,20 @@ function qaUnpin(){const V=$('view'),y0=QPIN&&cur==='sell'?QPIN.y0:null;QPIN=nul
    هر خانه به اندازه نوشته‌اش است (کمتر از سهم برابر نه، CSS)؛ خانه‌ها صفحه‌صفحه چیده می‌شوند: هر صفحه دقیقاً پهنای ردیف را پر می‌کند (جای اضافه بین خانه‌های
    همان صفحه پخش می‌شود) و اسکرول فقط از سر صفحه‌ها می‌ایستد (pg0) — پس هیچ خانه‌ای نیمه دیده نمی‌شود و عدد هیچ‌وقت ریز یا بریده نیست. پهنا از used width (بی‌اثر transform) */
 function stPack(){const w=document.querySelector('#qa .stps.strw');if(!w)return;const B=[...w.querySelectorAll('.stp')];if(!B.length)return;
-  B.forEach(b=>{b.style.flex='';b.style.maxWidth='';b.classList.remove('pg0')});const cs=getComputedStyle(w),W=w.clientWidth-(parseFloat(cs.paddingLeft)||0)-(parseFloat(cs.paddingRight)||0),g=parseFloat(cs.columnGap)||6;if(!(W>20))return;
+  /* v122.3 (ویدیوی صاحب اپ: «این پریدن بعد از عوض شدن صفحه»): پاک کردن پهناها برای اندازه‌گیری، ردیف را کوتاه می‌کرد و مرورگر اسکرول را به صفحه اول
+     برمی‌گرداند (پیش از رنگ شدن)، بعد stStrip دوباره تا صفحه دوم می‌لغزید — جای اسکرول نگه داشته و بعد از چیدن برگردانده می‌شود */
+  /* همان خانه‌ها با همان نوشته و همان پهنای ردیف = چیدمان عوض نمی‌شود؛ دوباره چیدن، اسکرول نرمِ در حال اجرا را قطع می‌کرد */
+  const sig=w.clientWidth+'|'+B.map(b=>b.textContent+(b.classList.contains('on')?'*':'')).join('|');if(w._pk===sig&&B[0].style.flex)return;
+  const sl0=w.scrollLeft,sn0=w.style.scrollSnapType;w.style.scrollSnapType='none';
+  B.forEach(b=>{b.style.flex='';b.style.maxWidth='';b.classList.remove('pg0')});const cs=getComputedStyle(w),W=w.clientWidth-(parseFloat(cs.paddingLeft)||0)-(parseFloat(cs.paddingRight)||0),g=parseFloat(cs.columnGap)||6;if(!(W>20)){w.style.scrollSnapType=sn0;return}
   const N=B.map(b=>{const c=getComputedStyle(b);let x=parseFloat(c.width)||b.offsetWidth;if(c.boxSizing!=='border-box')x+=['paddingLeft','paddingRight','borderLeftWidth','borderRightWidth'].reduce((t,k)=>t+(parseFloat(c[k])||0),0);return Math.min(W,x)});
   /* کمترین تعداد صفحه (حریصانه)، بعد همان تعداد صفحه طوری تقسیم می‌شود که بیشترین کشِ هر خانه کم باشد (نه یک خانه تنها و پهن در صفحه آخر) */
   const n=B.length,tw=(i,j)=>{let t=0;for(let k=i;k<=j;k++)t+=N[k];return t+g*(j-i)};let P=0;for(let i=0;i<n;){let j=i;while(j+1<n&&tw(i,j+1)<=W+.5)j++;P++;i=j+1}
   const F=[...Array(n+1)].map(()=>Array(P+1).fill(Infinity)),C=[...Array(n+1)].map(()=>Array(P+1).fill(-1));F[0][0]=0;
   for(let p=1;p<=P;p++)for(let j=1;j<=n;j++)for(let i=j-1;i>=0;i--){const t=tw(i,j-1);if(t>W+.5)break;const c=Math.max(F[i][p-1],(W-t)/(j-i));if(c<F[j][p]){F[j][p]=c;C[j][p]=i}}
   const G=[];if(C[n][P]>=0){for(let j=n,p=P;p>0;p--){const i=C[j][p];G.unshift([i,j-1]);j=i}}else{for(let i=0;i<n;){let j=i;while(j+1<n&&tw(i,j+1)<=W+.5)j++;G.push([i,j]);i=j+1}}
-  G.forEach(([i,j])=>{const ex=(W-tw(i,j))/(j-i+1);for(let k=i;k<=j;k++){B[k].style.flex='0 0 '+Math.max(0,N[k]+ex-.01).toFixed(2)+'px';B[k].style.maxWidth='none'}B[i].classList.add('pg0')})}
+  G.forEach(([i,j])=>{const ex=(W-tw(i,j))/(j-i+1);for(let k=i;k<=j;k++){B[k].style.flex='0 0 '+Math.max(0,N[k]+ex-.01).toFixed(2)+'px';B[k].style.maxWidth='none'}B[i].classList.add('pg0')});
+  w._pk=sig;if(Math.abs(w.scrollLeft-sl0)>.5)w.scrollLeft=sl0;w.style.scrollSnapType=sn0}
 let stPkR=0;const stPackQ=()=>{if(stPkR)return;stPkR=requestAnimationFrame(()=>{stPkR=0;stStrip()})};
 function qaPin(){stPack();const V=$('view'),q=$('qa');if(!V||!q||cur!=='sell'||!(q.querySelector('.stw')||q.querySelector('.dkbox.open'))){if(qaPinned())qaUnpin();return}
   /* نوار مانده پایین سند تا بسته شدن پنجره کنار می‌رود (مثل وقتی کیبورد باز است) تا پنجره همیشه جا شود و قفل بماند */document.documentElement.classList.add('qapn');
