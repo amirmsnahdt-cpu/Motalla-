@@ -91,7 +91,7 @@ ACT.rpQClr=()=>{RPT.q='';render()};
 function rpQApply(){const v=$('view'),nz=s=>toFa(s||'').replace(/ي/g,'ی').replace(/ك/g,'ک'),q=nz(clean(RPT.q||'')),L=v?[...v.querySelectorAll('.rpls>*')]:[];let shown=0,tot=0,sec=0,all=false;
   /* بازبینی گزارش‌ها: سرِ روز (fday/rpdh) و سرِ حساب دفتر معین (rpmh) ردیف نیستند. سرِ روز وقتی می‌ماند که ردیفی زیرش مانده باشد؛
      سرِ حساب وقتی که خودش با جستجو بخواند (آن‌وقت همه ردیف‌های همان حساب می‌ماند) یا ردیفی زیرش مانده باشد — قبلاً سرِ حساب مثل ردیف پنهان می‌شد و ردیف‌های چند حساب قاطی می‌ماند */
-  const isH=el=>el.classList.contains('fday')||el.classList.contains('rpdh'),isS=el=>el.classList.contains('rpmh'),hit=el=>!q||nz(el.textContent).includes(q);
+  const isH=el=>el.classList.contains('fday')||el.classList.contains('rpdh'),isS=el=>el.classList.contains('rpmh'),Q=srQ(q),hit=el=>!q||nz(el.textContent).includes(q)||srHit(el.textContent,Q);
   L.forEach(el=>{if(isS(el)){all=!!q&&hit(el);return}if(isH(el))return;tot++;const ok=all||hit(el);el.hidden=!ok;if(ok)shown++});
   L.forEach(el=>{if(!isH(el))return;let n=el.nextElementSibling,any=false;while(n&&!isH(n)&&!isS(n)){if(!n.hidden){any=true;break}n=n.nextElementSibling}el.hidden=!!q&&!any});
   L.forEach(el=>{if(!isS(el))return;let n=el.nextElementSibling,any=hit(el);while(!any&&n&&!isS(n)){if(!isH(n)&&!n.hidden)any=true;n=n.nextElementSibling}el.hidden=!!q&&!any;if(any)sec++});

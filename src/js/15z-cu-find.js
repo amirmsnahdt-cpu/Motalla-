@@ -16,7 +16,7 @@ function cuTxHay(t){const S=[cuTxTitle(t)],N=[];
   walk(t,'',0);return {s:nzName(S.join(' ')),n:N}}
 /* v99.1: متن جستجوی هر سند یک بار ساخته می‌شود (sxGet در 14)؛ d = رقم‌های هر فیلد عددی، جدا از هم */
 const cuTxHayC=t=>{const X=sxGet();let h=X.tx.get(t);if(!h){h=cuTxHay(t);h.d=h.n.map(z=>toEn(String(z||'')).replace(/\D/g,''));X.tx.set(t,h)}return h};
-const cuTxHit=(t,q,dOk)=>{const h=cuTxHayC(t),qd=dOk?dOk.qd:null;return (q.length>=2&&h.s.includes(q))||(qd!=null?qd.length>=3&&h.d.some(z=>z.includes(qd)):!!dOk&&h.n.some(dOk))};
+const cuTxHit=(t,q,dOk)=>{const h=cuTxHayC(t),qd=dOk?dOk.qd:null;return (q.length>=2&&(h.s.includes(q)||srHitS(h.sr||(h.sr=srN(h.s)),srQ(q),1)))||(qd!=null?qd.length>=3&&h.d.some(z=>z.includes(qd)):!!dOk&&h.n.some(dOk))};
 function cuTxHits(dq,q,dOk){if(!dq&&!q)return [];const R=[];
   for(const c of CU())for(const t of c.txs||[]){if(t.del||t.draft||!t.date)continue;if(dq&&t.date!==dq)continue;
     if(q&&!(cuTxHit(t,q,dOk)||(dq&&cuHit(c,q,dOk))))continue;R.push([c,t])}

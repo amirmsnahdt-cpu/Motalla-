@@ -140,7 +140,7 @@ async function hsFetch(){const k=hsKey();if(HS.ld===k)return;HS.ld=k;HS.er='';co
 const hsQn=q=>toFa(clean(q||'')).replace(/ي/g,'ی').replace(/ك/g,'ک');
 function hsFilt(L,skipEv){const q=hsQn(HS.q),U=new Set(HS.us),K=new Set(HS.ks);return L.filter(x=>{const m=hsMeta(x);if(U.size&&!U.has(x.user||''))return false;if(K.size&&!K.has(m.k))return false;
   if(!skipEv){if(HS.ev==='todo'){if(x._s||x.undone||tlDone(x))return false}else if(HS.ev!=='all'&&m.ev!==HS.ev)return false}
-  if(q&&!q.split(/\s+/).every(w=>m.txt.includes(w)))return false;return true})}
+  if(q&&!q.split(/\s+/).every(w=>m.txt.includes(w))&&!srHit(m.txt,q))return false;return true})}
 const hsPer=()=>{const q=stmQk().find(o=>o[2]===HS.f&&o[3]===HS.t);if(q)return q[1]==='همه تاریخ‌ها'?'همه روزها':q[1];return HS.f&&HS.t?(HS.f===HS.t?dates(HS.f).fa:'از '+dates(HS.f).fa+' تا '+dates(HS.t).fa):HS.f?'از '+dates(HS.f).fa:HS.t?'تا '+dates(HS.t).fa:'همه روزها'};
 const hsFN=()=>(HS.us.length?1:0)+(HS.ks.length?1:0);
 function hsChL(m,max){const L=m.L;if(!L.length)return '';const S=L.slice(0,max||L.length),k=L.length-S.length;

@@ -144,7 +144,7 @@ const listCard=d=>{const D=dates(d.iso),pc=d.R.length?d.ok.length/d.R.length*100
    هر عبارت دیگر (نام، فاکتور، تلفن، مبلغ، شبا، کارت، منبع، پیگیری…) واریزی‌ها را با همان تطبیق صفحه اول نشان می‌دهد */
 let arcN=120;
 function arcRows(q0){const q=toEn(String(q0||'').trim()).toLowerCase(),qd=q.replace(/\D/g,'');if(!q)return [];AM=AM||allocMap();const BI=new Map();batches.forEach(b=>b.items.forEach(it=>{if(!BI.has(it.id))BI.set(it.id,{b,it})}));
-  return validated().filter(x=>{const H=findHayC(x,AM.get(x.id),BI);return H.t.includes(q)||(qd.length>=2&&/^[\d\s,.\-\/+]+$/.test(q)&&H.d.some(v=>v.includes(qd)))})
+  return validated().filter(x=>{const H=findHayC(x,AM.get(x.id),BI);return H.t.includes(q)||(!/\d/.test(q)&&srHitS(H.sr||(H.sr=srN(H.t)),srQ(q0)))||(qd.length>=2&&/^[\d\s,.\-\/+]+$/.test(q)&&H.d.some(v=>v.includes(qd)))})
    .sort((a,b)=>{const ka=PD(a),kb=PD(b);return ka<kb?1:ka>kb?-1:(b.id-a.id)})}
 function arcRowsHTML(all){if(!all.length)return `<div class="bempty">${ic('search')}<b>چیزی پیدا نشد</b><span>نام، فاکتور، تلفن، مبلغ یا بخشی از شبا را امتحان کنید</span></div>`;
   const AN=liteCap(all.length,arcN,12),L=all.slice(0,AN);let h=`<div class="spsec"><div><b>نتیجه جستجو</b><small>${fmt(all.length)} واریزی · ${fmt(sum(all))} تومان</small></div></div>`,last=null;

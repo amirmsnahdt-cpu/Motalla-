@@ -8,8 +8,12 @@
      «۲۰۷,۱۰۰,۰۰۰» هم مبلغ پیدا می‌کند؛ کلمه‌ها از اول کلمه جور می‌شوند (نام هوشمند جدا با cuHit). */
 /* روز برای جستجو: «پس‌فردا» یک کلمه (پسفردا) */
 const ckDayW=g=>g==='پس‌فردا'?'پسفردا':g;
-function ckQM(q0){const T=nzName(toEn(String(q0||''))).replace(/پس\s*فردا/g,'پسفردا').split(/\s+/).map(w=>/^[\d,٬.٫]+$/.test(w)?w.replace(/\D/g,''):w).filter(Boolean);if(!T.length)return null;
-  return (tx,dg)=>{const S=' '+smN(tx||'').replace(/پس\s*فردا/g,'پسفردا')+' ';return T.every(w=>/^\d+$/.test(w)?(w.length>=3?String(dg||'').includes(w):S.includes(w)||String(dg||'').includes(w)):S.includes(' '+smN(w)))}}/* اول کلمه: «فردا» با «پس‌فردا» جور نمی‌شود */
+/* v121.3: هر کلمه از وسط هم (srN)، جز روزها: «فردا» با «پس‌فردا» جور نمی‌شود */
+const CKDW=new Set(['فردا','دیروز','امروز']);
+function ckQM(q0){const T=srN(String(q0||'')).replace(/پس ?فردا/g,'پسفردا').split(' ').filter(Boolean);if(!T.length)return null;const z=T.join('');
+  return (tx,dg)=>{const S=' '+srN(tx||'').replace(/پس ?فردا/g,'پسفردا')+' ',D=String(dg||'');
+    if(T.every(w=>/^\d+$/.test(w)?(w.length>=3?D.includes(w):S.includes(w)||D.includes(w)):CKDW.has(w)?S.includes(' '+w):S.includes(w)||smL(S).includes(smL(w))))return true;
+    return !/\d/.test(z)&&z.length>2&&!T.some(w=>CKDW.has(w))&&S.replace(/ /g,'').includes(z)}}
 /* جستجو روی خود حساب: تلفن، گروه، شماره مشتری، مبلغ؛ و (جز noIb) بانک/شبا/کارت/صاحب حساب‌هایش */
 function ckCuQ(c,QM,amt,noIb){if(!QM)return true;const A=noIb?[]:cuIbL(c);
   return QM([cuName(c),c.grp||'',...A.map(o=>[ibBk(o),'بانک '+ibBk(o),o.h||''].join(' '))].join(' '),[c.phone,c.cno,amt,...A.map(o=>o.d+'|'+(o.cd||''))].map(z=>toEn(String(z||'')).replace(/\D/g,'')).join('|'))}

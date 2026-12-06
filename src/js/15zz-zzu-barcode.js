@@ -289,8 +289,8 @@ let BCV={q:'',f:'in',n:120};
 const BCVF=[['in','موجود'],['np','چاپ‌نشده'],['out','فروخته'],['all','همه']];
 ACT.bcGo=()=>{closeSheet();PARENT.bcl=['stock','home','reports'].includes(cur)?cur:'stock';if(typeof meRet!=='undefined')meRet=null;go('bcl')};
 function bclData(){const S=bcSoldMap(),A=BCL().map(r=>({r,s:S.get(r.code)||null})).sort((a,b)=>String(b.r.at||'').localeCompare(String(a.r.at||'')));return A}
-function bclListHTML(){const A=bclData(),q=nzName(toEn(clean(BCV.q||''))),qc=bcNorm(BCV.q||''),R=bcRate();
-  const F=A.filter(x=>(BCV.f==='all'||(BCV.f==='in'&&!x.s)||(BCV.f==='out'&&x.s)||(BCV.f==='np'&&!x.s&&!x.r.pr))&&(!q||nzName(x.r.k+' '+(x.r.ds||'')).includes(q)||(qc&&x.r.code.includes(qc))));
+function bclListHTML(){const A=bclData(),q0=clean(BCV.q||''),q=nzName(toEn(q0)),qc=bcNorm(BCV.q||''),R=bcRate();
+  const F=A.filter(x=>(BCV.f==='all'||(BCV.f==='in'&&!x.s)||(BCV.f==='out'&&x.s)||(BCV.f==='np'&&!x.s&&!x.r.pr))&&(!q||srHit(x.r.k+' '+(x.r.ds||''),q0)||(qc&&x.r.code.includes(qc))));
   if(!F.length)return `<div class="eh bcem">${A.length?'قطعه‌ای با این جستجو نیست':'هنوز قطعه‌ای ثبت نشده؛ «قطعه تازه» را بزنید'}</div>`;
   return `<div class="bcls">${F.slice(0,BCV.n).map(({r,s})=>{const C=!s&&R.r?itCalc(bcItem(r),R.r,R.tax):null;
     return `<button type="button" class="bcrw${s?' sold':''}" data-act="bcRow" data-c="${esc(r.code)}"><span class="bcpi">${ic('bcd')}</span><span class="tx"><b>${esc(r.k)}${dsH(r)}</b><small>${esc(bcSub(r))}</small><small class="bccd">${esc(r.code)}${s?`<i class="bct s">فروخته · سند ${toFa(s.no)}</i>`:r.pr?'':'<i class="bct p">چاپ نشده</i>'}</small></span>${C?`<span class="bcpv2"><b>${fmt(C.tot)}</b><small>قیمت امروز</small></span>`:''}</button>`}).join('')}${F.length>BCV.n?`<button type="button" class="cumore" data-act="bclMore">${ic('chev')}<span>${fmt(F.length-BCV.n)} قطعه دیگر</span></button>`:''}</div>`}
