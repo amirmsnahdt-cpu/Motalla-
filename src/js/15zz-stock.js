@@ -203,7 +203,8 @@ const abAyT=p=>p.sh?'شرطی':'عیار '+toFa(String(p.ay));
 /* پله اول اختیاری ردیف فروش/تحویل آبشده: انتخاب از آبشده‌های موجود (وزن، عیار، انگ و آزمایشگاه همان تکه پر می‌شود) */
 function stPcS(o){const L=abList();if(!L.length&&!o.pc)return [];
   return [stS('pc','آبشده موجود','','pick',()=>o.pc||'',v=>{if(v==='-'){o.pc='';return}const p=abList().find(z=>z.key===v);if(!p)return;o.pc=p.key;if(o.sh!==1&&p.ay)o.ay=p.ay;if(p.lab)o.lab=p.lab;if(p.ang)o.ang=p.ang;if(p.av>0){o.w=String(p.av);o.amT='';if('am' in o)o.am=''}},
-    {opt:1,opts:()=>[...L.map(p=>({v:p.key,t:abNm(p),sub:abSub(p),amt:wFmt(p.av)+' گرم',lab:esc(abAyT(p))+(p.av<p.w-0.0004?' · از '+wFmt(p.w):''),ico:'coin',cls:'ab abc'})),{v:'-',t:'بدون انتخاب',sub:'آبشده‌ای که در این فهرست نیست',ico:'plus'}],
+    {opt:1,tbl:(L2,v)=>abTblH(L2.filter(x=>x.p).map(x=>x.p),{pick:1,cur:v,none:L2.some(x=>x.v==='-')}),
+     opts:()=>[...L.map(p=>({v:p.key,p,t:abNm(p),sub:abSub(p),amt:wFmt(p.av)+' گرم',lab:esc(abAyT(p))+(p.av<p.w-0.0004?' · از '+wFmt(p.w):''),ico:'coin',cls:'ab abc'})),{v:'-',t:'بدون انتخاب',sub:'آبشده‌ای که در این فهرست نیست',ico:'plus'}],
      lab0:v=>{const p=v&&abBase(sv.edit?sv.edit.tx:'').find(z=>z.key===v);return p?abNm(p):''}})]}
 /* وزن ردیف از موجودی تکه انتخاب‌شده بیشتر نشود */
 function stPcN(o){if(!o.pc)return {};const p=abList().find(z=>z.key===o.pc);if(!p)return {};return {need:()=>(parseFloat(o.w)||0)>p.av+0.0004,msg:'وزن از موجودی این آبشده بیشتر است · موجود '+wFmt(p.av)+' گرم'}}
@@ -213,7 +214,19 @@ function gkPcH(){if(!GTK||GTK.m!=='dl'||gkRest()>0||(GTK.cat||'آبشده')!=='�
 ACT.gkPc=d=>{if(!GTK)return;gkRead();const p=abList().find(z=>z.key===d.k);if(!p)return;if(GTK.pc===p.key)GTK.pc='';else{GTK.pc=p.key;if(p.ay)GTK.ay=p.ay;/* وزن پیش‌فرض: به اندازه مانده طلای سند، نه بیشتر از موجودی تکه */const need=abR3(Math.abs(gkRest())*750/(+GTK.ay||750));GTK.wt=String(need>0?Math.min(p.av,need):p.av)}gkRe()};
 /* صفحه موجودی › آبشده: فهرست تکه‌های موجود */
 function abStkHTML(){const L=abBase('').filter(p=>p.av>0.0004);if(!L.length)return '';
-  return `<div class="abpl"><div class="abph"><b>آبشده‌های موجود</b><small>${toFa(L.length)} تکه · ${wFmt(abR3(L.reduce((s,p)=>s+p.av,0)))} گرم</small></div>${L.map(p=>`<div class="abpr"><span class="tx"><b>${esc(abNm(p))}</b><small>${esc(abSub(p))}</small></span><span class="abpv"><b>${wFmt(p.av)}</b><small>گرم · ${esc(abAyT(p))}${p.av<p.w-0.0004?' · از '+wFmt(p.w):''}</small></span></div>`).join('')}</div>`}
+  return `<div class="abpl"><div class="abph"><b>آبشده‌های موجود</b><small>${toFa(L.length)} تکه · ${wFmt(abR3(L.reduce((s,p)=>s+p.av,0)))} گرم</small></div>${abTblH(L)}</div>`}
+/* v121.5 (صاحب اپ با عکس کیمیا: «لیست‌هایی که از موجودی‌ها نشان داده می‌شود این شکلی باشد»): فهرست تکه‌های موجود = جدول ستونی مثل کیمیا.
+   skTblH: سرستون ثابت (چسبان) + ردیف‌های هم‌قد دوخطی؛ ستون‌ها با --skc (grid). ردیف دکمه است وقتی a دارد. */
+function skTblH(H,R,gt,cls){return `<div class="sktb${cls?' '+cls:''}"${gt?` style="--skc:${gt}"`:''}><div class="sktr skth">${H.map(h=>`<span>${h}</span>`).join('')}</div>${R.map(r=>`<${r.a?'button type="button" '+r.a:'div'} class="sktr${r.on?' on':''}${r.cls?' '+r.cls:''}">${r.c.map(c=>`<span>${c}</span>`).join('')}</${r.a?'button':'div'}>`).join('')}</div>`}
+const skC2=(b,sm)=>`<b>${b}</b>${sm?`<small>${sm}</small>`:''}`;
+/* آبشده: موجودی · عیار · آزمایشگاه (ری‌گیری) · شماره انگ (قبض) · دریافتی از (روز و سند زیرش). گوشی باریک (زیر ۴۴۰px جدول): ستون انگ کنار نمی‌رود،
+   زیر نام آزمایشگاه می‌نشیند («انگ ۱۵۶۵۴۵») تا هیچ عددی بریده نشود؛ عریض = همان پنج ستون کیمیا (container query روی .sktb.ab5) */
+function abTblH(L,o){o=o||{};const R=L.map(p=>{const an=p.ang?toFa(String(p.ang)):'',ds=esc(p.ds||'');return {a:o.pick?`data-act="stPickV" data-v="${esc(p.key)}"`:'',on:o.pick&&p.key===o.cur,cls:p.sh?'sh':'',
+    c:[skC2(wFmt(p.av),p.av<p.w-0.0004?'از '+wFmt(p.w):'گرم'),skC2(p.sh?'شرطی':toFa(String(p.ay||'—'))),
+      `<b>${esc(p.lab||(p.base?'—':'بی‌آزمایشگاه'))}</b>${an||ds?`<small>${an?`<i class="skn">انگ ${an}${ds?' · ':''}</i>`:''}${ds}</small>`:''}`,skC2(an||'—'),
+      skC2(esc(p.base?'موجودی قبلی':p.cu||'—'),esc(p.base?'اصلاح موجودی · '+abDate(p):[abDate(p),p.no?'سند '+toFa(String(p.no)):''].filter(Boolean).join(' · ')))]}});
+  if(o.none)R.push({a:'data-act="stPickV" data-v="-"',cls:'sk0',c:[ic('plus'),'<b>بدون انتخاب</b><small>آبشده‌ای که در این فهرست نیست</small>']});
+  return skTblH(['موجودی','عیار','آزمایشگاه<i class="skn"> · انگ</i>','شماره انگ','دریافتی از'],R,'','ab5'+(o.pick?' skpk':''))}
 
 /* ---- v96.4 مرجوعی از روی فروش‌های همین مشتری (خواسته صاحب اپ: «در مرجوعی طلاهایی که به مشتری فروخته شده با وزن لیست شود، انتخاب شود و بشود ویرایش کرد») ----
    فهرست = ردیف‌های کالای فروخته‌شده (items) و فروش طلا (xr sell، غیر پولی) در سندهای زنده همین حساب. کلید = «شماره سند:ردیف» (شماره سند با ویرایش عوض نمی‌شود).
