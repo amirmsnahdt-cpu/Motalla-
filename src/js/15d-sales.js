@@ -326,11 +326,11 @@ const qaRe=f=>{const q=$('qa');if(!q)return;const dir=qaDir,kb=qaKbOn();qaDir=''
 /* v92.9: بعد از افزودن، پنجره بسته می‌شود (کیبورد هم) و صفحه تا ردیف تازه می‌رود — دیگر فهرست تشخیص خودش دوباره باز نمی‌شود */const qaDone=()=>{const K=new Set([...document.querySelectorAll('#svRows [data-fk]')].map(e=>e.dataset.fk));{const q=$('qa'),ae=document.activeElement;if(q&&ae&&q.contains(ae)&&ae.blur)ae.blur()}dkOpen=false;sv.qa=qaBlank();svKeep();qaRe();svRe();if(typeof qaAfter==='function')qaAfter(K)};/* v61.2: بعد از افزودن، فهرست تشخیص بسته می‌ماند تا ردیف‌ها دیده شوند */
 ACT.qaK=d=>{qaRead();const a=sv.qa;a.k=d.k?clean(d.k):'';a.i=null;if(a.ab||a.k)Object.assign(a,{ab:0,lab:'',ang:'',mz:'',mzk:'',pp:PROFIT_DEF(),ppT:'',ay:750,pz:0,cnt:'',imgs:[],img:'',amT:'',bc:''});/* v61.47 (خواسته صاحب اپ): متفرقه و سکه پارسیان اجرت ندارند و سود پیش‌فرض ثابت ۷٪؛ کالای ساخته = آخرین اجرت همین کالا برای همین مشتری
   (اگر نبود، آخرین اجرت همین کالا برای هر مشتری) */if(a.k){const J=ajLast(a.k);a.ajP=J&&J.P||'';a.ajT=J&&J.T||'';a.ajG='';/* v110.5 (صاحب اپ: «فی فروشی که در دریافت/خرید کالا زده می‌شود در نهایت اجرت فروش همان کالا باشد») */const fs=+(gdFee(a.k)||{}).s||0;if(fs>0&&fs<=100){a.ajP=fs;a.ajT=''}else if(fs>100){a.ajP='';a.ajG=fs;a.ajT=+a.w?String(Math.round(fs*(+a.w))):''}}if(a.k)addGoods(a.k);a.q='';svKeep();qaRe(a.k?'qW':'qK')};
-ACT.qaAdd=()=>{qaRead();const a=sv.qa;labLearn(a);if(!a.k){toast('کالا را انتخاب کنید',true);dkShow();return}const it0=qaIt(a);if(!it0.w){toast('وزن را بزنید',true);fcs('qW');return}
+ACT.qaAdd=()=>{qaRead();const a=sv.qa;if(!a.k){toast('کالا را انتخاب کنید',true);dkShow();return}const it0=qaIt(a);if(!it0.w){toast('وزن را بزنید',true);fcs('qW');return}
   /* v90.9: ضرر، سود صفر، زیر فی خرید، نرخ پرت — پنجره خطا پیش از نشستن ردیف (15zz-warn) */
   if(warnGate('it|'+JSON.stringify(it0),itWarn(it0),()=>ACT.qaAdd()))return;
   /* v112.6: ردیف تازه فروش کالا بی‌عکس ثبت نمی‌شود (15zz-zzzh) */
-  if(typeof bphNeed==='function'&&bphNeed(a)){bphMsg(a);return}
+  /* v120.4: بخش‌ها و کاربرها از تنظیم «عکس اجباری سند» (15zz-zzzh) */if(bphGate(a,'it'))return;labLearn(a);
   const old=a.i!=null?sv.items[a.i]:null,it={...it0,cat:it0.ab?'آبشده':old&&old.cat?old.cat:GK.includes(a.k)?a.k:'نو',n:old?old.n||'':''};if(!it.ab)ls.set('m_aj',it.ajP)
   if(a.i!=null){sv.items[a.i]=it;svAdd=a.i}else{sv.items.push(it);svAdd=sv.items.length-1;svUsed[it.k]=(svUsed[it.k]||0)+1}const ay=it.ay;qaDone();sv.qa.ay=ay};
 ACT.qaDel=()=>{const a=sv.qa;if(a.i==null)return;const k=sv.items.splice(a.i,1)[0];qaDone();toast('«'+(k&&k.k)+'» از سند حذف شد','', 'بازگردانی',()=>{if(k){sv.items.push(k);svKeep();svRe()}})};
@@ -369,13 +369,13 @@ ACT.xrT=d=>{xrRead();const x=sv.qa.x;if(x.t===d.t)return;const g=x.a==='gold',np
 ACT.xrA=d=>{xrRead();const x=sv.qa.x;if(x.a===d.a)return;const n=xrNew(x.t,d.a,{pul:x.pul,i:x.i,fl:x.fl,fd:x.fd});if(d.a==='gold'&&(x.t==='sell'||x.t==='buy')&&!sv.rate){toast('اول مظنه یا نرخ گرم را بالای سند بزنید',true)}sv.qa.x=n;svKeep();qaRe()};
 ACT.xrCat=d=>{xrRead();const x=sv.qa.x;if(+x.ay===xrAy(x.t,x.pul,x.cat))x.ay=xrAy(x.t,x.pul,d.k);x.cat=d.k;svKeep();qaRe()};
 ACT.xrPgR=()=>{xrRead();const x=sv.qa.x;x.pgM=false;x.pg=0;svKeep();qaRe()};
-ACT.xrSave=()=>{xrRead();const x=sv.qa.x;if(!x)return;labLearn(x);const C=xrCalc(x,sv.rate),g=x.a==='gold',m=x.t==='sell'||x.t==='buy';
+ACT.xrSave=()=>{xrRead();const x=sv.qa.x;if(!x)return;const C=xrCalc(x,sv.rate),g=x.a==='gold',m=x.t==='sell'||x.t==='buy';
   if(!C.n){toast(g?'وزن را بزنید':'تعداد را بزنید',true);const f=$('xrW')||$('xrQ');if(f)f.focus();return}if(g&&!(+x.ay)){toast('عیار را بزنید',true);fcs('xrY');return}
   if(m&&!C.pg){toast(g?'مظنه یا نرخ گرم را بالای سند بزنید':'نرخ هر واحد را بزنید',true);const f=g&&!x.pgM?$('svM'):$('xrG');if(f)f.focus();return}
   /* v90.9: «خیلی بالا می‌خرید» / «زیر نرخ روز می‌فروشید» / نرخ پرت — پنجره خطا (15zz-warn) */
   if(warnGate('xr|'+JSON.stringify([x.t,x.a,x.pul,x.w,x.q,x.ay,x.pg,x.mz,x.am,x.amT,x.cat,x.ajP,x.pp]),xrWarn(x),()=>ACT.xrSave()))return;
   /* v112.5 (صاحب اپ: «خرید از مشتری بدون عکس ثبت نشود»): ردیف تازه خرید طلا/سکه بی‌عکس ثبت نمی‌شود (15zz-zzzh) */
-  if(typeof bphNeed==='function'&&bphNeed(x)){bphMsg(x);return}
+  if(bphGate(x,'xr'))return;labLearn(x);
   if(!g&&m)ls.set('m_px_'+x.a,x.pg);const o={t:x.t,a:x.a,pul:!!x.pul,w:g?C.n:0,q:g?0:C.n,ay:g?+x.ay:0,pg:x.pgM||!g?+x.pg:0,pgM:!!(g&&x.pgM),cat:g?x.cat||'متفرقه':''};if(x.lab)o.lab=x.lab;if(x.sw&&x.t==='buy')o.sw=1;if(g&&x.ayw&&x.t==='buy'&&!x.pul&&!x.pgM)o.ayw=1;if(clean(x.ds||''))o.ds=clean(x.ds);if(x.ang)o.ang=x.ang;if(x.sh)o.sh=x.sh;if(x.pv)o.pv=x.pv;if(x.pz){o.pz=1;o.cnt=+x.cnt||0}if(x.img)o.img=x.img;if(Array.isArray(x.imgs)&&x.imgs.length){o.imgs=x.imgs.slice();o.img=x.imgs[0]}if(g&&m&&+x.am)o.am=Math.round(+x.am);if(m&&!(g&&+x.am)&&+x.amT)o.amT=Math.round(+x.amT);if(g&&m&&+x.mz){o.mz=+x.mz;if(+x.mzE&&Math.abs(x.mzE-x.mz)<=8)o.mzE=+x.mzE};
   /* v90.9: کالای تعدادی (غیر پارسیان) و فی خرید/فروش ردیف دریافت کالا؛ فی زده‌شده «فی فعلی» همان کالا می‌شود (15zz) */
   if(o.pul&&o.t==='sell'&&g&&+x.pp>0)o.pp=+x.pp;if(xrAjOn(o)){if(+x.ajP>0)o.ajP=+x.ajP;if(+x.pp>0)o.pp=+x.pp;if(+x.ajT>0)o.ajT=Math.round(+x.ajT)}
@@ -480,12 +480,14 @@ ACT.pyAll=()=>{pyRead();const p=sv.qa.p;p.amount=pyLeft(p);svKeep();qaRe()};
 ACT.pyChAdd=()=>{pyRead();const p=sv.qa.p,n=$('pyCn'),name=clean((n&&n.value)||'');if(!name){toast(p.m==='pos'?'نام کارتخوان را بنویسید':'نام حساب را بنویسید',true);if(n)n.focus();return}
 const s=srcQuick(name);if(s){p.srcId=s.id;p.chId='';svKeep();qaRe();toast('حساب «'+name+'» اضافه شد')}};
 ACT.pySave=()=>{pyRead();const p=sv.qa.p;if(!p)return;const amt=+p.amount||0;
-  if(p.m==='disc'){sv.disc=amt;if(amt)toast('تخفیف '+fmt(amt)+' تومان ثبت شد');qaDone();return}
+  if(p.m==='disc'){if(BPHDRY)return;sv.disc=amt;if(amt)toast('تخفیف '+fmt(amt)+' تومان ثبت شد');qaDone();return}
   if(p.m==='pos'&&!p.bk&&!p.chId&&(p.srcId==null||p.srcId==='')){toast('حساب کارتخوان را انتخاب کنید',true);return}if(p.m==='hav'&&!p.bk&&p.srcId==null&&!p.chId){toast('حساب را انتخاب یا اضافه کنید',true);return}
   if(p.m==='cust'&&!p.cuId){toast('حساب مشتری را انتخاب کنید',true);return}if((p.m==='adj'||p.m==='bkx'&&(BKX[p.k]||[])[2])&&!clean(p.why||'')){toast('علت را انتخاب کنید یا بنویسید',true);return}if(p.m==='nm'&&!clean(p.cuName||'')){toast('نام طرف حواله را بنویسید',true);return}
   if(!(amt>0)){toast('مبلغ را وارد کنید',true);const a=$('pyA');if(a)a.focus();return}
+  /* v120.4: همه بررسی‌ها پیش از دروازه عکس (اجرای آزمایشی پیش از باز شدن دوربین هیچ چیز را عوض نمی‌کند) */if((p.m==='pos'||p.m==='hav')&&p.bk&&p.cuId&&String(p.cuId)===String(sv.cuId)){toast('حساب دیگری انتخاب کنید',true);return}if(p.m==='dep'&&!p.entId){toast('واریزی این حواله پیدا نشد؛ ردیف را حذف و دوباره اضافه کنید',true);return}
+  if(bphGate(p,'py'))return;
   const sg=p.dir==='out'&&p.m!=='pos'?-1:1,o={m:p.m,amount:sg*amt};
-  if((p.m==='pos'||p.m==='hav')&&p.bk&&p.cuId){if(String(p.cuId)===String(sv.cuId)){toast('حساب دیگری انتخاب کنید',true);return}Object.assign(o,{cuId:p.cuId,cuName:p.cuName||'',bk:1});if(p.m==='hav')o.tn=p.tn||'';ls.set('m_bk_cu',p.cuId)}
+  if((p.m==='pos'||p.m==='hav')&&p.bk&&p.cuId){Object.assign(o,{cuId:p.cuId,cuName:p.cuName||'',bk:1});if(p.m==='hav')o.tn=p.tn||'';ls.set('m_bk_cu',p.cuId)}
   else if(p.m==='pos'){if(p.srcId!=null&&p.srcId!==''){o.srcId=p.srcId;ls.set('m_src_pos',p.srcId)}else o.chId=p.chId}
   else if(p.m==='hav'){if(p.srcId!=null){o.srcId=p.srcId;ls.set('m_src_hav',p.srcId)}else o.chId=p.chId;o.tn=p.tn||''}
   const pk=xrPh(p);if(pk.length&&!PHNO.includes(p.m)){o.imgs=pk;o.img=pk[0]}if(typeof prvKeep==='function')prvKeep(o,p);
@@ -650,7 +652,7 @@ function bindSell(){if(!sv)return;svBindCu();svCuBSync();phPaint($('svCu'));svBi
 const svSig=()=>sv?JSON.stringify([sv.cuId,sv.date,+sv.rate||0,+sv.mz||0,sv.items,sv.xr,sv.pays,!!sv.tax,+sv.disc||0,sv.dk||'']):'';
 const svRows=()=>!!(sv&&(sv.items.length||sv.pays.length||(sv.xr||[]).length));
 /* ردیف نیمه‌کاره‌ای که کامل است اول به سند اضافه می‌شود */
-function svFlush(){const a=sv.qa;if(a&&a.pv){if($('stI'))stRead();if(pvHas(a.pv)){ACT.pvSave();if(sv.qa.pv)return false}}if(a&&a.k&&parseFloat(a.w)){ACT.qaAdd();if($('wrnp'))return false/* v90.9: پنجره خطای همین ردیف باز شد */}if(a&&a.x&&(parseFloat(a.x.w)||parseFloat(a.x.q))){ACT.xrSave();if(sv.qa.x)return false}if(a&&a.p&&(+a.p.amount>0)){ACT.pySave();if(sv.qa.p)return false}return true}
+function svFlush(){const a=sv.qa;if(a&&a.pv){if($('stI'))stRead();if(pvHas(a.pv)){ACT.pvSave();if(sv.qa.pv)return false}}if(a&&a.k&&parseFloat(a.w)){ACT.qaAdd();if($('wrnp')||sv.qa.k)return false/* v90.9: پنجره خطای همین ردیف باز شد؛ v120.4: ردیف ثبت نشد (مثلاً عکس لازم) → سند هم ثبت نمی‌شود تا ردیف گم نشود */}if(a&&a.x&&(parseFloat(a.x.w)||parseFloat(a.x.q))){ACT.xrSave();if(sv.qa.x)return false}if(a&&a.p&&(+a.p.amount>0)){ACT.pySave();if(sv.qa.p)return false}return true}
 /* خطای ثبت (خالی = قابل ثبت) */
 function svErr(){const c=svCu();if(!c)return 'مشتری سند انتخاب نشده';if(!svRows())return 'سند ردیفی ندارد';if(svHasG()&&!sv.rate)return 'مظنه یا نرخ گرم زده نشده';
   for(const p of sv.pays)if((p.m==='cust'||p.bk)&&!CU().some(z=>String(z.id)===String(p.cuId)))return 'حساب «'+(p.cuName||'')+'» پیدا نشد';

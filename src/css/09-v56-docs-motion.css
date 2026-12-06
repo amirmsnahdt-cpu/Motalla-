@@ -6864,3 +6864,30 @@ button.hs9a::after{content:"";position:absolute;inset:-8px -6px}
 html.kbd:not(.qapn) #view::after{content:"";display:block;height:var(--kbh,0px)}
 html.kbd .ivtop{position:static}
 @media (pointer:coarse){#view:has(input:not([type=checkbox]):not([type=radio]):not([type=range]):focus,textarea:focus) .ivtop{position:static}}
+/* v120.4 صفحه «عکس اجباری سند» (15zz-zzzr) — کارت آبی خلاصه، انتخاب کاربر، گروه‌های سند با کلید هر بخش؛ کلید سبز دستگاه تسویه = «عکس و ثبت» */
+.phq{display:flex;flex-direction:column;gap:12px;padding-bottom:18px}
+.phqh{position:relative;overflow:hidden;border-radius:24px;padding:16px 16px 14px;color:#fff;background:linear-gradient(135deg,color-mix(in srgb,var(--blu) 86%,#22c3c3) 0%,color-mix(in srgb,var(--blu) 78%,#000) 100%);box-shadow:0 14px 28px -16px color-mix(in srgb,var(--blu) 80%,transparent);display:grid;grid-template-columns:auto 1fr;gap:4px 12px;animation:bf3Up .4s cubic-bezier(.2,.9,.25,1) both}
+.phqh::after{content:"";position:absolute;inset-inline-end:-34px;top:-44px;width:150px;height:150px;border-radius:50%;background:rgb(255 255 255/.08);pointer-events:none}
+.phqhi{width:46px;height:46px;border-radius:50%;background:#fff;color:var(--blu);display:grid;place-items:center;box-shadow:0 6px 14px -6px rgb(0 0 0/.35)}.phqhi .i{width:24px;height:24px}
+.phqht{display:flex;flex-direction:column;gap:2px;min-width:0;align-self:center}.phqht b{font-size:17px;font-weight:900}.phqht small{font-size:12px;opacity:.9;line-height:1.55}
+.phqhn{grid-column:1/-1;display:flex;align-items:baseline;gap:8px;margin-top:8px}.phqhn b{font-size:40px;font-weight:900;line-height:1;font-variant-numeric:tabular-nums}.phqhn span{font-size:13px;font-weight:800;opacity:.92}
+.phqhw{grid-column:1/-1;justify-self:start;font-size:12px;font-weight:800;background:rgb(255 255 255/.18);border-radius:99px;padding:4px 10px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.phqsh{display:flex;align-items:baseline;gap:8px;padding:2px 6px 0;min-width:0}.phqsh b{flex:none;font-size:14px;font-weight:900}.phqsh small{font-size:11.5px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.phqs{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 6px;scrollbar-width:none;scroll-snap-type:x proximity;overscroll-behavior-x:contain}.phqs::-webkit-scrollbar{display:none}
+.phqc{flex:none;position:relative;display:flex;align-items:center;gap:8px;padding:7px 12px 7px 10px;border:0;border-radius:16px;background:var(--card);color:var(--ink);font:inherit;box-shadow:0 0 0 1px color-mix(in srgb,var(--ink) 8%,transparent);scroll-snap-align:start;max-width:min(62vw,240px);cursor:pointer}
+.phqc .tx{display:flex;flex-direction:column;min-width:0;text-align:start}.phqc .tx b{font-size:13px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.phqc .tx small{font-size:11px;color:var(--mut);white-space:nowrap}
+.phqa{flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--blu) 12%,var(--card));color:var(--blu);font-weight:900;font-size:14px}.phqa .i{width:17px;height:17px}
+.phqc.on{background:var(--blu);color:#fff;box-shadow:0 8px 16px -10px var(--blu)}.phqc.on .tx small{color:rgb(255 255 255/.85)}.phqc.on .phqa{background:#fff;color:var(--blu)}
+.phqd{position:absolute;top:5px;inset-inline-start:5px;width:9px;height:9px;border-radius:50%;background:#e8a317;box-shadow:0 0 0 2px var(--card)}.phqc.on .phqd{box-shadow:0 0 0 2px var(--blu)}
+.phqu{display:flex;flex-direction:column;gap:9px;background:color-mix(in srgb,#e8a317 10%,var(--card));border-radius:18px;padding:12px 14px;box-shadow:0 0 0 1px color-mix(in srgb,#e8a317 32%,transparent);animation:bf3Up .3s cubic-bezier(.2,.9,.25,1) both}
+.phqu .tx b{font-size:14px;font-weight:900}.phqu .tx small{display:block;font-size:12px;color:var(--mut);margin-top:2px;line-height:1.55}
+.phqub{display:flex;flex-wrap:wrap;gap:6px}.phqub .us2a{background:var(--card);box-shadow:0 0 0 1px color-mix(in srgb,var(--ink) 8%,transparent)}.phqub .phqr{color:#8a5a00}
+.phqo{font-style:normal;font-size:10.5px;font-weight:900;color:#8a5a00;background:color-mix(in srgb,#e8a317 20%,var(--card));border-radius:99px;padding:1px 7px;margin-inline-start:6px;vertical-align:2px}.phqo[hidden]{display:none}
+.phqp .tx small{white-space:normal}
+.phqn{display:flex;gap:8px;align-items:flex-start;font-size:12px;color:var(--mut);line-height:1.75;padding:2px 6px}.phqn .i{flex:none;width:16px;height:16px;margin-top:3px}
+html[data-theme=dark] .phqo,html[data-theme=dark] .phqub .phqr{color:#f3c35b}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .phqo,:root:not([data-theme="light"]) .phqub .phqr{color:#f3c35b}}
+#sheet label.ptm-k.ckcam{flex-direction:column;gap:4px;padding:0 4px}#sheet label.ptm-k.ckcam i .i{width:24px;height:24px}#sheet label.ptm-k.ckcam span{font-size:11.5px;font-weight:900;line-height:1.2;text-align:center}
+@media (prefers-reduced-motion:no-preference){#sheet label.ptm-k.ckcam i{animation:ckcamP 2.2s ease-in-out infinite}}
+@keyframes ckcamP{0%,70%,100%{transform:none}35%{transform:scale(1.12)}}
+#qa .sthok.cam{background:var(--ok);box-shadow:0 6px 14px -8px var(--ok)}#qa .sthok.cam svg{width:19px;height:19px;stroke-width:2}
