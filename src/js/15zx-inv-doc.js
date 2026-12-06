@@ -401,6 +401,28 @@ ${[2,3,4].map(n=>`.r.x${n}{height:${+(RH2+(n-1)*XLH()).toFixed(2)}mm}.r.x${n}>sp
 .r.cp .cs{width:1%;white-space:nowrap}
 .a .av{display:table-cell;text-align:center;white-space:nowrap}.a .av.g7{text-align:left}.a .av.c{text-align:center}
 .a .av em{display:inline-block;width:${SB}mm;vertical-align:middle}.a .av b{display:inline-block;vertical-align:middle}.a .av em.st{width:auto}`;
+  /* v121.4 (صاحب اپ با عکس فاکتور: «مانده قبلی، این فاکتور و مانده نهایی وسط در وسط کادر باشد؛ به بالا نزدیک است»).
+     ریشه: خانه‌ها line-height:1.15 با قلم ۸٫۴ داشتند و عدد (قلم بزرگ‌تر، line-height:1) و کلمه طرف هر کدام middle بودند؛ جعبه خطی که وسط می‌نشست
+     جعبه قلم بود نه جوهر رقم، و رقم‌های فارسی وزیرمتن فقط بالای خط پایه‌اند (پایین ندارند) — پس عدد ~۰٫۵ میلی‌متر بالای وسط می‌افتاد.
+     حالا جعبه خط هر خانه دقیقاً ۱em قلم همان عدد است (قلم خانه = قلم عدد، line-height:1)، پس خط پایه = وسط خانه + vBL
+     و هر جزء با position:relative به اندازه حساب‌شده جابه‌جا می‌شود تا وسط جوهرش وسط خانه باشد:
+     رقم‌ها ۰٫۳۱۵em بالای خط پایه، کلمه‌ها (بدهکاریم/طلبکاریم) ۰٫۱۹em، برچسب‌ها و توضیح‌ها ۰٫۲۵em، «تسویه» ۰٫۱۸em، خط تیره «—» ۰٫۲۵em.
+     موتور PDF گوشی متن را روی پیکسل CSS می‌چیند؛ دقت ≈ ±۰٫۱۳ میلی‌متر. */
+  /* vBL: خط پایه چند em پایین‌تر از وسط جعبه ۱em است. وزیرمتن: صعود ۲۱۰۰ و نزول ۱۱۰۰ از ۲۰۴۸ = ۱٫۰۲۵۴ و ۰٫۵۳۷؛ کروم (موتور چاپ اندروید و PDF)
+     صعود و نزول را به پیکسل گرد می‌کند و نیم‌فاصله منفی را رو به پایین — بدون این، اندازه‌ها بین ۰٫۱۷ تا ۰٫۲۵em می‌پرد (آزمون vc7). */
+  const vBL=pt=>{const px=pt*4/3,a=Math.round(1.0254*px),d=Math.round(.537*px);return (a+Math.floor((px-a-d)/2)-px/2)/px},
+    vS=(fb,fe,c)=>+((c*fe-vBL(fb)*fb)*.3528).toFixed(3)/* جابه‌جایی (mm) جزئی با قلم fe و وسط جوهر c em بالای خط پایه، در خانه‌ای با قلم fb */,
+    vR=za(8.9),vT=za(9.8),vL=za(8.4),vLF=za(9.6);
+  const vCell=(sel,fb,fe,fst)=>`${sel}{font-size:${fb}pt}${sel} b{top:${vS(fb,fb,.315)}mm}${sel} b.z{top:${vS(fb,fb,.25)}mm}${sel} em{top:${vS(fb,fe,.19)}mm}${sel} em.st{top:${vS(fb,fst,.18)}mm}`;
+  css+=`
+.a.ar td.av,.a.af td.av,.a.ar td.al,.a.af td.al{line-height:1!important}
+.a .av em,.a .av b{vertical-align:baseline;position:relative;line-height:1}
+${vCell('.a.ar .av',vR,za(6.6),za(7.6))}
+${vCell('.a.af .av',+FPA.toFixed(2),za(7.4),za(9))}
+${vCell('.ac.tp .a.ar .av.fn',vT,za(6.6),za(7.6))}
+.a .al b,.a .al i,.a .al u{position:relative}.a.af .al{font-size:${vLF}pt}
+.a.ar .al b{top:${vS(vL,vL,.255)}mm}.a.ar .al i{top:${vS(vL,za(6.4),.25)}mm}.a.ar .al u{top:${vS(vL,za(6.2),.25)}mm}
+.a.af .al b{top:${vS(vLF,vLF,.255)}mm}.a.af .al i{top:${vS(vLF,za(6.4),.25)}mm}.a.af .al u{top:${vS(vLF,za(6.2),.25)}mm}`;
   const A4=S.paper==='a4',K4=297/210,PW=A4?297:210,PH=S.paper==='a5'?148:S.paper==='b14'?140:A4?210:297;
   /* v99.3: «تنظیم جای چاپ» دیگر داخل خود برگه نیست (پیش‌نمایش و فایل PDF دست نمی‌خورد)؛ فقط هنگام چاپ روی همان دستگاه اعمال می‌شود (prCal). */
   /* v99.8 (عکس پیش‌نمایش چاپ اندروید صاحب اپ: باز خانه‌های بعد از «شرح» و بعد از عنوان «حساب مشتری» یک ردیف پایین‌تر افتاده بودند، یعنی موتور چاپ آن گوشی
