@@ -6838,3 +6838,10 @@ button.hs9a::after{content:"";position:absolute;inset:-8px -6px}
 .brh .tx small.bkl.hh>.rgw>.bhold.bhk>.bkb{flex:none;margin:0}.brh .tx small.bkl.hh>.rgw>.bhold.bhk>svg{flex:none;width:13px;height:13px;margin-inline-start:3px}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .brh .tx small.bkl .rgat.pc{color:#b9a2ff}}
 :root[data-theme="dark"] .brh .tx small.bkl .rgat.pc{color:#b9a2ff}
+
+/* v120.1 پله «آبشده موجود»: وزن با «گرم» و عیار در برچسب طلایی (مثل ردیف‌های فهرست v113.7 که از فهرست اول برداشته شد) */
+#qa .stpv.abc b{color:#8a6410;font-size:14px}
+#qa .stpv.abc small{margin-top:3px;font-size:10.5px;font-weight:800;color:#8a6410;background:#f7efdc;border-radius:7px;padding:1px 7px;white-space:nowrap}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) #qa .stpv.abc b,:root:not([data-theme="light"]) #qa .stpv.abc small{color:#ecd08a}:root:not([data-theme="light"]) #qa .stpv.abc small{background:rgba(201,153,46,.18)}}
+:root[data-theme="dark"] #qa .stpv.abc b,:root[data-theme="dark"] #qa .stpv.abc small{color:#ecd08a}
+:root[data-theme="dark"] #qa .stpv.abc small{background:rgba(201,153,46,.18)}

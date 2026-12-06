@@ -95,7 +95,7 @@ function dkList(){const a=sv.qa,q0=clean(a.q||''),q=nzName(toEn(q0)),hit=t=>!q||
       :row('dkNc',{},'plus','کالای تازه «'+esc(q0)+'»','ساختن کالا: نوع و مشخصات','nw')}
   /* v90.9: گروه‌به‌گروه با سرتیتر؛ کالاهای خود مغازه در گروه طلا (بعد از ثابت‌های طلا) */
   const sh=(g,n)=>`<div class="stsh dksh k${g}">${ic(DKG[g][1])}<b>${DKG[g][0]}</b>${n?`<i>${toFa(n)}</i>`:''}</div>`,grp=g=>F0.filter(z=>z.g===g);
-  let out='';if(bkL)out=F0.map(fRow).join('');else for(const g of ['m','g','c','f']){const L=grp(g),ex=g==='g'?G:[];if(!L.length&&!ex.length)continue;out+=sh(g,L.length+ex.length)+L.map(z=>fRow(z)+(z.id==='g:ab'&&(a.d==='sell'||a.d==='out')&&typeof abPcRows==='function'?abPcRows():'')).join('')+(ex.length?(L.length?`<div class="stsh dksh2">کالاهای مغازه</div>`:'')+ex.join(''):'')}
+  let out='';if(bkL)out=F0.map(fRow).join('');else for(const g of ['m','g','c','f']){const L=grp(g),ex=g==='g'?G:[];if(!L.length&&!ex.length)continue;out+=sh(g,L.length+ex.length)+L.map(fRow).join('')+(ex.length?(L.length?`<div class="stsh dksh2">کالاهای مغازه</div>`:'')+ex.join(''):'')}
   out+=N;
   {const bR=(!a.d||a.d==='sell')&&typeof bcDkRow==='function'?bcDkRow(q0):'';if(bR)out=bR+out}
   return out?`<div class="bzsug cbl dkl">${out}</div>`:'<div class="eh" style="padding:8px">چیزی پیدا نشد</div>'}

@@ -202,7 +202,7 @@ const abAyT=p=>p.sh?'شرطی':'عیار '+toFa(String(p.ay));
 /* پله اول اختیاری ردیف فروش/تحویل آبشده: انتخاب از آبشده‌های موجود (وزن، عیار، انگ و آزمایشگاه همان تکه پر می‌شود) */
 function stPcS(o){const L=abList();if(!L.length&&!o.pc)return [];
   return [stS('pc','آبشده موجود','','pick',()=>o.pc||'',v=>{if(v==='-'){o.pc='';return}const p=abList().find(z=>z.key===v);if(!p)return;o.pc=p.key;if(o.sh!==1&&p.ay)o.ay=p.ay;if(p.lab)o.lab=p.lab;if(p.ang)o.ang=p.ang;if(p.av>0){o.w=String(p.av);o.amT='';if('am' in o)o.am=''}},
-    {opt:1,opts:()=>[...L.map(p=>({v:p.key,t:abNm(p),sub:abSub(p),amt:wFmt(p.av),lab:'گرم · '+abAyT(p),ico:'coin',cls:'ab'})),{v:'-',t:'بدون انتخاب',sub:'آبشده‌ای که در این فهرست نیست',ico:'plus'}],
+    {opt:1,opts:()=>[...L.map(p=>({v:p.key,t:abNm(p),sub:abSub(p),amt:wFmt(p.av)+' گرم',lab:esc(abAyT(p))+(p.av<p.w-0.0004?' · از '+wFmt(p.w):''),ico:'coin',cls:'ab abc'})),{v:'-',t:'بدون انتخاب',sub:'آبشده‌ای که در این فهرست نیست',ico:'plus'}],
      lab0:v=>{const p=v&&abBase(sv.edit?sv.edit.tx:'').find(z=>z.key===v);return p?abNm(p):''}})]}
 /* وزن ردیف از موجودی تکه انتخاب‌شده بیشتر نشود */
 function stPcN(o){if(!o.pc)return {};const p=abList().find(z=>z.key===o.pc);if(!p)return {};return {need:()=>(parseFloat(o.w)||0)>p.av+0.0004,msg:'وزن از موجودی این آبشده بیشتر است · موجود '+wFmt(p.av)+' گرم'}}
@@ -234,10 +234,5 @@ function stRfS(x){const L=rfSold(svCu());if(!L.length&&!x.rf)return [];
     {opt:1,opts:()=>[...L.map(p=>({v:p.key,gh:p.date?(()=>{const r=relDay(p.date),D=dates(p.date);return (['امروز','دیروز','پریروز'].includes(r)?r+' · ':'')+D.wd+' '+D.fa})():'بی‌تاریخ',t:p.nm+' · '+wFmt(p.av)+' گرم',sub:['سند '+toFa(String(p.no)),'عیار '+toFa(String(p.ay)),p.inf,p.av<p.w-0.0004?'از '+wFmt(p.w)+' گرم':''].filter(Boolean).join(' · '),amt:p.tot?fmt(Math.round(p.tot*p.av/p.w)):'',lab:p.tot?'تومان فروش':'',ico:'ring',cls:'ab'})),{v:'-',t:'بدون انتخاب',sub:'طلایی که در این فهرست نیست · با نرخ امروز',ico:'plus'}],
      lab0:v=>{const p=v&&L.find(z=>z.key===v);return p?p.nm:''}})]}
 function stRfN(x){if(!x.rf)return {};const p=rfSold(svCu()).find(z=>z.key===x.rf);if(!p)return {};return {need:()=>(parseFloat(x.w)||0)>p.av+0.0004,msg:'وزن مرجوعی از وزن فروخته‌شده بیشتر است · '+wFmt(p.av)+' گرم'}}
-/* v113.7 (صاحب اپ: «در آبشده به اسامی پارسیان نیازی نیست؛ موجودی آبشده را لیست کند؛ آبشده‌ها با وزن و عیار مثل کالاها لیست شود»):
-   در فهرست فروش و پرداخت، زیر ردیف «آبشده» هر تکه موجود یک ردیف است (نام: انگ/آزمایشگاه/شرح، زیرش از کدام مشتری و سند؛ کنارش وزن موجود و عیار).
-   زدن = ردیف آبشده با همان تکه (وزن، عیار، آزمایشگاه، انگ پر) و رفتن به پله وزن برای اصلاح */
-function abPcRows(){let L=[];try{L=abList()}catch(e){return ''}if(!L.length)return '';
-  return `<div class="abpk">${L.slice(0,40).map(p=>`<button type="button" class="bzsr dkrw fix gd hst abpi" data-act="dkAbPc" data-k="${esc(p.key)}"><span class="av">${ic('coin')}</span><span class="tx"><b>${esc(abNm(p))}</b><small>${esc(abSub(p))}</small></span><span class="dkst"><b>${wFmt(p.av)} گرم</b><small>${esc(abAyT(p))}${p.av<p.w-0.0004?' · از '+wFmt(p.w):''}</small></span></button>`).join('')}${L.length>40?`<div class="eh" style="padding:6px 12px">${toFa(L.length-40)} تکه دیگر در صفحه موجودی</div>`:''}</div>`}
-ACT.dkAbPc=d=>{if(!sv||!sv.qa)return;ACT.dkF({id:'g:ab'});if(!sv.qa)return;const S=stSteps(),i=S.findIndex(s=>s.k==='pc');if(i<0)return;S[i].set(d.k);
-  const w=S.findIndex(s=>s.k==='w');sv.qa.st=w>=0?w:i+1;sv.qa.stMax=Math.max(sv.qa.stMax||0,sv.qa.st);svKeep();stRe()};
+/* v113.7 → v120.1: تکه‌های آبشده موجود دیگر در فهرست اول «فروش/پرداخت» نیست (صاحب اپ: «قسمت ابتدایی لیست را نمی‌خواهم؛ در مرحله بعد لیست را می‌خواهم»)؛
+   با زدن «آبشده» پله اول همین فهرست است (stPcS) با وزن موجود و برچسب عیار */
