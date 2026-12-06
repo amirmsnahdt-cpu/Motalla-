@@ -6823,3 +6823,18 @@ button.hs9a::after{content:"";position:absolute;inset:-8px -6px}
 #qa .stps.strw .stp b{font-size:13px;line-height:1.35}
 #qa .stps.strw .stp b.op{font-size:10.5px;font-weight:600;color:var(--mut);opacity:.85}
 #qa .stps.strw .stp.dn::after{top:4px;left:4px;width:5px;height:5px}
+/* v120.0 زمان ثبت واریزی در ردیف لیست واریز: چیپ کوچک اول خط دوم، همیشه دیده می‌شود؛ کادر صاحب حساب کنارش کوچک می‌شود */
+.brh .tx small.bkl .rgat{flex:none;display:inline-flex;align-items:center;gap:3px;font-style:normal;font-size:11.5px;font-variant-numeric:tabular-nums;font-weight:750;color:var(--mut);white-space:nowrap;line-height:22px}
+.brh .tx small.bkl .rgat svg{width:11px;height:11px;flex:none;opacity:.8}
+.brh .tx small.bkl .rgat.pc{color:#7c3aed}
+.brh .tx small.bkl .rgat u{text-decoration:none;font-weight:600;opacity:.85}
+.brh .tx small.bkl:not(.hh)>.rgat+span::before{content:'· ';opacity:.6}
+/* کادر صاحب حساب اول (راست) و زمان ثبت بعدش؛ اگر هر دو جا نشوند زمان به خط پنهان دوم می‌رود و کادر صاحب حساب کل خط را می‌گیرد (قاعده: کادر صاحب حساب هیچ‌وقت پنهان نشود) */
+.brh .tx small.bkl.hh>.rgw{display:inline-flex;flex-wrap:wrap;align-content:flex-start;align-items:center;column-gap:6px;row-gap:0;flex:0 1 auto;min-width:0;max-width:100%;height:22px;overflow:hidden}
+.brh .tx small.bkl.hh .rgat .rgj{display:none}
+.brh .tx small.bkl .rgat .rgj{font-style:normal}
+.brh .tx small.bkl.hh>.rgw>.bhold.bhk{display:inline-flex!important;align-items:center;gap:5px;flex:1 1 5.5em;width:auto!important;min-width:min(5.5em,100%);max-width:max-content;height:22px;box-sizing:border-box;margin:0!important;padding:0;padding-inline:3px 9px;border-radius:12px;white-space:nowrap!important;overflow:hidden!important}
+.brh .tx small.bkl.hh>.rgw>.bhold.bhk>b{display:block!important;flex:1 1 auto;min-width:0;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;overflow-wrap:normal!important;font-size:12px!important;font-weight:750!important;line-height:22px}
+.brh .tx small.bkl.hh>.rgw>.bhold.bhk>.bkb{flex:none;margin:0}.brh .tx small.bkl.hh>.rgw>.bhold.bhk>svg{flex:none;width:13px;height:13px;margin-inline-start:3px}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .brh .tx small.bkl .rgat.pc{color:#b9a2ff}}
+:root[data-theme="dark"] .brh .tx small.bkl .rgat.pc{color:#b9a2ff}

@@ -27,6 +27,7 @@ function vEnt(){const x=entRow();if(!x){setTimeout(()=>{if(cur==='ent')go('home'
     kv('تاریخ واریز',x.payDate?esc(payLab(x.payDate))+(['امروز','دیروز','فردا','پس‌فردا'].includes(payLab(x.payDate))?'، '+esc(dates(x.payDate).fa):''):'تعیین نشده',null,can('edit')?'entPay':null),
     kv('لیست',esc(D.fa)),
     si?kv('منبع',esc(si.src)+(si.tn?'، پیگیری '+esc(si.tn):'')):(al0&&al0.src?kv('منبع',esc(al0.src)+' <i>(آماده ارسال)</i>'):''),
+    (r=>r?kv(x.splitOf!=null?'جدا شده':'زمان ثبت',esc(r.replace(/^جدا شده /,''))):'')(entRegTx(x))/* v120.0 */,
     x.createdBy?kv('ثبت‌کننده',esc(x.createdBy)):''].join('');
   return `<div class="ehead"><div class="eav ${st}">${esc(userInit(fullName(x)||'؟'))}</div>${honTag(x.name)}${(h=>h?`<div class="eppl"><div class="epp"><small>مشتری</small><b>${esc(fullName(x)||'—')}</b></div><div class="epp h"><small>${ic('bank')}صاحب حساب</small><b>${esc(h)}</b></div></div>`:`<b class="enm">${esc(fullName(x)||'—')}</b><small class="enms">مشتری و صاحب حساب</small>`)(holdOf(x))}${x.iban?`<span class="eib kc" data-cp="${ibd}">IR ${ibanGroups(ibd)}</span>`:''}${(()=>{/* v61.4: تسویه‌شده (بانک تأیید شد یا کامل با مشتری) → کادر سبز، مبلغ تا صفر می‌شمارد و مبلغ اصلی خط‌خورده کنارش */
     if(FM&&!x.full){const done=FM.rem<=0,w=(entries.find(z=>z.id===x.id)||x).settles||[],nw=w.filter(z=>z.st==='wait').length;
