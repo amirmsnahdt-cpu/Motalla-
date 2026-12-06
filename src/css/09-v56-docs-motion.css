@@ -6859,3 +6859,8 @@ button.hs9a::after{content:"";position:absolute;inset:-8px -6px}
 #qa .stps.strw .stp b.op{font-size:10.5px}
 @container stw (min-width:470px){#qa .stps.strw .stp{flex-basis:calc((100% - (var(--k2,6) - 1) * 6px) / var(--k2,6))}}
 @container stw (max-width:320px){#qa .stps.strw .stp{flex-basis:calc((100% - (var(--k3,3) - 1) * 6px) / var(--k3,3))}}
+/* v120.3 کادر انتخابی بالای کیبورد در همه صفحه‌ها: ته صفحه به اندازه کیبوردی که روی صفحه می‌نشیند (آیفون) جا می‌گیرد تا آخرین کادرها هم بالا بیایند؛
+   در تنظیمات فاکتور پیش‌نمایش چسبان تا وقتی کیبورد باز است می‌چسبد نیست (نصف صفحه را می‌گرفت و کادر زیر کیبورد می‌ماند) */
+html.kbd:not(.qapn) #view::after{content:"";display:block;height:var(--kbh,0px)}
+html.kbd .ivtop{position:static}
+@media (pointer:coarse){#view:has(input:not([type=checkbox]):not([type=radio]):not([type=range]):focus,textarea:focus) .ivtop{position:static}}
