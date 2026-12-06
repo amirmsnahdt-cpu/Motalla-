@@ -48,6 +48,18 @@ setTimeout(()=>{try{const last=+LS.getItem('m_seen_v')||0;if(last&&APP_V>last)to
   window.scrollTo=function(a,b){const v=V();if(!v)return ws(a,b);if(typeof a==='object')v.scrollTo(a);else v.scrollTop=b||0}})();
 const FA='۰۱۲۳۴۵۶۷۸۹';
 const toEn=s=>String(s).replace(/[۰-۹]/g,d=>FA.indexOf(d)).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+/* v120.9 (صاحب اپ: «شماره تماس در فاکتور با این فرمت: 0911-911-5670»): شماره تلفن روی چاپ = رقم انگلیسی با خط تیره.
+   موبایل 4-3-4، تلفن ثابت با پیش‌شماره 3-4-4، تلفن هشت‌رقمی 4-4؛ +98/0098/98 به 0 برمی‌گردد؛ شماره ناشناخته همان‌طور که نوشته شده (با رقم انگلیسی).
+   telH = HTML: هر شماره در یک bdi چپ‌به‌راست (وگرنه در متن فارسی تکه‌ها جابه‌جا خوانده می‌شوند)، چند شماره با «،» */
+function telFmt(s){const s0=toEn(String(s||'')).trim();let d=s0.replace(/[^\d+]/g,'');
+  if(/^(\+98|0098)9\d{9}$/.test(d))d='0'+d.slice(-10);else if(/^989\d{9}$/.test(d))d='0'+d.slice(2);else if(/^9\d{9}$/.test(d))d='0'+d;
+  if(/^09\d{9}$/.test(d))return d.slice(0,4)+'-'+d.slice(4,7)+'-'+d.slice(7);
+  if(/^0[1-8]\d{9}$/.test(d))return d.slice(0,3)+'-'+d.slice(3,7)+'-'+d.slice(7);
+  if(/^\d{8}$/.test(d))return d.slice(0,4)+'-'+d.slice(4);
+  return s0}
+const telOk=t=>/^\d{3,4}-\d{3,4}(-\d{4})?$/.test(t);
+const telL=s=>String(s||'').split(/\s*(?:[,،/|;]|\sو\s|\s-\s)\s*/).flatMap(p=>{const t=telFmt(p);if(telOk(t)||!/\s/.test(p.trim()))return [t];const w=p.trim().split(/\s+/).map(telFmt);return w.every(telOk)?w:[t]}).filter(Boolean);
+const telH=s=>telL(s).map(t=>'<bdi dir="ltr">'+esc(t)+'</bdi>').join('، ');
 const toFa=s=>String(s).replace(/\d/g,d=>FA[d]);
 const fmt=n=>toFa(Number(n||0).toLocaleString('en-US'));
 /* v61.56 (خواسته صاحب اپ): عدد مبلغ هر چه بزرگ‌تر شود در قاب خودش جا می‌شود و بیرون نمی‌زند.

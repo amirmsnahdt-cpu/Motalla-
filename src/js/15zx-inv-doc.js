@@ -293,7 +293,7 @@ function invDoc(c,t,o){o=o||{};const PF=o.prof||invProf(t),S=o.S?invClean({...IN
   /* v106.4 (صاحب اپ): زیر واریزی‌های در راه، شماره پیگیری واریزی‌ها و رسید (تنظیمات فاکتور › حساب مشتری؛ خالی = چاپ نمی‌شود) */
   /* v117.8 (صاحب اپ: «بنویسم از ساعت ۱۲ ظهر به بعد؛ این قسمت‌ها در تنظیمات فاکتور قابل تنظیم باشد»): متن ابتدای جمله (wdx) و ساعت تماس (wdh) از تنظیمات؛
      جمله بلند (با ساعت) در دو خط: «… با شماره N» / «ساعت … تماس بگیرید» */
-  if(WL.length&&S.wdt){const a=`${esc(S.wdx||WDTX)} با شماره <b class="wa">${esc(toFa(S.wdt))}</b>`,b=`${S.wdh?esc(toFa(S.wdh))+' ':''}تماس بگیرید`;
+  if(WL.length&&S.wdt){const a=`${esc(S.wdx||WDTX)} با شماره <b class="wa">${telH(S.wdt)}</b>`,b=`${S.wdh?esc(toFa(S.wdh))+' ':''}تماس بگیرید`;
     if(wFit(a+' '+b))WL.push(`<span class="wsp"></span>${a} ${b}`);else WL.push(`<span class="wsp"></span>${a}`,`<span class="wsp"></span>${b}`)}
   const WLH=4,WDH=WL.length?+(WL.length*WLH+1.6).toFixed(1):0,WDS=WL.length?`<div class="wds">${WL.map(l=>`<div class="wl">${l}</div>`).join('')}</div>`:'',HB0=ACH+LGH+WDH;
   /* v112.4 نوار عکس‌ها: فقط در برگه آخر، زیر حساب مشتری؛ تا ۶ عکس در یک ردیف (بیشتر = ۵ عکس + «n عکس دیگر»)؛ جدول، نه flex */
@@ -303,7 +303,7 @@ function invDoc(c,t,o){o=o||{};const PF=o.prof||invProf(t),S=o.S?invClean({...IN
     !PHN?'':`<div class="phs"><div class="pht0">${phTtl(PHL)}</div><table class="pht" style="width:${(PHC.length+(PHN>6?1:0))*29}mm"><tr>${PHC.map(r=>`<td><div class="im" style="background-image:url(${r.im})"></div><div class="cp"><b>${r.w}</b> ${r.n}</div></td>`).join('')}${PHN>6?`<td class="mo"><div class="im"></div><div class="cp"><b>${toFa(PHN-5)}</b> عکس دیگر</div></td>`:''}</tr></table></div>`;let PHS=PHS0;
   const LGD=!LGH?'':!KD.some(K=>RJ.some(j=>K.v[j]))?'<div class="lgd"></div>':`<div class="lgd"><em class="vd">${WR[1]}</em> یعنی مشتری به مطلا بدهکار است<s>·</s><em class="vc">${WR[2]}</em> یعنی ${S.wr==='c'?'مشتری از مطلا طلبکار است':'مطلا به مشتری بدهکار است'}</div>`;
   /* ---- اندازه تکه‌های برگه: سربرگ کوتاه‌تر وقتی نه لوگو هست نه خوشنویسی؛ پانویس به اندازه چیزهایی که روشن است؛ هر چه آزاد شود به قاب ردیف‌ها می‌رسد ---- */
-  const shop=(cfgRec()||{}).shop||{},shopL=[[shop.nm],[shop.ad],[shop.tel&&toFa(shop.tel),1],[shop.ig,1]].map(([v,l])=>[clean(v||''),l]).filter(x=>x[0]).map(([v,l])=>l?'<bdi dir="ltr">'+esc(v)+'</bdi>':esc(v)).join('<s>·</s>');
+  const shop=(cfgRec()||{}).shop||{},shopL=[[shop.nm],[shop.ad],[shop.tel&&telL(shop.tel).join('، '),2],[shop.ig,1]].map(([v,l])=>[clean(v||''),l]).filter(x=>x[0]).map(([v,l])=>l===2?telH(v):l?'<bdi dir="ltr">'+esc(v)+'</bdi>':esc(v)).join('<s>·</s>');
   const calOK=S.cal&&TTL.length>0&&TTL.every(w=>INVCAL[w]),HDH=S.lp!=='n'||calOK?17:13.4,FTH=S.th?10.4:S.sgc||S.sgs||S.shp?5.6:0,NL=S.note?(tw(S.note)*.74>176?2:1):0,NTH=NL?NL*3.4+.8:0,/* v97.5: کاغذ ۲۱×۱۴ سانت (دسته‌فاکتور) — همان برگه، ۸ میلی‌متر کوتاه‌تر؛ فقط جای ردیف‌ها کم می‌شود */XH=S.paper==='b14'?8:0,ZN=+(117.2-XH-HDH-(FTH?1.2+FTH:0)-NTH).toFixed(2);
   /* ---- چیدن برگه‌ها: نوار و اولین ردیفش از هم جدا نمی‌شوند؛ ردیف آخر باید با «حساب مشتری» در یک برگه جا شود ---- */
   const LNS=[];let rn=0;GM.forEach(([k,cap])=>{GR[k].forEach((r,i)=>LNS.push({r,i:caps?i:rn++,gi:i,cap:caps?cap:'',pre:!caps&&GM.length>1&&r.py?r.py+' · ':''}));if(S.sum&&'sbiouv'.includes(k)&&(GR[k].filter(y=>y.av).length>1||('uv'.includes(k)&&GR[k].filter(y=>y.g7).length>1)))LNS.push({smk:k,lab:{s:'فروش',b:bW,i:'دریافت',o:'پرداخت',u:'تحویل '+kdL('u'),v:'دریافت '+kdL('v')}[k],cap:caps?cap:''})});
@@ -331,7 +331,7 @@ function invDoc(c,t,o){o=o||{};const PF=o.prof||invProf(t),S=o.S?invClean({...IN
   /* ---- سربرگ و نوار مشتری ---- */
   const ttlH=calOK?Math.min(16,+(16*(S.lp==='r'?62:68)/invCalW(TTL,16,TTL[0]==='صورت'?110:230)).toFixed(2)):0;
   const TT=calOK?invCal(TTL,ttlH,TTL[0]==='صورت'?110:230):`<b class="tp${TTL.join(' ').length>14?' sm':''}">${esc(TTL.join(' '))}</b>`,LG=S.lp==='n'?'':'<span class="lg" role="img" aria-label="طلای مطلا"></span>',cn=S.cn&&typeof cnOf==='function'?cnOf(c,t):null;
-  const CUN=(c.title?c.title+' ':'')+cuName(c),cuX=[S.cno&&c.cno?`<span class="ph">شماره ${toFa(c.cno)}</span>`:'',S.ph&&c.phone?`<span class="ph"><bdi dir="ltr">${esc(toFa(c.phone))}</bdi></span>`:'',S.nid&&c.nid?`<span class="ph">کد ملی <bdi dir="ltr">${esc(toFa(c.nid))}</bdi></span>`:''].join('');
+  const CUN=(c.title?c.title+' ':'')+cuName(c),cuX=[S.cno&&c.cno?`<span class="ph">شماره ${toFa(c.cno)}</span>`:'',S.ph&&c.phone?`<span class="ph">${telH(c.phone)}</span>`:'',S.nid&&c.nid?`<span class="ph">کد ملی <bdi dir="ltr">${esc(toFa(c.nid))}</bdi></span>`:''].join('');
   const RT=(t.rate||eOwn)&&(S.mz||S.g18)?`<div class="f rt">${S.mz?`<small>${eOwn?'مظنه':'مظنه روز'}</small><b>${fmt(eMz)}</b>`:''}${S.g18?`<small${S.mz?' class="s2"':''}>هر گرم ۱۸ عیار</small><b>${fmt(eG18)}</b>`:''}</div>`:'';
   const cuAv=184-13-(S.cno&&c.cno?17:0)-(S.ph&&c.phone?27:0)-(S.nid&&c.nid?34:0)-(RT?(S.mz?41:0)+(S.g18?46:0)+6:0),cuW=tw(CUN)*1.22,cuC=cuW<=cuAv?'':cuW*.87<=cuAv?' class="l1"':' class="l2"';
   const CP=S.paper==='a42'||S.copy?['نسخه مشتری','نسخه فروشگاه']:[''];
