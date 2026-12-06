@@ -45,13 +45,13 @@ const RPL=[
   ['sum','خلاصه وضعیت','موجودی، طلب و بدهی به طلا و تومان؛ کل وضعیت و مانده سود','rep','g','a',0],
   ['bal','مانده حساب و مدت','مانده هر حساب و از چند روز پیش باز است','users','v','a',0],
   ['moin','دفتر معین','گردش یک یا چند حساب در یک بازه','list','b','a',1],
-  ['ppl','کارکرد اشخاص','فروش، خرید، دریافت و پرداخت هر حساب','user','v','a',1],
+  ['ppl','کارکرد اشخاص','فروش و خرید خالص، دریافت و پرداخت هر حساب','user','v','a',1],
   ['cap','سهم شرکا','درصد هر شریک از خلاصه وضعیت به طلا و تومان','split','v','a',0],
-  ['exp','هزینه‌ها','سندهای حساب‌های هزینه','tag','r','a',1],
+  ['exp','هزینه‌ها','حساب‌های هزینه و کسر و اضافه‌های برچسب‌دار','tag','r','a',1],
   ['stk','موجودی اجناس','موجودی هر کالا و مدت خواب آن','coin','a','g',0],
   ['abs','موجودی آبشده و متفرقه','تکه‌های آبشده موجود و طلای متفرقه','coin','a','g',0],
-  ['gds','کارکرد اجناس','فروش و خرید هر کالا','ring','a','g',1],
-  ['cond','دفتر شرطی','آبشده‌هایی که عیارشان ثبت نشده','clock','a','g',0],
+  ['gds','کارکرد اجناس','فروش خالص، خرید خالص و گردش هر کالا','ring','a','g',1],
+  ['cond','دفتر شرطی','آبشده شرطی باز و جواب‌دار','clock','a','g',0],
   ['fwd','دفتر فردایی','فروش و خرید پولی (طلا تحویل نشده)','swap','a','g',1],
   ['mov','گردش موجودی','ورود و خروج صندوق یا هر کالا با مانده بعد از هر ردیف','swap','a','g',1],
   ['gfx','تأثیر نوسان طلا','اثر بالا و پایین رفتن قیمت بر دارایی طلا','rep','a','g',0],
@@ -127,26 +127,6 @@ const rpEmpty=t=>`<div class="rpem">${ic('info')}<b>${t||'در این بازه �
 const rpHead=(sub,sm)=>{const D=rpDef(RPT.k)||[];return `<div class="rphd t-${D[4]||'b'}${sm?' hx':''}"><i>${IC[D[3]]?ic(D[3]):ic('list')}</i><span><b>${D[1]||''}</b><small>${sub||D[2]||''}</small></span>${sm||''}</div>`};
 /* ---------- گزارش‌ها ---------- */
 const RPF={
-day(){/* بازبینی گزارش‌ها: فهرست = هر سندِ هر حساب یک بار (طرف دوم حواله‌ها و سندهای خودکار بانک تکرار نمی‌شود؛ سندهای قدیمی غیر inv هم می‌آیند).
-     جمع‌ها = حساب‌های غیربانکی (طرف دوم حواله مشتری به مشتری، دریافت/پرداختِ همان حساب است — مثل کارکرد اشخاص)؛ حساب بانک مشتری نیست و «مانده قبلی» دریافت یا پرداخت نیست.
-     قبلاً هر کارتخوان/حواله به بانک یک بار «دریافت» و یک بار «پرداخت» شمرده می‌شد و سند آینه‌اش دوباره در فهرست بود */
-  const L=rpDocs(1).filter(z=>rpPrim(z.t)).sort((a,b)=>String(b.t.date+(b.t.at||'')).localeCompare(String(a.t.date+(a.t.at||''))));
-  let S=0,I=0,O=0;rpDocs(0).forEach(({t})=>{const d=rpDocSum(t);S+=d.s;I+=d.i;O+=d.o});
-  let last='',h='';L.slice(0,500).forEach(({c,t})=>{if(t.date!==last){last=t.date;const r=relDay(t.date);h+=`<div class="fday">${['امروز','دیروز','فردا'].includes(r)?r+'، ':''}${esc(dates(t.date).fa)}</div>`}h+=rpTxRow(c,t)});
-  return rpPerH()+rpSum([['سند',rpN(L.length),''],['فروش',fmt(S),'r','تومان'],['دریافت',fmt(I),'b','تومان'],['پرداخت',fmt(O),'r','تومان']].slice(0,4))+(L.length?`<div class="rpls">${h}</div>`+rpTrunc(L.length,500,'سند','تازه‌ترها آمده؛ برای بقیه بازه را کوتاه‌تر کنید'):rpEmpty())},
-ppl(){const M=new Map();for(const {c,t} of rpDocs(0)){const o=M.get(c.id)||{c,n:0,s:0,b:0,i:0,o:0,gi:0,go:0,pi:0,po:0},d=rpDocSum(t);o.n++;for(const k in d)o[k]+=d[k];M.set(c.id,o)}
-  const A=[...M.values()].sort((x,y)=>(y.s+y.b)-(x.s+x.b)),t=k=>A.reduce((s,o)=>s+o[k],0);
-  const part=(l,v,c)=>v?`<i class="${c}">${l} ${fmt(Math.round(v))}</i>`:'';
-  return rpPerH()+rpSum([['فروش',fmt(t('s')),'r','تومان'],['خرید',fmt(t('b')),'b','تومان'],['حساب فعال',rpN(A.length),'']])
-   +(A.length?`<div class="rpls">${A.map(o=>rpRow({cls:'tall',av:rpAv(o.c),t:esc(cuName(o.c)),s:`<span class="rppl">${rpN(o.n)} سند ${part('فروش',o.s,'r')}${part('خرید',o.b,'b')}${part('دریافت',o.i,'b')}${part('پرداخت',o.o,'r')}${part('مانده قبلی بدهکاریم',o.pi,'b')}${part('مانده قبلی طلبکاریم',o.po,'r')}${o.gi?`<i class="a">دریافت طلا ${wFmt(o.gi)}</i>`:''}${o.go?`<i class="a">تحویل طلا ${wFmt(o.go)}</i>`:''}</span>`,v:`<em class="z"><b>${fmt(Math.round(o.s+o.b))}</b><small>گردش</small></em>`,at:` data-act="rpCu" data-id="${o.c.id}"`})).join('')}</div>`:rpEmpty())},
-gds(){const M=new Map(),G=k=>{let o=M.get(k);if(!o){o={k,sw:0,sa:0,bw:0,ba:0,iw:0,ow:0,n:0,u:'گرم'};M.set(k,o)}return o};
-  for(const {t} of rpDocs(0)){if(t.type!=='inv')continue;(t.items||[]).forEach(it=>{const o=G(it.k||'کالا');o.sw+=+it.w||0;o.sa+=+it.tot||0;o.n++});
-    (t.xr||[]).forEach(x=>{if(!x||rpPv(x))return;const g=x.a==='gold',k=g?(x.pul?'طلای پولی':x.pz?'سکه پارسیان':(x.cat==='تعویض'||x.cat==='مرجوعی'?'متفرقه':x.cat||'متفرقه')):((XA[x.a]||{}).t||x.a),o=G(k),q=g?xrWt(x):(parseFloat(x.q)||0);if(!g)o.u=(XA[x.a]||{}).u||'عدد';o.n++;
-      if(x.t==='sell'){o.sw+=q;o.sa+=+x.amount||0}else if(x.t==='buy'){o.bw+=q;o.ba+=+x.amount||0}else if(x.t==='in')o.iw+=q;else if(x.t==='out')o.ow+=q})}
-  const A=[...M.values()].sort((x,y)=>(y.sa+y.ba)-(x.sa+x.ba)||(y.sw+y.bw)-(x.sw+x.bw)),W=(v,u)=>u==='گرم'?wFmt(v):qFmt(v);
-  const sw=A.filter(o=>o.u==='گرم').reduce((s,o)=>s+o.sw,0),bw=A.filter(o=>o.u==='گرم').reduce((s,o)=>s+o.bw,0);
-  return rpPerH()+rpSum([['طلای فروخته',wFmt(sw)+' گرم','r'],['طلای خریده',wFmt(bw)+' گرم','b'],['قلم',rpN(A.length),'']])
-   +(A.length?`<div class="rpls">${A.map(o=>rpRow({cls:'tall',av:`<i class="rpav g">${ic(o.u==='گرم'?'ring':'coin')}</i>`,t:esc(o.k),s:`<span class="rppl">${o.sw?`<i class="r">فروش ${W(o.sw,o.u)} ${o.u}</i>`:''}${o.bw?`<i class="b">خرید ${W(o.bw,o.u)} ${o.u}</i>`:''}${o.iw?`<i class="a">دریافت ${W(o.iw,o.u)}</i>`:''}${o.ow?`<i class="a">تحویل ${W(o.ow,o.u)}</i>`:''}</span>`,v:(o.sa?`<em class="z"><b>${fmt(Math.round(o.sa))}</b><small>فروش · تومان</small></em>`:'')+(o.ba?`<em class="z"><b>${fmt(Math.round(o.ba))}</b><small>خرید · تومان</small></em>`:'')})).join('')}</div>`:rpEmpty())},
 tr(){const K={};let gS=0,gSa=0,gB=0,gBa=0,gI=0,gO=0,iS=0;
   for(const {t} of rpDocs(0)){if(t.type!=='inv')continue;(t.items||[]).forEach(it=>{gS+=(+it.w||0)*(+it.ay||750)/750;iS+=+it.tot||0});
     (t.xr||[]).forEach(x=>{if(!x||rpPv(x))return;const g=x.a==='gold',q=g?xrWt(x)*(+x.ay||750)/750:(parseFloat(x.q)||0),a=+x.amount||0;if(g){if(x.t==='sell'){gS+=q;gSa+=a}else if(x.t==='buy'){gB+=q;gBa+=a}else if(x.t==='in')gI+=q;else if(x.t==='out')gO+=q;return}
@@ -167,13 +147,7 @@ prof(){const M=new Map();let AJ=0,PR=0,TX=0,N=0,DS=0;
   return rpPerH()+rpSum([['اجرت',fmt(AJ),'g','تومان'],['سود واقعی',fmt(PR),PR<0?'r':'g',DS?'پس از '+fmt(DS)+' تخفیف':'تومان'],['جمع',fmt(AJ+PR),'g',rpN(N)+' قلم']])
    +`<div class="rpnote">${ic('info')} فقط اجرت و سود کالاهایی که در سند فروخته شده، پس از کم کردن تخفیف همان سند؛ سود خرید و فروش طلای متفرقه و پولی در این عدد نیست${TX?' · مالیات '+fmt(TX)+' تومان جدا':''}</div>`
    +(A.length?`<div class="rpls">${A.map(o=>rpRow({av:`<i class="rpav g">${ic('ring')}</i>`,t:esc(o.k),s:`${rpN(o.n)} قلم · ${wFmt(o.w)} گرم · اجرت ${fmt(o.aj)}`,v:`<em class="g"><b>${fmt(Math.round(o.aj+o.pr))}</b><small>اجرت + سود</small></em>`})).join('')}</div>`:rpEmpty('در این بازه کالایی فروخته نشده'))},
-exp(){const L=rpDocs(1).filter(z=>z.c.grp==='هزینه').sort((a,b)=>String(b.t.date).localeCompare(String(a.t.date)));const tot=L.reduce((s,z)=>s+(txD(z.t).r||0),0);
-  return rpPerH()+rpSum([['جمع هزینه‌ها',fmt(Math.abs(tot)),'r','تومان'],['سند',rpN(L.length),'']])+(L.length?`<div class="rpls">${(()=>{let last='',h='';L.forEach(({c,t})=>{if(t.date!==last){last=t.date;h+=`<div class="fday">${esc(dates(t.date).fa)}</div>`}h+=rpTxRow(c,t)});return h})()}</div>`:rpEmpty('حساب هزینه‌ای در این بازه سند ندارد'))},
-cond(){const R=[];for(const c of CU())for(const t of (c.txs||[])){if(!t||t.del||t.type!=='inv')continue;[...(t.items||[]),...(t.xr||[])].forEach(o=>{if(o.sh===1)R.push({c,t,o})})}
-  /* بازبینی گزارش‌ها: شرطیِ گرفته‌شده (خرید/دریافت) و داده‌شده (فروش/تحویل) جدا جمع می‌شود — یک عددِ سرجمع دو جهت مخالف را با هم جمع می‌کرد و با موجودی «آبشده شرطی» اشتباه گرفته می‌شد */
-  R.sort((a,b)=>String(a.t.date).localeCompare(String(b.t.date)));const wO=o=>o.a?xrWt(o):(+o.w||0),isOut=o=>!!o.ab||o.t==='sell'||o.t==='out',wi=R.filter(z=>!isOut(z.o)).reduce((s,z)=>s+wO(z.o),0),wo=R.filter(z=>isOut(z.o)).reduce((s,z)=>s+wO(z.o),0);
-  return rpBar(0)+rpSum([['خرید و دریافت',wFmt(wi)+' گرم','b','شرطی'],['فروش و تحویل',wFmt(wo)+' گرم','r','شرطی'],['ردیف',rpN(R.length),'']])+(R.length?`<div class="rpls">${R.map(({c,t,o})=>rpRow({av:rpAv(c),t:esc(cuName(c)),s:`${o.t==='sell'||o.ab?'فروش':o.t==='out'?'تحویل':o.t==='buy'?'خرید':'دریافت'} · ${dates(t.date).fa} · ${rpN(rpDays(t.date))} روز${o.ang?' · انگ '+esc(o.ang):''}`,v:`<em class="a"><b>${wFmt(wO(o))}</b><small>گرم</small></em>`,at:` data-act="rpTx" data-cu="${c.id}" data-tx="${t.id}"`})).join('')}</div>`:rpEmpty('آبشده شرطی بازی نیست'))},
-/* v122.0: fwd، chq، cap و گزارش‌های تازه mov و pnl در 15zz-zzzz-zrp.js */
+/* v122.0: fwd، chq، cap و گزارش‌های تازه mov و pnl در 15zz-zzzz-zrp.js؛ v122.1: day، ppl، gds، exp و cond در 15zz-zzzz-zrq.js */
 gfx(){let gOwe=0,gDue=0;for(const c of CU()){if(c.grp==='بانک')continue;const g=cuBal(c).G;if(g>0)gOwe+=g;else gDue+=-g}
   let st=0;try{for(const [k,o] of gdStockAll()){if(XA[k]||gCat(k)==='سایر')continue;st+=+o.w||0}}catch(_){}
   const net=st+gDue-gOwe,P=+rtRef0()||0,v=Math.round(net*P),p1=Math.round(Math.abs(net)*P/100);
@@ -190,7 +164,8 @@ function vRpt(){if(PARENT.cust==='rpt')PARENT.cust='custs';const D=rpDef(RPT.k);
 /* v122.0 (صاحب اپ، عکس‌های «به انتخاب خودم» کیمیا): پیش‌فرض‌های هر گزارش در یک جا (RPC0)؛ «برگشت به حالت پیش‌فرض» هم همین را می‌گیرد */
 const RPC0=()=>({bal:{pr:'all',at:'',side:'bal',tab:'g',grp:[],ids:[],kd:[],sum:0,tol:0,age:'o',gage:0,bd:30},moin:{ids:[],asc:0,sum:0,nog:0,kd:[],avg:0,pct:0,cp:0},
   stk:{pr:'all',at:'',tab:'g',grp:[],gk:[],z:0,fee:'',tol:0},abs:{pr:'all',at:'',kd:['a','s','m']},
-  chq:{pr:'all',ty:[],st:[]},fwd:{pr:'all',tab:'g',grp:[],ids:[],fr:[],to:[]},mov:{k:'cash',asc:1},pnl:{k:'g',it:1,P:0},cap:{b:'p'}});
+  chq:{pr:'all',ty:[],st:[]},ppl:{pr:'all',dir:'o',ty:['s','rt'],gt:'k',gk:[],gg:[],ay:[],tab:'p',ids:[],grp:[]},gds:{pr:'all',dir:'o',ty:['s','rt'],gt:'k',gk:[],gg:[],ay:[],tab:'p',ids:[],grp:[]},
+  day:{pr:'all',sum:0,asc:0,pct:0,cp:0,ty:[],sp:[],gt:'k',gk:[],gg:[],us:[],tab:'p',ids:[],grp:[]},exp:{pr:'all',tg:[],ha:[],us:[],tab:'p',ids:[],grp:[]},cond:{v:'o',d:[],tab:'p',ids:[],grp:[]},fwd:{pr:'all',tab:'g',grp:[],ids:[],fr:[],to:[]},mov:{k:'cash',asc:1},pnl:{k:'g',it:1,P:0},cap:{b:'p'}});
 const RPC=RPC0();
 const rpC=()=>RPC[RPT.k]||{};
 const rpPre=L=>`<div class="seg rpseg2">${L.map(([v,t])=>`<button class="${rpC().pr===v?'on':''}" data-act="rpPr" data-v="${v}">${t}</button>`).join('')}</div>`;
@@ -222,6 +197,7 @@ function rpCusHTML(){const k=RPT.k,C=rpC(),D=rpDef(k)||[],sec=(t,h)=>`<div class
        :sec('گروه جنس'+(C.grp.length?' · '+toFa(C.grp.length)+' انتخاب':' · همه'),G.map(([v,l])=>rpCk(C.grp.includes(v),'rpMul',`data-f="grp" data-v="${v}"`,l,'',null,ic(v==='c'||v==='f'?'coin':'ring'))).join('')))}
   if(k==='sum')b=smCusH(sec);
   if(!b&&typeof rp2Cus==='function')b=rp2Cus(k,sec,C)||'';
+  if(!b&&typeof rp3Cus==='function')b=rp3Cus(k,sec,C)||'';
   if(k==='abs'){b=sec('چه چیزی بیاید',[['a','آبشده','تکه‌های آبشده موجود'],['s','آبشده شرطی','عیارش هنوز ثبت نشده'],['m','متفرقه','طلای دست‌دوم']].map(([v,l,s])=>rpCk(C.kd.includes(v),'rpMul',`data-f="kd" data-v="${v}"`,l,s,null,ic('coin'))).join(''))}
   return `<div class="sh-h"><div><b>به انتخاب خودم</b><small class="shsub">${esc(D[1]||'')}</small></div><button class="x" data-act="close" aria-label="بستن">×</button></div><div class="srw">${b}<button type="button" class="btn gold srgo" data-act="rpCusOk">${ic('check')} تأیید</button></div>`}
 ACT.rpCus=()=>{if(!RPC[RPT.k])return ACT.rpFilt&&ACT.rpFilt();sheet(rpCusHTML());rpMqBind()};
@@ -254,7 +230,7 @@ function rpBalCnt(){const C=RPC.bal,o={},ids=C.tab==='p'&&C.ids.length?new Set(C
 
 /* نوار بالای گزارش‌های تنظیم‌دار: جستجو + «به انتخاب خودم» (+ «تا تاریخ» یا «بازه») — همان کادر جستجوی برنامه */
 /* v122.0: دکمه «انتخاب» روشن = تنظیمی غیر از پیش‌فرض داده شده (گزارش‌های بدون حالت آماده) */
-const rpCusN=k=>{const C=RPC[k],D=RPC0()[k];if(!C||!D)return 0;let n=0;for(const f in D){if(f==='pr'||f==='at'||f==='k'||(k==='moin'&&f==='ids'))continue;if(JSON.stringify(C[f])!==JSON.stringify(D[f]))n++}return n};
+const rpCusN=k=>{const C=RPC[k],D=RPC0()[k];if(!C||!D)return 0;let n=0;for(const f in D){if(f==='pr'||f==='at'||f==='k'||f==='v'||(k==='moin'&&f==='ids'))continue;if(JSON.stringify(C[f])!==JSON.stringify(D[f]))n++}return n};
 function rpBar2(o){const D=rpDef(RPT.k)||[],C=rpC(),cu=C.pr==='c'||(RPT.k==='moin'&&C.ids.length)||(!C.pr&&rpCusN(RPT.k)>0);
   return `<div class="stmbar rpsb"><div class="fsearch stms2">${ic('search')}<input id="rpQ" type="search" enterkeyhint="search" autocomplete="off" placeholder="جستجو در ${esc(D[1]||'گزارش')}…" value="${esc(RPT.q)}">${RPT.q?`<button type="button" class="x" data-act="rpQClr" aria-label="پاک کردن جستجو">×</button>`:''}<button type="button" class="cufbtn${cu?' on':''}" data-act="rpCus" aria-label="به انتخاب خودم">${ic('filter')}<span>${o.cl||'انتخاب'}</span>${RPT.k==='moin'&&C.ids.length?`<em>${toFa(C.ids.length)}</em>`:''}</button>${o.at?`<button type="button" class="cufbtn${C.at?' on':''}" data-act="rpAt" aria-label="تا تاریخ">${ic('cal')}<span>${C.at?esc(dates(C.at).fa.replace(/ [۰-۹]{4}$/,'')):'امروز'}</span></button>`:''}${o.per?`<button type="button" class="cufbtn${RPT.f||RPT.t?' on':''}" data-act="rpRange" aria-label="بازه تاریخ">${ic('cal')}<span>${esc(RPT.f||RPT.t?rpPerTx():'بازه')}</span></button>`:''}</div></div>`}
 RPF.bal=function(){xaSync();const C=RPC.bal,at=C.at,pr=C.pr,side=pr==='bad'?'dr':pr==='all'?'bal':C.side,kd=pr==='c'?C.kd:[],tol=pr==='c'?C.tol:0,has=k=>!kd.length||kd.includes(k);
