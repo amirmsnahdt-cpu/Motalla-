@@ -91,30 +91,37 @@ const ckNmRow=q0=>`<button type="button" class="ptm-br add" data-act="ckNm"><spa
 ACT.ckNm=()=>{ckRead();const n=clean(CK.q||'');if(!n){toast('نام طرف حواله را در جستجو بنویسید',true);const I=$('ckQ');if(I)I.focus();return}CK.sel={k:'nm',n};ckRe('ckA')};
 /* v100.4 (خواسته صاحب اپ: «لیست مشتری‌ها و حواله به بانک مثل کارتخوان؛ اسم و مبلغ کامل دیده شود»): ردیف‌ها همان ردیف فهرست بانک‌های دستگاه کارتخوان (ptm-br):
    نام کامل (در صورت نیاز دو خط، بدون … )، زیرش مبلغ کامل؛ داخل صفحه همان دستگاه (ckDev) */
-const ckPr=(k,id,name,lab,v,sub,ib,ec)=>`<button type="button" class="ptm-br" data-act="ckPick" data-k="${k}" data-id="${id}"><span class="ckbi pa">${esc(userInit(name||'؟'))}</span><span class="tx"><b>${esc(name)}</b>${v!=null?`<small>${lab} <em${ec?' class="'+ec+'"':''}>${fmt(v)}</em></small>`:lab?`<small>${lab}</small>`:''}${sub?`<small class="s2">${sub}</small>`:''}${ib?`<small class="s3">${ic('bank')}${esc(ib)}</small>`:''}</span></button>`;
-function ckList(){const q0=clean(CK.q||''),q=nzName(toEn(q0)),dOk=pDig(q0);
+function ckList(){const q0=clean(CK.q||''),q=nzName(toEn(q0)),dOk=pDig(q0),QM=ckQM(q0);
   /* v114.4 (صاحب اپ: «در حواله از مشتری مبلغ بدهی مشتری نوشته شود و مشتری‌هایی که به ما بدهکارند لیست شوند که واریزی از آن‌ها انجام شود»):
-     اول حساب‌هایی که به ما بدهکارند (بیشترین بدهی بالا) با مبلغ «طلبکاریم»، بعد بقیه با مانده خودشان؛ زیر نام تلفن و گروه */
-  if(ckOut()){const NC=CK.lim||40,L=CU().filter(c=>String(c.id)!==String(sv.cuId)&&c.grp!=='بانک'&&(!q||cuHit(c,q,dOk))).map(c=>({c,r:Math.round(cuBal(c).R||0)})),D=L.filter(o=>o.r<0).sort((a,b)=>a.r-b.r),O=L.filter(o=>o.r>=0).sort((a,b)=>(b.r>0)-(a.r>0)||String(b.c.lastAt||'').localeCompare(String(a.c.lastAt||'')));
-    /* v114.8 (صاحب اپ: «اونایی که بدهکاریم لیست طلبکارا بیاد»): فقط بدهکاران به ما؛ حساب‌های دیگر نه */const D1=D.slice(0,NC),more=D.length-D1.length,sub=c=>[c.phone?'<bdi dir="ltr">'+esc(toFa(c.phone))+'</bdi>':'',c.grp&&c.grp!=='مشتری'?esc(c.grp):''].filter(Boolean).join('، ');
-    const row=o=>ckPr('cu',o.c.id,cuName(o.c),o.r<0?'طلبکاریم':o.r>0?'بدهکاریم':'تسویه',o.r?Math.abs(o.r):null,sub(o.c),'',o.r<0?'kr':'');
-    return (D1.length?`<div class="ptm-bt">به ما بدهکارند · از حساب آن‌ها <em class="ddbs">${fmt(D.reduce((s,o)=>s-o.r,0))}</em></div>`+D1.map(row).join(''):`<div class="ptm-bt">${q?'بدهکاری با این نام پیدا نشد':'هیچ حسابی به ما بدهکار نیست'}</div>`)
-      +(more>0?`<button type="button" class="ptm-br add" data-act="ckMore"><span class="ckbi">${ic('chev')}</span><span class="tx"><b>نمایش بیشتر</b><small>${toFa(String(more))} حساب دیگر · یا نام را جستجو کنید</small></span></button>`:'')+ckNmRow(q0)}
+     اول حساب‌هایی که به ما بدهکارند (بیشترین بدهی بالا) با مبلغ «طلبکاریم»؛ زیر نام تلفن و گروه
+     v121.0 (صاحب اپ: «بانک‌ها مشخص باشد؛ فیلترهای جستجو روی همه چیز؛ شبا و کارت و مشخصات حساب را داشته باشم»):
+     جستجو = نام (هوشمند، cuHit) یا هر چیز دیگر حساب: تلفن، گروه، شماره مشتری، بانک، شبا، کارت، صاحب حساب، مبلغ (ckQM)؛ هر ردیف خط بانک و دکمه «شبا» دارد (ckPr2) */
+  if(ckOut()){const NC=CK.lim||40,L=CU().filter(c=>String(c.id)!==String(sv.cuId)&&c.grp!=='بانک').map(c=>({c,r:Math.round(cuBal(c).R||0)})).filter(o=>o.r<0&&(!q||cuHit(o.c,q,dOk)||ckCuQ(o.c,QM,Math.abs(o.r)))),D=L.sort((a,b)=>a.r-b.r);
+    /* v114.8 (صاحب اپ: «اونایی که بدهکاریم لیست طلبکارا بیاد»): فقط بدهکاران به ما؛ حساب‌های دیگر نه */const D1=D.slice(0,NC),more=D.length-D1.length,sub=c=>[c.phone?telH(c.phone):'',c.grp&&c.grp!=='مشتری'?esc(c.grp):''].filter(Boolean).join('، ');
+    const row=o=>ckPr2({k:'cu',id:o.c.id,n:cuName(o.c),lab:'طلبکاریم',v:Math.abs(o.r),ec:'kr',s:sub(o.c),A:ckIbA(o.c)});
+    return (D1.length?`<div class="ptm-bt">به ما بدهکارند · از حساب آن‌ها <em class="ddbs">${fmt(D.reduce((s,o)=>s-o.r,0))}</em></div>`+D1.map(row).join(''):`<div class="ptm-bt">${q?'بدهکاری با این جستجو پیدا نشد':'هیچ حسابی به ما بدهکار نیست'}</div>`)
+      +(more>0?`<button type="button" class="ptm-br add" data-act="ckMore"><span class="ckbi">${ic('chev')}</span><span class="tx"><b>نمایش بیشتر</b><small>${toFa(String(more))} حساب دیگر · یا جستجو کنید</small></span></button>`:'')+ckNmRow(q0)}
   /* v114.7 (صاحب اپ: «حواله به مشتری: همه مشتری‌هایی که بدهکاریم به تفکیک روز — امروزها با هم، فرداها با هم، پس‌فرداها و بقیه؛ هر کدام با مبلغ و روز»):
-     هر واریزیِ ارسال‌نشده (حساب‌دار یا بی‌حساب) یک ردیف در گروه روز لیستش؛ طلب آزادِ هر حساب (هنوز در لیست واریز نیست) گروه جدا؛ هر گروه با تعداد و جمع */
-  const C0=oweAccts(q0),D0=oweDeps(q0),t0=todayISO(),t1=isoAdd(t0,1),t2=isoAdd(t0,2),IT=[];
-  const bkS=x=>[ddBk(x),x.iban?'…'+toFa(String(x.iban).slice(-4)):'',holdOf(x)&&holdOf(x)!==clean(x.name||'')?holdOf(x):''].filter(Boolean).join(' · ');
-  const ph=c=>c&&c.phone?'<bdi dir="ltr">'+esc(toFa(c.phone))+'</bdi>':'';
-  C0.forEach(o=>{o.D.forEach(([x,l])=>IT.push({d:ddK(x),k:'dep',id:x.id,n:cuName(o.c),v:l,s:[esc(bkS(x)),x.settled?'بخشی تسویه شده':'',ph(o.c)].filter(Boolean).join('، ')}));
-    if(o.f>0)IT.push({d:'f',k:'cu',id:o.c.id,n:cuName(o.c),v:o.f,s:[o.c.grp?esc(o.c.grp):'',ph(o.c),o.D.length?'واریزی '+ddTx(o.D):''].filter(Boolean).join('، '),ib:typeof cuIbTx==='function'?cuIbTx(o.c):''})});
-  D0.forEach(([x,r])=>IT.push({d:ddK(x),k:'dep',id:x.id,n:fullName(x),v:r,s:[esc(bkS(x)),'بدون حساب'].filter(Boolean).join('، ')}));
-  if(!IT.length)return `<div class="ptm-bt">${q?'کسی در فهرست پیدا نشد':'به هیچ مشتری‌ای بدهکار نیستیم و واریزیِ ارسال‌نشده‌ای نیست'}</div>${ckNmRow(q0)}`;
-  const gk=d=>d==='f'?'f':!d||d<=t0?'0':d===t1?'1':d===t2?'2':'3',GT={0:'امروز',1:'فردا',2:'پس‌فردا',3:'روزهای بعد',f:'طلب آزاد · بیرون از لیست'},G={};
-  IT.forEach(z=>{const k=gk(z.d);(G[k]=G[k]||[]).push(z)});
+     هر واریزیِ ارسال‌نشده (حساب‌دار یا بی‌حساب) یک ردیف در گروه روز لیستش؛ طلب آزادِ هر حساب (هنوز در لیست واریز نیست) گروه جدا؛ هر گروه با تعداد و جمع
+     v121.0: جستجو روی خود هر ردیف هم هست: «سامان» فقط واریزی‌های بانک سامان را نشان می‌دهد، چهار رقم شبا/کارت، مبلغ، «فردا»…؛ اگر هیچ ردیفِ یک حساب جور نبود ولی نام/تلفن حساب جور بود، همه ردیف‌هایش */
+  const C0=oweAccts(''),D0=oweDeps(''),t0=todayISO(),t1=isoAdd(t0,1),t2=isoAdd(t0,2),IT=[];
+  const gk=d=>d==='f'?'f':!d||d<=t0?'0':d===t1?'1':d===t2?'2':'3',GT={0:'امروز',1:'فردا',2:'پس‌فردا',3:'روزهای بعد',f:'طلب آزاد · بیرون از لیست'};
+  const ph=c=>c&&c.phone?telH(c.phone):'';
+  const dA=x=>x.iban?[{d:ibD(x.iban),cd:x.card||'',h:holdOf(x)||clean(x.name||''),n:0}]:[];
+  const dHay=(x,v)=>[ddBk(x),'بانک '+ddBk(x),holdOf(x),fullName(x),x.bank||'',ckDayW(GT[gk(ddK(x))]),ddLab(ddK(x))||'',x.settled?'تسویه':''].join(' ');
+  const dDig=(x,v)=>[ibD(x.iban),x.card,x.code,v,x.phone].map(z=>toEn(String(z||'')).replace(/\D/g,'')).join('|');
+  C0.forEach(o=>{const c=o.c,cH=!!q&&(cuHit(c,q,dOk)||ckCuQ(c,QM,0,1)),its=[];
+    o.D.forEach(([x,l])=>its.push({d:ddK(x),k:'dep',id:x.id,n:cuName(c),v:l,s:[x.settled?'بخشی تسویه شده':'',ph(c)].filter(Boolean).join('، '),A:dA(x),m:!QM||QM(dHay(x,l),dDig(x,l))}));
+    if(o.f>0){const aH=z=>[ibBk(z),'بانک '+ibBk(z),z.h].join(' '),aD=z=>z.d+'|'+toEn(String(z.cd||'')).replace(/\D/g,''),A=QM?[...ckIbA(c)].sort((x,y)=>QM(aH(y),aD(y))-QM(aH(x),aD(x))):ckIbA(c);/* حسابی که با جستجو جور است اول */its.push({d:'f',k:'cu',id:c.id,n:cuName(c),v:o.f,s:[c.grp?esc(c.grp):'',ph(c),o.D.length?'واریزی '+ddTx(o.D):''].filter(Boolean).join('، '),A,
+      m:!QM||QM(['طلب آزاد بیرون از لیست',cuName(c),...A.map(aH)].join(' '),[...A.map(aD),o.f].join('|'))})}
+    const M=its.filter(z=>z.m);(M.length?M:cH?its:[]).forEach(z=>IT.push(z))});
+  D0.forEach(([x,r])=>{if(QM&&!QM(dHay(x,r)+' '+(x.phone||''),dDig(x,r))&&!nzName(fullName(x)+' '+(x.holder||'')).includes(q))return;IT.push({d:ddK(x),k:'dep',id:x.id,n:fullName(x),v:r,s:'بدون حساب',A:dA(x)})});
+  if(!IT.length)return `<div class="ptm-bt">${q?'با این جستجو چیزی پیدا نشد':'به هیچ مشتری‌ای بدهکار نیستیم و واریزیِ ارسال‌نشده‌ای نیست'}</div>${ckNmRow(q0)}`;
+  const G={};IT.forEach(z=>{const k=gk(z.d);(G[k]=G[k]||[]).push(z)});
   const NC=CK.lim||40;let shown=0,more=0;
   const out=['0','1','2','3','f'].filter(k=>G[k]).map(k=>{const L=G[k].sort((a,b)=>k==='3'&&a.d!==b.d?(a.d<b.d?-1:1):b.v-a.v),sum=L.reduce((s2,z)=>s2+z.v,0),room=Math.max(q?20:8,NC-shown),V=L.slice(0,room);shown+=V.length;more+=L.length-V.length;
-    return `<div class="ptm-bt ddh"><span>${GT[k]} <small>${toFa(String(L.length))} مورد</small></span><em class="ddbs">${fmt(sum)}</em></div>`+V.map(z=>ckPr(z.k,z.id,z.n,(k==='3'||k==='0'&&z.d&&z.d<t0?esc(ddLab(z.d))+' · ':'')+'بدهکاریم',z.v,z.s,z.ib||'')).join('')}).join('');
-  return out+(more>0?`<button type="button" class="ptm-br add" data-act="ckMore"><span class="ckbi">${ic('chev')}</span><span class="tx"><b>نمایش بیشتر</b><small>${toFa(String(more))} مورد دیگر · یا نام را جستجو کنید</small></span></button>`:'')+ckNmRow(q0)}
+    return `<div class="ptm-bt ddh"><span>${GT[k]} <small>${toFa(String(L.length))} مورد</small></span><em class="ddbs">${fmt(sum)}</em></div>`+V.map(z=>ckPr2({...z,lab:(k==='3'||k==='0'&&z.d&&z.d<t0?esc(ddLab(z.d))+' · ':'')+'بدهکاریم'})).join('')}).join('');
+  return out+(more>0?`<button type="button" class="ptm-br add" data-act="ckMore"><span class="ckbi">${ic('chev')}</span><span class="tx"><b>نمایش بیشتر</b><small>${toFa(String(more))} مورد دیگر · یا جستجو کنید</small></span></button>`:'')+ckNmRow(q0)}
 /* v61.30: کارتخوان و حساب ما مثل بقیه فهرست‌ها: جستجو بالا، فهرست زیرش */
 /* v86.8 (خواسته صاحب اپ: «در حواله و کارتخوان لیست همه بانک‌ها با موجودی طلبکاریم؛ اسکرول درست؛ افزودن حساب بانکی از همین‌جا
    که در زبانه بانک هم ذخیره شود»): همه حساب‌های نوع بانک (بیشترین موجودی بالا)، لوگو + برچسب رنگی طلبکاریم/بدهکاریم،
@@ -170,7 +177,8 @@ const ckPosHead=()=>{const m=CK.m,out=ckOut(),sig='<span class="ptm-sig"><i></i>
   if(m==='dep'||m==='cust'){const s0=CK.sel;if(!s0)return `<span class="ckbi">${ic('user')}</span><span class="tx"><b>${out?'به حساب چه کسی؟':'به حساب چه کسی پرداخت کرده؟'}</b><small>شخص را از فهرست انتخاب کنید</small></span>`;
     const n=ckSelNm(),cap=ckSelCap(),sub=s0.k==='nm'?'ثبت دستی · بدون حساب':out?(()=>{const c=s0.k==='cu'&&CU().find(z=>String(z.id)===String(s0.id)),r=c?Math.round(cuBal(c).R||0):0;return r<0?'به ما بدهکار است '+fmt(-r):r>0?'بدهکاریم '+fmt(r)+' · به حسابش می‌رود':'مبلغ به حساب این مشتری می‌رود'})():s0.k==='dep'?'واریزی ارسال‌نشده · مانده '+fmt(cap):'بدهکاریم '+fmt(cap);
     const ibt=s0.k==='cu'&&typeof cuIbTx==='function'?cuIbTx(CU().find(q=>String(q.id)===String(s0.id)),1):s0.k==='dep'?(e=>e&&e.iban?[ibanBank(e.iban)||'','…'+toFa(String(e.iban).slice(-4)),holdOf(e)||clean(e.name||'')].filter(Boolean).join(' · '):'')(entries.find(q=>'d'+q.id===String(s0.id)||String(q.id)===String(s0.id))):'';
-    return `<span class="ckbi pa">${esc(userInit(n||'؟'))}</span><span class="tx"><b>${esc(n)}</b><small>${sub}</small>${ibt?`<small class="s3">${ic('bank')}${esc(ibt)}</small>`:''}</span><span class="ptm-chg">تغییر شخص${ic('back').replace('class="i"','class="i ptmcv"')}</span>`}
+    /* v121.0: بانک و شبا در نوار جدا زیر سرتیتر (ckSelIbH)؛ این‌جا فقط وقتی آن نوار نیست */const hasIb=typeof ckSelIbH==='function'&&!!ckSelIbH();
+    return `<span class="ckbi pa">${esc(userInit(n||'؟'))}</span><span class="tx"><b>${esc(n)}</b><small>${sub}</small>${ibt&&!hasIb?`<small class="s3">${ic('bank')}${esc(ibt)}</small>`:''}</span><span class="ptm-chg">تغییر شخص${ic('back').replace('class="i"','class="i ptmcv"')}</span>`}
   const z=ckBkL().find(o=>String(o.id)===String(CK.srcId));return `${z?(bkAvH(z)||`<span class="ckbi">${ic('bank')}</span>`):`<span class="ckbi">${ic('card')}</span>`}<span class="tx"><b>${z?esc(cuName(z)):'کارتخوان'}</b><small>${m==='pos'?'پایانه فروش':out?'حواله از این حساب':'حواله به این حساب'}</small></span><span class="ptm-chg">${CK.pb?'بستن':'تغییر بانک'}${ic('back').replace('class="i"','class="i ptmcv"')}</span>${m==='pos'?sig:''}`};
 /* v98.9 (خواسته صاحب اپ: «پنجره کارتخوان‌ها در خود بانک باشد؛ با زدنش لیست بانک‌ها را بیاورد»): ردیف چیپ بانک‌ها بالای دستگاه برداشته شد؛ سرتیتر خود دستگاه (نام و نشان بانک) دکمه است
    (ACT.ckPosBk، CK.pb) و فهرست بانک‌ها روی صفحه همان دستگاه باز می‌شود (جای صفحه نمایش و دکمه‌ها): هر بانک با نشان و مانده، انتخاب‌شده بالا؛ آخرش «جستجو / حساب بانکی تازه» */
@@ -204,13 +212,13 @@ function ckDev(lf){const m=CK.m,pos=m==='pos',bk=pos||m==='hav',pp=m==='dep'||m=
   const tn=m==='hav'?`<button type="button" class="ptm-tn${CK.kt?' on':''}" data-act="ckTnF" aria-label="شماره پیگیری"><small>پیگیری</small><span id="ckTv" class="ltr${CK.tn?'':' ph'}">${CK.tn?esc(CK.tn):'اختیاری · بزنید'}</span></button>`:'';
   /* v104.4 (خواسته صاحب اپ: «کارتخوان، حواله و نقدی لگ دارد و وقتی واردش می‌شوم می‌پرد»): فهرست فقط وقتی ساخته می‌شود که نشان داده می‌شود
      (نقدی دیگر فهرست اشخاص را نمی‌سازد)؛ فهرست اشخاص اول خالی می‌آید و یک لحظه بعد پر می‌شود (ckBind → ckLz) تا خود دستگاه فوری باز شود */
-  const list=!lst?'':bk?ckPosList():`<div class="ptm-sq">${ic('search')}<input id="ckQ" value="${esc(CK.q||'')}" placeholder="نام، تلفن، شبا یا فاکتور…" autocomplete="off" enterkeyhint="search"></div><div class="ptm-bl" id="ckL">${CK.lzN?ckList():'<div class="ptm-lz"><i></i><i></i><i></i></div>'}</div>`;
+  const list=!lst?'':bk?ckPosList():`<div class="ptm-sq">${ic('search')}<input id="ckQ" value="${esc(CK.q||'')}" placeholder="نام، بانک، شبا، کارت، مبلغ یا روز…" autocomplete="off" enterkeyhint="search"></div><div class="ptm-bl" id="ckL">${CK.lzN?ckList():'<div class="ptm-lz"><i></i><i></i><i></i></div>'}</div>`;
   const ent=CK.lastM!==m;CK.lastM=m;
   const xq=/^xq:/.test(m),XU=xq?((XA[m.slice(3)]||{}).u||'عدد'):'';const st=xq?(ckXv(m.slice(3))>0?'دریافت از مشتری':'تحویل به مشتری'):pos?'خرید':m==='hav'?(out?'حواله از بانک':'حواله به بانک'):m==='cash'?(ckCashOut()?'پرداخت نقدی':'دریافت نقدی'):(out?'حواله به حساب':'حواله از مشتری');
   return `<div class="ptm${ent?' ent':''}${pos?'':' lt'}${CK.kt&&tn?' ktn':''}${lst?' pbl':''}${CK.noan?' noan':''}${tn?' wtn':''}${pp&&!CK.sel?' nopap':''}${ckDevOut()?' dvo':''}${ckTone()==='z'?' dvz':''}" id="posD" style="--bk:${z?bkClr(z):pos?'#334155':'var(--blu)'}">
   ${pp&&!CK.sel?'':`<div class="ptm-pap${K.length?' has':''}">${tn}${ckPhIn()}</div>`}
   <div class="ptm-top"><span class="ptm-slot"></span><span class="ptm-led"></span></div>
-  <div class="ptm-body">${hd}
+  <div class="ptm-body">${hd}${pp&&CK.sel?ckSelIbH():''}
     ${lst?list:`<div class="ptm-lcd" id="posS" data-act="ckAmF"><div class="ptm-st"><span>${st}</span><span class="dt">${esc(dates(sv.date||todayISO()).fa)}</span><span class="sz">${ic('check')}${xq?'مانده صفر می‌شود':'تسویه می‌شود'}</span></div><div class="ptm-v"><small>${xq?'تعداد · '+esc(XU):(pos?'مبلغ تراکنش':'مبلغ')+' · تومان'}</small>${ckAIn('posin')}</div>${cap?`<button type="button" class="ptm-rm" data-act="ckAmt" data-v="${cap}"><small>${xq?'کل مانده':sc&&sc<lf?(s0k()==='dep'?'مانده واریزی':'بدهی ما به او'):'مانده سند'}</small><b>${fmt(cap)}</b><em>بزنید</em></button>`:''}<div class="ptm-msg" id="posM"></div></div>
     ${ckKeys(pos?'':'lt')}`}
     ${pos?'<div class="ptm-bot"><span class="ptm-brand">MOTALLA<b>POS</b></span><span class="ptm-cs"></span></div>':''}
@@ -385,7 +393,7 @@ function ckRead(){const g=id=>{const e=$(id);return e?e.value:undefined};if($('c
 document.addEventListener('keydown',e=>{if(!CK||!CK.m)return;const A=$('ckA');if(!A||!A.readOnly||!A.isConnected||$('ov').classList.contains('hide'))return;const t=e.target;if(t&&t.tagName==='INPUT'&&t!==A)return;const d=toEn(e.key);
   if(/^\d$/.test(d)){e.preventDefault();ACT.ckK({k:d})}else if(e.key==='Backspace'){e.preventDefault();ACT.ckK({k:'bs'})}else if(e.key==='Enter'){e.preventDefault();ACT.ckK({k:'ok'})}});
 function ckLz(){const L=$('ckL');if(!L||!L.querySelector('.ptm-lz'))return;requestAnimationFrame(()=>setTimeout(()=>{const L2=$('ckL');if(!L2||!L2.querySelector('.ptm-lz')||!CK)return;CK.lzN=1;L2.innerHTML=ckList();CK.lzN=0},0))}
-function ckBind(f){phPaint($('sheet'));ckLz();{const BQ=$('ckBQ');if(BQ){BQ.oninput=()=>{CK.sq=BQ.value;const L=$('posLr');if(L){L.innerHTML=ckPosRows();phPaint(L)}};BQ.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();const f=document.querySelector('#posLr .ptm-br');if(f)f.click()}}}}$('sheet').querySelectorAll('.ckphb').forEach(l=>{l.onclick=()=>{ckRead();GAL={k:'row',ck:1}}});const A0=$('ckA');if(A0&&A0.readOnly){A0.onfocus=()=>A0.blur()}const A=A0&&A0.readOnly?null:A0,Q=$('ckQ'),W=$('ckW'),Y=$('ckY');const PS=$('ckS');if(PS)PS.oninput=()=>{CK.sq=PS.value;const P=$('ckPl');if(P)P.innerHTML=ckPick()};
+function ckBind(f){phPaint($('sheet'));ckLz();ckIbPos();{const BQ=$('ckBQ');if(BQ){BQ.oninput=()=>{CK.sq=BQ.value;const L=$('posLr');if(L){L.innerHTML=ckPosRows();phPaint(L)}};BQ.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();const f=document.querySelector('#posLr .ptm-br');if(f)f.click()}}}}$('sheet').querySelectorAll('.ckphb').forEach(l=>{l.onclick=()=>{ckRead();GAL={k:'row',ck:1}}});const A0=$('ckA');if(A0&&A0.readOnly){A0.onfocus=()=>A0.blur()}const A=A0&&A0.readOnly?null:A0,Q=$('ckQ'),W=$('ckW'),Y=$('ckY');const PS=$('ckS');if(PS)PS.oninput=()=>{CK.sq=PS.value;const P=$('ckPl');if(P)P.innerHTML=ckPick()};
   if(A){selOnFocus(A);A.oninput=()=>{const v=num(A.value);A.value=v?v.toLocaleString('en-US'):''};A.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();ACT.ckAdd()}}}
   if(Q){Q.oninput=()=>{CK.q=Q.value;clearTimeout(Q._t);Q._t=setTimeout(()=>{const L=$('ckL');if(L){L.innerHTML=ckList();const u=L.firstElementChild;if(u)u.classList.add('noan')}},100)};const L=$('ckL');if(L)L.onpointerdown=e=>{if(e.target.closest('.stsr'))e.preventDefault()}}
   const GR=$('ckR'),GV=$('ckV'),nv=v=>v?Number(v).toLocaleString('en-US'):'',gx=who=>{const C=ckGxC(),el=$('ckX');if(GR&&who!=='r')GR.value=nv(C.pg);if(GV&&who!=='v')GV.value=nv(C.amount);if(el)el.innerHTML=ckGxRes()};
@@ -538,5 +546,5 @@ ACT.gkAdd=()=>{gkRead();if(!gkAddCore())return;
 /* v113.8 (صاحب اپ: «سرچ می‌کنم و روی کارتخوان یا حساب خاصی می‌زنم، انتخاب نمی‌کند که بیاید بیرون برای مبلغ»):
    وقتی جستجوی فهرست روی دستگاه فوکوس دارد، سربرگ و کاغذ دستگاه پنهان‌اند؛ با زدن ردیف، فیلد فوکوس را از دست می‌داد، آن‌ها برمی‌گشتند و
    ردیف‌ها زیر انگشت جابه‌جا می‌شدند (ردیف دیگری انتخاب می‌شد یا هیچ). پس زدن روی ردیف فوکوس را نمی‌گیرد؛ انتخاب، فهرست و کیبورد را می‌بندد */
-document.addEventListener('pointerdown',e=>{const r=e.target&&e.target.closest&&e.target.closest('.ptm-bl .ptm-br, .ptm-bl .ckgg button');if(!r)return;
+document.addEventListener('pointerdown',e=>{const r=e.target&&e.target.closest&&e.target.closest('.ptm-bl .ptm-br, .ptm-bl .ckgg button, .ptm-bl .ptm-ibt, .ptm-bl .ptm-ibd button');if(!r)return;
   const a=document.activeElement;if(a&&a.matches&&a.matches('.ptm-sq input'))e.preventDefault()},true);
