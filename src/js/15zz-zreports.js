@@ -55,11 +55,13 @@ const RPL=[
   ['fwd','دفتر فردایی','فروش و خرید پولی (طلا تحویل نشده)','swap','a','g',1],
   ['mov','گردش موجودی','ورود و خروج صندوق یا هر کالا با مانده بعد از هر ردیف','swap','a','g',1],
   ['gfx','تأثیر نوسان طلا','اثر بالا و پایین رفتن قیمت بر دارایی طلا','rep','a','g',0],
-  ['tr','تراز خرید و فروش','جمع فروش و خرید طلا، سکه و ارز','rep','g','s',1],
+  ['tr','تراز خرید و فروش','خرید، فروش و تراز طلا، سکه‌ها و ارزها','rep','g','s',1],
   ['prof','سود فروش','اجرت و سود کالاهای فروخته‌شده','rep','g','s',1],
   ['pnl','سود خرید و فروش','خرید و فروش طلا، سکه و ارز هر روز به قیمت روز','rep','g','s',1],
+  ['pl','سود و زیان','سود دوره به طلا و تومان، بخش به بخش','rep','g','s',1],
   ['day','دفتر روزانه','همه سندهای ثبت‌شده در بازه','cal','b','s',1],
   ['chq','دفتر چک','چک‌های دریافتی، پرداختی و بانکی','bank','b','s',1],
+  ['cal','مناسبت‌های تقویم','تعطیل‌های رسمی و مناسبت‌ها؛ روزهای مهم فروش طلا','cal','r','x',0],
   ['hist','تاریخچه کارها','همه کارهای کاربران','clock','b','x',0]];
 const RPG=[['a','حساب‌ها'],['g','طلا و کالا'],['s','فروش و دفترها'],['x','سیستم']];
 const rpDef=k=>RPL.find(z=>z[0]===k);
@@ -127,15 +129,6 @@ const rpEmpty=t=>`<div class="rpem">${ic('info')}<b>${t||'در این بازه �
 const rpHead=(sub,sm)=>{const D=rpDef(RPT.k)||[];return `<div class="rphd t-${D[4]||'b'}${sm?' hx':''}"><i>${IC[D[3]]?ic(D[3]):ic('list')}</i><span><b>${D[1]||''}</b><small>${sub||D[2]||''}</small></span>${sm||''}</div>`};
 /* ---------- گزارش‌ها ---------- */
 const RPF={
-tr(){const K={};let gS=0,gSa=0,gB=0,gBa=0,gI=0,gO=0,iS=0;
-  for(const {t} of rpDocs(0)){if(t.type!=='inv')continue;(t.items||[]).forEach(it=>{gS+=(+it.w||0)*(+it.ay||750)/750;iS+=+it.tot||0});
-    (t.xr||[]).forEach(x=>{if(!x||rpPv(x))return;const g=x.a==='gold',q=g?xrWt(x)*(+x.ay||750)/750:(parseFloat(x.q)||0),a=+x.amount||0;if(g){if(x.t==='sell'){gS+=q;gSa+=a}else if(x.t==='buy'){gB+=q;gBa+=a}else if(x.t==='in')gI+=q;else if(x.t==='out')gO+=q;return}
-      const o=K[x.a]=K[x.a]||{s:0,b:0,sa:0,ba:0};if(x.t==='sell'||x.t==='out'){o.s+=q;o.sa+=a}else{o.b+=q;o.ba+=a}})}
-  /* بازبینی گزارش‌ها: جمع فروش/خرید سکه و ارز را هم دارد (قبلاً حساب می‌شد ولی جایی نمی‌آمد؛ با دفتر روزنامه نمی‌خواند) */
-  const cS=Object.values(K).reduce((s,o)=>s+o.sa,0),cB=Object.values(K).reduce((s,o)=>s+o.ba,0),S=iS+gSa+cS,B=gBa+cB,row=(t,s,v)=>rpRow({t,s,v});
-  return rpPerH()+rpSum([['جمع فروش',fmt(Math.round(S)),'r','تومان'],['جمع خرید',fmt(Math.round(B)),'b','تومان'],['خالص',fmt(Math.round(Math.abs(S-B))),S>=B?'r':'b',S>=B?'فروش بیشتر':'خرید بیشتر']])
-   +`<div class="rpgh2">طلا · گرم ۷۵۰</div><div class="rpls">${row('فروش طلا (کالا و متفرقه)',`فروش کالا ${fmt(Math.round(iS))} · متفرقه/آبشده ${fmt(Math.round(gSa))} تومان`,`<em class="r"><b>${wFmt(gS)}</b><small>گرم</small></em>`)}${row('خرید طلا',fmt(Math.round(gBa))+' تومان',`<em class="b"><b>${wFmt(gB)}</b><small>گرم</small></em>`)}${row('دریافت طلا (بدون پول)','',`<em class="b"><b>${wFmt(gI)}</b><small>گرم</small></em>`)}${row('تحویل طلا (بدون پول)','',`<em class="r"><b>${wFmt(gO)}</b><small>گرم</small></em>`)}${row('خالص طلای وارد شده',gB+gI-gS-gO>=0?'بیشتر خریده/دریافت شده':'بیشتر فروخته/تحویل شده',`<em class="${gB+gI-gS-gO>=0?'b':'r'}"><b>${wFmt(Math.abs(gB+gI-gS-gO))}</b><small>گرم</small></em>`)}</div>`
-   +(Object.keys(K).length?`<div class="rpgh2">سکه و ارز</div><div class="rpls">${Object.entries(K).map(([k,o])=>row(esc((XA[k]||{}).t||k),`فروش/تحویل ${qFmt(o.s)}${o.sa?' ('+fmt(Math.round(o.sa))+' تومان)':''} · خرید/دریافت ${qFmt(o.b)}${o.ba?' ('+fmt(Math.round(o.ba))+' تومان)':''}`,`<em class="${o.b-o.s>=0?'b':'r'}"><b>${qFmt(Math.abs(o.b-o.s))}</b><small>${esc((XA[k]||{}).u||'')} خالص</small></em>`)).join('')}</div>`:'')},
 prof(){const M=new Map();let AJ=0,PR=0,TX=0,N=0,DS=0;
   /* v107.6 (صاحب اپ: «تخفیف باید در سود نهایی تأثیر بگذارد و سود واقعی را بزند»): تخفیف هر سند از سود کالاهای همان سند کم می‌شود (به نسبت سود هر کالا) */
   for(const {t} of rpDocs(0)){if(t.type!=='inv'||!(t.items||[]).length)continue;const rate=+t.rate||(+t.mz?(+t.mz)/MZK:0),dsc=docDisc(t),L=[];
@@ -146,14 +139,8 @@ prof(){const M=new Map();let AJ=0,PR=0,TX=0,N=0,DS=0;
   const A=[...M.values()].sort((x,y)=>(y.aj+y.pr)-(x.aj+x.pr));
   return rpPerH()+rpSum([['اجرت',fmt(AJ),'g','تومان'],['سود واقعی',fmt(PR),PR<0?'r':'g',DS?'پس از '+fmt(DS)+' تخفیف':'تومان'],['جمع',fmt(AJ+PR),'g',rpN(N)+' قلم']])
    +`<div class="rpnote">${ic('info')} فقط اجرت و سود کالاهایی که در سند فروخته شده، پس از کم کردن تخفیف همان سند؛ سود خرید و فروش طلای متفرقه و پولی در این عدد نیست${TX?' · مالیات '+fmt(TX)+' تومان جدا':''}</div>`
-   +(A.length?`<div class="rpls">${A.map(o=>rpRow({av:`<i class="rpav g">${ic('ring')}</i>`,t:esc(o.k),s:`${rpN(o.n)} قلم · ${wFmt(o.w)} گرم · اجرت ${fmt(o.aj)}`,v:`<em class="g"><b>${fmt(Math.round(o.aj+o.pr))}</b><small>اجرت + سود</small></em>`})).join('')}</div>`:rpEmpty('در این بازه کالایی فروخته نشده'))},
+   +(A.length?`<div class="rpls">${A.map(o=>rpRow({av:`<i class="rpav g">${ic('ring')}</i>`,t:esc(o.k),s:`${rpN(o.n)} قلم · ${wFmt(o.w)} گرم · اجرت ${fmt(o.aj)}`,v:`<em class="g"><b>${fmt(Math.round(o.aj+o.pr))}</b><small>اجرت + سود</small></em>`})).join('')}</div>`:rpEmpty('در این بازه کالایی فروخته نشده'))}};
 /* v122.0: fwd، chq، cap و گزارش‌های تازه mov و pnl در 15zz-zzzz-zrp.js؛ v122.1: day، ppl، gds، exp و cond در 15zz-zzzz-zrq.js */
-gfx(){let gOwe=0,gDue=0;for(const c of CU()){if(c.grp==='بانک')continue;const g=cuBal(c).G;if(g>0)gOwe+=g;else gDue+=-g}
-  let st=0;try{for(const [k,o] of gdStockAll()){if(XA[k]||gCat(k)==='سایر')continue;st+=+o.w||0}}catch(_){}
-  const net=st+gDue-gOwe,P=+rtRef0()||0,v=Math.round(net*P),p1=Math.round(Math.abs(net)*P/100);
-  return rpSum([['خالص طلای ما',wFmt(Math.abs(net))+' گرم',net>=0?'g':'r',net>=0?'دارایی':'کسری'],['ارزش به قیمت روز',P?fmt(Math.abs(v)):'—',net>=0?'g':'r',P?'هر گرم '+fmt(P):'قیمت روز در دست نیست'],['هر ۱٪ نوسان',P?fmt(p1):'—','a','تومان']])
-   +`<div class="rpls">${rpRow({t:'موجودی طلای مغازه',s:'از صفحه موجودی کالاها (وزن خام)',v:`<em class="${st<0?'r':'g'}"><b>${st<0?'−':''}${wFmt(Math.abs(st))}</b><small>گرم${st<0?' · منفی':''}</small></em>`,at:' data-act="rpGo" data-k="stkp"'})}${rpRow({t:'طلبکاریم از مشتری‌ها',s:'طلایی که باید به ما بدهند',v:`<em class="r"><b>${wFmt(gDue)}</b><small>گرم</small></em>`})}${rpRow({t:'بدهکاریم به مشتری‌ها',s:'طلایی که باید تحویل بدهیم',v:`<em class="b"><b>${wFmt(gOwe)}</b><small>گرم</small></em>`})}</div>`
-   +(Object.keys((gdC&&gdC().gstk)||{}).length?'':`<div class="rpnote">${ic('info')} موجودی اولیه کالاها هنوز ثبت نشده؛ موجودی مغازه فقط از سندها حساب شده و ممکن است منفی دیده شود. از «موجودی اجناس» اصلاحش کنید.</div>`)+`<div class="rpnote">${ic('info')} ${net>=0?'با هر ۱۰۰٬۰۰۰ تومان بالا رفتن قیمت هر گرم، دارایی شما '+fmt(Math.round(Math.abs(net)*100000))+' تومان بیشتر می‌شود و با پایین آمدنش همین‌قدر کمتر.':'شما طلا کم دارید: با هر ۱۰۰٬۰۰۰ تومان بالا رفتن قیمت هر گرم، '+fmt(Math.round(Math.abs(net)*100000))+' تومان زیان می‌کنید.'}</div>`}};
 function vRpt(){if(PARENT.cust==='rpt')PARENT.cust='custs';const D=rpDef(RPT.k);if(!D||!RPF[RPT.k])return rpEmpty('گزارش پیدا نشد');let b='';try{b=RPF[RPT.k]()}catch(e){console.error(e);b=rpEmpty('این گزارش ساخته نشد')}/* v112.0 طراحی (صاحب اپ: «طبق حافظه طراحی بهتر و درست‌تر»): خلاصه گزارش (rpSum) داخل همان کارت سرِ گزارش می‌رود —
      یک کارت تیره با عنوان و عددهای اصلی، بعد جستجو و فیلتر، بعد فهرست. PDF/Excel در سرتیتر صفحه (hdGo) */
   let sm='';try{const T=document.createElement('template');T.innerHTML=b;const e=[...T.content.children].find(x=>x.classList&&x.classList.contains('rpsm'));if(e){sm=e.outerHTML;e.remove();b=T.innerHTML}}catch(e){}
@@ -165,7 +152,7 @@ function vRpt(){if(PARENT.cust==='rpt')PARENT.cust='custs';const D=rpDef(RPT.k);
 const RPC0=()=>({bal:{pr:'all',at:'',side:'bal',tab:'g',grp:[],ids:[],kd:[],sum:0,tol:0,age:'o',gage:0,bd:30},moin:{ids:[],asc:0,sum:0,nog:0,kd:[],avg:0,pct:0,cp:0},
   stk:{pr:'all',at:'',tab:'g',grp:[],gk:[],z:0,fee:'',tol:0},abs:{pr:'all',at:'',kd:['a','s','m']},
   chq:{pr:'all',ty:[],st:[]},ppl:{pr:'all',dir:'o',ty:['s','rt'],gt:'k',gk:[],gg:[],ay:[],tab:'p',ids:[],grp:[]},gds:{pr:'all',dir:'o',ty:['s','rt'],gt:'k',gk:[],gg:[],ay:[],tab:'p',ids:[],grp:[]},
-  day:{pr:'all',sum:0,asc:0,pct:0,cp:0,ty:[],sp:[],gt:'k',gk:[],gg:[],us:[],tab:'p',ids:[],grp:[]},exp:{pr:'all',tg:[],ha:[],us:[],tab:'p',ids:[],grp:[]},cond:{v:'o',d:[],tab:'p',ids:[],grp:[]},fwd:{pr:'all',tab:'g',grp:[],ids:[],fr:[],to:[]},mov:{k:'cash',asc:1},pnl:{k:'g',it:1,P:0},cap:{b:'p'}});
+  day:{pr:'all',sum:0,asc:0,pct:0,cp:0,ty:[],sp:[],gt:'k',gk:[],gg:[],us:[],tab:'p',ids:[],grp:[]},exp:{pr:'all',tg:[],ha:[],us:[],tab:'p',ids:[],grp:[]},cond:{v:'o',d:[],tab:'p',ids:[],grp:[]},cal:{pr:'m',k:'a'},gfx:{pr:'all',tol:0,st:1,side:'all',kd:['g'],tab:'p',ids:[],grp:[]},fwd:{pr:'all',tab:'g',grp:[],ids:[],fr:[],to:[]},mov:{k:'cash',asc:1},pnl:{k:'g',it:1,P:0},cap:{b:'p'}});
 const RPC=RPC0();
 const rpC=()=>RPC[RPT.k]||{};
 const rpPre=L=>`<div class="seg rpseg2">${L.map(([v,t])=>`<button class="${rpC().pr===v?'on':''}" data-act="rpPr" data-v="${v}">${t}</button>`).join('')}</div>`;
@@ -232,7 +219,7 @@ function rpBalCnt(){const C=RPC.bal,o={},ids=C.tab==='p'&&C.ids.length?new Set(C
 /* v122.0: دکمه «انتخاب» روشن = تنظیمی غیر از پیش‌فرض داده شده (گزارش‌های بدون حالت آماده) */
 const rpCusN=k=>{const C=RPC[k],D=RPC0()[k];if(!C||!D)return 0;let n=0;for(const f in D){if(f==='pr'||f==='at'||f==='k'||f==='v'||(k==='moin'&&f==='ids'))continue;if(JSON.stringify(C[f])!==JSON.stringify(D[f]))n++}return n};
 function rpBar2(o){const D=rpDef(RPT.k)||[],C=rpC(),cu=C.pr==='c'||(RPT.k==='moin'&&C.ids.length)||(!C.pr&&rpCusN(RPT.k)>0);
-  return `<div class="stmbar rpsb"><div class="fsearch stms2">${ic('search')}<input id="rpQ" type="search" enterkeyhint="search" autocomplete="off" placeholder="جستجو در ${esc(D[1]||'گزارش')}…" value="${esc(RPT.q)}">${RPT.q?`<button type="button" class="x" data-act="rpQClr" aria-label="پاک کردن جستجو">×</button>`:''}<button type="button" class="cufbtn${cu?' on':''}" data-act="rpCus" aria-label="به انتخاب خودم">${ic('filter')}<span>${o.cl||'انتخاب'}</span>${RPT.k==='moin'&&C.ids.length?`<em>${toFa(C.ids.length)}</em>`:''}</button>${o.at?`<button type="button" class="cufbtn${C.at?' on':''}" data-act="rpAt" aria-label="تا تاریخ">${ic('cal')}<span>${C.at?esc(dates(C.at).fa.replace(/ [۰-۹]{4}$/,'')):'امروز'}</span></button>`:''}${o.per?`<button type="button" class="cufbtn${RPT.f||RPT.t?' on':''}" data-act="rpRange" aria-label="بازه تاریخ">${ic('cal')}<span>${esc(RPT.f||RPT.t?rpPerTx():'بازه')}</span></button>`:''}</div></div>`}
+  return `<div class="stmbar rpsb"><div class="fsearch stms2">${ic('search')}<input id="rpQ" type="search" enterkeyhint="search" autocomplete="off" placeholder="جستجو در ${esc(D[1]||'گزارش')}…" value="${esc(RPT.q)}">${RPT.q?`<button type="button" class="x" data-act="rpQClr" aria-label="پاک کردن جستجو">×</button>`:''}${o.nf?'':`<button type="button" class="cufbtn${cu?' on':''}" data-act="rpCus" aria-label="به انتخاب خودم">${ic('filter')}<span>${o.cl||'انتخاب'}</span>${RPT.k==='moin'&&C.ids.length?`<em>${toFa(C.ids.length)}</em>`:''}</button>`}${o.at?`<button type="button" class="cufbtn${C.at?' on':''}" data-act="rpAt" aria-label="تا تاریخ">${ic('cal')}<span>${C.at?esc(dates(C.at).fa.replace(/ [۰-۹]{4}$/,'')):'امروز'}</span></button>`:''}${o.per?`<button type="button" class="cufbtn${RPT.f||RPT.t?' on':''}" data-act="rpRange" aria-label="بازه تاریخ">${ic('cal')}<span>${esc(RPT.f||RPT.t?rpPerTx():'بازه')}</span></button>`:''}</div></div>`}
 RPF.bal=function(){xaSync();const C=RPC.bal,at=C.at,pr=C.pr,side=pr==='bad'?'dr':pr==='all'?'bal':C.side,kd=pr==='c'?C.kd:[],tol=pr==='c'?C.tol:0,has=k=>!kd.length||kd.includes(k);
   /* بازبینی گزارش‌ها: (۱) مانده سکه و ارز هم در ردیف می‌آید (حسابی که فقط دلار یا سکه مانده داشت «تسویه» دیده می‌شد)؛ (۲) «ارز ردیف» همان چیزی است که نشان داده، مرتب و جمع زده می‌شود (فقط طلا → تومان نمی‌آید)؛
      (۳) «بدحساب‌ها» فقط حساب‌های معامله: هزینه، سرمایه، ذوب و حساب داخلی بدحساب نیستند (همان تعریف داشبورد، RDX)؛ (۴) «خلاصه» = ردیف یک‌خطی بدون مدت (این کلید کاری نمی‌کرد)؛ (۵) فهرست بیش از ۴۰۰ حساب با پیام کوتاه می‌شود */

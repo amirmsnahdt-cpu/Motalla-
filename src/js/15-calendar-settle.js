@@ -1,14 +1,14 @@
 /* ===== تقویم شمسی (ماهانه) ===== */
 let cal={y:1405,m:1,sel:'',cb:null};
 function openCal(iso,cb,o){const[y,m]=g2j(iso);cal={y,m,sel:iso,cb,o:o||{}};sheet(calHTML())}
-function calHTML(){const{y,m}=cal,n=jDays(y,m),[gy,gm,gd]=j2g(y,m,1),first=(new Date(gy,gm-1,gd).getDay()+1)%7,t=todayISO(),cells=[];
+function calHTML(){const{y,m}=cal,n=jDays(y,m),[gy,gm,gd]=j2g(y,m,1),first=(new Date(gy,gm-1,gd).getDay()+1)%7,t=todayISO(),cells=[],HS=typeof cevHolSet==='function'?cevHolSet(y,m):null;/* v122.2: تعطیل رسمی قرمز (بانک‌ها بسته) */
   for(let i=0;i<first;i++)cells.push('<span></span>');
-  for(let d=1;d<=n;d++){const[a,b,c]=j2g(y,m,d),iso=a+'-'+p2(b)+'-'+p2(c);cells.push(`<button class="cd${iso===cal.sel?' on':''}${iso===t?' td':''}${cal.o&&cal.o.marks&&cal.o.marks.has(iso)?' mk':''}${(cells.length%7)===6?' fr':''}" data-act="calPick" data-iso="${iso}">${toFa(d)}</button>`)}
+  for(let d=1;d<=n;d++){const[a,b,c]=j2g(y,m,d),iso=a+'-'+p2(b)+'-'+p2(c);cells.push(`<button class="cd${iso===cal.sel?' on':''}${iso===t?' td':''}${cal.o&&cal.o.marks&&cal.o.marks.has(iso)?' mk':''}${(cells.length%7)===6?' fr':''}${HS&&HS.has(iso)?' hl':''}" data-act="calPick" data-iso="${iso}">${toFa(d)}</button>`)}
   const q=(o,l)=>{const iso=isoAdd(t,o);return `<button class="cq${iso===cal.sel?' on':''}" data-act="calPick" data-iso="${iso}">${l}</button>`};
   const O=cal.o||{};return `<div class="sh-h"><div><b>${O.title||'تاریخ واریز'}</b>${O.sub?`<small class="shsub">${O.sub}</small>`:''}</div><button class="x" data-act="close" aria-label="بستن">×</button></div>
   <div class="cqs">${(O.q||[[0,'امروز'],[1,'فردا'],[2,'پس‌فردا']]).map(([o,l])=>q(o,l)).join('')}</div>${O.top||''}
   <div class="calh"><button class="ib0" data-act="calMv" data-d="-1" aria-label="ماه قبل">${ic('back')}</button><b>${JM[m-1]} ${toFa(y)}</b><button class="ib0" data-act="calMv" data-d="1" aria-label="ماه بعد">${ic('back').replace('class="i"','class="i flip"')}</button></div>
-  <div class="calw">${['ش','ی','د','س','چ','پ','ج'].map(w=>`<span>${w}</span>`).join('')}</div><div class="calg">${cells.join('')}</div>`}
+  <div class="calw">${['ش','ی','د','س','چ','پ','ج'].map(w=>`<span>${w}</span>`).join('')}</div><div class="calg">${cells.join('')}</div>${typeof cevCalH==='function'?cevCalH(y,m):''}`}
 ACT.calMv=d=>{let m=cal.m+(+d.d),y=cal.y;if(m<1){m=12;y--}if(m>12){m=1;y++}cal.m=m;cal.y=y;$('sheet').innerHTML=calHTML()};
 ACT.dpQ=d=>{setDp(isoAdd(todayISO(),+d.o),dp.t);buildWheels()};
 ACT.calPick=d=>{const cb=cal.cb;cal.sel=d.iso;closeSheet();if(cb)cb(d.iso)};

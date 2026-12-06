@@ -7254,3 +7254,37 @@ html[data-theme=dark] .ss9hv b,html[data-theme=dark] .ss9c em.a{color:#f2c96b}
 @media (max-width:380px){.rpw .seg.rpseg2:has(>button:nth-child(4)):not(.rpkx){grid-auto-flow:row;grid-template-columns:1fr 1fr}}
 .rprw .rpt small .rpgg{display:block;font-size:10.5px;font-weight:800;color:var(--mut);margin-top:1px}
 .rpnote.rpfm{line-height:1.7}
+/* v122.2 مناسبت‌های تقویم: سرِ هر روز (روز هفته، تاریخ قمری، چند روز دیگر)، ردیف تعطیل با خط قرمز و مهم برای فروش با خط طلایی */
+.rpw .fday.cevd{display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding-block:8px 4px}
+.rpw .fday.cevd b{font-weight:900}.rpw .fday.cevd small{font-size:11.5px;font-weight:700;color:var(--mut)}
+.rpw .fday.cevd.hol b,.rpw .fday.cevd small em{color:var(--red);font-style:normal;font-weight:850}
+.rpw .fday.cevd.td b{color:var(--blu)}
+.rprw.cevr.hl{box-shadow:inset -3px 0 0 var(--red),0 1px 2px #0b14260f}.rprw.cevr.im{box-shadow:inset -3px 0 0 #c9992e,0 1px 2px #0b14260f}
+.rprw.cevr .rpt b{white-space:normal;line-height:1.55}
+.rpw .seg.cevk{margin-top:8px}
+/* صفحه اصلی: نوار کوچک مناسبت زیر تاریخ */
+.bhev{display:flex;align-items:center;gap:6px;width:max-content;max-width:calc(100% - 8px);margin:6px auto 0;padding:5px 12px;border:0;border-radius:20px;background:#ffffff1f;color:#fff;font:inherit;font-size:12px;font-weight:700}
+.bhev svg{width:14px;height:14px;flex:none}.bhev span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bhev b{font-weight:900}.bhev.hl{background:#ff4d5a3d}
+/* تقویم انتخاب تاریخ: تعطیل رسمی قرمز + فهرست مناسبت‌های ماه */
+.calg .cd.hl{color:var(--red);font-weight:900}.calg .cd.hl.on{color:#fff}
+.calev{display:flex;flex-direction:column;gap:4px;margin-top:10px;max-height:156px;overflow:auto;overscroll-behavior:contain}
+.calev>div{display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:10px;background:color-mix(in srgb,var(--ink) 4%,var(--card));font-size:12px;font-weight:650}
+.calev b{min-width:22px;text-align:center;font-weight:900}.calev span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.calev .hl b,.calev em{color:var(--red);font-style:normal;font-weight:850;font-size:11px}.calev .im b{color:#a87b1f}
+/* v122.2 تراز خرید و فروش: نام بالا، سه ستون خرید · فروش · تراز زیرش */
+.rprw.rp3r{flex-wrap:wrap;align-items:flex-start;row-gap:8px}
+.rprw.rp3r .rpt{flex:1 1 100%}.rprw.rp3r .rpt>b{white-space:normal}
+.rprw.rp3r .rp3u{font-size:10.5px;font-weight:800;color:var(--mut)}
+.rprw.rp3r .rpv{flex:1 1 100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.rprw.rp3r .rpv em{align-items:center;text-align:center;padding:7px 4px 6px;border-radius:12px;background:color-mix(in srgb,var(--ink) 4%,var(--card));min-width:0}
+.rprw.rp3r .rpv em b{font-size:14px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rprw.rp3r .rpv em small{margin-top:2px;white-space:nowrap}
+.rprw.rp3r .rpv em.b b{color:var(--blu)}.rprw.rp3r .rpv em.r b{color:var(--red)}.rprw.rp3r .rpv em.z b{color:var(--mut)}
+.rprw.rp3r .rpv em:last-child{background:color-mix(in srgb,var(--blu) 8%,var(--card))}.rprw.rp3r .rpv em.r:last-child{background:color-mix(in srgb,var(--red) 8%,var(--card))}
+.rp3l{display:flex;flex-direction:column;gap:8px}
+.rpav.r{color:var(--red);background:color-mix(in srgb,var(--red) 11%,var(--card))}.rpav.a{color:#b45309;background:color-mix(in srgb,#d97706 13%,var(--card))}.rpav.b{color:var(--blu)}
+@media (max-width:400px){.rpw .seg.rpseg2.rpkx.cevp button{padding-inline:6px;font-size:12px}}
+/* v122.2 عدد خانه‌های کارت بالای گزارش در گوشی باریک بیرون نزند */
+.rpp .rphd.hx>.rpsm>div{container-type:inline-size}
+.rpp .rphd.hx>.rpsm b{font-size:min(18px,12.4cqi)!important}

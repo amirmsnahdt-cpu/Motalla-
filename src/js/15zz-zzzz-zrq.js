@@ -161,6 +161,7 @@ function rp3Cus(k,sec,C){
      +(HA.length?sec('حساب‌های هزینه'+(C.ha.length?' · '+toFa(C.ha.length)+' انتخاب':''),HA.map(c=>rpCk(C.ha.map(String).includes(String(c.id)),'rpMul',`data-f="ha" data-v="${c.id}"`,esc(cuName(c)),'',nA(c.id),ic('tag'))).join('')):'')
      +sec('کاربر (ثبت‌کننده)'+(C.us.length?' · '+toFa(C.us.length)+' انتخاب':' · همه'),rpUsL([...X.A,...X.J]).map(([u,c])=>rpCk(C.us.includes(u),'rpMul',`data-f="us" data-v="${esc(u)}"`,esc(u),'',c,ic('user'))).join('')||'<div class="rpem"><b>نام ثبت‌کننده در سندهای بازه نیست</b></div>')
      +rpPerT(C)}
+  if(k==='gfx'&&typeof gfxCus==='function')return gfxCus(sec,C);
   if(k==='cond')return sec('نوع ردیف'+(C.d.length?' · '+toFa(C.d.length)+' انتخاب':' · همه'),CDD.map(([v,l])=>rpCk(C.d.includes(v),'rpMul',`data-f="d" data-v="${v}"`,l,'',cdRows(C.v||'o').filter(z=>z.ty===v).length,ic('coin'))).join(''))+rpPerT(C,c=>c.grp!=='بانک');
   return ''}
 /* «خروجی خالص / ورودی خالص»: با عوض شدن جهت، تیک‌ها به حالت معمول همان جهت برمی‌گردد (فروش − مرجوعی / خرید + تعویض) */
