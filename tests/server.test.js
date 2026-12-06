@@ -189,6 +189,14 @@ test('امنیت: کارمند بدون مجوز ویرایش، شبا و مبل
   assert.equal((await api('/api/changes/seen', { method: 'POST', token: admin, body: { n: Math.max(...lg.j.rows.map(x => x.n)) } })).status, 200);
   a = await sync(admin, []); assert.equal(a.j.chg, 0);
   assert.equal((await sync(staff, [])).j.chg, undefined, 'staff gets no count');
+  // v120.8: سابقه یک واریزی (docs) و صفحه‌بندی (before)
+  r = await sync(staff, [{ coll: 'entries', id: 's1', base: { ...e1, iban: IB2 }, data: { ...e1, iban: IB2, amount: 900 } }]); assert.equal(r.j.rejected.length, 0);
+  const d1 = await api('/api/changes?docs=s1', { token: admin }); assert.equal(d1.status, 200);
+  assert.ok(d1.j.rows.length >= 2 && d1.j.rows.every(x => x.doc === 's1' || String(x.doc).endsWith(':s1')), 'only this deposit');
+  assert.equal((await api('/api/changes?docs=nothing', { token: admin })).j.rows.length, 0);
+  const p1 = await api('/api/changes?limit=1', { token: admin }); assert.equal(p1.j.rows.length, 1); assert.equal(p1.j.more, true);
+  const p2 = await api('/api/changes?limit=1&before=' + p1.j.rows[0].n, { token: admin }); assert.equal(p2.j.rows.length, 1); assert.ok(p2.j.rows[0].n < p1.j.rows[0].n, 'older page');
+  assert.equal((await api('/api/changes?docs=s1', { token: staff })).status, 403);
 });
 
 test('امنیت: قفل ورود با IP جعلی دور زده نمی‌شود، رمز تازه ۸ حرفی، هدرهای امنیتی', async () => {

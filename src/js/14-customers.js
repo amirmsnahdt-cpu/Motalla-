@@ -205,7 +205,7 @@ Object.assign(IC,{hold:'<circle cx="12" cy="12" r="3.2"/><circle cx="12" cy="12"
    «سند جدید» فقط دکمه + در سرتیتر */
 function vCust(){xaSync();const c=curCu();if(c){lnkUpgrade(c);if(c.grp==='بانک'){bkLogoFix();const al=bkAutoLink(c);bkDepSync(c);if(al+lnkOrph()+posDaySync(c))audBg(()=>saveCu())}}if(!c){setTimeout(()=>{if(cur==='cust')go('custs',true)},0);return ''}const b=cuBal(c),T=(c.txs||[]).filter(t=>!t.del).slice().sort((x,y)=>String(y.date+y.at).localeCompare(String(x.date+x.at)));
   /* v60.5: کارت مشخصات مشتری برجسته؛ زدن روی کارت = ویرایش مشخصات */
-  let h=`${cuBalCard(b,cuCntId!==custId,null,c)}${c.grp==='بانک'?bkFixBtn(c):bxConvHTML(c)}${wdCuHTML(c)}
+  let h=`${cuBalCard(b,cuCntId!==custId,null,c)}${c.grp==='بانک'?bkFixBtn(c):bxConvHTML(c)}${wdCuHTML(c)}${cuIbBtn(c)/* v120.8 */}
   ${can('debt')?`${svDraftHTML(c)}
   `:''}
   ${shBanner(c.id)}

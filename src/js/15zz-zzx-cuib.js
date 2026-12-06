@@ -35,11 +35,11 @@ function cuIbsHTML(c){const L=cuIbL(c),R=Math.max(0,Math.round(cuBal(c).R)),P=ci
     ${D.length?`<div class="cibp"><small>در راه به این حساب · ${fmt(D.reduce((s2,x)=>s2+x.p,0))} تومان</small>${D.map(dRow).join('')}</div>`:''}
     <div class="cibb">${free>0&&ed?`<button type="button" class="cibgo" data-act="cibPay" data-id="${c.id}" data-i="${esc(o.d)}">${ic('bank')}<span>واریز ${fmt(free)} به این حساب</span></button>`:''}<button type="button" class="cibcp cp" data-cp="${esc((h?h+'\n':'')+(bk?'بانک '+bk+'\n':'')+ibanSp(ib)+(o.cd?'\nکارت '+o.cd:''))}" aria-label="کپی همه">${ic('copy')}<span>کپی</span></button></div></div>`}).join('');
   const rest=P.filter(o=>!used.has(o.e.id));
-  return `<div class="sh-h"><div><b>پرداخت به «${esc(cuName(c))}»</b><small class="shsub">حساب‌های بانکی و واریزی‌های در راه</small></div><button class="x" data-act="close" aria-label="بستن">×</button></div>
+  return `<div class="sh-h"><div><b>${R>0?'پرداخت به':'حساب‌های بانکی'} «${esc(cuName(c))}»</b><small class="shsub">حساب‌های بانکی${R>0?' و واریزی‌های در راه':''}${isAdmin()?' · شباهای قبلی و سابقه تغییر':''}</small></div><button class="x" data-act="close" aria-label="بستن">×</button></div>
   <div class="cibw2"><div class="cibs"><div class="t"><small>بدهکاریم</small><b>${fmt(R)}</b></div><div class="w"><small>در راه بانک</small><b>${pend?fmt(pend):'—'}</b></div><div class="${free?'f':'z'}"><small>نرفته به لیست</small><b>${free?fmt(free):'—'}</b></div></div>
   ${cards||`<div class="cibn">${ic('bank')}<span>برای این مشتری هنوز شبایی ثبت نشده است.</span></div>`}
   ${rest.length?`<div class="cib2 o"><div class="cibp"><small>واریزی‌های در راه به حساب‌های دیگر</small>${rest.map(dRow).join('')}</div></div>`:''}
-  ${free>0&&ed?`<button type="button" class="cibnew" data-act="cibPay" data-id="${c.id}" data-i="">${ic('plus')}<span>واریز به حساب تازه</span></button>`:''}</div>`}
+  ${free>0&&ed?`<button type="button" class="cibnew" data-act="cibPay" data-id="${c.id}" data-i="">${ic('plus')}<span>واریز به حساب تازه</span></button>`:''}${chgCuH(c)/* v120.8 شباهای قبلی و سابقه تغییر (مدیر) */}</div>`}
 /* سند تازه همین مشتری + پنجره «واریز به مشتری» با همین شبا و صاحب حساب (همان مسیر v81.6: سند خالی لنگر واریزی می‌شود) */
 ACT.cibPay=d=>{const c=custs.find(x=>String(x.id)===String(d.id));if(!c)return;const o=d.i?cuIbL(c).find(z=>z.d===d.i):null;closeSheet();
   ACT.svNew({cu:c.id,fresh:1});setTimeout(()=>{if(cur!=='sell'||!sv||String(sv.cuId)!==String(c.id))return;wdOpen();if(!WD)return;

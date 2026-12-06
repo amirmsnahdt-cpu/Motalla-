@@ -6948,3 +6948,75 @@ img.gdim{width:100%;height:100%;object-fit:cover;border-radius:inherit;display:b
 #qa .stps.strw .stp b.op{font-size:10.5px}
 @container stw (min-width:470px){#qa .stps.strw .stp{flex-basis:auto}}
 @container stw (max-width:320px){#qa .stps.strw .stp{flex-basis:auto}}
+/* v120.8 تغییرات شبا و مبلغ: صفحه کامل (chg)، یک کارت برای هر ویرایش، «قبلی» خط‌خورده و «جدید» پررنگ، رفتن به واریزی و حساب */
+.cg{display:flex;flex-direction:column;gap:10px;padding-bottom:18px}
+.cgh{position:relative;overflow:hidden;display:grid;grid-template-columns:auto 1fr;gap:6px 12px;align-items:center;padding:15px 15px 13px;border-radius:22px;color:#fff;background:linear-gradient(150deg,#2152d9,#173ea8 60%,#122f82);box-shadow:0 14px 28px -18px #173ea8;animation:bf3Up .34s cubic-bezier(.2,.9,.3,1.15)}
+.cgh::after{content:"";position:absolute;inset:-50% -25% auto auto;width:220px;height:220px;border-radius:50%;background:radial-gradient(circle,rgb(255 255 255/.16),transparent 65%);pointer-events:none}
+.cghi{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:rgb(255 255 255/.16);box-shadow:inset 0 0 0 1px rgb(255 255 255/.2)}.cghi .i{width:23px;height:23px}
+.cght b{display:block;font-size:17px;font-weight:900}.cght small{display:block;font-size:12px;line-height:1.55;opacity:.86;font-weight:600;margin-top:2px}
+.cghs{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-top:6px}
+.cghs>div{padding:7px 9px;border-radius:13px;background:rgb(255 255 255/.12);box-shadow:inset 0 0 0 1px rgb(255 255 255/.16)}
+.cghs b{display:block;font-size:19px;font-weight:900;line-height:1.2}.cghs small{font-size:11.5px;font-weight:700;opacity:.85}
+.cghs .g{background:linear-gradient(150deg,#f3cf6b,#c9992e);color:#3b2600;box-shadow:none}
+.cgs{margin:2px 0 0}
+.cgc{display:flex;gap:7px;overflow-x:auto;scrollbar-width:none;padding:1px 1px 3px}.cgc::-webkit-scrollbar{display:none}
+.cgcf{flex:none;display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 12px;border:0;border-radius:17px;background:var(--card);color:var(--ink);font:inherit;font-size:13.5px;font-weight:800;cursor:pointer;box-shadow:inset 0 0 0 1.3px color-mix(in srgb,var(--blu) 26%,transparent)}
+.cgcf em{font-style:normal;min-width:20px;height:20px;padding:0 6px;border-radius:10px;display:inline-grid;place-items:center;font-size:11.5px;background:color-mix(in srgb,var(--blu) 10%,transparent);color:var(--blu)}
+.cgcf.on{background:var(--blu);color:#fff;box-shadow:0 4px 12px -6px var(--blu)}.cgcf.on em{background:rgb(255 255 255/.22);color:#fff}
+.cgcf.nwc em{background:#f3cf6b;color:#3b2600}
+.cgd{position:sticky;top:0;z-index:2;display:flex;align-items:baseline;gap:8px;padding:8px 4px 5px;background:var(--bg)}.cgd b{font-size:14px;font-weight:900}.cgd span{font-size:12px;color:var(--mut);font-weight:700}
+#cgL{display:flex;flex-direction:column;gap:10px}
+.cge{background:var(--card);border-radius:20px;padding:12px 12px 10px;box-shadow:inset 0 0 0 1.2px var(--line),0 6px 18px -14px rgb(16 32 70/.35);animation:bf3Up .3s ease-out both}
+.cge.nw{box-shadow:inset 0 0 0 2px #d9ad45,0 8px 20px -14px #a8791d}
+.cgeh{display:flex;align-items:center;gap:10px}
+.cgea{flex:none;width:40px;height:40px;border-radius:13px;display:grid;place-items:center;font-weight:900;font-size:16px;color:#fff;background:hsl(var(--h) 55% 48%)}
+.cgeh .tx{flex:1;min-width:0}.cgeh .tx b{display:block;font-size:15px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cgeh .tx small{display:block;font-size:12px;color:var(--mut);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
+.cgnw,.cgls{flex:none;font-style:normal;font-size:11.5px;font-weight:900;padding:3px 9px;border-radius:9px}.cgnw{background:linear-gradient(150deg,#f3cf6b,#c9992e);color:#3b2600}.cgls{background:color-mix(in srgb,var(--blu) 10%,transparent);color:var(--blu)}
+.cgel{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.cgf{border-radius:15px;padding:8px 10px 9px;background:color-mix(in srgb,var(--mut) 7%,var(--card))}
+.cgfh{display:flex;align-items:center;gap:7px;margin-bottom:6px}.cgfh b{font-size:13px;font-weight:900}.cgfh small{margin-inline-start:auto;font-size:11px;color:var(--mut);font-weight:700}
+.cgfi{width:24px;height:24px;border-radius:8px;display:grid;place-items:center;background:color-mix(in srgb,var(--blu) 12%,transparent);color:var(--blu)}.cgfi .i{width:14px;height:14px}
+.cgf.f-amount .cgfi{background:color-mix(in srgb,#c9992e 16%,transparent);color:#a8791d}
+.cgfv{display:grid;grid-template-columns:1fr;gap:6px}
+.cgfv>div{display:grid;grid-template-columns:42px 1fr;align-items:center;gap:8px;min-width:0;padding:6px 9px;border-radius:11px}
+.cgfv>div>small{font-size:11px;font-weight:900;text-align:center;padding:3px 0;border-radius:7px}
+.cgfv>div>div{min-width:0;font-size:14px;font-weight:800;overflow-wrap:anywhere}
+.cgfv .o{background:color-mix(in srgb,#c62f3c 6%,var(--card))}.cgfv .o>small{background:color-mix(in srgb,#c62f3c 14%,transparent);color:#b42332}
+.cgfv .o>div{color:var(--mut);font-weight:700;text-decoration:line-through;text-decoration-color:color-mix(in srgb,#c62f3c 55%,transparent);text-decoration-thickness:1.5px}
+.cgfv .n{background:color-mix(in srgb,#15803d 7%,var(--card));box-shadow:inset 0 0 0 1.2px color-mix(in srgb,#15803d 26%,transparent)}.cgfv .n>small{background:color-mix(in srgb,#15803d 16%,transparent);color:#15803d}
+.cgfv .n>div{color:var(--ink)}
+.cgib{display:flex;align-items:center;gap:8px;min-width:0}.cgib>span{min-width:0;display:flex;flex-direction:column}.cgib bdi{font-family:inherit;font-variant-numeric:tabular-nums;letter-spacing:.2px;font-size:13.5px;overflow-wrap:anywhere}.cgib small{font-size:11px;color:var(--mut);font-weight:700;text-decoration:none}
+.cgib .bkb,.cgib img,.cgib svg{flex:none}
+.cgfv u{text-decoration:none;background:color-mix(in srgb,#15803d 20%,transparent);color:#0f6a32;border-radius:4px;padding:0 1px}
+.cgam{display:inline-flex;align-items:baseline;flex-wrap:wrap;gap:4px 6px}.cgam b{font-size:15.5px;font-weight:900;font-variant-numeric:tabular-nums}.cgam i{font-style:normal;font-size:11.5px;color:var(--mut)}
+.cgam em{font-style:normal;font-size:12px;font-weight:900;padding:1px 7px;border-radius:8px}.cgam em.up{background:color-mix(in srgb,#c62f3c 12%,transparent);color:#b42332}.cgam em.dn{background:color-mix(in srgb,#2152d9 12%,transparent);color:#2152d9}
+.cgx{font-style:normal;font-size:12.5px;font-weight:700;color:var(--mut);text-decoration:none!important}
+.cgef{display:flex;align-items:center;gap:8px;margin-top:10px;padding-top:9px;border-top:1px dashed var(--line);flex-wrap:wrap}
+.cgu{display:flex;align-items:center;gap:7px;flex:1;min-width:0}.cgu>i{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:12px;font-weight:900;background:color-mix(in srgb,var(--blu) 12%,transparent);color:var(--blu)}
+.cgu>span{min-width:0;display:flex;flex-direction:column}.cgu b{font-size:12.5px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cgu small{font-size:11px;color:var(--mut);font-weight:700}
+.cgeb{display:flex;gap:6px;flex-wrap:wrap}
+.cgbt{display:inline-flex;align-items:center;gap:5px;height:32px;padding:0 11px;border:0;border-radius:11px;font:inherit;font-size:12.5px;font-weight:800;cursor:pointer;color:var(--blu);background:color-mix(in srgb,var(--blu) 9%,var(--card));box-shadow:inset 0 0 0 1.2px color-mix(in srgb,var(--blu) 26%,transparent);max-width:46vw}
+.cgbt span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cgbt .i{flex:none;width:15px;height:15px}
+.cgbt.cu{color:#0f766e;background:color-mix(in srgb,#0f766e 9%,var(--card));box-shadow:inset 0 0 0 1.2px color-mix(in srgb,#0f766e 28%,transparent)}
+.cgn{display:flex;flex-direction:column;align-items:center;gap:6px;padding:28px 16px;text-align:center;color:var(--mut);background:var(--card);border-radius:20px}.cgn .i{width:28px;height:28px;color:var(--blu)}.cgn b{color:var(--ink);font-size:15px}.cgn small{font-size:12.5px;line-height:1.6}
+.cgmore{display:flex;align-items:center;justify-content:center;gap:7px;height:44px;border:0;border-radius:15px;font:inherit;font-size:14px;font-weight:800;color:var(--blu);background:color-mix(in srgb,var(--blu) 8%,var(--card));cursor:pointer}
+/* سابقه در صفحه واریزی و پنجره حساب‌های بانکی */
+.cgsec>b{display:block}.cgss{display:flex;align-items:center;gap:5px;font-size:12px;color:var(--mut);font-weight:700;margin:3px 0 0}.cgss .i{width:14px;height:14px;color:#15803d}
+.cgin{display:flex;flex-direction:column;gap:9px;margin-top:10px}.cgin .cge{box-shadow:inset 0 0 0 1.2px var(--line);animation:none}
+.cgold{display:flex;flex-direction:column;gap:7px;margin-top:10px}
+.cgoi{display:flex;align-items:center;gap:9px;padding:9px 10px;border-radius:14px;background:color-mix(in srgb,#c62f3c 5%,var(--card));box-shadow:inset 0 0 0 1.2px color-mix(in srgb,#c62f3c 20%,transparent)}
+.cgoi>span{min-width:0;display:flex;flex-direction:column;gap:2px}.cgoi bdi{font-size:13.5px;font-weight:800;color:var(--mut);text-decoration:line-through;text-decoration-color:color-mix(in srgb,#c62f3c 55%,transparent);overflow-wrap:anywhere}.cgoi small{font-size:11.5px;color:var(--mut);font-weight:700;line-height:1.5}
+.cuibb{display:flex;align-items:center;gap:10px;width:100%;margin:10px 0 0;padding:10px 12px;border:0;border-radius:16px;background:var(--card);color:var(--ink);font:inherit;text-align:start;cursor:pointer;box-shadow:inset 0 0 0 1.2px var(--line)}
+.cuibb .tx{flex:1;min-width:0}.cuibb .tx b{display:block;font-size:14px;font-weight:900}.cuibb .tx small{display:block;font-size:12px;color:var(--mut);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cuibb>.i{flex:none;width:16px;height:16px;color:var(--mut)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .cgfv .o>small{color:#ff8a98}:root:not([data-theme="light"]) .cgfv .n>small{color:#5bd68f}:root:not([data-theme="light"]) .cgfv u{color:#7ee2a6}:root:not([data-theme="light"]) .cgam em.up{color:#ff8a98}:root:not([data-theme="light"]) .cgam em.dn{color:#8fb2ff}:root:not([data-theme="light"]) .cgbt.cu{color:#5eead4}}
+:root[data-theme="dark"] .cgfv .o>small{color:#ff8a98}:root[data-theme="dark"] .cgfv .n>small{color:#5bd68f}:root[data-theme="dark"] .cgfv u{color:#7ee2a6}:root[data-theme="dark"] .cgam em.up{color:#ff8a98}:root[data-theme="dark"] .cgam em.dn{color:#8fb2ff}:root[data-theme="dark"] .cgbt.cu{color:#5eead4}
+@media (prefers-reduced-motion:reduce){.cgh,.cge{animation:none}}
+/* v120.8 جزئیات: شبا یک خط کامل، بانک زیرش؛ برچسب قبلی/جدید باریک‌تر؛ سرتیتر روز گرد */
+.cgfv>div{grid-template-columns:38px minmax(0,1fr);gap:7px;padding:6px 8px}
+.cgib{flex-direction:column;align-items:flex-start;gap:2px}
+.cgib bdi{white-space:nowrap;font-size:clamp(11px,3.15vw,13.5px);letter-spacing:0}
+.cgib small{display:inline-flex;align-items:center;gap:5px}.cgib small .bkb,.cgib small img,.cgib small svg{width:18px!important;height:18px!important;min-width:18px}
+.cgd{border-radius:12px;padding:7px 10px 5px;margin:2px 0 -2px;background:color-mix(in srgb,var(--bg) 88%,transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.cgfv>div>div{container-type:inline-size}
+.cgf.f-iban .cgib bdi{font-size:min(13.5px,calc(100cqi / 19.6))}
+.cgf.f-card .cgib bdi{font-size:min(14px,calc(100cqi / 12.5))}

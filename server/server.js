@@ -144,6 +144,7 @@ const q = {
   // تاریخچه تغییرات فیلدهای حساس روی سرور: فقط افزودنی؛ هیچ مسیری برای ویرایش یا حذفش وجود ندارد
   addChange: db.prepare('INSERT INTO changes(ts,user,coll,doc,label,field,old,new,alert) VALUES(?,?,?,?,?,?,?,?,?)'),
   listChanges: db.prepare('SELECT * FROM changes ORDER BY n DESC LIMIT ?'),
+  listChangesB: db.prepare('SELECT * FROM changes WHERE n < ? ORDER BY n DESC LIMIT ?'),
   unseenChanges: db.prepare('SELECT COUNT(*) c FROM changes WHERE alert=1 AND n>?'),
   allDocs: db.prepare('SELECT coll,id,data,deleted,ver,updated_at,updated_by FROM docs WHERE deleted=0 ORDER BY coll,id'),
 };
@@ -726,7 +727,15 @@ async function handle(req, res) {
   if (p === '/api/changes' || p === '/api/changes/seen') {
     if (me.role !== 'admin') return bad(res, 403, 'فقط مدیر دسترسی دارد');
     const key = 'chg_seen_' + me.id, seen = +((q.getMeta.get(key) || {}).v || 0);
-    if (req.method === 'GET') return send(res, 200, { rows: q.listChanges.all(Math.min(500, Math.max(1, +url.searchParams.get('limit') || 200))), seen });
+    if (req.method === 'GET') {
+      // v120.8: before = صفحه بعد (قدیمی‌ترها)؛ docs = فقط تغییرهای این واریزی‌ها (شناسه واریزی، یا ردیف لیست «بسته:واریزی»)
+      const lim = Math.min(500, Math.max(1, +url.searchParams.get('limit') || 200)), before = +url.searchParams.get('before') || 0;
+      const docs = [...new Set(String(url.searchParams.get('docs') || '').split(',').map(s => s.trim()).filter(s => s && s.length < 40))].slice(0, 400);
+      let rows;
+      if (docs.length) { const ph = docs.map(() => '?').join(','); rows = db.prepare(`SELECT * FROM changes WHERE doc IN (${ph}) OR (instr(doc, ':') > 0 AND substr(doc, instr(doc, ':') + 1) IN (${ph})) ORDER BY n DESC LIMIT ?`).all(...docs, ...docs, lim); }
+      else rows = before > 0 ? q.listChangesB.all(before, lim) : q.listChanges.all(lim);
+      return send(res, 200, { rows, seen, more: rows.length === lim });
+    }
     if (req.method === 'POST' && p === '/api/changes/seen') { const b = await readBody(req, 1e4), n = Math.max(seen, +b.n || 0); q.setMeta.run(key, String(n)); return send(res, 200, { ok: true, seen: n }); }
   }
   if (p === '/api/egress-ip' && req.method === 'GET') {

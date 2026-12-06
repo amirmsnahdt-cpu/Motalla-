@@ -90,7 +90,7 @@ function cdGest(w,sc,z){let g=null;
    صفحه‌هایی که از کشوی تنظیمات باز می‌شوند (کاربران، پشتیبان‌ها، موجودی کالاها، تنظیمات فاکتور) دیگر کشو را نمی‌بندند:
    خود #app (که زیر کشو کنار رفته بود) روی تنظیمات از پایین بالا می‌آید (CD.sub، html.cdsub)؛ برگشت (دکمه، هر دو کشیدن، دکمه برگشت گوشی/مرورگر)
    همان صفحه را پایین/کنار می‌برد و تنظیمات همان‌جا که بود زیرش است — صفحه خانه وسطش دیده نمی‌شود و کشو دوباره باز نمی‌شود. */
-const MESUB=new Set(['users','backups','stock','invset','phreq']),MSE='cubic-bezier(.32,.72,0,1)';
+const MESUB=new Set(['users','backups','stock','invset','phreq','chg']),MSE='cubic-bezier(.32,.72,0,1)';
 function meSubGo(n){const h=document.documentElement,ap=$('app');
   if(!(ap&&h.classList.contains('cdon')&&CD.open&&CD.k==='me'&&!CD.sub&&MESUB.has(n))){go(n);return}
   CD.sub=n;clearTimeout(CD.t);h.classList.add('cdsub');ap.style.transition='none';ap.style.transform='none';
