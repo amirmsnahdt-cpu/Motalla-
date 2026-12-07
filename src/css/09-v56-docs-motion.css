@@ -7935,3 +7935,81 @@ html.atgon,html.atgon body{overflow:hidden}
 @container ptmc (max-height:575px){#posD:has(.ptm-ibc) .ptm-lcd{padding-top:2px;padding-bottom:5px}#posD:has(.ptm-ibc) .ptm-v small{display:none}#posD:has(.ptm-ibc) .ptm-hd{padding-bottom:4px}}
 @container ptmc (max-height:470px){#posD:has(.ptm-ibc) .ptm-top{height:8px}#posD .ptm-ibc .ibch .bkb{width:22px!important;height:22px!important;min-width:22px!important}#posD .ptm-ibc .ibnx,#posD .ptm-ibc .iball{height:26px}#posD:has(.ptm-ibc) .ptm-rm{margin-top:2px}#posD:has(.ptm-ibc) .ptm-v input{height:28px;font-size:26px}}
 @container (max-width:272px){.ptm-ibc .ibvn .ibg{white-space:normal;font-size:11.5px;line-height:1.25;text-align:left}}
+/* v124.4 (صاحب اپ: «قسمتی که شبیه رسید است هم باید داخل کادر باشد»): کاغذ رسید (تأیید رسیدن حواله، عکس، پیگیری) دیگر بالای قاب دستگاه بیرون نمی‌زند —
+   در جریان خود دستگاه است (نه absolute)، پایینش هنوز روی سرِ چاپگر می‌نشیند، و قاب آبی/قرمز/سبز (#posD::before) دورِ کاغذ هم هست */
+#posD>.ptm-pap{position:relative;left:auto;bottom:auto;translate:none;align-self:center;flex:none;margin:0 0 -15px}
+#posD:has(>.ptm-pap){margin-top:15px}
+#posD.ok>.ptm-pap{animation:ptmPapUp2 .7s cubic-bezier(.2,1,.3,1) forwards}@keyframes ptmPapUp2{to{transform:translateY(-12px)}}
+/* v124.4: مشخصات کامل شخص انتخاب‌شده روی صفحه همان دستگاه (جای مبلغ و کلیدها) */
+.ptm-ibc .ibop{flex:1;min-width:0;display:flex;align-items:center;gap:8px;margin:0;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:start;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.ptm-ibc .ibmo{flex:none;display:inline-flex;align-items:center;gap:3px;height:22px;padding:0 7px 0 6px;border-radius:99px;background:color-mix(in srgb,var(--blu) 12%,transparent);color:var(--blu);font-style:normal;font-size:10.5px;font-weight:850}
+.ptm-ibc .ibmo svg{width:13px;height:13px}
+@container (max-width:290px){.ptm-ibc .ibmo span{display:none}.ptm-ibc .ibmo{padding:0 4px}}
+.ptm-ibf{flex:1;min-height:0;container-type:inline-size;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;display:flex;flex-direction:column;gap:7px;margin-top:6px;padding:8px;border-radius:17px;border:2px solid color-mix(in srgb,var(--blu) 20%,var(--line));background:color-mix(in srgb,var(--blu) 5%,var(--bg))}
+.ptm-ibf>*{flex:none}
+.ptm-ibf .ibfo{position:sticky;top:-8px;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:8px;margin:-8px -8px 0;padding:8px;background:color-mix(in srgb,var(--blu) 5%,var(--bg));border-bottom:1px solid color-mix(in srgb,var(--blu) 12%,transparent)}
+.ptm-ibf .ibfx{flex:none;display:inline-flex;align-items:center;gap:5px;height:32px;padding:0 12px 0 10px;border:0;border-radius:99px;background:var(--blu);color:#fff;font:inherit;font-size:12.5px;font-weight:850;cursor:pointer;box-shadow:0 2px 0 color-mix(in srgb,var(--blu) 60%,#000)}
+.ptm-ibf .ibfx svg{width:15px;height:15px}
+.ptm-ibf .ibfa0{min-width:0;font-size:11.5px;font-weight:750;color:var(--mut);text-align:end;line-height:1.3}
+.ptm-ibf .ibfa0 b{display:block;font-size:15px;font-weight:900;color:var(--ink)}
+.ptm-ibf .ibfp{display:flex;align-items:center;gap:9px;padding:9px 10px;border-radius:14px;background:var(--card);box-shadow:0 1px 0 color-mix(in srgb,var(--ink) 6%,transparent),inset 0 0 0 1px var(--line)}
+.ptm-ibf .ibfp .ckbi{width:38px;height:38px;min-width:38px;font-size:16px}
+.ptm-ibf .ibfp .t{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.35}
+.ptm-ibf .ibfp .t b{font-size:15px;font-weight:900;color:var(--ink);overflow-wrap:anywhere}
+.ptm-ibf .ibfp .t small{font-size:11.5px;font-weight:700;color:var(--mut)}
+.ptm-ibf .ibfp>em{flex:none;max-width:48%;padding:5px 9px;border-radius:10px;font-style:normal;font-size:12px;font-weight:900;text-align:center;line-height:1.3}
+.ptm-ibf .ibfp>em.kb{background:color-mix(in srgb,var(--blu) 12%,transparent);color:var(--blu)}
+.ptm-ibf .ibfp>em.kr{background:color-mix(in srgb,var(--red) 12%,transparent);color:var(--red)}
+.ptm-ibf .ibfp>em.kz{background:color-mix(in srgb,var(--ok) 12%,transparent);color:var(--ok)}
+.ptm-ibf .ibfr{display:flex;align-items:center;gap:8px;width:100%;min-height:38px;margin:0;padding:6px 10px;border:0;border-radius:11px;background:var(--card);color:var(--ink);font:inherit;text-align:start;box-shadow:inset 0 0 0 1px var(--line);-webkit-tap-highlight-color:transparent}
+button.ibfr{cursor:pointer}
+.ptm-ibf .ibfr>small{flex:none;width:auto;min-width:56px;max-width:46%;font-size:11px;font-weight:800;color:var(--mut);line-height:1.3}
+.ptm-ibf .ibfr .v{flex:1;min-width:0;font-size:13.5px;font-weight:850;line-height:1.4;overflow-wrap:anywhere}
+.ptm-ibf .ibfr .v i{font-style:normal;font-size:11px;font-weight:700;color:var(--mut)}
+.ptm-ibf .ibfr.am .v{font-size:15px;font-weight:900}
+.ptm-ibf .ibfr .ibfn{color:var(--mut)!important;font-size:12px!important}
+.ptm-ibf .ibfr .kcp{flex:none;display:inline-flex;align-items:center;gap:3px;color:var(--blu);font-size:11px;font-weight:800}
+.ptm-ibf .ibfr .kcp svg{width:16px;height:16px}
+.ptm-ibf .ibfr.ibw{flex-wrap:wrap;row-gap:2px;padding-top:5px}
+.ptm-ibf .ibfr.ibw>small{flex:1;width:auto}
+.ptm-ibf .ibfr.ibw .v{order:3;flex:1 1 100%;direction:ltr;text-align:left}
+.ptm-ibf .ibfr.ibw .ibg{display:block;font-size:clamp(9.5px,calc((100cqi - 30px)/19.5),16px);font-weight:900;white-space:nowrap}
+@container (max-width:225px){.ptm-ibf .ibfr.ibw .ibg{white-space:normal}}
+.ptm-ibf .ibfr .kcp{min-width:26px;height:26px}
+.ptm-ibf .ibfc .kcp{min-width:0;height:auto;padding:0;background:none!important;box-shadow:none;border-radius:0;color:inherit}
+.ptm-ibf .ibfc:has(>.kcp:not(:empty))>:not(.kcp){display:none}
+.ptm-ibf .ibfr,.ptm-ibf .ibfc{white-space:normal}
+.ptm-ibf .ibfc.cp .kcp{color:#fff!important}
+.ptm-ibf .ibfc:has(>.kcp:not(:empty)) .kcp em{font-size:13px}
+.ptm-ibf .ibfr .v{overflow-wrap:break-word}
+.ptm-ibf .ibfr .v :is(.n,bdi){white-space:nowrap}
+.ptm-ibf .ibfc>span:not(.kcp){min-width:0;text-align:center;line-height:1.3}
+.ptm-ibf .cp.cpok{box-shadow:inset 0 0 0 1.5px #16a34a;background:color-mix(in srgb,#16a34a 8%,var(--card))}
+.ptm-ibf .cp.cpok .kcp{color:#16a34a}
+.ptm-ibf .ibfb{display:flex;flex-direction:column;gap:5px;padding:8px;border-radius:14px;background:color-mix(in srgb,var(--blu) 7%,var(--card));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--blu) 16%,transparent)}
+.ptm-ibf .ibft{display:flex;align-items:center;gap:6px;padding:0 2px;color:var(--blu);font-size:12.5px;font-weight:900}
+.ptm-ibf .ibft svg{width:16px;height:16px}
+.ptm-ibf .ibft em{margin-inline-start:auto;padding:2px 8px;border-radius:99px;background:var(--card);color:var(--ink);font-style:normal;font-size:11px;font-weight:850;box-shadow:inset 0 0 0 1px var(--line)}
+.ptm-ibf .ibfl{margin:3px 2px -2px;font-size:12px;font-weight:900;color:var(--mut)}
+.ptm-ibf .ibfa{display:flex;flex-direction:column;gap:5px;padding:8px;border-radius:15px;background:color-mix(in srgb,var(--ink) 3%,var(--card));box-shadow:inset 0 0 0 1px var(--line),0 2px 6px -4px rgb(16 32 70/.25)}
+.ptm-ibf .ibfa.on{box-shadow:inset 0 0 0 2px var(--blu),0 4px 12px -8px color-mix(in srgb,var(--blu) 70%,transparent)}
+.ptm-ibf .ibfh{display:flex;align-items:center;gap:8px;min-width:0;padding:2px}
+.ptm-ibf .ibfh .bkb{width:32px!important;height:32px!important;min-width:32px!important;flex:none}
+.ptm-ibf .ibfh .c6ibx{display:inline-grid;place-items:center;width:32px;height:32px;flex:none}
+.ptm-ibf .ibfh .t{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.35}
+.ptm-ibf .ibfh .t b{font-size:14px;font-weight:900;color:var(--ink)}
+.ptm-ibf .ibfh .t small{font-size:11.5px;font-weight:700;color:var(--mut);overflow-wrap:anywhere}
+.ptm-ibf .ibfs{flex:none;display:inline-flex;align-items:center;gap:3px;padding:4px 8px;border-radius:99px;background:var(--blu);color:#fff;font-style:normal;font-size:11px;font-weight:850}
+.ptm-ibf .ibfs svg{width:12px;height:12px}
+.ptm-ibf .ibfu{flex:none;height:28px;padding:0 11px;border:0;border-radius:99px;background:color-mix(in srgb,var(--blu) 12%,transparent);color:var(--blu);font:inherit;font-size:11.5px;font-weight:850;cursor:pointer}
+.ptm-ibf .ibfc{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;min-height:38px;margin:0;padding:6px 10px;border:0;border-radius:11px;background:color-mix(in srgb,var(--blu) 11%,var(--card));color:var(--blu);font:inherit;font-size:12.5px;font-weight:900;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.ptm-ibf .ibfc svg{width:16px;height:16px}
+.ptm-ibf .ibfc .kcp:empty{display:none}
+.ptm-ibf .ibfc:has(>.kcp:not(:empty)){background:#16a34a;color:#fff;box-shadow:none}
+.ptm.ibf .ptm-keys,.ptm.ibf .ptm-lcd{display:none}
+.ptm-okr.okr2 .ow{font-style:normal}
+/* دستگاه باریک (عرض ۳۲۰): برچسب کاغذ یک خط («تأیید حواله») تا کاغذ و کلیدها جا داشته باشند */
+@container ptmc (max-width:340px){.ptm-okr.okr2 .ow{display:none}.ptm-okr.okr2 span{white-space:nowrap}}
+@container ptmc (max-height:500px){#posD>.ptm-pap{padding:4px 8px 4px}#posD>.ptm-pap :is(.ckphb,.stphadd){height:28px!important}#posD .ptm-okr.okr2{min-height:28px;padding-block:2px}#posD:has(>.ptm-pap){margin-top:13px}}
+@container (max-width:290px){.ptm-ibc .iball span{display:none}.ptm-ibc .iball{padding:0 8px}}
+@container ptmc (max-height:500px){#posD:has(.ptm-ibc){margin-bottom:11px}#posD:has(.ptm-ibc) .ptm-body{padding-bottom:7px}}

@@ -27,7 +27,7 @@ ACT.dpOk=d=>{if(!dpOkCan()){toast('اجازه تأیید ندارید؛ از م�
     closeSheet();if(cur==='sell'&&typeof svRe==='function')svRe();else render();toast('حواله تأیید شد ✓'+(z?'':' · با ثبت سند روی واریزی تأییدشده می‌نشیند'))})};
 /* کلید روی کاغذ دستگاه: «رسید را دیدم · تأیید» */
 /* v124.2 (صاحب اپ: «دکمه‌ای برای تأیید واریزی باید داشته باشد»): کلید روشن/خاموش آشکار «تأیید رسیدن حواله» به جای برچسب زرد «رسیده؟ تأیید» */
-const ckOkrH=()=>CK&&(CK.m==='dep'||CK.m==='cust')&&CK.sel&&CK.sel.k!=='nm'&&dpOkCan()?`<button type="button" class="ptm-okr okr2${CK.okr?' on':''}" data-act="ckOkr" role="switch" aria-checked="${CK.okr?'true':'false'}"><i class="okrs" aria-hidden="true"><i></i></i><span>${CK.okr?'رسیدن حواله تأیید شد':'تأیید رسیدن حواله'}</span></button>`:'';
+const ckOkrH=()=>CK&&(CK.m==='dep'||CK.m==='cust')&&CK.sel&&CK.sel.k!=='nm'&&dpOkCan()?`<button type="button" class="ptm-okr okr2${CK.okr?' on':''}" data-act="ckOkr" role="switch" aria-checked="${CK.okr?'true':'false'}"><i class="okrs" aria-hidden="true"><i></i></i><span>${CK.okr?'<i class="ow">رسیدن </i>حواله تأیید شد':'تأیید <i class="ow">رسیدن </i>حواله'}</span></button>`:'';
 ACT.ckOkr=()=>{if(!CK)return;CK.okr=!CK.okr;const b=document.querySelector('#posD .ptm-okr');if(b){b.outerHTML=ckOkrH();const n=document.querySelector('#posD .ptm-okr');if(n&&!RM()&&n.animate)n.animate([{transform:'scale(.9)'},{transform:'none'}],{duration:220,easing:'cubic-bezier(.2,1.3,.4,1)'})}};
 /* ckAdd: ردیف‌های تازه همین افزودن */
 function ckOkrPut(n0){if(!CK||!CK.okr)return;const now=new Date().toISOString(),me=who();sv.pays.slice(n0).forEach(p=>{if(p.m==='dep'||p.m==='cust'){p.okAt=now;p.okBy=me;delete p.wt}})}
