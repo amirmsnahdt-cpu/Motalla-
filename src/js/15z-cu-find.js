@@ -15,8 +15,14 @@ function cuTxHay(t){const S=[cuTxTitle(t)],N=[];
     if(typeof o==='string'){S.push(o);N.push(o)}else if(typeof o==='number'&&CUTX_NUM.test(k))N.push(String(o))};
   walk(t,'',0);return {s:nzName(S.join(' ')),n:N}}
 /* v99.1: متن جستجوی هر سند یک بار ساخته می‌شود (sxGet در 14)؛ d = رقم‌های هر فیلد عددی، جدا از هم */
-const cuTxHayC=t=>{const X=sxGet();let h=X.tx.get(t);if(!h){h=cuTxHay(t);h.d=h.n.map(z=>toEn(String(z||'')).replace(/\D/g,''));X.tx.set(t,h)}return h};
-const cuTxHit=(t,q,dOk)=>{const h=cuTxHayC(t),qd=dOk?dOk.qd:null;return (q.length>=2&&(h.s.includes(q)||srHitS(h.sr||(h.sr=srN(h.s)),srQ(q),1)))||(qd!=null?qd.length>=3&&h.d.some(z=>z.includes(qd)):!!dOk&&h.n.some(dOk))};
+/* v122.7 (صاحب اپ: «روی تبلت سریع‌تر و روان‌تر»): متن جستجوی هر سند به خود همان سند گره خورده و با هر ذخیره یا همگام‌سازی دیگر از نو ساخته نمی‌شود
+   (قبلاً هر تغییر کوچک، متن همه سندها را دوباره می‌ساخت و روی دستگاه کند، وسط اسکرول کار می‌کرد). k = نشان تغییر سند (شماره، زمان ویرایش، حذف، تعداد ردیف‌ها)؛
+   sr/z = متن یکسان‌شده و بی‌فاصله از قبل ساخته می‌شود تا تایپ در جستجو برای هر سند دوباره آن را نسازد */
+const SXT=new WeakMap();
+const cuTxStamp=t=>{let a=0,n=0;for(const p of t.pays||[]){a+=+p.amount||0;n+=(p.tn?String(p.tn).length:0)+(p.why?String(p.why).length:0)}for(const x of t.xr||[]){a+=(+x.w||0)+(+x.amount||0)+(+x.ay||0);n+=x.ds?String(x.ds).length:0}for(const i of t.items||[]){a+=(+i.w||0)+(+i.ay||0);n+=(i.ds?String(i.ds).length:0)+(i.k?String(i.k).length:0)}
+  return [t.no,t.cn,t.at,t.del?1:0,t.total,t.ge,t.note,(t.pays||[]).length,(t.items||[]).length,(t.xr||[]).length,a,n].join('|')};
+const cuTxHayC=t=>{let h=SXT.get(t);const v=DVN.m_custs||0;if(h&&h.v===v)return h;const k=cuTxStamp(t);if(!h||h.k!==k){h=cuTxHay(t);h.d=h.n.map(z=>toEn(String(z||'')).replace(/\D/g,''));h.sr=srN(h.s);h.z=h.sr.replace(/ /g,'');h.k=k;SXT.set(t,h)}h.v=v;return h};
+const cuTxHit=(t,q,dOk)=>{const h=cuTxHayC(t),qd=dOk?dOk.qd:null;return (q.length>=2&&(h.s.includes(q)||srHitS(h.sr,srQ(q),1,h.z)))||(qd!=null?qd.length>=3&&h.d.some(z=>z.includes(qd)):!!dOk&&h.n.some(dOk))};
 function cuTxHits(dq,q,dOk){if(!dq&&!q)return [];const R=[];
   for(const c of CU())for(const t of c.txs||[]){if(t.del||t.draft||!t.date)continue;if(dq&&t.date!==dq)continue;
     if(q&&!(cuTxHit(t,q,dOk)||(dq&&cuHit(c,q,dOk))))continue;R.push([c,t])}

@@ -175,8 +175,9 @@ function ckCheck(ck){if(!ck||typeof ck!=='object'){/* سرور قدیمی بی �
   SY.ckBad=bad;if(!bad.length){ckOkSet(1);return}ckOkSet(0);const now=Date.now();if(now-(SY.ckAt||0)<10*60e3)return;SY.ckAt=now;
   try{console.warn('sync check: phone data differs from server → full sync',bad)}catch(e){}SY.since=0;SY.quiet=1;syncSoon(30);setTimeout(()=>{SY.quiet=0},8000)}
 /* v71.8: فرم خرید دستی (buy) هم وسط پر کردن با داده همکارها دوباره ساخته نمی‌شود */const canRender=()=>!['entry','bulk','cwiz','pwiz','buy','bdoc','invset','chat'].includes(cur)&&$('ov').classList.contains('hide')&&$('pv').classList.contains('hide')&&!(document.activeElement&&/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName))&&!document.querySelector('.swr.on');
-function remoteRefresh(){window.__audbg=(window.__audbg||0)+1;try{if(autoOk())entItSyncAll()}catch(e){}finally{window.__audbg--}/* v72.0 */if(!canRender()){SY.needRender=true;try{dockPaint();dockInd()}catch(e){}return}SY.needRender=false;const v=$('view'),y=v.scrollTop;render();v.scrollTop=y;flashNew()}
-document.addEventListener('focusout',()=>setTimeout(()=>{if(SY.needRender&&canRender())remoteRefresh()},250));
+function remoteRefresh(){window.__audbg=(window.__audbg||0)+1;try{if(autoOk())entItSyncAll()}catch(e){}finally{window.__audbg--}/* v72.0 */rrPaint()}
+/* v122.7: داده همکارها وسط اسکرول/لمس صفحه را دوباره نمی‌سازد (روی تبلت/گوشی ضعیف صفحه می‌پرید)؛ وقتی انگشت آرام گرفت ساخته می‌شود */function rrPaint(){clearTimeout(rrPaint.t);if(!canRender()){SY.needRender=true;try{dockPaint();dockInd()}catch(e){}return}const q=performance.now()-(window.__scrT||0);if(q<700){SY.needRender=true;rrPaint.t=setTimeout(rrPaint,760-q);return}SY.needRender=false;const v=$('view'),y=v.scrollTop;render();v.scrollTop=y;flashNew()}
+document.addEventListener('focusout',()=>setTimeout(()=>{if(SY.needRender&&canRender())rrPaint()},250));
 setInterval(()=>{if(TOKEN&&document.visibilityState==='visible')syncNow()},4000);
 setInterval(()=>{if(TOKEN&&document.visibilityState!=='visible')syncNow()},60000);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&TOKEN){syncNow();if(SY.updNote&&cur==='home'&&$('ov').classList.contains('hide'))location.reload()}});

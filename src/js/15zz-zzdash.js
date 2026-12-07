@@ -119,7 +119,7 @@ const RDSP={a:0,v:0,to:0,on:0,t:0};
 function rdTarget(){const B=rdData().B[RD.m],s=B.a+B.b;if(!(s>0))return 0;const x=(B.a-B.b)/s;return Math.sign(x)*11*Math.pow(Math.abs(x),.6)}
 function rdPose(a){const bm=$('rdBm'),R=$('rdPR'),Lp=$('rdPL');if(!bm||!R||!Lp)return false;const r=a*Math.PI/180,c=100*Math.cos(r),s=100*Math.sin(r);
   bm.setAttribute('transform',`rotate(${a.toFixed(2)} 160 36)`);R.setAttribute('transform',`translate(${(160+c).toFixed(2)} ${(36+s).toFixed(2)})`);Lp.setAttribute('transform',`translate(${(160-c).toFixed(2)} ${(36-s).toFixed(2)})`);return true}
-function rdSpring(kick){RDSP.to=rdTarget();if(kick)RDSP.v+=kick;if(RM()){RDSP.a=RDSP.to;RDSP.v=0;rdPose(RDSP.a);return}if(RDSP.on)return;RDSP.on=1;RDSP.t=0;
+function rdSpring(kick){RDSP.to=rdTarget();if(kick)RDSP.v+=kick;if(RM()||cupOff()){RDSP.a=RDSP.to;RDSP.v=0;rdPose(RDSP.a);return}if(RDSP.on)return;RDSP.on=1;RDSP.t=0;
   const step=ts=>{const dt=Math.min(.034,RDSP.t?(ts-RDSP.t)/1000:.016);RDSP.t=ts;RDSP.v+=(-38*(RDSP.a-RDSP.to)-5.2*RDSP.v)*dt;RDSP.a+=RDSP.v*dt;
     if(!rdPose(RDSP.a)||cur!=='reports'||(Math.abs(RDSP.a-RDSP.to)<.03&&Math.abs(RDSP.v)<.05)){RDSP.on=0;if(cur==='reports')rdPose(RDSP.a=RDSP.to);RDSP.v=0;return}requestAnimationFrame(step)};requestAnimationFrame(step)}
 function rdWeights(){const B=rdData().B[RD.m],mx=Math.max(B.a,B.b),rows=v=>!(v>0)||!(mx>0)?0:Math.max(1,Math.round(4*v/mx));[['rdPR',B.a],['rdPL',B.b]].forEach(([id,v])=>{const p=$(id);if(p)p.dataset.n=rows(v)})}
@@ -129,7 +129,7 @@ function rdHTML(){RD.re=!!document.querySelector('#view .rdw');return `<section 
 <div id="rdNw">${rdNowHTML()}</div>
 <div class="rdps" id="rdPs">${RDP.map(([k,l])=>`<button class="${RD.p===k?'on':''}" data-act="rdP" data-p="${k}">${l}</button>`).join('')}</div>
 <div id="rdFl">${rdFlowHTML()}</div>`}
-function rdBind(){if(cur!=='reports')return;rdWeights();const H=$('rdH');if(!H)return;if(!H.dataset.in){H.dataset.in=1;if(!RD.re){RDSP.a=RM()?rdTarget():-rdTarget()*.55;RDSP.v=0}rdPose(RDSP.a)}rdSpring();const c0=$('rdCh');if(c0&&RD.re)c0.dataset.dr=1;rdChart();
+function rdBind(){if(cur!=='reports')return;rdWeights();const H=$('rdH');if(!H)return;if(!H.dataset.in){H.dataset.in=1;if(!RD.re){RDSP.a=RM()||cupOff()?rdTarget():-rdTarget()*.55;RDSP.v=0}rdPose(RDSP.a)}rdSpring();const c0=$('rdCh');if(c0&&RD.re)c0.dataset.dr=1;rdChart();
   const ch=$('rdFl');if(ch&&!ch.dataset.b){ch.dataset.b=1;let dn=false;
     ch.addEventListener('pointerdown',e=>{if(!e.target.closest('#rdCh')||RD.tb)return;dn=true;const i=rdPick(e);if(i>=0)rdSelect(i)});
     ch.addEventListener('pointermove',e=>{if(RD.tb||!e.target.closest('#rdCh'))return;if(!dn&&e.pointerType!=='mouse')return;const i=rdPick(e);if(i>=0)rdSelect(i)});
@@ -137,7 +137,11 @@ function rdBind(){if(cur!=='reports')return;rdWeights();const H=$('rdH');if(!H)r
     ch.addEventListener('click',e=>{const tr=e.target.closest('#rdCh tr[data-i]');if(tr)rdSelect(+tr.dataset.i)})}
   if(!rdBind.rs){rdBind.rs=1;let tm=0;addEventListener('resize',()=>{clearTimeout(tm);tm=setTimeout(()=>{if(cur==='reports')rdChart()},120)})}}
 function rdFlowRe(){const f=$('rdFl');if(!f)return;f.innerHTML=rdFlowHTML();rdChart()}
-function aReports(){setTimeout(rdBind,0);return ''}
+/* v122.7: ورود به زبانه گزارش روی تبلت/گوشی کند: اگر حساب ترازو آماده نیست، اول خود صفحه دیده می‌شود (جای خالی ترازو)، بعد از اولین نقاشی حساب و پر می‌شود */
+const rdReady=()=>!!RDC&&RDC.sig===Object.values(DVN).join()+'|'+custs.length+'|'+todayISO();
+function rdLzHTML(){RD.re=false;return `<div id="rdLz" class="rdlz"><section class="rdh"><div class="rdht"><span><b>ترازوی مغازه</b><small>در حال حساب…</small></span></div><i class="rdlzb"></i><i class="rdlzb s"></i></section><i class="rdlzb t"></i><i class="rdlzb t"></i></div>`}
+function rdLzFill(){const z=$('rdLz');if(!z||cur!=='reports')return;let h='';try{h=rdHTML()}catch(e){console.error(e);return}RD.re=false;const w=document.createElement('div');w.innerHTML=h;const f=document.createDocumentFragment();while(w.firstChild)f.appendChild(w.firstChild);z.replaceWith(f);rdBind()}
+function aReports(){if($('rdLz'))requestAnimationFrame(()=>setTimeout(rdLzFill,0));else setTimeout(rdBind,0);return ''}
 ACT.rdM=d=>{if(RD.m===d.m)return;RD.m=d.m;RD.sel=-1;document.querySelectorAll('#rdSg button').forEach(b=>b.classList.toggle('on',b.dataset.m===RD.m));const x=$('rdHx'),n=$('rdNw');if(x)x.innerHTML=rdHeroX();if(n)n.innerHTML=rdNowHTML();rdWeights();rdSpring(RM()?0:(RDSP.to>=0?-14:14));rdFlowRe()};
 ACT.rdP=d=>{if(RD.p===d.p)return;RD.p=d.p;RD.sel=-1;document.querySelectorAll('#rdPs button').forEach(b=>{const on=b.dataset.p===RD.p;b.classList.toggle('on',on);if(on&&b.scrollIntoView)try{b.scrollIntoView({inline:'center',block:'nearest',behavior:RM()?'auto':'smooth'})}catch(_){}});const c=$('rdCh');if(c)delete c.dataset.dr;rdFlowRe()};
 ACT.rdTb=()=>{RD.tb=RD.tb?0:1;rdFlowRe()};

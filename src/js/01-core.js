@@ -147,6 +147,9 @@ const liteDone=()=>{clearTimeout(LITE.t);const f=!!LITE.fill;LITE.fill=null;retu
 document.addEventListener('scroll',()=>{if(LITE.fill&&performance.now()-LITE.at>350)LITE.fill()},{capture:true,passive:true});
 /* v99.1: شماره نسخه داده هر کلید (با هر ذخیره یکی بالا می‌رود) — نمایه‌های جستجو (sxGet در 14) با آن می‌فهمند داده عوض شده یا نه */
 const DVN={};
+/* v122.7: شمارش عددها (count-up) روی دستگاه کند هر قاب کل فهرست را دوباره می‌چید (تبلت/گوشی ضعیف: قاب‌های ۱۰۰ms و پرش). اگر دو قاب شمارش کند بود (>48ms، قاب اول و دوم حساب نمی‌شود)، این دستگاه کند است و از آن به بعد عددها یک‌باره سر جایشان می‌نشینند */
+let CUPS=0;try{const t=+(LS&&LS.getItem('m_cup'))||0;if(t&&Date.now()-t<12096e5){CUPS=2;document.documentElement.classList.add('lowfx')}}catch(e){}/* یادِ «دستگاه کند» دو هفته روی همین گوشی می‌ماند */
+const cupOff=()=>CUPS>=2;function cupEnd(o,n){if(CUPS>=2)return true;const d=o.l?n-o.l:0;o.l=n;o.k=(o.k||0)+1;if(o.k>2&&d>48&&++CUPS>=2){document.documentElement.classList.add('lowfx');try{LS&&LS.setItem('m_cup',String(Date.now()))}catch(e){}}return CUPS>=2}
 const ls={get(k,d){try{const v=LS.getItem(k);return v?JSON.parse(v):d}catch(e){storeOK=false;return d}},set(k,v){/* پیش‌نویس سند (با هر حرف ذخیره می‌شود) و نرخ لحظه‌ای طلا داده‌ای را که حافظه‌ها از آن ساخته شده‌اند عوض نمی‌کنند */if(k!=='m_svd'&&k!=='m_gl'&&k!=='m_svp')memoClear();DVN[k]=(DVN[k]||0)+1;let j;try{j=JSON.stringify(v)}catch(e){return}stoSet(k,j)}};
 /* v104.0 (خواسته صاحب اپ: «آیفون به‌روز نمی‌شود؛ در اندروید تأیید خورده ولی آیفون نه، با اینکه اینترنت داریم»):
    همه داده‌های همگام در localStorage بود. سقف آن در آیفون (Safari/WebKit) خیلی کمتر از اندروید است؛ وقتی پر می‌شد نوشتن بی‌صدا شکست می‌خورد،
@@ -187,7 +190,9 @@ function j2g(jy,jm,jd){jy+=1595;let days=-355668+(365*jy)+(~~(jy/33))*8+~~(((jy%
   let gd=days+1;const sal=[0,31,((gy%4==0&&gy%100!=0)||gy%400==0)?29:28,31,30,31,30,31,31,30,31,30,31];let gm=0;for(gm=0;gm<13&&gd>sal[gm];gm++)gd-=sal[gm];return[gy,gm,gd]}
 const G2J_C=new Map();
 function g2j(iso){const c=G2J_C.get(iso);if(c)return c.slice();const r=g2j0(iso);if(G2J_C.size>3000)G2J_C.clear();G2J_C.set(iso,r.slice());return r}
-function g2j0(iso){let r;try{const o={};new Intl.DateTimeFormat('en-US-u-ca-persian-nu-latn',{year:'numeric',month:'numeric',day:'numeric'}).formatToParts(new Date(iso+'T12:00:00')).forEach(x=>o[x.type]=+x.value);r=[o.year||o.relatedYear,o.month,o.day]}catch(e){}
+/* v122.7: سازنده‌های Intl یک بار ساخته می‌شوند (ساختن هر بار، روی تبلت کند لیست‌ها و صورت‌حساب را چند صد میلی‌ثانیه کند می‌کرد) */
+let G2JF=null,DFEN=null,DFWD=null;
+function g2j0(iso){let r;try{const o={};(G2JF||(G2JF=new Intl.DateTimeFormat('en-US-u-ca-persian-nu-latn',{year:'numeric',month:'numeric',day:'numeric'}))).formatToParts(new Date(iso+'T12:00:00')).forEach(x=>o[x.type]=+x.value);r=[o.year||o.relatedYear,o.month,o.day]}catch(e){}
   if(r&&r.every(n=>n>0)&&r[0]>1200&&r[0]<1700)return r;
   const[gy,gm,gd]=iso.split('-').map(Number),gdm=[0,31,59,90,120,151,181,212,243,273,304,334],g2=gm>2?gy+1:gy;let days=355666+365*gy+~~((g2+3)/4)-~~((g2+99)/100)+~~((g2+399)/400)+gd+gdm[gm-1],jy=-1595+33*~~(days/12053);days%=12053;jy+=4*~~(days/1461);days%=1461;if(days>365){jy+=~~((days-1)/365);days=(days-1)%365}
   return days<186?[jy,1+~~(days/31),1+days%31]:[jy,7+~~((days-186)/30),1+(days-186)%30]}
@@ -202,7 +207,7 @@ function tmSync(){const v=document.getElementById('view'),ov=document.getElement
   if(n===tmOn)return;tmOn=n;if(n)document.addEventListener('touchmove',tmMove,{passive:false});else document.removeEventListener('touchmove',tmMove,{passive:false})}
 const DATES_C=new Map();
 function dates(v){if(v){let c=DATES_C.get(v);if(!c){c=dates0(v);if(DATES_C.size>3000)DATES_C.clear();DATES_C.set(v,c)}return {...c}}return dates0(v)}
-function dates0(v){const d=v?new Date(v+'T12:00:00'):new Date(),iso=d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate()),[jy,jm,jd]=g2j(iso);return{fa:toFa(jd)+' '+JM[jm-1]+' '+toFa(jy),en:new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'long',year:'numeric'}).format(d),iso,jd,jm,jy,wd:new Intl.DateTimeFormat('fa-IR',{weekday:'long'}).format(d)}}
+function dates0(v){const d=v?new Date(v+'T12:00:00'):new Date(),iso=d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate()),[jy,jm,jd]=g2j(iso);return{fa:toFa(jd)+' '+JM[jm-1]+' '+toFa(jy),en:(DFEN||(DFEN=new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'long',year:'numeric'}))).format(d),iso,jd,jm,jy,wd:(DFWD||(DFWD=new Intl.DateTimeFormat('fa-IR',{weekday:'long'}))).format(d)}}
 function relDay(iso){const t=todayISO();if(iso===t)return 'امروز';const y=new Date(t+'T12:00:00');y.setDate(y.getDate()-1);const yi=y.getFullYear()+'-'+p2(y.getMonth()+1)+'-'+p2(y.getDate());if(iso===yi)return 'دیروز';const f=new Date(t+'T12:00:00');f.setDate(f.getDate()+1);if(iso===f.getFullYear()+'-'+p2(f.getMonth()+1)+'-'+p2(f.getDate()))return 'فردا';return dates(iso).wd}
 let dateVal=todayISO();
 const stripName=s=>{let c=clean(String(s||''));const tg=c.match(/^[A-Za-z][A-Za-z0-9 ._'’()\-]{0,40}?\s*[:：]\s*(.+)$/);if(tg&&/[\u0600-\u06FF]/.test(tg[1]))c=tg[1].trim();const t=c.replace(/^[\s\-–—:•▪*.)(]*(?:واریزی|واریز)(?:\s+(?:بانکی|بانک))?\s*[:：\-–—]?\s+/,'').trim();return t||c};

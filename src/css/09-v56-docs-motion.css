@@ -7644,3 +7644,18 @@ html.whlon,html.whlon body{overflow:hidden}
   #sheet:has(>.ckw.cko.fix){height:auto;max-height:calc(100dvh - 56px)}
   #sheet:has(>.ckw.ckfo.fix){height:min(calc(100dvh - 56px),880px)}
 }
+/* v122.7 اندروید (تبلت و گوشی): بدون تاری پشت لایه‌ها — روی پردازنده گرافیکی ضعیف، تار کردن پشت سرتیتر، تیتر روزهای چسبان، منوها و اعلان‌ها
+   در هر فریم اسکرول و باز شدن پنجره گران بود (تبلت صفحه بزرگ‌تر = کار بیشتر). زمینه‌ها تقریباً مات‌اند، پس ظاهر همان می‌ماند */
+html.andr *,html.andr *::before,html.andr *::after{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html.andr .fday.sticky,html.andr .chtop{background:color-mix(in srgb,var(--card) 98%,transparent)}
+html.andr .pmenu{background:var(--card)}
+/* v122.7: جای خالی ترازو تا حساب گزارش آماده شود (اول صفحه دیده می‌شود) */
+.rdlz{min-height:calc(100dvh - 150px);display:flex;flex-direction:column;gap:12px}
+.rdlz .rdh{min-height:300px}
+.rdlzb{display:block;height:150px;margin:18px auto 0;width:78%;border-radius:18px;background:rgba(255,255,255,.08);animation:rdlzP 1.1s ease-in-out infinite alternate}
+.rdlzb.s{height:40px;width:52%;margin-top:14px}
+.rdlzb.t{height:92px;width:100%;margin:0;background:color-mix(in srgb,var(--mut) 12%,transparent)}
+@keyframes rdlzP{from{opacity:.55}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){.rdlzb{animation:none}}
+/* v122.7: دستگاه کند (html.lowfx از شمارش عددها تشخیص داده می‌شود): انیمیشن‌های ورود فهرست‌ها و داشبورد گزارش که هر قاب کل صفحه را دوباره حساب می‌کرد خاموش؛ سُرخوردن صفحه و نوار پایین می‌ماند */
+html.lowfx .rdw *,html.lowfx .c6l.anim :is(.cbk,.cbz,.c6z),html.lowfx :is(.ivd6.anim .d6r.d8,.iv9b.anim .iv8c),html.lowfx .rpp .rphd.hx>.rpsm>div{animation:none!important}

@@ -12,7 +12,7 @@ const srN=s=>smN(s).replace(/(\d)[,٬،](?=\d)/g,'$1').replace(/\s+/g,' ').trim(
 const SRQC=new Map();
 function srQ(q0){const k=String(q0==null?'':q0);if(SRQC.has(k))return SRQC.get(k);const s=srN(k),Q=s?{s,T:s.split(' '),z:s.replace(/ /g,''),L:null}:null;if(SRQC.size>60)SRQC.clear();SRQC.set(k,Q);return Q}
 /* S = متن یکسان‌شده (srN) */
-function srHitS(S,Q,tight){if(!Q)return true;if(Q.T.every(w=>S.includes(w)))return true;if(Q.z.length>1&&S.replace(/ /g,'').includes(Q.z))return true;if(tight)return false;
+function srHitS(S,Q,tight,Z){if(!Q)return true;if(Q.T.every(w=>S.includes(w)))return true;if(Q.z.length>1&&(Z!=null?Z:S.replace(/ /g,'')).includes(Q.z))return true;if(tight)return false;
   if(!Q.L)Q.L=Q.T.map(smL);const SL=smL(S);return Q.L.every(w=>SL.includes(w))||(Q.z.length>2&&SL.replace(/ /g,'').includes(smL(Q.z)))}
 const srHit=(tx,Q)=>{if(typeof Q==='string')Q=srQ(Q);return !Q||srHitS(srN(tx),Q)};
 function srRank(tx,Q){if(typeof Q==='string')Q=srQ(Q);if(!Q)return 0;const S=srN(tx);return S.startsWith(Q.s)?0:(' '+S).includes(' '+Q.T[0])?1:Q.T.every(w=>S.includes(w))?2:3}

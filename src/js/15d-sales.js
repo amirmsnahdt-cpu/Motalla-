@@ -570,8 +570,8 @@ function svFtIn(){if(!sv)return '';const c=svCu(),ready=!!(sv.rate||!svHasG()),h
   const L=svBalL(),get=k=>L.find(z=>z[0]===k)||[k,0,0,0],R=[get('r')];if(c||L.some(z=>z[0]==='g'&&(z[1]||z[2]||z[3])))R.push(get('g'));L.forEach(z=>{if(z[0]!=='r'&&z[0]!=='g'&&(z[1]||z[2]||z[3]))R.push(z)});
   const cols=!c?[{lab:sv.pays.length?'مانده سند':'جمع سند',ix:2,w:'d',m:1}]:[{lab:'قبلی',ix:1,w:'p'},{lab:sv.pays.length?'مانده سند':'این سند',ix:2,w:'d'},{lab:'نهایی',ix:3,w:'f',m:1}];
   return balGrid(R.map(z=>[z[0],...cols.map(cl=>z[cl.ix])]),cols,{act:'svBal'})}/* v75.7 (خواسته صاحب اپ): سند تازه هم فلش پیش‌نمایش دارد — قبلی، این سند، نهایی */
-function tween(el,to){if(!el)return;const from=+el.dataset.v||0;el.dataset.v=to;if(from===to||matchMedia('(prefers-reduced-motion: reduce)').matches){el.textContent=fmt(to);return}const t0=performance.now(),D=420;cancelAnimationFrame(el._r);
-  const st=n=>{const k=Math.min(1,(n-t0)/D),e=1-Math.pow(1-k,3);el.textContent=fmt(Math.round(from+(to-from)*e));if(k<1)el._r=requestAnimationFrame(st)};el._r=requestAnimationFrame(st)}
+function tween(el,to){if(!el)return;const from=+el.dataset.v||0;el.dataset.v=to;if(from===to||matchMedia('(prefers-reduced-motion: reduce)').matches||cupOff()){el.textContent=fmt(to);return}const t0=performance.now(),D=420,O={};cancelAnimationFrame(el._r);
+  const st=n=>{const k=cupEnd(O,n)?1:Math.min(1,(n-t0)/D),e=1-Math.pow(1-k,3);el.textContent=fmt(Math.round(from+(to-from)*e));if(k<1)el._r=requestAnimationFrame(st)};el._r=requestAnimationFrame(st)}
 function svRe(){numMorph('#svRows .d6e b,#svFt .iv8c .fz>b,#stPv .stam .fz>b',()=>svRe0())}
 function svRe0(){const set=(id,h)=>{const e=$(id);if(e)e.innerHTML=h};set('svRows',svRowsHTML());
   document.querySelectorAll('.d6rt').forEach(l=>l.classList.toggle('need',!sv.rate));const g=$('svFt');if(g)g.innerHTML=svFtIn();svCuBSync();qaCalc();
@@ -601,8 +601,8 @@ function svDetHTML(o){o=o||{};const c=svCu(),T=svTot(),ng=v=>'<bdi dir="ltr">−
   ${pays?pays+`<div class="dtl sum ${rc}"><span>مانده سند<em>${ourLab(-R)}</em></span><b>${rdN(R)}</b></div>`:''}</div></div></div>
   ${o.inv?(can('debt')?`<button class="xgo" data-act="invEdit">${ic('edit')} ویرایش سند</button>`:''):`<button class="xgo" data-act="svDetGo">${ic('check')} تسویه</button>`}`}
 /* شمارش عددها از صفر (یک بار، با باز شدن پنجره) */
-function rdCount(root){if(!root)return;root.querySelectorAll('.rdn[data-n]').forEach((el,i)=>{const to=+el.dataset.n;if(RM()||!to){el.textContent=fmt(to);return}el.textContent=fmt(0);const t0=performance.now()+120+i*60,D=520;
-  const st=n=>{const k=Math.max(0,Math.min(1,(n-t0)/D)),e=1-Math.pow(1-k,3);el.textContent=fmt(Math.round(to*e));if(k<1)requestAnimationFrame(st)};requestAnimationFrame(st)})}
+function rdCount(root){if(!root)return;root.querySelectorAll('.rdn[data-n]').forEach((el,i)=>{const to=+el.dataset.n;if(RM()||!to||cupOff()){el.textContent=fmt(to);return}el.textContent=fmt(0);const t0=performance.now()+120+i*60,D=520,O={};
+  const st=n=>{const k=cupEnd(O,n)?1:Math.max(0,Math.min(1,(n-t0)/D)),e=1-Math.pow(1-k,3);el.textContent=fmt(Math.round(to*e));if(k<1)requestAnimationFrame(st)};requestAnimationFrame(st)})}
 ACT.svDetGo=()=>{closeSheet();setTimeout(()=>ACT.svSave(),60)};
 /* v61.43: انگشت بعد از باز شدن جزئیات هنوز روی صفحه است؛ آیفون آن را «نگه داشتن روی متن» می‌گیرد و متن انتخاب می‌شود.
    تا انگشت برداشته نشده هیچ انتخابی شروع نمی‌شود و هر انتخابی پاک می‌شود؛ متن پنجره جزئیات هم اصلاً انتخاب‌شدنی نیست */

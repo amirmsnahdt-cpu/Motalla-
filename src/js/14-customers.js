@@ -73,9 +73,10 @@ const q8V=(o,k)=>!o?0:k==='r'?+(o.R??o.r)||0:k==='g'?+(o.G??o.g)||0:+((o.X||o.x|
 function q8F(k,v,o={}){const r=o.run;return `<span class="q8f k${q8C(k)} ${q8S(v)}"${o.i!=null?` style="--i:${o.i}"`:''}><span class="q8l"><small>${q8K(k)}</small>${o.eff&&!v?'':`<em>${ourLab(v)}</em>`}</span><b><span class="cbn" data-k="${k}" data-v="${Math.abs(v)}">${v?balV(k,v):'۰'}</span><i>${esc(balU(k))}</i></b>${r!==undefined?`<span class="q8rn ${q8S(r)}"><small>مانده</small><span>${r?balV(k,r):'۰'}</span><em>${ourLab(r)}</em></span>`:''}</span>`}
 function q8R(k,v,i){return `<div class="q8r k${q8C(k)} ${q8S(v)}" style="--i:${i}"><span class="q8rl"><b>${q8K(k)}</b><em>${ourLab(v)}</em></span><span class="q8rv"><b class="cbn" data-k="${k}" data-v="${Math.abs(v)}">${v?balV(k,v):'۰'}</b><i>${esc(balU(k))}</i></span></div>`}
 /* شمارش عددها از صفر هنگام باز شدن صفحه (یک بار) */
-function cuCount(sel){if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;const E=[...document.querySelectorAll(sel||'#cures .c6l.anim .cbn')].filter(e=>+e.dataset.v&&e.getBoundingClientRect().top<innerHeight);if(!E.length)return;
+/* v122.7: بدون اندازه‌گیری جای هر کارت (getBoundingClientRect همه صفحه را پیش از وقت می‌چید)؛ فقط ۱۶ عدد اول که همان کارت‌های بالای صفحه‌اند */
+function cuCount(sel){if(matchMedia('(prefers-reduced-motion: reduce)').matches||cupOff())return;const E=[...document.querySelectorAll(sel||'#cures .c6l.anim .cbn')].filter(e=>+e.dataset.v).slice(0,16);if(!E.length)return;
   const t0=performance.now(),D=650,f=(k,v)=>k==='r'?fmt(Math.round(v)):k==='g'?wFmt(v):qFmt(Math.round(v*100)/100);
-  const st=n=>{const q=Math.min(1,(n-t0)/D),e=1-Math.pow(1-q,3);for(const el of E)el.textContent=f(el.dataset.k,+el.dataset.v*e);if(q<1)requestAnimationFrame(st)};requestAnimationFrame(st)}
+  const O={},st=n=>{const q=cupEnd(O,n)?1:Math.min(1,(n-t0)/D),e=1-Math.pow(1-q,3);for(const el of E)el.textContent=f(el.dataset.k,+el.dataset.v*e);if(q<1)requestAnimationFrame(st)};requestAnimationFrame(st)}
 const curCu=()=>custs.find(c=>String(c.id)===String(custId))||null;
 /* ---- فهرست حساب‌ها: فقط جستجو و فهرست؛ مشتری تازه از همین جستجو ---- */
 function vCusts(){if(cuNoFix())setTimeout(()=>audBg(()=>ls.set('m_custs',custs)),0);const L=CU();
@@ -580,7 +581,7 @@ const cuHay=c=>Object.keys(c).filter(k=>typeof c[k]==='string'&&!/^(id|sys|creat
    (شماره نسخه DVN از ls.set، یا عوض شدن خود آرایه/تعدادش) کنار گذاشته می‌شود؛ sxWarm آن را در وقت بیکاری صفحه از پیش می‌سازد تا اولین حرف هم مکث نداشته باشد. */
 let SXC=null,SXW=0;
 function sxGet(){const X=SXC;if(X&&X.c===custs&&X.cn===custs.length&&X.cv===(DVN.m_custs||0)&&X.e===entries&&X.en===entries.length&&X.ev===(DVN.m_entries||0))return X;
-  return SXC={c:custs,cn:custs.length,cv:DVN.m_custs||0,e:entries,en:entries.length,ev:DVN.m_entries||0,tx:new WeakMap(),cu:new WeakMap(),pp:null,nm:null,warm:0}}
+  return SXC={c:custs,cn:custs.length,cv:DVN.m_custs||0,e:entries,en:entries.length,ev:DVN.m_entries||0,cu:new WeakMap(),pp:null,nm:null,warm:0}}
 /* v109.8 (خواسته صاحب اپ: «بانک‌ها را بتوانم سرچ کنم»): متن جستجوی حساب = خود حساب + بانک، صاحب حساب و رقم‌های شبای همه حساب‌های بانکی‌اش (cuIbL)؛ رقم‌های شبا جدا (ib) و از ۴ رقم به بالا */
 const cuIbHay=c=>{if(typeof cuIbL!=='function'||c.grp==='بانک')return {t:'',d:''};const L=cuIbL(c);return {t:L.map(o=>[ibBk(o),'بانک '+ibBk(o),o.h,o.nm].filter(Boolean).join(' ')).join(' '),d:L.map(o=>o.d+(o.cd?' '+String(o.cd).replace(/\D/g,''):'')).join(' ')}};
 const cuHayC=c=>{const X=sxGet();let h=X.cu.get(c);if(!h){const s=cuHay(c),I=cuIbHay(c);h={s:nzName(s+' '+I.t),d:toEn(s).replace(/\D/g,''),ib:I.d};X.cu.set(c,h)}return h};
@@ -590,10 +591,13 @@ const cuHayC=c=>{const X=sxGet();let h=X.cu.get(c);if(!h){const s=cuHay(c),I=cuI
 let SXCB=[];
 function sxWarm(cb){const X=sxGet();if(X.warm)return;if(cb&&!SXCB.includes(cb))SXCB.push(cb);if(SXW)return;SXW=1;const L=custs.filter(c=>!c.del&&!c.sys);let ci=0,ti=0;/* v102.1 (صاحب اپ: «برنامه کند است و لگ دارد»، ویدیو): ساخت نمایه کنار انیمیشن‌های صفحه/پنجره اجرا نمی‌شود (۹۰۰ میلی‌ثانیه بعد از هر رسم صفحه، باز/بسته شدن پنجره)
        و هر تکه فقط تا وقتی مرورگر بیکار است کار می‌کند (deadline) — قبلاً روی گوشی کند در وسط حرکت صفحه‌ها ۶۰۰ میلی‌ثانیه کار می‌کرد */
-    const idle=f=>{const go=dl=>{if(performance.now()-(window.__navT||0)<900){setTimeout(()=>idle(f),450);return}f(dl)};window.requestIdleCallback?requestIdleCallback(go,{timeout:2500}):setTimeout(go,60)};
+    /* v122.7: وقتی کاربر اسکرول می‌کند یا انگشتش روی صفحه است هم صبر می‌کند (روی تبلت کند وسط اسکرول کار می‌کرد و صفحه می‌لرزید) */
+    const idle=f=>{const go=dl=>{const n=performance.now();if(n-(window.__navT||0)<900||n-(window.__scrT||0)<600){setTimeout(()=>idle(f),450);return}f(dl)};window.requestIdleCallback?requestIdleCallback(go,{timeout:2500}):setTimeout(go,60)};
   const step=dl=>{if(sxGet()!==X){SXW=0;return}const t0=performance.now(),BU=Math.max(3,Math.min(8,dl&&dl.timeRemaining?dl.timeRemaining()-1:6));
     while(ci<L.length){const c=L[ci],T=c.txs||[];if(!ti)cuHayC(c);while(ti<T.length&&performance.now()-t0<BU){const t=T[ti++];if(!t.del&&!t.draft&&t.date&&typeof cuTxHayC==='function')cuTxHayC(t)}if(ti<T.length)break;ci++;ti=0;if(performance.now()-t0>=BU)break}
     if(ci<L.length){idle(step);return}idle(()=>{SXW=0;if(sxGet()!==X){/* داده وسط کار عوض شد: از نو */sxWarm();return}try{bzPeople()}catch(_){}X.warm=1;const C=SXCB;SXCB=[];C.forEach(f=>{try{f()}catch(_){}})})};idle(step)}
+/* v122.7: زمان آخرین اسکرول/لمس — کارهای پس‌زمینه (ساخت نمایه جستجو) تا ۶۰۰ میلی‌ثانیه بعدش صبر می‌کنند */
+{const mk=()=>{window.__scrT=performance.now()};for(const ev of ['scroll','touchstart','touchmove','wheel'])document.addEventListener(ev,mk,{capture:true,passive:true})}
 function memPeople(q,dOk,n){const X=sxGet(),qd=dOk?dOk.qd:null;if(!X.nm)X.nm=new Set(CU().map(c=>nzName(c.name)));
   return bzPeople().filter(p=>{if(p.cuId||X.nm.has(p.k))return false;if(p.hk===undefined){p.hk=nzName(p.holder||'');p.dg=toEn([p.phone,p.nid,p.iban,p.card].join(' ')).replace(/\D/g,'')}return p.k.includes(q)||p.hk.includes(q)||(qd!=null?qd.length>=3&&p.dg.includes(qd):!!dOk&&dOk([p.phone,p.nid,p.iban,p.card].join(' ')))}).sort((a,b)=>(b.k.startsWith(q)-a.k.startsWith(q))||String(b.last).localeCompare(String(a.last))).slice(0,n)}
 /* v73.4: حالت کارت مشتری خرید دستی — nw = «مشتری جدید» زده شد (سبز، تیک)، old = از مشتری‌های قبلی انتخاب شد (آبی)؛ با عوض شدن نام برمی‌گردد */
