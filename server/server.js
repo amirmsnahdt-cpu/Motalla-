@@ -380,6 +380,11 @@ function doSync(user, body) {
   if (changes.length > 20000) throw Object.assign(new Error('too many changes'), { code: 413 });
   const P = new Set(user.role === 'admin' ? PERMS : userPerms(user));
   const splitIds = new Set(changes.filter(c => c && c.coll === 'entries' && isObj(c.data) && c.data.splitOf != null).map(c => sv(c.data.splitOf)));
+  // v122.5: بخشی که حذف می‌شود (ادغام دوباره در واریزی اصلی) هم «تقسیم» است، نه ویرایش مبلغ
+  for (const c of changes) if (c && c.coll === 'entries' && (c.data === null || c.data === undefined) && c.id != null) {
+    const r = q.getDoc.get('entries', String(c.id)); if (!r || r.deleted) continue;
+    try { const d = JSON.parse(r.data); if (d && d.splitOf != null) splitIds.add(sv(d.splitOf)); } catch (_) {}
+  }
   tx(() => {
     for (const ch of changes) {
       const coll = String(ch && ch.coll || ''), id = String(ch && ch.id != null ? ch.id : '');

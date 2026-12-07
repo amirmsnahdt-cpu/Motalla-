@@ -234,7 +234,8 @@ function vUsers(){if(!isAdmin())return '<div class="card empty"><b>فقط مدی
 const aUsers=()=>'';/* v80.9: «همکار تازه» در سرتیتر (hdGo) */
 function bindUsers(){if(!USERS&&!usersErr)loadUsers()}
 async function loadUsers(){usersErr='';try{const j=await api('/api/users');USERS=j.users}catch(e){if(e.status!==401)usersErr=e.message}if(cur==='users')render()}
-const genPass=()=>{const a='abcdefghjkmnpqrstuvwxyz23456789';let s='';const r=crypto.getRandomValues(new Uint32Array(8));for(const x of r)s+=a[x%a.length];return s};
+/* v122.5: رمز ساختگی خواناتر «k7mp-2xqa» (۸ حرف و عدد بی‌حروف هم‌شکل، خط تیره وسط) */
+const genPass=()=>{const a='abcdefghjkmnpqrstuvwxyz23456789';let s='';const r=crypto.getRandomValues(new Uint32Array(8));r.forEach((x,i)=>{s+=(i===4?'-':'')+a[x%a.length]});return s};
 /* v115.0 (صاحب اپ: «قسمت کاربران درست شود؛ هر اجازه از این‌جا صادر یا لغو شود؛ نام کاربری، رمز و ویرایش یک‌جا؛ فضا و ظاهر درست»):
    پنجره کاربر = کارت «ورود به برنامه» (نام، نام کاربری، رمز با ساخت تصادفی، فعال بودن)، نقش، و دسترسی‌ها گروه‌به‌گروه (PGRP) با شمارنده و «همه» در هر گروه */
 const usPC=a=>a.filter(k=>k!=='v2'&&PERMS.some(p=>p[0]===k)).length;
@@ -248,13 +249,31 @@ const roleSeg=r=>`<div class="seg us2seg" id="urole">${[['staff','کارمند']
 function usPaint(){const R=$('uperms');if(!R)return;const I=[...R.querySelectorAll('input[data-p]')],on=I.filter(i=>i.checked).length;const c=$('uPc');if(c&&!R.classList.contains('adm'))c.textContent=toFa(String(on))+' از '+toFa(String(I.length));
   R.querySelectorAll('.us2g').forEach(G=>{const g=G.dataset.g,L=I.filter(i=>i.dataset.g===g),n=L.filter(i=>i.checked).length,e=G.querySelector('[data-gc]'),b=G.querySelector('[data-act="uGrp"]');if(e)e.textContent=toFa(String(n))+'/'+toFa(String(L.length));if(b)b.textContent=n===L.length?'خاموش':'همه';G.classList.toggle('on',n>0)})}
 function usBind(){const R=$('sheet');if(!R)return;R.addEventListener('change',e=>{if(e.target&&e.target.matches&&e.target.matches('#uperms input[data-p]'))usPaint()});usPaint();
-  const pw=$('upw');if(pw)pw.addEventListener('input',()=>{pw.type='text'})}
+  const pw=$('upw');if(pw)pw.addEventListener('input',usPwPaint);usPwPaint();
+  const un=$('uun');if(un)un.addEventListener('input',()=>{const v=toEn(un.value).replace(/^@+/,'').replace(/\s+/g,'');if(v!==un.value)un.value=v;usUnPaint()});usUnPaint()}
+/* v122.5 (صاحب اپ: «رمز و نام کاربری را نمی‌توانم دوباره کپی کنم؛ قسمت رمز دادن شکیل‌تر و درست»):
+   کارت نام کاربری با دکمه کپی و راهنمای حروف مجاز؛ کارت رمز جدا: رمز درشت با چشم (نمایش/پنهان)، نوار قدرت رمز، «رمز تازه» و «کپی رمز».
+   رمز ذخیره‌شده روی سرور قفل‌شده (hash) است و دیگر دیده نمی‌شود؛ برای دادن دوباره به همکار، رمز تازه ساخته و ذخیره می‌شود و کارت «اطلاعات ورود» (کپی/ارسال) می‌آید */
+IC.eyx='<path d="M3 3l18 18"/><path d="M10.6 5.1A10 10 0 0 1 12 5c6 0 9.5 7 9.5 7a17 17 0 0 1-3 4"/><path d="M6.6 6.6C4 8.4 2.5 12 2.5 12s3.5 7 9.5 7a9.6 9.6 0 0 0 5.3-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/>';
+const pwSc=p=>{p=String(p||'');if(!p)return -1;if(p.length<8)return 0;return (p.length>=12?2:1)+(/[a-z]/i.test(p)&&/\d/.test(p)?1:0)+(/[^a-z0-9]/i.test(p)||(/[A-Z]/.test(p)&&/[a-z]/.test(p))?1:0)};
+const PWL=[['کوتاه است · حداقل ۸ کاراکتر','r'],['ضعیف','a'],['خوب','b'],['قوی','g'],['خیلی قوی','g']];
+function usPwPaint(){const i=$('upw'),m=$('uPwM'),l=$('uPwS');if(!i)return;const sc=pwSc(i.value),L=sc<0?null:PWL[Math.min(4,sc)];
+  if(m){m.className='us2mt'+(L?' '+L[1]:'');m.querySelectorAll('i').forEach((b,k)=>b.classList.toggle('on',sc>=0&&k<=Math.max(0,sc-1)))}
+  if(l){l.textContent=L?L[0]:'';l.className='us2st'+(L?' '+L[1]:'')}}
+function usUnPaint(){const i=$('uun'),h=$('uunh');if(!i||!h)return;const v=i.value,ok=!v||/^[a-zA-Z0-9._-]{3,32}$/.test(v);h.classList.toggle('bad',!ok);h.textContent=ok?'فقط حروف انگلیسی و عدد؛ ۳ تا ۳۲ حرف':(/[^a-zA-Z0-9._-]/.test(v)?'حرف فارسی، فاصله یا نشانه دیگر مجاز نیست؛ فقط حروف انگلیسی و عدد':'نام کاربری باید ۳ تا ۳۲ حرف باشد')}
+const usEye=sh=>{const i=$('upw'),b=document.querySelector('#sheet .us2eye');if(!i)return;i.classList.toggle('msk',!sh);if(b)b.innerHTML=ic(sh?'eyx':'eye')};
+const credTxt=(n,u,p)=>'مطلا | ورود به بده بستون\n'+n+'\nآدرس: '+appURL()+'\nنام کاربری: '+u+(p?'\nرمز عبور: '+p:'');
 const usHead=(t,sub,n)=>`<div class="sh-h"><div class="us2hd"><span class="us2av">${esc(userInit(n||t||'؟'))}</span><span class="tx"><b>${esc(t)}</b>${sub?`<small class="ltrv">${sub}</small>`:''}</span></div><button class="x" data-act="close" aria-label="بستن">×</button></div>`;
-const usLog=(u,ed)=>`<div class="us2c"><div class="us2t">${ic('key')}<b>ورود به برنامه</b></div>
+const usLog=(u,ed)=>`<div class="us2c"><div class="us2t">${ic('user')}<b>نام و نام کاربری</b></div>
   <label class="us2f"><span>نام کامل</span><input id="unm" value="${esc(u.name||'')}" placeholder="نام و نام خانوادگی" autocomplete="off"></label>
-  <label class="us2f"><span>نام کاربری</span><input id="uun" class="ltr" value="${esc(u.username||'')}" placeholder="maryam" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off"></label>
-  <div class="us2f"><span>${ed?'رمز تازه':'رمز عبور'}</span><div class="us2pw"><input id="upw" class="ltr" value="${esc(u.pw||'')}" placeholder="${ed?'خالی = بدون تغییر':'حداقل ۸ کاراکتر'}" autocomplete="off"><button type="button" class="us2gen" data-act="uGen" aria-label="رمز تصادفی">${ic('refresh')}<span>ساختن</span></button></div></div>
-  ${ed&&u.id!==ME.id?`<label class="us2p us2ac"><span class="tx"><b>حساب فعال باشد</b><small>خاموش = همان لحظه از برنامه بیرون می‌رود</small></span><input type="checkbox" id="uact"${u.active?' checked':''}><span class="us2tg"></span></label>`:''}</div>`;
+  <div class="us2f"><span>نام کاربری</span><div class="us2un"><input id="uun" class="ltr" value="${esc(u.username||'')}" placeholder="maryam" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off"><i>@</i><button type="button" class="us2cp" data-act="uCp" data-k="u" aria-label="کپی نام کاربری">${ic('copy')}</button></div></div>
+  <small class="us2uh" id="uunh"></small>
+  ${ed&&u.id!==ME.id?`<label class="us2p us2ac"><span class="tx"><b>حساب فعال باشد</b><small>خاموش = همان لحظه از برنامه بیرون می‌رود</small></span><input type="checkbox" id="uact"${u.active?' checked':''}><span class="us2tg"></span></label>`:''}</div>
+  <div class="us2c us2k"><div class="us2t">${ic('key')}<b>رمز عبور</b><em class="us2st" id="uPwS"></em></div>
+  ${ed?`<div class="us2pn">${ic('info')}<span>رمز فعلی دیده نمی‌شود؛ برنامه رمزها را قفل‌شده نگه می‌دارد. اگر همکار رمزش را ندارد «رمز تازه» بزنید و ذخیره کنید — کارت اطلاعات ورود برای کپی و ارسال باز می‌شود.</span></div>`:''}
+  <div class="us2pv"><input id="upw" class="ltr${ed?' msk':''}" value="${esc(u.pw||'')}" placeholder="${ed?'خالی = رمز عوض نمی‌شود':'حداقل ۸ کاراکتر'}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"><button type="button" class="us2eye" data-act="uEye" aria-label="نمایش یا پنهان کردن رمز">${ic(ed?'eye':'eyx')}</button></div>
+  <div class="us2mt" id="uPwM"><i></i><i></i><i></i><i></i></div>
+  <div class="us2pb"><button type="button" class="us2b" data-act="uGen">${ic('refresh')}<span>${ed?'رمز تازه':'رمز دیگر'}</span></button><button type="button" class="us2b" data-act="uCp" data-k="p">${ic('copy')}<span>کپی رمز</span></button></div></div>`;
 let uTmp={};
 function userNew(){uTmp={role:'staff'};
   sheet(`<div class="us2">${usHead('همکار تازه','حساب ورود و دسترسی‌ها','+')}${usLog({pw:genPass()},0)}
@@ -265,10 +284,13 @@ function userEdit(id){const u=(USERS||[]).find(x=>x.id==id);if(!u)return;uTmp={i
   <div class="us2c"><div class="us2t">${ic('users')}<b>نقش</b></div>${roleSeg(u.role)}</div>${permList(u.role,u.perms||DEF_STAFF)}
   ${u.id===ME.id?'':`<button type="button" class="us2del" data-act="userDel">${ic('trash')} حذف این همکار</button>`}
   <button class="xgo" data-act="userSave">${ic('check')} ذخیره</button></div>`);usBind()}
-function credCard(u,p){sheet(`<div class="sh-h"><b>حساب «${esc(u.name)}» ساخته شد</b><button class="x" data-act="close" aria-label="بستن">×</button></div>
-  <div class="muted" style="font-size:13px;margin:-4px 2px 10px">این اطلاعات را برای همکارتان بفرستید. بعد از ورود می‌تواند رمزش را عوض کند.</div>
-  <div class="card cinfo"><div class="ci"><small>آدرس برنامه</small><b class="ltrv">${esc(appURL())}</b></div><div class="ci"><small>نام کاربری</small><b class="ltrv">${esc(u.username)}</b></div><div class="ci"><small>رمز عبور</small><b class="ltrv">${esc(p)}</b></div></div>
-  <div class="row"><button class="btn gold" data-act="credCopyU" data-u="${esc(u.username)}" data-p="${esc(p)}" data-n="${esc(u.name)}">${ic('copy')} کپی برای ارسال</button></div>`)}
+function credCard(u,p,ed){const D=`data-u="${esc(u.username)}" data-p="${esc(p)}" data-n="${esc(u.name)}"`;
+  sheet(`<div class="us2 us2cr"><div class="sh-h"><div><b>${ed?'رمز تازه ذخیره شد':'حساب ساخته شد'}</b><small class="shsub">برای کپی و ارسال به همکار</small></div><button class="x" data-act="close" aria-label="بستن">×</button></div>
+  <div class="us2cd"><div class="us2cdh"><span class="us2av">${esc(userInit(u.name))}</span><span class="tx"><b>${esc(u.name)}</b><small>ورود به بده بستون مطلا</small></span><span class="us2ok">${ic('check')}</span></div>
+    ${[['آدرس برنامه',appURL()],['نام کاربری',u.username],['رمز عبور',p]].map(([l,v],i)=>`<div class="us2cr-r kc${i===2?' pw':''}" data-cp="${esc(v)}"><small>${l}</small><b><bdi dir="ltr">${esc(v)}</bdi></b><span class="kcp">${ic('copy')}</span></div>`).join('')}</div>
+  <div class="us2pn">${ic('info')}<span>این رمز فقط همین حالا دیده می‌شود. اگر گم شد، در پنجره همین همکار «رمز تازه» بزنید. بعد از ورود، خودش هم می‌تواند رمزش را عوض کند.</span></div>
+  <div class="us2pb"><button type="button" class="us2b s" data-act="credShare" ${D}>${ic('send')}<span>ارسال برای همکار</span></button></div>
+  <button class="xgo" data-act="credCopyU" ${D}>${ic('copy')} کپی همه</button></div>`)}
 const appURL=()=>API_BASE||location.origin;
 /* ---------- اپ اندروید: ذخیره فایل، چاپ و اشتراک از طریق پل بومی ---------- */
 if(window.AndroidBridge){

@@ -31,8 +31,10 @@ ACT.fPay=d=>{fPay=d.iso;updPay()};
 ACT.fPayPick=()=>openCal(fPay||payDef(),iso=>ACT.fPay({iso}));
 /* v91.9 (گزارش صاحب اپ: «برای مانده یک سند و حساب جدا باز شد؛ مانده باید در همان حساب باشد»): «مانده» یک واریزی تازه نیست، بخشی از همان واریزی است —
    زدن روی ردیف مانده (لیست واریز، جستجو، حساب مشتری…) همان صفحه واریزی اصلی را باز می‌کند و ردیف مانده در «پرداخت این واریزی» چشمک می‌زند */
-const remRootOf=id=>{const e=entries.find(z=>String(z.id)===String(id));if(!e||!e.rem||e.splitOf==null)return null;const r=entries.find(z=>!z.del&&z.id===e.splitOf);return r||null};
-ACT.openEnt=d=>{{const r=remRootOf(d.id);if(r){const pid=d.id;d={...d,id:r.id};pyFlash=isNaN(+pid)?pid:+pid;setTimeout(()=>{pyFlash=null},1800);setTimeout(()=>{const el=document.querySelector('#py7 .py7r.rm')||$('py7');if(el&&cur==='ent')try{el.scrollIntoView({block:'center',behavior:RM()?'auto':'smooth'})}catch(_){}},420)}}
+/* v122.5 (صاحب اپ: «در مشخصات واریزی نوع کالایی که خریداری شده را نشان نمی‌دهد»): هر بخش جداشده (نه فقط مانده) هم صفحه واریزی اصلی را باز می‌کند —
+   صفحه یک بخش فقط مبلغ همان بخش را داشت، اقلام خرید (روی ریشه) و جمع کل خانواده را نه؛ ردیف همان بخش در «پرداخت این واریزی» چشمک می‌زند */
+const remRootOf=id=>{const e=entries.find(z=>String(z.id)===String(id));if(!e||e.splitOf==null)return null;const r=entries.find(z=>!z.del&&z.id===e.splitOf);return r&&validated().some(y=>y.id===r.id)?r:null};
+ACT.openEnt=d=>{{const r=remRootOf(d.id);if(r){const pid=d.id;d={...d,id:r.id};pyFlash=isNaN(+pid)?pid:+pid;setTimeout(()=>{pyFlash=null},1800);setTimeout(()=>{const el=document.querySelector('#py7 .py7r.nw')||document.querySelector('#py7 .py7r.rm')||$('py7');if(el&&cur==='ent')try{el.scrollIntoView({block:'center',behavior:RM()?'auto':'smooth'})}catch(_){}},420)}}
   {const e0=entries.find(z=>String(z.id)===String(d.id));if(e0&&typeof depDocHeal==='function')depDocHeal(e0)}
   /* v110.7 (صاحب اپ، صفحه واریزی ۲۸۷۷: «سند ۵۰ باید اینجا در قسمت پرداخت واریزی بخورد، نه آن‌جا»): با باز کردن واریزی، حوالهٔ رسیددارِ سندش خودکار تسویهٔ همین واریزی می‌شود (15zz-zzzd) */
   {const e0=entries.find(z=>String(z.id)===String(d.id)),r0=e0&&(e0.splitOf!=null?entries.find(z=>z.id===e0.splitOf):e0);if(r0&&r0.wd&&typeof rsConv==='function'){const D=depDoc(r0);if(D&&rsCands(D.c,D.t).length&&rsDep(D.c,D.t))rsConv(D.c.id,D.t.id)}}
