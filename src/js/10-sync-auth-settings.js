@@ -11,13 +11,17 @@ const isAdmin=()=>!!ME&&ME.role==='admin';
 const PERMS=[['add','ثبت واریزی جدید','خرید دستی و چسباندن لیست','w'],['edit','ویرایش واریزی','تغییر نام، مبلغ، شبا و روز واریز','w'],['split','تخصیص و ارسال','تخصیص به بانک‌ها و فرستادن لیست','w'],['track','پیگیری و رسید','تأیید/ناموفق، رسید و واریز دوباره','w'],['close','بایگانی','بستن و بازگشایی لیست روز','w'],['unsend','برگرداندن ارسال','برگرداندن لیست ارسال‌شده به تخصیص','w'],
   ['debt','حساب مشتریان','دیدن حساب‌ها، مانده‌ها و سندها','d'],['doc','ثبت سند تازه','فروش، خرید، دریافت، پرداخت و تسویه','d'],['docEd','ویرایش سند ثبت‌شده','باز کردن و عوض کردن سندهای قبلی','d'],['docDel','حذف سند','حذف سند از حساب مشتری','d'],['cuEd','ساختن و ویرایش حساب','حساب تازه، مشخصات، گروه و شبا','d'],
   ['src','بانک‌ها و منابع','حساب‌های بانکی، سند بانکی و اصلاح موجودی بانک','b'],
-  ['stock','اصلاح موجودی کالا','موجودی طلا، کالا، سکه و ارز','g'],['goods','تعریف کالا و اتیکت','کالای تازه، فی خرید و فروش، بارکد','g'],
+  ['stock','اصلاح موجودی کالا','موجودی طلا، کالا، سکه و ارز','g'],['goods','تعریف کالا و اتیکت','کالای تازه، فی خرید و فروش، بارکد','g'],['sh','آبشده شرطی','ثبت عیار آبشده‌های شرطی','g'],
   ['rep','گزارش‌ها','زبانه گزارش و داشبورد','r'],['hist','تاریخچه','زبانه تاریخچه همه کارها','r'],['export','خروجی','متن، PDF و اکسل','r'],
-  ['del','حذف','حذف واریزی، حساب، پاک کردن لیست و سطل','s'],['undo','لغو و بازگردانی','لغو از تاریخچه و بازگردانی از سطل','s'],['inv','تنظیمات فاکتور و چاپ','قالب فاکتور، صورت‌حساب و جای چاپ','s']];
-const PGRP=[['w','واریزی و لیست واریز','clock'],['d','سند و حساب مشتری','users'],['b','بانک','bank'],['g','طلا و کالا','coin'],['r','گزارش و تاریخچه','rep'],['s','حذف، بازگردانی و تنظیمات','gear']];
-const DEF_STAFF=['add','edit','split','track','close','debt','doc','docEd','cuEd','rep','hist','export','v2'];
-function permX(a){a=Array.isArray(a)?a.slice():['add','edit','split','track','close','debt','export'];if(a.includes('v2'))return a;const S=new Set(a);
-  if(S.has('debt'))['doc','docEd','cuEd'].forEach(k=>S.add(k));if(S.has('del'))S.add('docDel');if(S.has('src'))['stock','goods'].forEach(k=>S.add(k));S.add('rep');S.add('hist');return [...S]}
+  ['del','حذف','حذف واریزی، حساب، پاک کردن لیست و سطل','s'],['undo','لغو و بازگردانی','لغو از تاریخچه و بازگردانی از سطل','s'],
+  /* v123.2: بخش‌های تنظیمات (سرور همین کلیدها را بررسی می‌کند؛ کاربران و بازگردانی پشتیبان فقط مدیر) */
+  ['inv','تنظیمات فاکتور و چاپ','قالب فاکتور، صورت‌حساب و جای چاپ','t'],['phq','عکس اجباری سند','کدام بخش سند، برای کدام کاربر عکس لازم دارد','t'],['chat','پیام‌رسان','گفتگو، گروه و کانال همکاران','t'],['att','حضور و غیاب همه','موقعیت مغازه، گزارش ورود و خروج همکاران، ثبت دستی','t'],['hrs','ساعت کاری برنامه','ساعت قفل شبانه و کارمندهای همیشه آزاد','t'],['chg','تغییرات شبا و مبلغ','چه کسی، کی، از چه به چه','t'],['bkp','پشتیبان‌ها','ساختن و دانلود نسخه پشتیبان (بازگردانی فقط مدیر)','t'],['ip','آی‌پی سرور و لینک نصب','آی‌پی خروجی سرور، لینک نصب برای همکاران','t']];
+const PGRP=[['w','واریزی و لیست واریز','clock'],['d','سند و حساب مشتری','users'],['b','بانک','bank'],['g','طلا و کالا','coin'],['r','گزارش و تاریخچه','rep'],['s','حذف و بازگردانی','trash'],['t','تنظیمات و همکاران','gear']];
+const DEF_STAFF=['add','edit','split','track','close','debt','doc','docEd','cuEd','rep','hist','export','sh','chat','v2','v3'];
+/* v123.2: بدون نشان v3 = ذخیره‌شده پیش از دسترسی‌های تنظیمات → آبشده شرطی از «حساب مشتریان» (قاعده قبلی) و پیام‌رسان برای همه؛ سرور همین قاعده را دارد */
+function permX(a){a=Array.isArray(a)?a.slice():['add','edit','split','track','close','debt','export'];const S=new Set(a);
+  if(!S.has('v2')){if(S.has('debt'))['doc','docEd','cuEd'].forEach(k=>S.add(k));if(S.has('del'))S.add('docDel');if(S.has('src'))['stock','goods'].forEach(k=>S.add(k));S.add('rep');S.add('hist');S.add('v2')}
+  if(!S.has('v3')){if(S.has('debt'))S.add('sh');S.add('chat');S.add('v3')}return [...S]}
 const myPerms=()=>!ME?[]:ME.role==='admin'?PERMS.map(p=>p[0]):permX(ME.perms);
 const can=p=>isAdmin()||myPerms().includes(p);
 /* هر کار ← دسترسی لازم (کارهای مدیر: 'admin') */
@@ -31,7 +35,10 @@ const PERM_OF={bkCuAdd:'cuEd',cuAddTop:'cuEd',aaOpen:'split',aaMv:'split',aaTo:'
   expAll:'export',expOpen:'export',expPdf:'export',expText:'export',expXls:'export',dayExp:'export',dayPdf:'export',ldExp:'export',ldSrc:'export',ldSrcGo:'export',ldText:'export',ldPdf:'export',ldXls:'export',dayText:'export',dayXls:'export',partsExp:'export',partExp:'export',lexp:'export',tkReport:'export',credPdf:'export',credStmt:'export',stmtPdf:'export',stmtXls:'export',
   /* v115.0 */lkDel:'docDel',cwDel:'docDel',svNew:'doc',docDk:'doc',svtNew:'doc',scDoc:'doc',scPay:'doc',bcPvAdd:'doc',cibPay:'doc',svSave:()=>typeof sv!=='undefined'&&sv&&sv.edit?'docEd':'doc',invEdit:'docEd',invBal:'docEd',invDel:'docDel',cuNewQ:'cuEd',
   stkFix:'stock',skSave:'stock',gdInfoSave:'goods',gdnSave:'goods',bcNew:'goods',bcEdit:'goods',bcFSave:'goods',bcDel:'goods',rpGo:'rep',tab:d=>d&&d.n==='reports'?'rep':d&&d.n==='audit'?'hist':null,invSet:'inv',invSetDoc:'inv',ivSave:'inv',
-  bkShare:'admin',chgOpen:'admin',chgSeen:'admin',bkUpPick:'admin',bkUpGo:'admin',bkDl:'admin',bkFull:'admin',bkRestore:'admin',userNew:'admin',userEdit:'admin',userCreate:'admin',userSave:'admin',userDel:'admin',backup:'admin'};
+  bkShare:'bkp',chgOpen:'chg',chgSeen:'chg',chgRe:'chg',chgMore:'chg',chgF:'chg',bkUpPick:'admin',bkUpGo:'admin',bkDl:'bkp',bkFull:'bkp',bkLoad:'bkp',bkRestore:'admin',
+  /* v123.2 */shOpen:'sh',shSet:'sh',phqU:'phq',phqGrp:'phq',phqUAll:'phq',phqURes:'phq',whSet:'hrs',whSave:'hrs',whTmp:'hrs',whEx:'hrs',whD:'hrs',whPk:'hrs',whH:'hrs',whMin:'hrs',
+  atdPage:'att',atpPr:'att',atpR:'att',atpHere:'att',atpU:'att',atpMk:'att',atpMan:'att',atpDel:'att',egIp:'ip',egIpRe:'ip',shareInstall:'ip',chtGo0:'chat',chtNew:'chat',
+  go:d=>{const n=d&&d.n;return n==='chats'||n==='chat'?'chat':n==='chg'?'chg':n==='backups'?'bkp':n==='phreq'?'phq':n==='att'?'att':n==='users'?'admin':n==='invset'?'inv':null},userNew:'admin',userEdit:'admin',userCreate:'admin',userSave:'admin',userDel:'admin',backup:'bkp'};
 const permFor=(k,d)=>{const v=PERM_OF[k];return typeof v==='function'?v(d):v||null};
 const canAct=(k,d)=>{const p=permFor(k,d);return !p||(p==='admin'?isAdmin():can(p))};
 const permLab=p=>p==='admin'?'مدیریت':(PERMS.find(x=>x[0]===p)||[,''])[1];
@@ -245,10 +252,10 @@ const genPass=()=>{const a='abcdefghjkmnpqrstuvwxyz23456789';let s='';const r=cr
 const usPC=a=>a.filter(k=>k!=='v2'&&PERMS.some(p=>p[0]===k)).length;
 const permList=(role,perms)=>{const adm=role==='admin',P=new Set(adm?PERMS.map(x=>x[0]):permX(perms));
   return `<div id="uperms" class="us2pl${adm?' adm':''}"><div class="us2ph"><b>دسترسی‌ها</b><span id="uPc">${adm?'همه':toFa(String(usPC([...P])))+' از '+toFa(String(PERMS.length))}</span>${adm?'':`<button type="button" class="us2a" data-act="uAll" data-v="1">همه</button><button type="button" class="us2a" data-act="uAll" data-v="0">هیچ</button>`}</div>
-  ${adm?'<div class="us2note">مدیر همه دسترسی‌ها را دارد، به‌علاوه کاربران، پشتیبان و تنظیمات.</div>':''}
+  ${adm?'<div class="us2note">مدیر همه دسترسی‌ها را دارد، به‌علاوه کاربران و بازگردانی پشتیبان.</div>':'<div class="us2note">هر بخش برنامه و تنظیمات یک کلید دارد؛ کاربران و بازگردانی پشتیبان همیشه فقط با مدیر است.</div>'}
   ${PGRP.map(([g,t,i])=>{const L=PERMS.filter(x=>x[3]===g),n=L.filter(x=>P.has(x[0])).length;return `<div class="us2g" data-g="${g}"><div class="us2gh"><span class="us2gi">${ic(i)}</span><b>${t}</b><em data-gc="${g}">${toFa(String(n))}/${toFa(String(L.length))}</em>${adm?'':`<button type="button" class="us2a" data-act="uGrp" data-g="${g}">${n===L.length?'خاموش':'همه'}</button>`}</div>
     ${L.map(([k,tt,d])=>`<label class="us2p"><span class="tx"><b>${tt}</b><small>${d}</small></span><input type="checkbox" data-p="${k}" data-g="${g}"${P.has(k)?' checked':''}${adm?' disabled':''}><span class="us2tg"></span></label>`).join('')}</div>`}).join('')}</div>`};
-const readPerms=()=>[...document.querySelectorAll('#uperms input[data-p]')].filter(i=>i.checked).map(i=>i.dataset.p).concat('v2');
+const readPerms=()=>[...document.querySelectorAll('#uperms input[data-p]')].filter(i=>i.checked).map(i=>i.dataset.p).concat('v2','v3');
 const roleSeg=r=>`<div class="seg us2seg" id="urole">${[['staff','کارمند'],['admin','مدیر']].map(([k,t])=>`<button type="button" class="${r===k?'on':''}" data-act="uRole" data-r="${k}">${t}</button>`).join('')}</div><div class="us2rh" id="uroleh">${r==='admin'?'همه کارها، کاربران و تنظیمات':'فقط کارهایی که پایین روشن کنید'}</div>`;
 function usPaint(){const R=$('uperms');if(!R)return;const I=[...R.querySelectorAll('input[data-p]')],on=I.filter(i=>i.checked).length;const c=$('uPc');if(c&&!R.classList.contains('adm'))c.textContent=toFa(String(on))+' از '+toFa(String(I.length));
   R.querySelectorAll('.us2g').forEach(G=>{const g=G.dataset.g,L=I.filter(i=>i.dataset.g===g),n=L.filter(i=>i.checked).length,e=G.querySelector('[data-gc]'),b=G.querySelector('[data-act="uGrp"]');if(e)e.textContent=toFa(String(n))+'/'+toFa(String(L.length));if(b)b.textContent=n===L.length?'خاموش':'همه';G.classList.toggle('on',n>0)})}
@@ -335,25 +342,40 @@ document.addEventListener('visibilitychange',()=>{if(themeReload&&document.visib
 applyTheme();try{sysDark.addEventListener('change',onSysTheme)}catch(e){try{sysDark.addListener(onSysTheme)}catch(_){}}
 const THEMES=[['light','روز','همیشه روشن','l'],['dark','شب','همیشه تیره','d'],['auto','خودکار','مثل گوشی','a']];
 const APK_URL='https://talayemotalla.ir/app.apk',WEB_URL='https://talayemotalla.ir';
+IC.shield='<path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.3 7.5 9.5 4.3-1.2 7.5-4.9 7.5-9.5V6z"/><path d="m8.8 12 2.2 2.2 4.2-4.4"/>';
+/* v123.2 (صاحب اپ: «تنظیمات مرتب‌تر؛ برای قسمت‌های مختلف دسترسی کاربران را داشته باشم»): گروه‌ها به ترتیب کار —
+   طلا و کالا، سند و فاکتور، همکاران، بانک و داده‌ها، حساب من، ظاهر، برنامه. هر ردیف فقط با دسترسی خودش دیده می‌شود (PERMS گروه t)؛
+   کارمند به‌جای فهرست بلند برچسب‌ها یک ردیف «دسترسی‌های من» دارد (ACT.myPerms) */
 function vSettings(){const sgi=(act,icn,cls,t,sub,extra,attrs)=>`<button class="sgi${cls.indexOf('rd')>=0?' rd':''}" data-act="${act}"${attrs||''}><span class="si ${cls.replace('rd','')}">${ic(icn)}</span><span class="tx"><b>${t}</b>${sub?`<small>${sub}</small>`:''}</span>${extra==null?`<span class="cv">${ic('back')}</span>`:extra}</button>`;
   const pv=k=>k==='a'?'<div class="pv a"><span></span></div>':`<div class="pv ${k}"><i class="b"></i><i></i><i class="g"></i></div>`;
+  const grp=(t,rows,cls)=>{rows=rows.filter(Boolean);return rows.length?`<div class="sgh">${t}</div><div class="sgr${cls?' '+cls:''}">${rows.join('')}</div>`:''};
   let h='<div class="stg">';
   if(ME)h+=`<button type="button" class="prof profb" data-act="meEdit" aria-label="ویرایش پروفایل"><div class="av${ME.av?' cav':''}">${meAvIn()}</div><div class="tx"><b>${esc(ME.name)}</b><div class="ln"><span class="pill ${isAdmin()?'gd':'g'}">${ROLE[ME.role]||ME.role}</span><bdi dir="ltr">@${esc(ME.username)}</bdi></div><div class="ln"><span class="sdot ${SY.state}"></span><span class="slbl">${esc(syncLabel())}</span></div></div><span class="profe">${ic('edit')}</span></button>`;
-  /* v61.62 (خواسته صاحب اپ): آبشده شرطی زیر پروفایل — عیار واقعی یک بار زده می‌شود و در همه سندها می‌نشیند */
-  /* v92.5: «موجودی کالاها» (دیدن و اصلاح موجودی طلا، سکه و ارز) در گروه «طلا» */
-  if(ME){const n=can('debt')?shN():0;h+=`<div class="sgh">طلا</div><div class="sgr">${sgi('go','list','g','موجودی کالاها','طلا، کالاهای مغازه، سکه و ارز · دیدن و اصلاح موجودی',null,' data-n="stock"')}${can('debt')?sgi('shOpen','coin','g','آبشده شرطی',n?toFa(n)+' آبشده منتظر عیار':'آبشده‌ای منتظر عیار نیست',n?`<span class="shbd">${toFa(n)}</span><span class="cv">${ic('back')}</span>`:null):''}</div>`}
+  if(ME&&!isAdmin()){const n=PERMS.filter(x=>can(x[0])).length;h+=`<div class="sgr sgmy sgc-c">${sgi('myPerms','shield','k','دسترسی‌های من',toFa(String(n))+' از '+toFa(String(PERMS.length))+' بخش برای شما روشن است')}</div>`}
+  if(ME){
+    /* v61.62 آبشده شرطی؛ v92.5 موجودی کالاها */const n=can('sh')?shN():0;
+    h+=grp('طلا و کالا',[sgi('go','list','g','موجودی کالاها','طلا، کالا، سکه و ارز'+(can('stock')?' · دیدن و اصلاح':''),null,' data-n="stock"'),
+      can('sh')&&sgi('shOpen','coin','g','آبشده شرطی',n?toFa(n)+' آبشده منتظر عیار':'آبشده‌ای منتظر عیار نیست',n?`<span class="shbd">${toFa(n)}</span><span class="cv">${ic('back')}</span>`:null)],'sgc-g');
+    /* v91.5 فاکتور و چاپ؛ v120.4 عکس اجباری ردیف‌های سند (15zz-zzzr) */
+    let ph=null;if(can('phq')){const n2=BPHK.filter(r=>bphAll(r[0])).length,uo=Object.keys(bphCfg().u||{}).length;ph=sgi('go','cam','','عکس اجباری سند',toFa(String(n2))+' از '+toFa(String(BPHK.length))+' بخش روشن'+(uo?' · '+toFa(String(uo))+' کاربر جدا':''),null,' data-n="phreq"')}
+    h+=grp('سند و فاکتور',[can('inv')&&sgi('invSet','print','','تنظیمات فاکتور و صورت‌حساب','قالب، ستون‌ها، سربرگ و چاپ'),ph],'sgc-d');
+    /* v122.3 پیام‌رسان، حضور و غیاب، ساعت کاری (15zz-zzzz-zrw/zrx) */
+    const un=can('chat')&&typeof chtUnread==='function'?chtUnread():0,ao=ATD.cfg&&ATD.cfg.on;
+    h+=grp('همکاران',[can('chat')&&sgi('go','chat','k','پیام‌رسان','گفتگو، گروه و کانال همکاران'+(un?' · '+toFa(String(un))+' پیام تازه':''),null,' data-n="chats"'),
+      (ao||can('att'))&&sgi('atdOpen','pinL','k','حضور و غیاب',ao?(atdIn()?'حاضر از ساعت '+atdHM(ATD.last.at):'ثبت ورود و خروج داخل مغازه'):'خاموش · موقعیت مغازه و گزارش'),
+      can('hrs')&&sgi('whSet','moon','k','ساعت کاری برنامه',WH.h&&WH.h.on?'بسته از '+whT(WH.h.f)+' تا '+whT(WH.h.t):'خاموش'),
+      isAdmin()&&sgi('go','users','k','کاربران و دسترسی‌ها','همکار تازه، رمز و دسترسی هر بخش',null,' data-n="users"')],'sgc-c');
+    h+=grp('بانک و داده‌ها',[can('src')&&sgi('tab','bank','','حساب‌های بانکی','موجودی، لوگو و منبع‌های تقسیم',null,' data-n="banks"'),
+      can('chg')&&sgi('go','clock','','تغییرات شبا و مبلغ','چه کسی، کی، از چه به چه'+(CHG?'، '+toFa(CHG)+' تغییر تازه':''),null,' data-n="chg"'),
+      can('bkp')&&sgi('go','down','','پشتیبان‌ها',(bkDlAgo()===null||bkDlAgo()>=7?'نسخه بیرون از سرور قدیمی است':'خودکار هر شب · دانلود'+(isAdmin()?' و بازگردانی':'')),null,' data-n="backups"'),
+      can('ip')&&sgi('egIp','open','','آی‌پی خروجی سرور','برای سامانه‌های بیرونی، مثل تابان گوهر')],'sgc-b');
+    h+=grp('حساب من',[sgi('pwSheet','key','','تغییر رمز عبور','رمز ورود خودتان را عوض کنید'),sgi('lockSheet','padlock','',"قفل برنامه",lockCfg()?'روشن · رمز ۶ رقمی'+(lockCfg().bio?' و '+bioName():''):'خاموش · رمز ۶ رقمی و '+bioName())],'sgc-m')}
   h+=`<div class="sgh">ظاهر</div><div class="sgr"><div class="thm">${THEMES.map(([k,t,sub,c])=>`<button class="${themePref===k?'on':''}" data-act="setTheme" data-t="${k}" aria-pressed="${themePref===k}">${pv(c)}<span>${t}</span><small>${sub}</small></button>`).join('')}</div>${IOS_SA?`<div class="thn">آیفون رنگ نوار ساعت و باتری را فقط موقع باز شدن برنامه می‌خواند؛ بعد از عوض کردن حالت، برنامه را یک بار کامل ببندید و دوباره باز کنید.</div>`:''}</div>`;
-  /* v91.5 (خواسته صاحب اپ: «تنظیمات فاکتور در قسمت تنظیمات»): گروه جدای «فاکتور و چاپ» بالای تنظیمات، با کارت پررنگ */
-  /* v120.4: عکس اجباری ردیف‌های سند (15zz-zzzr) — هر بخش و هر کاربر */if(isAdmin()){const n=BPHK.filter(r=>bphAll(r[0])).length,uo=Object.keys(bphCfg().u||{}).length;h+=`<div class="sgh">سند</div><div class="sgr">${sgi('go','cam','g','عکس اجباری سند',toFa(String(n))+' از '+toFa(String(BPHK.length))+' بخش روشن'+(uo?' · '+toFa(String(uo))+' کاربر با تنظیم جدا':' · برای همه کاربران یکی'),null,' data-n="phreq"')}</div>`}
-  if(can('inv'))h+=`<div class="sgh">فاکتور و چاپ</div><div class="sgr sginv">${sgi('invSet','print','g','تنظیمات فاکتور و صورت‌حساب','قالب فروش، آبشده، خرید و رسید · صورت‌حساب مشتری · ستون‌ها، جمع‌ها، مانده حساب، سربرگ')}</div>`;
-  /* v122.3: پیام‌رسان، حضور و غیاب، ساعت کاری (15zz-zzzz-zrw/zrx) */if(ME&&typeof chtUnread==='function'){const un=chtUnread();h+=`<div class="sgh">همکاران</div><div class="sgr">${sgi('go','chat','g','پیام‌رسان','گفتگو، گروه و کانال همکاران'+(un?' · '+toFa(String(un))+' پیام تازه':''),null,' data-n="chats"')}${(ATD.cfg&&ATD.cfg.on)||isAdmin()?sgi('atdOpen','pinL','g','حضور و غیاب',ATD.cfg&&ATD.cfg.on?(atdIn()?'حاضر از ساعت '+atdHM(ATD.last.at):'ثبت ورود و خروج داخل مغازه'):'خاموش · موقعیت مغازه و گزارش'):''}${isAdmin()?sgi('whSet','moon','g','ساعت کاری برنامه',WH.h&&WH.h.on?'بسته از '+whT(WH.h.f)+' تا '+whT(WH.h.t):'خاموش · کاربران همیشه وارد می‌شوند'):''}</div>`}
-  if(ME){h+=`<div class="sgh">حساب</div><div class="sgr">${sgi('pwSheet','key','','تغییر رمز عبور','رمز ورود خودتان را عوض کنید')}${sgi('lockSheet','padlock','',"قفل برنامه",lockCfg()?'روشن · رمز ۶ رقمی'+(lockCfg().bio?' و '+bioName():''):'خاموش · رمز ۶ رقمی و '+bioName())}</div>`;
-    if(!isAdmin())h+=`<div class="sgh">دسترسی‌های من</div><div class="sgr"><div class="mpl">${PERMS.map(([k,t])=>`<span class="pill ${can(k)?'okp':'g off'}">${can(k)?'✓':'—'} ${t}</span>`).join('')}</div></div>`+(can('src')?`<div class="sgh">مدیریت</div><div class="sgr">${sgi('tab','bank','g','حساب‌های بانکی','موجودی، لوگو و منبع‌های تقسیم',null,' data-n="banks"')}</div>`:'');
-    if(isAdmin())h+=`<div class="sgh">مدیریت</div><div class="sgr">${sgi('go','users','g','کاربران','افزودن همکار، رمز عبور و دسترسی',null,' data-n="users"')}${sgi('tab','bank','g','حساب‌های بانکی','موجودی، لوگو و منبع‌های تقسیم',null,' data-n="banks"')}${sgi('go','clock','g','تغییرات شبا و مبلغ','چه کسی، کی، از چه به چه'+(CHG?'، '+toFa(CHG)+' تغییر تازه':''),null,' data-n="chg"')}${sgi('egIp','open','g','آی‌پی خروجی سرور','برای ثبت در سامانه‌های بیرونی، مثل تابان گوهر نفیس')}${sgi('go','down','g','پشتیبان‌ها','خودکار هر شب · دانلود و بازگردانی'+(bkDlAgo()===null||bkDlAgo()>=7?' · نسخه روی گوشی قدیمی است':''),null,' data-n="backups"')}${sgi('shareInstall','share','g','لینک نصب آیفون','برای همکاران · از Safari به صفحه اصلی',null,' data-os="ios"')}${sgi('shareInstall','share','g','لینک نصب اندروید','برای همکاران · فایل نصب اپ',null,' data-os="and"')}</div>`}
   const isAnd=/MotallaAndroid/.test(navigator.userAgent),oldApk=isAnd&&!(window.AndroidBridge&&AndroidBridge.version);
   if(apkMove&&apkOldKey())h+=`<div class="sgr" style="margin-top:12px;border-color:var(--gold)">${sgi('apkMove','down','g','نصب دوباره اپ اندروید لازم است','یک بار، برای امنیت · اطلاعات پاک نمی‌شود')}</div>`;
   else if(oldApk)h+=`<div class="sgr" style="margin-top:12px;border-color:var(--gold)">${sgi('getApk','down','g','نسخه جدید اپ اندروید آماده است','برای چاپ PDF و امکانات جدید نصب کنید؛ روی همین برنامه نصب می‌شود و اطلاعات پاک نمی‌شود')}</div>`;
-  h+=`<div class="sgh">برنامه</div><div class="sgr">${sgi('checkUpd','refresh','k','بررسی به‌روزرسانی','نسخه '+toFa(APP_V),'')}${!isAnd&&/Android/i.test(navigator.userAgent)?sgi('getApk','down','k','نصب اپ اندروید','دانلود فایل نصب'):''}</div>`;
+  h+=grp('برنامه و نصب',[sgi('checkUpd','refresh','k','بررسی به‌روزرسانی','نسخه '+toFa(APP_V),''),!isAnd&&/Android/i.test(navigator.userAgent)&&sgi('getApk','down','k','نصب اپ اندروید','دانلود فایل نصب'),
+    ME&&can('ip')&&sgi('shareInstall','share','k','لینک نصب آیفون','برای همکاران · از Safari به صفحه اصلی',null,' data-os="ios"'),ME&&can('ip')&&sgi('shareInstall','share','k','لینک نصب اندروید','برای همکاران · فایل نصب اپ',null,' data-os="and"')],'sgc-a');
   if(ME)h+=`<div class="sgr" style="margin-top:14px">${sgi('logout','out','r rd','خروج از حساب','اطلاعات این گوشی پاک می‌شود و روی سرور می‌ماند','')}</div>`;
   return h+`<div class="ver">مطلا · بده بستون · نسخه ${toFa(APP_V)}</div></div>`}
 /* ---------- کشیدن برای تازه‌سازی، نوار بارگذاری و برجسته کردن اطلاعات تازه ---------- */
@@ -387,7 +409,7 @@ let quietT=0;function quietRefresh(){if(!TOKEN||Date.now()-quietT<2500)return;qu
     if(st.lk!=='v')return;e.preventDefault();d=Math.min(MAX,dy*0.5);show(d,false);if(d>=TH&&!st.hp){st.hp=1;try{navigator.vibrate&&navigator.vibrate(12)}catch(_){}}});
   const end=async()=>{if(!st)return;const lk=st.lk;st=null;if(lk!=='v')return;const v=V();v.style.transition='transform .3s cubic-bezier(.2,.8,.2,1)';P.style.transition='transform .3s,opacity .3s';{const pn=hp();if(pn)pn.querySelectorAll(':scope>*:not(.grab)').forEach(l=>l.style.transition='transform .42s cubic-bezier(.32,.72,0,1)')}
     if(d<TH){show(0,false);return}
-    busy=true;show(56,true);loading(true);const t0=Date.now();let r;try{r=await refreshAll();if(cur==='backups'&&isAdmin())await loadBk()}catch(_){r={off:true}}
+    busy=true;show(56,true);loading(true);const t0=Date.now();let r;try{r=await refreshAll();if(cur==='backups'&&can('bkp'))await loadBk()}catch(_){r={off:true}}
     const w=600-(Date.now()-t0);if(w>0)await new Promise(x=>setTimeout(x,w));
     loading(false);busy=false;show(0,false);
     /* v59.1: بعد از تازه‌سازی، ردیف‌های خانه از پایین پشت سر هم بالا بیایند (قبلاً فقط ۳۴ پیکسل سر جایشان می‌لغزیدند) */

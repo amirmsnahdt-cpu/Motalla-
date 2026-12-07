@@ -13,7 +13,7 @@ function hdGo(){const P=(act,ico,t,o)=>{o=o||{};return `<button type="button" cl
   if(cur==='chg'&&typeof chgNewN==='function'&&chgNewN())return P('chgSeen','check','دیدم',{al:'تغییرهای تازه دیده شد'});
   if(cur==='stock')return P('phsOpen','cam','جستجو با عکس',{al:'پیدا کردن مشتری با عکس کالا'});
   if(cur==='bcl'&&can('debt'))return P('bcNew','plus','قطعه تازه');
-  if(cur==='invset'&&isAdmin()&&typeof IS!=='undefined'&&IS)return P('ivSave','check','ذخیره',{dis:!ivDirty(),al:'ذخیره تنظیمات فاکتور'});
+  if(cur==='invset'&&can('inv')&&typeof IS!=='undefined'&&IS)return P('ivSave','check','ذخیره',{dis:!ivDirty(),al:'ذخیره تنظیمات فاکتور'});
   /* v112.0 (صاحب اپ: «دکمه‌هایی مثل PDF و ارسال باید برود بالا سمت چپ»): گزارش‌ها = Excel (روشن) + «PDF» (آبی) در سرتیتر */
   /* v117.4: تاریخچه کارها = Excel + PDF */
   if(cur==='audit'&&histTab==='ev')return P('hsXls','down','Excel',{sec:1,al:'خروجی Excel تاریخچه'})+P('hsPdf','print','PDF',{al:'چاپ / PDF تاریخچه'});

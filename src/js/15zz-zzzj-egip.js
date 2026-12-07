@@ -2,7 +2,7 @@
    صاحب اپ: «آی‌پی خروجی سرور را در تنظیمات نشان بده» (برای ثبت در سامانه تابان گوهر نفیس). فقط مدیر.
    سرور (/api/egress-ip) از چند سرویس می‌پرسد با کدام آی‌پی به اینترنت می‌رود؛ همه جواب‌ها کنار هم دیده می‌شوند. */
 let EGI=null;
-ACT.egIp=d=>{if(!isAdmin()){toast('فقط مدیر',true);return}EGI={busy:1};sheet(egiHTML());egiLoad(d&&d.f)};
+ACT.egIp=d=>{if(!can('ip')){toast('دسترسی «آی‌پی سرور» برای حساب شما فعال نیست',true);return}EGI={busy:1};sheet(egiHTML());egiLoad(d&&d.f)};
 ACT.egIpRe=()=>{if(!EGI)return;EGI={busy:1};egiRe();egiLoad(1)};
 async function egiLoad(f){try{const r=await api('/api/egress-ip'+(f?'?f=1':''));if(!EGI)return;EGI={r};egiSeen(r)}catch(e){if(!EGI)return;EGI={err:e&&e.message||'سرور جواب نداد'}}egiRe()}
 function egiRe(){const s=$('sheet');if(s&&s.querySelector('.egw'))s.innerHTML=egiHTML()}

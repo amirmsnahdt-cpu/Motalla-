@@ -13,7 +13,8 @@ const isNum = v => typeof v === 'number' && Number.isFinite(v);
 const toInt = v => { const n = Number(v); return Number.isInteger(n) && n > 0 ? n : 0; };
 const jp = (s, d) => { try { const v = JSON.parse(s); return v == null ? d : v; } catch (e) { return d; } };
 
-module.exports = function staff({ db, q, now, send, bad, readBody, pubUser }) {
+module.exports = function staff({ db, q, now, send, bad, readBody, pubUser, hasPerm }) {
+  const may = (u, k) => !!u && (u.role === 'admin' || (hasPerm ? hasPerm(u, k) : false));
   db.exec(`
 CREATE TABLE IF NOT EXISTS att(n INTEGER PRIMARY KEY AUTOINCREMENT, uid INTEGER NOT NULL, name TEXT, kind TEXT NOT NULL, at TEXT NOT NULL, day TEXT NOT NULL,
   lat REAL, lng REAL, acc REAL, dist REAL, man INTEGER NOT NULL DEFAULT 0, by TEXT, note TEXT, del INTEGER NOT NULL DEFAULT 0, dev TEXT);
@@ -103,15 +104,15 @@ CREATE TABLE IF NOT EXISTS chat_reads(chat INTEGER NOT NULL, uid INTEGER NOT NUL
   const uName = id => { const u = userOne.get(id); return u ? u.name : 'کاربر'; };
 
   async function handle(req, res, p, url, me) {
-    const admin = me.role === 'admin';
+    const admin = me.role === 'admin', hrs = may(me, 'hrs'), attA = may(me, 'att');
     /* ---- ساعت کاری ---- */
     if (p === '/api/hours' && req.method === 'GET') {
       const h = hGet(), ms = Date.now(), o = { t: now(), h: { on: !!h.on, f: h.f, t: h.t, d: h.d }, ex: exempt(h, me, ms), off: offFor(me, ms), tmp: +(h.tmp[me.id] || 0) || 0 };
-      if (admin) { o.h.ex = h.ex; o.h.adm = h.adm; o.h.tmp = h.tmp; o.users = userAll.all().filter(u => u.active).map(u => ({ id: u.id, name: u.name, username: u.username, role: u.role, av: u.av || '' })); o.closed = closedAt(h, ms); }
+      if (hrs) { o.h.ex = h.ex; o.h.adm = h.adm; o.h.tmp = h.tmp; o.users = userAll.all().filter(u => u.active).map(u => ({ id: u.id, name: u.name, username: u.username, role: u.role, av: u.av || '' })); o.closed = closedAt(h, ms); }
       return send(res, 200, o);
     }
     if (p === '/api/hours' && req.method === 'POST') {
-      if (!admin) return bad(res, 403, 'فقط مدیر دسترسی دارد');
+      if (!hrs) return bad(res, 403, 'دسترسی «ساعت کاری برنامه» برای حساب شما فعال نیست');
       const b = await readBody(req, 2e4), h = hGet();
       if (b.f != null) { if (hm(b.f) == null) return bad(res, 400, 'ساعت بسته شدن نادرست است'); h.f = String(b.f).padStart(5, '0'); }
       if (b.t != null) { if (hm(b.t) == null) return bad(res, 400, 'ساعت باز شدن نادرست است'); h.t = String(b.t).padStart(5, '0'); }
@@ -120,7 +121,8 @@ CREATE TABLE IF NOT EXISTS chat_reads(chat INTEGER NOT NULL, uid INTEGER NOT NUL
       if (Array.isArray(b.d)) { const d = [...new Set(b.d.map(Number).filter(x => Number.isInteger(x) && x >= 0 && x < 7))]; if (!d.length) return bad(res, 400, 'دست‌کم یک روز را انتخاب کنید'); h.d = d.sort(); }
       if (Array.isArray(b.ex)) h.ex = [...new Set(b.ex.map(Number).filter(x => Number.isInteger(x) && x > 0))];
       /* مدیرهای قفل‌شونده: خود مدیرِ ذخیره‌کننده را نمی‌شود از این‌جا اضافه/حذف کرد؛ دست‌کم یک مدیر فعال همیشه آزاد می‌ماند */
-      if (Array.isArray(b.adm)) {
+      /* قفل کردن مدیرها فقط با خود مدیر؛ کارمندِ دارای دسترسی «ساعت کاری» فقط کارمندها را تنظیم می‌کند */
+      if (Array.isArray(b.adm) && admin) {
         const A = userAll.all().filter(u => u.active && u.role === 'admin').map(u => u.id), was = h.adm.includes(me.id);
         const n = [...new Set(b.adm.map(Number).filter(x => Number.isInteger(x) && A.includes(x) && x !== me.id))]; if (was) n.push(me.id);
         if (A.length && A.every(x => n.includes(x))) return bad(res, 400, 'دست‌کم یک مدیر باید همیشه بتواند وارد شود');
@@ -156,7 +158,7 @@ CREATE TABLE IF NOT EXISTS chat_reads(chat INTEGER NOT NULL, uid INTEGER NOT NUL
       return send(res, 200, { ok: true, rec: aOut(qa.one.get(r.lastInsertRowid)) });
     }
     if (p === '/api/att/cfg' && req.method === 'POST') {
-      if (!admin) return bad(res, 403, 'فقط مدیر دسترسی دارد');
+      if (!attA) return bad(res, 403, 'دسترسی «حضور و غیاب همه» برای حساب شما فعال نیست');
       const b = await readBody(req, 1e4), a = aGet();
       if (b.on != null) a.on = !!b.on;
       if (b.lat != null || b.lng != null) { const lat = Number(b.lat), lng = Number(b.lng); if (!isNum(lat) || !isNum(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) return bad(res, 400, 'موقعیت نادرست است'); a.lat = lat; a.lng = lng; }
@@ -167,13 +169,13 @@ CREATE TABLE IF NOT EXISTS chat_reads(chat INTEGER NOT NULL, uid INTEGER NOT NUL
       return send(res, 200, { ok: true, cfg: { on: !!a.on, lat: a.lat, lng: a.lng, r: a.r, nm: a.nm } });
     }
     if (p === '/api/att/list' && req.method === 'GET') {
-      if (!admin) return bad(res, 403, 'فقط مدیر دسترسی دارد');
+      if (!attA) return bad(res, 403, 'دسترسی «حضور و غیاب همه» برای حساب شما فعال نیست');
       const f = String(url.searchParams.get('from') || ''), t = String(url.searchParams.get('to') || '');
       if (!dayOk(f) || !dayOk(t)) return bad(res, 400, 'بازه نادرست');
       return send(res, 200, { rows: qa.range.all(f, t).map(aOut), users: userAll.all().map(u => ({ id: u.id, name: u.name, username: u.username, role: u.role, active: !!u.active, av: u.av || '' })), day: teh(Date.now()).d });
     }
     if (p === '/api/att/man' && req.method === 'POST') {
-      if (!admin) return bad(res, 403, 'فقط مدیر دسترسی دارد');
+      if (!attA) return bad(res, 403, 'دسترسی «حضور و غیاب همه» برای حساب شما فعال نیست');
       const b = await readBody(req, 1e4), uid = toInt(b.uid), kind = b.kind === 'out' ? 'out' : b.kind === 'in' ? 'in' : '', ms = Date.parse(b.at || '');
       const u = uid && userOne.get(uid); if (!u) return bad(res, 400, 'کاربر پیدا نشد'); if (!kind || !Number.isFinite(ms)) return bad(res, 400, 'زمان یا نوع نادرست است');
       if (ms > Date.now() + 60e3) return bad(res, 400, 'زمان آینده را نمی‌شود ثبت کرد');
@@ -181,13 +183,14 @@ CREATE TABLE IF NOT EXISTS chat_reads(chat INTEGER NOT NULL, uid INTEGER NOT NUL
       return send(res, 200, { ok: true, rec: aOut(qa.one.get(r.lastInsertRowid)) });
     }
     if (p === '/api/att/del' && req.method === 'POST') {
-      if (!admin) return bad(res, 403, 'فقط مدیر دسترسی دارد');
+      if (!attA) return bad(res, 403, 'دسترسی «حضور و غیاب همه» برای حساب شما فعال نیست');
       const b = await readBody(req, 1e4), r = qa.one.get(toInt(b.n)); if (!r) return bad(res, 404, 'پیدا نشد');
       qa.del.run(' [حذف ' + me.name + ' ' + now() + ']', r.n); return send(res, 200, { ok: true });
     }
 
     /* ---- پیام‌رسان ---- */
     if (!p.startsWith('/api/chat')) return false;
+    if (!may(me, 'chat')) return bad(res, 403, 'دسترسی «پیام‌رسان» برای حساب شما فعال نیست');
     const act = activeIds();
     const mine = () => qc.all.all().filter(c => isMem(c, me.id));
     const get = id => { const c = qc.one.get(toInt(id)); return c && !c.del && isMem(c, me.id) ? c : null; };

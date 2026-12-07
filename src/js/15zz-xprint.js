@@ -28,7 +28,7 @@ function pvaHTML(){const V=pvaV(),f=v=>toFa(String(pvaR1(Math.abs(v)))),
   <div class="pvan" id="pvaN"></div>`}
 function pvaNote(){const e=$('pvaN');if(!e)return;if(!pvaOk(window.__pv)){e.innerHTML=prnHas()?`${ic('info')}<span>${prnCfg()?'با «چاپ» صفحه‌ها مستقیم برای همین چاپگر فرستاده می‌شود.':'چاپگری انتخاب نشده؛ «چاپ» پنجرهٔ چاپ اندروید را باز می‌کند.'}</span>`:'';e.classList.remove('bad');return}const html=window.__pv||'',Q=pageSpec(html),C=prCal(Q.mmW,Q.mmH,PVA.pl),loc=!!prLoc()[PVA.pl];
   e.innerHTML=C&&C.cl?`${ic('info')}<span>بیشتر از این جا ندارد: قاب از کاغذ بیرون می‌زند (افقی تا ${toFa(String(C.bx))} و عمودی تا ${toFa(String(C.by))} میلی‌متر). اندازه را کمتر کنید.</span>`
-    :`${ic('info')}<span>${loc?(isAdmin()?`با «چاپ» یا بستن این پنل برای همهٔ ${esc(pvaDev())}ها هم ذخیره می‌شود.`:'فقط روی همین گوشی ذخیره شد.'):'جای قاب روی کاغذ در پیش‌نمایش بالا دیده می‌شود.'}${PVA.pl==='i'?' روی آیفون فایل PDF با همین تنظیم دوباره ساخته می‌شود.':''}</span>`;
+    :`${ic('info')}<span>${loc?(can('inv')?`با «چاپ» یا بستن این پنل برای همهٔ ${esc(pvaDev())}ها هم ذخیره می‌شود.`:'فقط روی همین گوشی ذخیره شد.'):'جای قاب روی کاغذ در پیش‌نمایش بالا دیده می‌شود.'}${PVA.pl==='i'?' روی آیفون فایل PDF با همین تنظیم دوباره ساخته می‌شود.':''}</span>`;
   e.classList.toggle('bad',!!(C&&C.cl))}
 /* فقط عددها عوض می‌شوند (خانه‌ای که در حال نوشتن است دست نمی‌خورد) */
 function pvaPaint(){const P=$('pva');if(!P)return;const V=pvaV(),a=document.activeElement;
@@ -41,7 +41,7 @@ function pvaPrev(){const f=$('pvf');let d;try{d=f&&f.contentDocument}catch(e){d=
 /* آیفون: چاپ از خود فایل PDF است → بعد از مکث کوتاه دوباره ساخته می‌شود (pvPrint تا آماده شدنش صبر می‌کند) */
 function pvaPdf(){if(PVA.pl!=='i'||!window.__pv)return;clearTimeout(PVA.t);PVA.t=setTimeout(()=>{if(PVA.on&&window.__pv)pdfPrep(window.__pv)},600)}
 /* مدیر: تنظیم این گوشی → تنظیم مشترک همان راه چاپ (همان شکلی که صفحهٔ تنظیمات فاکتور می‌نویسد) */
-function pvaCommit(){const pl=PVA.pl,L=prLoc(),o=L[pl];if(!pl||!o||!isAdmin())return;const r=cfgRec(1),inv=r.inv=r.inv||{};
+function pvaCommit(){const pl=PVA.pl,L=prLoc(),o=L[pl];if(!pl||!o||!can('inv'))return;const r=cfgRec(1),inv=r.inv=r.inv||{};
   if(!inv.all){const cur=invCfg('sale'),all={};for(const q in cur)if(!invOwn(q)&&cur[q]!==INVD[q])all[q]=cur[q];inv.all=all}
   PRK.forEach((k,i)=>{const q=k+pl,v=+o.v[i];if(v===INVD[q])delete inv.all[q];else inv.all[q]=v});delete L[pl];prLocSet(L);saveCu();logA('cust','تنظیمات فاکتور','جای چاپ '+pvaDev()+' از صفحهٔ چاپ تنظیم شد');pvaNote()}
 function pvaOff(){if(PVA.on)pvaCommit();PVA.on=0;PVA.m='';clearTimeout(PVA.t);const P=$('pv');if(P)P.classList.remove('adj');const b=document.querySelector('#pv .pvadb');if(b)b.classList.remove('on');pvaPrev()}

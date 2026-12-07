@@ -7670,3 +7670,24 @@ html.lowfx .rdw *,html.lowfx .c6l.anim :is(.cbk,.cbz,.c6z),html.lowfx :is(.ivd6.
 .whs-e{display:flex;flex-direction:column;align-items:center;gap:10px}
 .whs-add{display:inline-flex;align-items:center;gap:6px;padding:9px 16px;border-radius:999px;border:0;background:var(--blu);color:#fff;font:inherit;font-size:13px;font-weight:800}
 .whs-add svg{width:16px;height:16px}
+/* v123.2 تنظیمات مرتب + دسترسی‌های من */
+.stg .sgmy{margin-top:12px}
+.whs-lk{font-size:12px;font-weight:750;color:var(--mut);padding:6px 10px;border-radius:999px;background:var(--seg)}
+.myp{display:flex;flex-direction:column;gap:12px;padding-bottom:8px}
+.mypg{background:var(--card);border-radius:18px;box-shadow:0 0 0 1px var(--hair),var(--sh);overflow:hidden}
+.mypgh{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--hair)}
+.mypgh b{flex:1;font-size:14px;font-weight:850}.mypgh em{font-style:normal;font-size:12px;font-weight:800;color:var(--mut)}
+.mypr{display:flex;align-items:center;gap:10px;padding:10px 14px;border-top:1px solid var(--hair)}
+.mypgh+.mypr{border-top:0}
+.mypr .tx{flex:1;min-width:0;display:flex;flex-direction:column}.mypr .tx b{font-size:13.5px;font-weight:800;color:var(--mut)}.mypr .tx small{font-size:11.5px;color:var(--mut);font-weight:600}
+.mypr.on .tx b{color:var(--ink)}
+.mypk{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-weight:800;color:var(--mut);background:var(--seg)}
+.mypr.on .mypk{background:var(--ok2);color:var(--ok)}.mypk svg{width:15px;height:15px}
+/* v123.2 هر گروه تنظیمات یک رنگ؛ زیرنویس ردیف یک خط */
+.stg .sgr.sgc-g .sgi:not(.rd) .si{background:var(--goldbg)!important;color:var(--gold)!important}
+.stg .sgr.sgc-c .sgi:not(.rd) .si{background:var(--ok2)!important;color:var(--ok)!important}
+.stg .sgr.sgc-b .sgi:not(.rd) .si{background:color-mix(in srgb,#6d3fc4 13%,var(--card))!important;color:#6d3fc4!important}
+.stg .sgr.sgc-m .sgi:not(.rd) .si{background:var(--seg)!important;color:var(--ink)!important}
+.stg .sgr.sgc-a .sgi:not(.rd) .si{background:color-mix(in srgb,#0e8f9a 13%,var(--card))!important;color:#0e8f9a!important}
+:root[data-theme=dark] .stg .sgr.sgc-b .sgi .si{color:#b49bf0!important}:root[data-theme=dark] .stg .sgr.sgc-a .sgi .si{color:#5fd1da!important}
+.stg .sgi .tx{min-width:0}.stg .sgi .tx small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

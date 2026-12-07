@@ -85,11 +85,17 @@ try { db.exec('ALTER TABLE users ADD COLUMN perms TEXT'); } catch (e) { /* از 
 try { db.exec('ALTER TABLE users ADD COLUMN av TEXT'); } catch (e) { /* v76.1: کلید عکس پروفایل کاربر */ }
 try { db.exec('ALTER TABLE sessions ADD COLUMN pv INTEGER NOT NULL DEFAULT 0'); } catch (e) { /* v78.9: نشست لینک پیش‌نمایش */ }
 /* ---------- دسترسی‌ها: مدیر همه را دارد؛ کارمند فقط آنچه مدیر روشن کرده ---------- */
-const PERMS = ['add', 'edit', 'del', 'split', 'track', 'close', 'unsend', 'debt', 'src', 'undo', 'export', 'doc', 'docEd', 'docDel', 'cuEd', 'stock', 'goods', 'rep', 'hist', 'inv'];
-const DEF_STAFF = ['add', 'edit', 'split', 'track', 'close', 'debt', 'export', 'doc', 'docEd', 'cuEd', 'rep', 'hist'];
+/* v123.2: دسترسی بخش‌های تنظیمات (sh آبشده شرطی، phq عکس اجباری، chat پیام‌رسان، att حضور و غیاب همه، hrs ساعت کاری، chg تغییرات شبا و مبلغ، bkp پشتیبان، ip آی‌پی و لینک نصب).
+   کاربران و بازگردانی پشتیبان همیشه فقط مدیر */
+const PERMS = ['add', 'edit', 'del', 'split', 'track', 'close', 'unsend', 'debt', 'src', 'undo', 'export', 'doc', 'docEd', 'docDel', 'cuEd', 'stock', 'goods', 'rep', 'hist', 'inv', 'sh', 'phq', 'chat', 'att', 'hrs', 'chg', 'bkp', 'ip'];
+const DEF_STAFF = ['add', 'edit', 'split', 'track', 'close', 'debt', 'export', 'doc', 'docEd', 'cuEd', 'rep', 'hist', 'sh', 'chat'];
+const PMARK = ['v2', 'v3'];
 /* v115.0: کاربرانی که پیش از دسترسی‌های تازه ذخیره شده‌اند (بدون نشان v2) همان کارهای قبلی را می‌توانند (برنامه هم همین permX را دارد) */
-function permX(a) { if (a.includes('v2')) return a.filter(x => x !== 'v2'); const S = new Set(a);
-  if (S.has('debt')) ['doc', 'docEd', 'cuEd'].forEach(k => S.add(k)); if (S.has('del')) S.add('docDel'); if (S.has('src')) ['stock', 'goods'].forEach(k => S.add(k)); S.add('rep'); S.add('hist'); return [...S]; }
+/* v123.2: کاربرانی که پیش از دسترسی‌های تنظیمات ذخیره شده‌اند (بدون نشان v3): آبشده شرطی از «حساب مشتریان» (همان قاعده قبلی) و پیام‌رسان برای همه */
+function permX(a) { const S = new Set(a);
+  if (!S.has('v2')) { if (S.has('debt')) ['doc', 'docEd', 'cuEd'].forEach(k => S.add(k)); if (S.has('del')) S.add('docDel'); if (S.has('src')) ['stock', 'goods'].forEach(k => S.add(k)); S.add('rep'); S.add('hist'); }
+  if (!S.has('v3')) { if (S.has('debt')) S.add('sh'); S.add('chat'); }
+  return [...S].filter(x => !PMARK.includes(x)); }
 /* حساب مشتریان (سندها، کالا، موجودی و تنظیمات فاکتور در custs ذخیره می‌شوند) */
 const CUST_PERMS = ['debt', 'doc', 'docEd', 'docDel', 'cuEd', 'stock', 'goods', 'inv'];
 const IMG_PERMS = ['edit', 'track', 'debt', 'del'];
@@ -98,9 +104,10 @@ function userPerms(u) {
   if (u.role === 'admin') return PERMS.slice();
   let p = null; try { p = JSON.parse(u.perms || 'null'); } catch (e) { }
   /* نشان v2 در پاسخ می‌ماند تا برنامه دوباره از روی دسترسی‌های قدیمی گسترش ندهد (بقیه کد فقط P.has(کلید) می‌پرسد) */
-  return (Array.isArray(p) ? permX(p.filter(x => PERMS.includes(x) || x === 'v2')).filter(x => PERMS.includes(x)) : DEF_STAFF.slice()).concat('v2');
+  return (Array.isArray(p) ? permX(p.filter(x => PERMS.includes(x) || PMARK.includes(x))).filter(x => PERMS.includes(x)) : DEF_STAFF.slice()).concat(PMARK);
 }
-const cleanPerms = v => Array.isArray(v) ? [...new Set(v.map(String).filter(x => PERMS.includes(x) || x === 'v2'))] : null;
+const cleanPerms = v => Array.isArray(v) ? [...new Set(v.map(String).filter(x => PERMS.includes(x) || PMARK.includes(x)))] : null;
+const hasPerm = (u, k) => !!u && (u.role === 'admin' || userPerms(u).includes(k));
 const now = () => new Date().toISOString();
 const q = {
   userCount: db.prepare('SELECT COUNT(*) n FROM users'),
@@ -423,7 +430,7 @@ function doSync(user, body) {
   const ver = more ? rows[rows.length - 1].ver : VER;
   const res = { ver, full: since === 0, more, changes: out, rejected, app: APP_VER, v: APP_V, me: pubUser(user) };
   if (!more) res.ck = ckSums();
-  if (user.role === 'admin') res.chg = q.unseenChanges.get(+((q.getMeta.get('chg_seen_' + user.id) || {}).v || 0)).c;
+  if (hasPerm(user, 'chg')) res.chg = q.unseenChanges.get(+((q.getMeta.get('chg_seen_' + user.id) || {}).v || 0)).c;
   return res;
 }
 
@@ -605,7 +612,7 @@ async function goldGet() {
 
 /* ---------- مسیرها ---------- */
 /* v122.3: ساعت کاری، حضور و غیاب، پیام‌رسان (server/staff.js) */
-const ST = require('./staff')({ db, q, now, send, bad, readBody, pubUser });
+const ST = require('./staff')({ db, q, now, send, bad, readBody, pubUser, hasPerm });
 async function handle(req, res) {
   cors(req, res); secHeaders(req, res);
   if (req.method === 'OPTIONS') { res.writeHead(204); res.end(); return; }
@@ -738,7 +745,7 @@ async function handle(req, res) {
   }
   /* ---- مدیریت کاربران (فقط مدیر) ---- */
   if (p === '/api/changes' || p === '/api/changes/seen') {
-    if (me.role !== 'admin') return bad(res, 403, 'فقط مدیر دسترسی دارد');
+    if (!hasPerm(me, 'chg')) return bad(res, 403, 'دسترسی «تغییرات شبا و مبلغ» برای حساب شما فعال نیست');
     const key = 'chg_seen_' + me.id, seen = +((q.getMeta.get(key) || {}).v || 0);
     if (req.method === 'GET') {
       // v120.8: before = صفحه بعد (قدیمی‌ترها)؛ docs = فقط تغییرهای این واریزی‌ها (شناسه واریزی، یا ردیف لیست «بسته:واریزی»)
@@ -752,12 +759,14 @@ async function handle(req, res) {
     if (req.method === 'POST' && p === '/api/changes/seen') { const b = await readBody(req, 1e4), n = Math.max(seen, +b.n || 0); q.setMeta.run(key, String(n)); return send(res, 200, { ok: true, seen: n }); }
   }
   if (p === '/api/egress-ip' && req.method === 'GET') {
-    if (me.role !== 'admin') return bad(res, 403, 'فقط مدیر دسترسی دارد');
+    if (!hasPerm(me, 'ip')) return bad(res, 403, 'دسترسی «آی‌پی سرور» برای حساب شما فعال نیست');
     const f = url.searchParams.get('f') === '1', [e] = await Promise.all([egressIp(f), f || !tgnSt.at ? tgnOne() : null]);
     return send(res, 200, { ...e, tgn: tgnSt });
   }
   if (p.startsWith('/api/users') || p.startsWith('/api/backup')) {
-    if (me.role !== 'admin') return bad(res, 403, 'فقط مدیر دسترسی دارد');
+    /* v123.2: پشتیبان (دیدن، ساختن، دانلود) با دسترسی bkp؛ کاربران، بارگذاری فایل و بازگردانی فقط مدیر */
+    const bkRead = p === '/api/backups' || p === '/api/backup' || p === '/api/backup/full' || p === '/api/backup/saved' || (/^\/api\/backups\/[^/]+$/.test(p) && req.method === 'GET');
+    if (me.role !== 'admin' && !(bkRead && hasPerm(me, 'bkp'))) return bad(res, 403, bkRead ? 'دسترسی «پشتیبان‌ها» برای حساب شما فعال نیست' : 'فقط مدیر دسترسی دارد');
     if (p === '/api/backups' && req.method === 'GET') return send(res, 200, { ...diskInfo(), last: (q.getMeta.get('last_backup') || {}).v || null, lastDl: (q.getMeta.get('last_download') || {}).v || null });
     if (p === '/api/backup/upload' && req.method === 'POST') {
       const id = String(url.searchParams.get('id') || ''); if (!UP_RE.test(id)) return bad(res, 400, 'درخواست نامعتبر');

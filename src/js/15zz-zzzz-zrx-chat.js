@@ -23,7 +23,7 @@ const chtMyRd=c=>{const m=CHT.RD.get(c);return (m&&m.get(CHT.me))||0};
 /* پیام‌ها به ترتیب شماره؛ پیامی که دوباره بیاید (ویرایش، حذف) جای قبلی را می‌گیرد */
 function chtPut(m){let a=CHT.M.get(m.chat);if(!a)CHT.M.set(m.chat,a=[]);if(m.cid&&m.uid===CHT.me)CHT.P.delete(m.cid);
   let lo=0,hi=a.length;while(lo<hi){const md=(lo+hi)>>1;if(a[md].n<m.n)lo=md+1;else hi=md}if(a[lo]&&a[lo].n===m.n){a[lo]=m;return false}a.splice(lo,0,m);return true}
-async function chtPull(){if(!TOKEN||!ME||CHT.ld||(typeof whHeld==='function'&&whHeld()))return;if(CHT.me&&CHT.me!==ME.id)chtReset();CHT.ld=1;let again=0;
+async function chtPull(){if(!TOKEN||!ME||!can('chat')||CHT.ld||(typeof whHeld==='function'&&whHeld()))return;if(CHT.me&&CHT.me!==ME.id)chtReset();CHT.ld=1;let again=0;
   try{const j=await api('/api/chat/sync?v='+CHT.v);if(CHT.v&&(j.reset||j.v<CHT.v)){CHT.v=0;again=1}else chtApply(j)}catch(e){}finally{CHT.ld=0}
   if(again)return chtPull();if([...CHT.P.values()].some(p=>p.st==='f'&&!p.bad))chtFlush()}
 function chtApply(j){const fresh=!CHT.v;if(fresh){CHT.C.clear();CHT.M.clear();CHT.RD.clear()}CHT.me=j.me;CHT.dt=(j.t||Date.now())-Date.now();
@@ -271,7 +271,7 @@ ACT.chtEdGo=async()=>{const G=CHT.g;if(!G)return;const t=(($('mgxGn')||{}).value
 ACT.chtLeave=()=>{const c=CHT.C.get(CHT.open);if(!c)return;askConfirm('از «'+chtTitle(c)+'» بیرون می‌روید؟','بیرون رفتن',async()=>{try{await api('/api/chat/leave',{chat:c.id});CHT.C.delete(c.id);CHT.M.delete(c.id);chtSave();closeSheet();go('chats');chtPull()}catch(e){toast(e.message,true)}})};
 ACT.chtRm=()=>{const c=CHT.C.get(CHT.open);if(!c)return;askConfirm('«'+chtTitle(c)+'» و همه پیام‌هایش برای همه پاک شود؟','پاک کردن',async()=>{try{await api('/api/chat/rm',{chat:c.id});CHT.C.delete(c.id);CHT.M.delete(c.id);chtSave();logA('del',(c.kind==='channel'?'کانال':'گروه')+' پیام‌رسان: '+chtTitle(c),'');closeSheet();go('chats');chtPull()}catch(e){toast(e.message,true)}})};
 /* ---------- نشانه‌ها و اعلان ---------- */
-function chtHomeBtn(){if(!ME)return '';const n=chtUnread();return `<button class="ib0 hsr0 hcht" data-act="chtGo0" aria-label="پیام‌رسان${n?'، '+toFa(String(n))+' پیام تازه':''}">${ic('chat')}<em class="hchb"${n?'':' hidden'}>${n?toFa(n>99?'99+':String(n)):''}</em></button>`}
+function chtHomeBtn(){if(!ME||!can('chat'))return '';const n=chtUnread();return `<button class="ib0 hsr0 hcht" data-act="chtGo0" aria-label="پیام‌رسان${n?'، '+toFa(String(n))+' پیام تازه':''}">${ic('chat')}<em class="hchb"${n?'':' hidden'}>${n?toFa(n>99?'99+':String(n)):''}</em></button>`}
 function chtBadge(){const n=chtUnread();for(const b of document.querySelectorAll('#bar .hcht .hchb')){b.hidden=!n;b.textContent=n?toFa(n>99?'99+':String(n)):''}}
 function chtUi(nw,chg){if(chg){chtBadge();if(cur==='chats')chtsPaint();else if(cur==='chat')chtPaint()}else if(cur==='chat')chtHdSt();else if(cur==='chats'&&!CHT.q){const sg=chtUsers().filter(chtOn).map(u=>u.id).join(),P=$('mgxPP');if(P&&sg!==CHT.osg){CHT.osg=sg;P.innerHTML=chtPplH();chtImgs(P)}}
   const L=(nw||[]).filter(m=>!(cur==='chat'&&CHT.open===m.chat));if(!L.length||document.hidden||!$('auth').classList.contains('hide'))return;

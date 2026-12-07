@@ -374,6 +374,28 @@ test('حذف کاربر: اطلاعاتی که ثبت کرده می‌ماند،
 });
 
 /* v122.3: ساعت کاری، حضور و غیاب، پیام‌رسان */
+test('دسترسی بخش‌های تنظیمات: هر کلید فقط همان بخش؛ کاربران و بازگردانی فقط مدیر؛ کاربران قدیمی پیام‌رسان دارند', async () => {
+  assert.equal((await api('/api/users', { method: 'POST', token: admin, body: { username: 'setp', name: 'تنظیم‌دار', password: 'secret123', perms: ['v2', 'v3', 'hrs', 'bkp', 'chg', 'att'] } })).status, 200);
+  const t = (await api('/api/login', { method: 'POST', body: { username: 'setp', password: 'secret123' } })).j.token;
+  const me = (await api('/api/me', { token: t })).j.user; assert.ok(!me.perms.includes('chat'), 'chat off when not given');
+  assert.equal((await api('/api/chat/sync?v=0', { token: t })).status, 403, 'chat closed');
+  assert.equal((await api('/api/hours', { method: 'POST', token: t, body: { on: false, adm: [1] } })).status, 200, 'hours with hrs');
+  assert.ok((await api('/api/hours', { token: t })).j.users, 'sees users list');
+  assert.equal((await api('/api/backups', { token: t })).status, 200, 'backups list with bkp');
+  assert.equal((await api('/api/backups/motalla-2020-01-01.json.gz?restore=1', { method: 'POST', token: t })).status, 403, 'restore admin only');
+  assert.equal((await api('/api/backup/upload?id=abc&i=0&off=0', { method: 'POST', token: t })).status, 403, 'upload admin only');
+  assert.equal((await api('/api/users', { token: t })).status, 403, 'users admin only');
+  assert.equal((await api('/api/changes', { token: t })).status, 200, 'changes with chg');
+  assert.equal((await api('/api/att/list?from=2026-01-01&to=2026-01-02', { token: t })).status, 200, 'att report with att');
+  assert.equal((await api('/api/changes', { token: staff })).status, 403, 'staff without chg');
+  assert.equal((await api('/api/backups', { token: staff })).status, 403, 'staff without bkp');
+  assert.equal((await api('/api/hours', { method: 'POST', token: staff, body: { on: false } })).status, 403, 'staff without hrs');
+  assert.equal((await api('/api/users', { method: 'POST', token: admin, body: { username: 'oldp', name: 'قدیمی', password: 'secret123', perms: ['v2', 'debt', 'doc'] } })).status, 200);
+  const t2 = (await api('/api/login', { method: 'POST', body: { username: 'oldp', password: 'secret123' } })).j.token, p2 = (await api('/api/me', { token: t2 })).j.user.perms;
+  assert.ok(p2.includes('chat') && p2.includes('sh'), 'saved before v3: chat + conditional gold kept');
+  assert.equal((await api('/api/chat/sync?v=0', { token: t2 })).status, 200);
+  for (const u of (await api('/api/users', { token: admin })).j.users.filter(x => x.username === 'setp' || x.username === 'oldp')) await api('/api/users/' + u.id, { method: 'DELETE', token: admin });
+});
 test('ساعت کاری: کاربر بیرون از ساعت قفل است، مدیر نه؛ باز کردن موقت', async () => {
   const P = {}; for (const x of new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Tehran', hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(new Date())) P[x.type] = x.value;
   const m = (+P.hour % 24) * 60 + +P.minute, f = (m + 1440 - 60) % 1440, t = (m + 60) % 1440, hh = x => String(Math.floor(x / 60)).padStart(2, '0') + ':' + String(x % 60).padStart(2, '0');

@@ -20,7 +20,7 @@ const phqWho=u=>u?'برای «'+phqNm(u)+'»':'برای همه کاربران';
 function phqSet(k,v){const u=PHQ.u,z=BPHK.find(r=>r[0]===k);if(!z)return;phqPut(b=>phqSetK(b,k,v?1:0,u));
   logA('edit','عکس اجباری · '+(BPHG.find(g=>g[0]===z[3])||['',''])[1]+' › '+z[1]+': '+(v?'روشن':'خاموش'),phqWho(u));phqPaint()}
 /* ---------- صفحه ---------- */
-function vPhreq(){if(!isAdmin())return '<div class="card empty"><b>فقط مدیر دسترسی دارد</b></div>';const u=PHQ.u,on=phqOnN(u),N=BPHK.length,U=phqUsers(),ov=u?phqOvN(u):0;
+function vPhreq(){if(!can('phq'))return '<div class="card empty"><b>دسترسی «عکس اجباری سند» برای حساب شما فعال نیست</b></div>';const u=PHQ.u,on=phqOnN(u),N=BPHK.length,U=phqUsers(),ov=u?phqOvN(u):0;
   const chip=(n,t,sub,x)=>`<button type="button" class="phqc${u===n?' on':''}" data-act="phqU" data-u="${esc(n)}"><span class="phqa">${n?esc(userInit(t)):ic('users')}</span><span class="tx"><b>${esc(t)}</b><small>${sub}</small></span>${x?'<i class="phqd" aria-label="تنظیم جدا"></i>':''}</button>`;
   return `<div class="phq">
   <div class="phqh"><div class="phqhi">${ic('cam')}</div><div class="phqht"><b>عکس اجباری در سند</b><small>ردیف تازه بی‌عکس ثبت نمی‌شود؛ دکمه آخر ردیف «عکس و ثبت» می‌شود</small></div>
@@ -33,7 +33,7 @@ function vPhreq(){if(!isAdmin())return '<div class="card empty"><b>فقط مدی
     ${L.map(([k,tt,d])=>`<label class="us2p phqp"><span class="tx"><b>${tt}${`<em class="phqo"${phqOv(k,u)?'':' hidden'} data-o="${k}">جدا</em>`}</b>${d?`<small>${d}</small>`:''}</span><input type="checkbox" data-k="${k}"${phqV(k,u)?' checked':''}><span class="us2tg"></span></label>`).join('')}</div>`}).join('')}
   <div class="phqn">${ic('info')}<span>ردیف‌های قدیمی که عکس نداشتند آزادانه ویرایش می‌شوند. «مانده قبلی»، تخفیف، اضافه و کسر عکس نمی‌خواهند. قطعه‌های اتیکت‌دار که با بارکد به سند اضافه می‌شوند عکس نمی‌خواهند. در کارتخوان و حواله بعد از عکس اول رسید بررسی می‌شود و بعد خودتان «افزودن» را می‌زنید.</span></div></div>`}
 const aPhreq=()=>'';
-function bindPhreq(){if(!isAdmin())return;const V=$('view');if(V&&!V._phq){V._phq=1;V.addEventListener('change',e=>{const I=e.target;if(cur!=='phreq'||!I||!I.matches||!I.matches('input[data-k]'))return;phqSet(I.dataset.k,I.checked)})}
+function bindPhreq(){if(!can('phq'))return;const V=$('view');if(V&&!V._phq){V._phq=1;V.addEventListener('change',e=>{const I=e.target;if(cur!=='phreq'||!I||!I.matches||!I.matches('input[data-k]'))return;phqSet(I.dataset.k,I.checked)})}
   if(!((typeof USERS!=='undefined'&&USERS)||PHQU)&&!bindPhreq.ld){bindPhreq.ld=1;api('/api/users').then(j=>{PHQU=j.users||[];if(cur==='phreq')render()}).catch(()=>{}).finally(()=>{bindPhreq.ld=0})}}
 /* بعد از هر کلید: شمارنده‌ها و نشان‌ها بدون ساختن دوباره صفحه (حرکت کلید قطع نشود) */
 function phqPaint(){const u=PHQ.u,R=document.querySelector('#view .phq');if(!R)return;const t=$('phqOn');if(t)t.textContent=toFa(String(phqOnN(u)));const ov=u?phqOvN(u):0,w=$('phqWho');if(w)w.textContent=phqWho(u)+(u&&ov?' · '+toFa(String(ov))+' بخش جدا از همه':'');
