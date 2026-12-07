@@ -32,8 +32,9 @@ CREATE TABLE IF NOT EXISTS chat_reads(chat INTEGER NOT NULL, uid INTEGER NOT NUL
   const userOne = db.prepare('SELECT id,username,name,role,active,av FROM users WHERE id=?');
 
   /* ================= ساعت کاری ================= */
-  const HDEF = { on: false, f: '22:00', t: '09:00', d: [0, 1, 2, 3, 4, 5, 6], ex: [], tmp: {} };
-  const hGet = () => { const h = { ...HDEF, ...meta('hours', {}) }; h.ex = Array.isArray(h.ex) ? h.ex.map(Number) : []; h.tmp = h.tmp && typeof h.tmp === 'object' ? h.tmp : {}; h.d = Array.isArray(h.d) ? h.d.map(Number).filter(x => x >= 0 && x < 7) : HDEF.d; return h; };
+  /* adm (v123.1) = مدیرهایی که مثل کارمند طبق ساعت قفل می‌شوند (پیش‌فرض: هیچ مدیری قفل نمی‌شود) */
+  const HDEF = { on: false, f: '22:00', t: '09:00', d: [0, 1, 2, 3, 4, 5, 6], ex: [], adm: [], tmp: {} };
+  const hGet = () => { const h = { ...HDEF, ...meta('hours', {}) }; h.ex = Array.isArray(h.ex) ? h.ex.map(Number) : []; h.adm = Array.isArray(h.adm) ? h.adm.map(Number) : []; h.tmp = h.tmp && typeof h.tmp === 'object' ? h.tmp : {}; h.d = Array.isArray(h.d) ? h.d.map(Number).filter(x => x >= 0 && x < 7) : HDEF.d; return h; };
   /* پنجره بسته: از f تا t (اگر f بعد از t است یعنی از شب تا صبح روز بعد)؛ روزهای d = روزی که بسته شدن از آن شروع می‌شود */
   function closedAt(h, ms) {
     const f = hm(h.f), t = hm(h.t); if (f == null || t == null || f === t) return null;
@@ -44,7 +45,7 @@ CREATE TABLE IF NOT EXISTS chat_reads(chat INTEGER NOT NULL, uid INTEGER NOT NUL
     const left = ((t - T.m + 1440) % 1440) || 1440, base = ms - (ms % 60000);
     return { from: h.f, to: h.t, until: new Date(base + left * 60000).toISOString() };
   }
-  const exempt = (h, u, ms) => !u || u.role === 'admin' || h.ex.includes(u.id) || (+(h.tmp[u.id] || 0) > ms);
+  const exempt = (h, u, ms) => !u || (u.role === 'admin' && !h.adm.includes(u.id)) || h.ex.includes(u.id) || (+(h.tmp[u.id] || 0) > ms);
   function offFor(u, ms = Date.now()) { const h = hGet(); if (!h.on || exempt(h, u, ms)) return null; return closedAt(h, ms); }
   const fa = s => String(s).replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[d]);
   const offMsg = o => `ساعت کاری برنامه تمام شده؛ از ساعت ${fa(o.from)} تا ${fa(o.to)} ورود به برنامه بسته است`;
@@ -106,7 +107,7 @@ CREATE TABLE IF NOT EXISTS chat_reads(chat INTEGER NOT NULL, uid INTEGER NOT NUL
     /* ---- ساعت کاری ---- */
     if (p === '/api/hours' && req.method === 'GET') {
       const h = hGet(), ms = Date.now(), o = { t: now(), h: { on: !!h.on, f: h.f, t: h.t, d: h.d }, ex: exempt(h, me, ms), off: offFor(me, ms), tmp: +(h.tmp[me.id] || 0) || 0 };
-      if (admin) { o.h.ex = h.ex; o.h.tmp = h.tmp; o.users = userAll.all().filter(u => u.active).map(u => ({ id: u.id, name: u.name, username: u.username, role: u.role, av: u.av || '' })); o.closed = closedAt(h, ms); }
+      if (admin) { o.h.ex = h.ex; o.h.adm = h.adm; o.h.tmp = h.tmp; o.users = userAll.all().filter(u => u.active).map(u => ({ id: u.id, name: u.name, username: u.username, role: u.role, av: u.av || '' })); o.closed = closedAt(h, ms); }
       return send(res, 200, o);
     }
     if (p === '/api/hours' && req.method === 'POST') {
@@ -118,11 +119,18 @@ CREATE TABLE IF NOT EXISTS chat_reads(chat INTEGER NOT NULL, uid INTEGER NOT NUL
       if (b.on != null) h.on = !!b.on;
       if (Array.isArray(b.d)) { const d = [...new Set(b.d.map(Number).filter(x => Number.isInteger(x) && x >= 0 && x < 7))]; if (!d.length) return bad(res, 400, 'دست‌کم یک روز را انتخاب کنید'); h.d = d.sort(); }
       if (Array.isArray(b.ex)) h.ex = [...new Set(b.ex.map(Number).filter(x => Number.isInteger(x) && x > 0))];
+      /* مدیرهای قفل‌شونده: خود مدیرِ ذخیره‌کننده را نمی‌شود از این‌جا اضافه/حذف کرد؛ دست‌کم یک مدیر فعال همیشه آزاد می‌ماند */
+      if (Array.isArray(b.adm)) {
+        const A = userAll.all().filter(u => u.active && u.role === 'admin').map(u => u.id), was = h.adm.includes(me.id);
+        const n = [...new Set(b.adm.map(Number).filter(x => Number.isInteger(x) && A.includes(x) && x !== me.id))]; if (was) n.push(me.id);
+        if (A.length && A.every(x => n.includes(x))) return bad(res, 400, 'دست‌کم یک مدیر باید همیشه بتواند وارد شود');
+        h.adm = n.sort((x, y) => x - y);
+      }
       /* باز کردن موقت برای یک کاربر: تا ساعت باز شدن بعدی (یا until داده‌شده، حداکثر ۲۴ ساعت) */
       if (b.tmp && typeof b.tmp === 'object') { const uid = toInt(b.tmp.uid); if (uid) { if (b.tmp.off) delete h.tmp[uid]; else { const c = closedAt({ ...h, on: true }, Date.now()), lim = Date.now() + 24 * 3600e3, u = Date.parse(b.tmp.until || '') || (c ? Date.parse(c.until) : Date.now() + 3 * 3600e3); h.tmp[uid] = Math.min(lim, u); } } }
       for (const k of Object.keys(h.tmp)) if (+h.tmp[k] < Date.now()) delete h.tmp[k];
       setMeta('hours', h);
-      return send(res, 200, { ok: true, h: { on: !!h.on, f: h.f, t: h.t, d: h.d, ex: h.ex, tmp: h.tmp }, closed: closedAt(h, Date.now()) });
+      return send(res, 200, { ok: true, h: { on: !!h.on, f: h.f, t: h.t, d: h.d, ex: h.ex, adm: h.adm, tmp: h.tmp }, closed: closedAt(h, Date.now()) });
     }
 
     /* ---- حضور و غیاب ---- */

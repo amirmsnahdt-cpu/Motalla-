@@ -22,10 +22,10 @@ const whNow=()=>Date.now()+WH.dt;
 async function whPull(){if(!TOKEN)return null;try{const j=await api('/api/hours');WH.dt=Date.parse(j.t)-Date.now();WH.h=j.h;WH.ex=!!j.ex;try{LS.setItem('m_wh',JSON.stringify({h:j.h,ex:j.ex,dt:WH.dt}))}catch(e){}
   if(j.off)whLock(j.off);else if(WH.off)whOpen();whPlan();return j}catch(e){return null}}
 /* لحظه بسته شدن بعدی را از تنظیم ذخیره‌شده پیدا کن و همان موقع (حتی بی‌اینترنت) قفل کن */
-function whPlan(){clearTimeout(WH.tm);if(!WH.h||!WH.h.on||WH.ex||(ME&&ME.role==='admin'))return;let ms=whNow();ms=ms-(ms%60000)+60000;
+function whPlan(){clearTimeout(WH.tm);if(!WH.h||!WH.h.on||WH.ex)return;let ms=whNow();ms=ms-(ms%60000)+60000;
   for(let i=0;i<2*1440;i+=1){const x=ms+i*60000;if(whShut(WH.h,x)){WH.tm=setTimeout(async()=>{const j=await whPull();if(!j){const o=whShut(WH.h,whNow());if(o)whLock(o)}},Math.max(1000,x-whNow()+1500));return}}}
 /* پاسخ 423 سرور (api در 10) یا زمان‌بندی خود گوشی */
-function whLock(off,msg){if(!TOKEN||(ME&&ME.role==='admin'))return;/* قفل از قبل روی صفحه است: فقط زمان باز شدن تازه می‌شود (پنجره حضور و غیاب روی قفل بسته نشود) */if(WH.off&&$('whl')){WH.off=off;whTick();return}WH.off=off;try{closeSheet()}catch(e){}let L=$('whl');if(!L){L=document.createElement('div');L.id='whl';L.className='whl';L.setAttribute('role','dialog');L.setAttribute('aria-modal','true');document.body.appendChild(L)}
+function whLock(off,msg){if(!TOKEN)return;/* قفل از قبل روی صفحه است: فقط زمان باز شدن تازه می‌شود (پنجره حضور و غیاب روی قفل بسته نشود) */if(WH.off&&$('whl')){WH.off=off;whTick();return}WH.off=off;try{closeSheet()}catch(e){}let L=$('whl');if(!L){L=document.createElement('div');L.id='whl';L.className='whl';L.setAttribute('role','dialog');L.setAttribute('aria-modal','true');document.body.appendChild(L)}
   L.innerHTML=whLockHTML();document.documentElement.classList.add('whlon');whTick();clearInterval(WH.ck);WH.ck=setInterval(whTick,20000)}
 function whOpen(){WH.off=null;clearInterval(WH.ck);const L=$('whl');document.documentElement.classList.remove('whlon');if(L){if(!RM()&&L.animate)L.animate([{opacity:1},{opacity:0,transform:'scale(1.03)'}],{duration:320,easing:'ease-in'}).onfinish=()=>L.remove();else L.remove()}try{syncSoon(100)}catch(e){}}
 const whHeld=()=>!!WH.off&&whNow()<Date.parse(WH.off.until)-3000;
@@ -44,20 +44,22 @@ ACT.whRe=async()=>{const j=await whPull();if(j&&!j.off)toast('برنامه با�
 /* ---------- تنظیم مدیر: ساعت کاری ---------- */
 const WHD=[[6,'ش'],[0,'ی'],[1,'د'],[2,'س'],[3,'چ'],[4,'پ'],[5,'ج']];
 ACT.whSet=async()=>{if(!isAdmin())return;sheet(`<div class="sh-h"><div><b>ساعت کاری برنامه</b></div></div><div class="empty"><span class="spin"></span></div>`);const j=await whPull();if(!j||!j.users){toast('اتصال به سرور برقرار نشد',true);closeSheet();return}
-  WH.set={h:{on:!!j.h.on,f:j.h.f,t:j.h.t,d:(j.h.d||[]).slice(),ex:(j.h.ex||[]).slice(),tmp:{...(j.h.tmp||{})}},users:j.users,closed:j.closed,pk:''};sheet(whSetHTML())};
-function whSetHTML(){const S=WH.set,h=S.h,f=whM(h.f),t=whM(h.t),ov=f>t,shut=h.on&&whShut(h,whNow()),U=S.users.filter(u=>u.role!=='admin');
+  WH.set={h:{on:!!j.h.on,f:j.h.f,t:j.h.t,d:(j.h.d||[]).slice(),ex:(j.h.ex||[]).slice(),adm:(j.h.adm||[]).slice(),tmp:{...(j.h.tmp||{})}},users:j.users,closed:j.closed,pk:''};sheet(whSetHTML())};
+/* v123.1: همه کاربران جز خود شما؛ مدیرها پیش‌فرض «همیشه آزاد»اند و با «طبق ساعت» به قفل اضافه می‌شوند (h.adm) */
+const whFree=(h,u)=>u.role==='admin'?!(h.adm||[]).includes(u.id):h.ex.includes(u.id);
+function whSetHTML(){const S=WH.set,h=S.h,f=whM(h.f),t=whM(h.t),ov=f>t,shut=h.on&&whShut(h,whNow()),U=S.users.filter(u=>!ME||u.id!==ME.id).sort((a,b)=>(a.role==='admin')-(b.role==='admin'));
   const tile=(k,lab,icn)=>`<button type="button" class="whs-tm${S.pk===k?' on':''}" data-act="whPk" data-k="${k}"><span class="i0">${ic(icn)}</span><small>${lab}</small><b>${whT(h[k])}</b><em>${k==='t'&&ov?'صبح روز بعد':whM(h[k])<12*60?'صبح':whM(h[k])<17*60?'بعدازظهر':'شب'}</em></button>`;
   const pick=S.pk?`<div class="whs-pk"><div class="whs-ph">${[...Array(24)].map((_,i)=>`<button type="button" class="${(whM(h[S.pk])/60|0)===i?'on':''}" data-act="whH" data-v="${i}">${toFa(p2(i))}</button>`).join('')}</div><div class="whs-pm">${[0,15,30,45].map(m=>`<button type="button" class="${whM(h[S.pk])%60===m?'on':''}" data-act="whMin" data-v="${m}">:${toFa(p2(m))}</button>`).join('')}</div></div>`:'';
-  const usr=U.map(u=>{const ex=h.ex.includes(u.id),tp=+(h.tmp[u.id]||0)>whNow();return `<div class="whs-u"><span class="whs-av">${u.av?`<img data-ik="${esc(u.av)}" alt="">`:''}${esc(userInit(u.name))}</span><span class="tx"><b>${esc(u.name)}</b><small>${ex?'همیشه می‌تواند وارد شود':tp?'باز تا '+hm(new Date(+h.tmp[u.id]).toISOString()):'طبق ساعت کاری'}</small></span>
+  const usr=U.map(u=>{const ex=whFree(h,u),ad=u.role==='admin',tp=+(h.tmp[u.id]||0)>whNow();return `<div class="whs-u"><span class="whs-av">${u.av?`<img data-ik="${esc(u.av)}" alt="">`:''}${esc(userInit(u.name))}</span><span class="tx"><b><span>${esc(u.name)}</span>${ad?'<i class="whs-rl">مدیر</i>':''}</b><small>${ex?'همیشه می‌تواند وارد شود':tp?'باز تا '+hm(new Date(+h.tmp[u.id]).toISOString()):'طبق ساعت کاری'}</small></span>
     <span class="whs-sg"><button type="button" class="${ex?'':'on'}" data-act="whEx" data-id="${u.id}" data-v="0">طبق ساعت</button><button type="button" class="${ex?'on':''}" data-act="whEx" data-id="${u.id}" data-v="1">همیشه آزاد</button></span>
     ${!ex&&h.on?`<button type="button" class="whs-tp${tp?' on':''}" data-act="whTmp" data-id="${u.id}">${tp?'لغو باز بودن':'باز کردن تا صبح'}</button>`:''}</div>`}).join('');
   return `<div class="sh-h"><div><b>ساعت کاری برنامه</b><small class="shsub">کاربران بیرون از این ساعت وارد برنامه نمی‌شوند</small></div></div>
-  <div class="whs"><div class="whs-hero${h.on?' on':''}"><div class="whs-ic">${ic(h.on?'moon':'sun')}</div><div class="tx"><b>${h.on?'هر '+(h.d.length===7?'شب':'شبِ انتخاب‌شده')+' از '+whT(h.f)+' تا '+whT(h.t)+(ov?' صبح':''):'قفل ساعت کاری خاموش است'}</b><small>${h.on?(shut?'الان بسته است · '+toFa(String(U.filter(u=>!h.ex.includes(u.id)).length))+' کاربر بیرون است':'الان باز است · ساعت '+whT(h.f)+' بسته می‌شود'):'همه کاربران همیشه وارد می‌شوند'}</small></div>
+  <div class="whs"><div class="whs-hero${h.on?' on':''}"><div class="whs-ic">${ic(h.on?'moon':'sun')}</div><div class="tx"><b>${h.on?'هر '+(h.d.length===7?'شب':'شبِ انتخاب‌شده')+' از '+whT(h.f)+' تا '+whT(h.t)+(ov?' صبح':''):'قفل ساعت کاری خاموش است'}</b><small>${h.on?(shut?'الان بسته است · '+toFa(String(U.filter(u=>!whFree(h,u)).length))+' کاربر بیرون است':'الان باز است · ساعت '+whT(h.f)+' بسته می‌شود'):'همه کاربران همیشه وارد می‌شوند'}</small></div>
     <label class="sw whs-sw"><input type="checkbox" ${h.on?'checked':''} data-whon><span class="tr"></span></label></div>
    <div class="whs-tms">${tile('f','بسته شدن','moon')}<span class="whs-ar">${ic('back')}</span>${tile('t','باز شدن','sun')}</div>${pick}
    <div class="whs-l">شب‌هایی که قفل می‌شود</div><div class="whs-d">${WHD.map(([v,l])=>`<button type="button" class="${h.d.includes(v)?'on':''}" data-act="whD" data-v="${v}">${l}</button>`).join('')}</div>
-   <div class="whs-l">کاربران</div><div class="whs-us">${usr||'<div class="whs-e">هنوز کاربر دیگری نیست</div>'}</div>
-   <div class="whs-n">${ic('info')}<span>مدیر همیشه وارد می‌شود. ساعت از سرور خوانده می‌شود، نه از گوشی. تغییرهایی که کاربر ثبت کرده و هنوز نرفته، روی گوشی‌اش می‌ماند و بعد از باز شدن فرستاده می‌شود.</span></div>
+   <div class="whs-l">کاربران</div><div class="whs-us">${usr||'<div class="whs-e">هنوز کاربر دیگری نیست<button type="button" class="whs-add" data-act="go" data-n="users">'+ic('plus')+'<span>افزودن کاربر</span></button></div>'}</div>
+   <div class="whs-n">${ic('info')}<span>خود شما همیشه وارد می‌شوید. مدیرهای دیگر هم «همیشه آزاد»اند مگر «طبق ساعت» را برایشان بزنید. ساعت از سرور خوانده می‌شود، نه از گوشی. تغییرهایی که کاربر ثبت کرده و هنوز نرفته، روی گوشی‌اش می‌ماند و بعد از باز شدن فرستاده می‌شود.</span></div>
    <button type="button" class="xgo" data-act="whSave">${ic('check')}<span>ذخیره</span></button></div>`}
 function whRe(){const y=($('sheet')||{}).scrollTop||0;sheet(whSetHTML());const s=$('sheet');if(s)s.scrollTop=y;phPaint(s)}
 document.addEventListener('change',e=>{const t=e.target;if(t&&t.matches&&t.matches('input[data-whon]')&&WH.set){WH.set.h.on=t.checked;whRe()}});
@@ -65,10 +67,10 @@ ACT.whPk=d=>{WH.set.pk=WH.set.pk===d.k?'':d.k;whRe()};
 ACT.whH=d=>{const S=WH.set,m=whM(S.h[S.pk])%60;S.h[S.pk]=p2(+d.v)+':'+p2(m);whRe()};
 ACT.whMin=d=>{const S=WH.set,h=whM(S.h[S.pk])/60|0;S.h[S.pk]=p2(h)+':'+p2(+d.v);S.pk='';whRe()};
 ACT.whD=d=>{const D=WH.set.h.d,v=+d.v,i=D.indexOf(v);if(i>=0){if(D.length===1){toast('دست‌کم یک شب را انتخاب کنید',true);return}D.splice(i,1)}else D.push(v);whRe()};
-ACT.whEx=d=>{const E=WH.set.h.ex,id=+d.id;WH.set.h.ex=+d.v?[...new Set([...E,id])]:E.filter(x=>x!==id);whRe()};
+ACT.whEx=d=>{const h=WH.set.h,id=+d.id,u=WH.set.users.find(x=>x.id===id),v=+d.v;if(u&&u.role==='admin'){const A=h.adm||[];h.adm=v?A.filter(x=>x!==id):[...new Set([...A,id])]}else{const E=h.ex;h.ex=v?[...new Set([...E,id])]:E.filter(x=>x!==id)}whRe()};
 ACT.whTmp=async d=>{const id=+d.id,S=WH.set,on=+(S.h.tmp[id]||0)>whNow();try{const j=await api('/api/hours',{tmp:on?{uid:id,off:1}:{uid:id}});S.h.tmp={...(j.h.tmp||{})};whRe();toast(on?'باز بودن لغو شد':'تا '+whT(S.h.t)+' باز شد ✓')}catch(e){toast(e.message,true)}};
 ACT.whSave=async()=>{const h=WH.set.h;if(whM(h.f)===whM(h.t)){toast('ساعت بسته شدن و باز شدن یکی است',true);return}
-  try{const j=await api('/api/hours',{on:h.on,f:h.f,t:h.t,d:h.d,ex:h.ex});WH.h={on:j.h.on,f:j.h.f,t:j.h.t,d:j.h.d};logA('edit','ساعت کاری برنامه',h.on?'از '+whT(h.f)+' تا '+whT(h.t):'خاموش');closeSheet();toast(h.on?'ساعت کاری ذخیره شد ✓':'قفل ساعت کاری خاموش شد')}catch(e){toast(e.message,true)}};
+  try{const j=await api('/api/hours',{on:h.on,f:h.f,t:h.t,d:h.d,ex:h.ex,adm:h.adm||[]});WH.h={on:j.h.on,f:j.h.f,t:j.h.t,d:j.h.d};logA('edit','ساعت کاری برنامه',h.on?'از '+whT(h.f)+' تا '+whT(h.t):'خاموش');closeSheet();toast(h.on?'ساعت کاری ذخیره شد ✓':'قفل ساعت کاری خاموش شد')}catch(e){toast(e.message,true)}};
 
 /* ================= حضور و غیاب ================= */
 const ATD={cfg:null,today:[],last:null,pos:null,err:'',wid:null,busy:0,day:'',t:0};

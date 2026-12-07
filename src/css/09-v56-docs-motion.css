@@ -7663,3 +7663,10 @@ html.lowfx .rdw *,html.lowfx .c6l.anim :is(.cbk,.cbz,.c6z),html.lowfx :is(.ivd6.
 .cusrow>.cuadd{flex:none;display:flex;align-items:center;justify-content:center;gap:6px;min-width:52px;padding:0 18px;border:0;border-radius:20px;background:var(--blu);color:#fff;font:inherit;font-weight:800;font-size:14.5px;white-space:nowrap;box-shadow:0 10px 20px -12px color-mix(in srgb,var(--blu) 75%,transparent)}
 .cusrow>.cuadd svg{width:22px;height:22px;flex:none;stroke:currentColor;stroke-width:2.4}
 @media (max-width:519px){.cusrow>.cuadd{width:52px;padding:0}.cusrow>.cuadd span{display:none}}
+/* v123.1 ساعت کاری: مدیرها هم در فهرست کاربران */
+.whs-u .tx b{display:flex;align-items:center;gap:6px}.whs-u .tx b>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.whs-rl{flex:none;font-style:normal;font-size:11px;font-weight:800;line-height:1;padding:4px 8px;border-radius:999px;background:color-mix(in srgb,var(--gold,#c9992e) 18%,transparent);color:#8a6410}
+[data-theme=dark] .whs-rl{color:#ecd08a}
+.whs-e{display:flex;flex-direction:column;align-items:center;gap:10px}
+.whs-add{display:inline-flex;align-items:center;gap:6px;padding:9px 16px;border-radius:999px;border:0;background:var(--blu);color:#fff;font:inherit;font-size:13px;font-weight:800}
+.whs-add svg{width:16px;height:16px}

@@ -392,8 +392,19 @@ test('ساعت کاری: کاربر بیرون از ساعت قفل است، م�
   await api('/api/hours', { method: 'POST', token: admin, body: { ex: [] } });
   assert.equal((await api('/api/sync', { method: 'POST', token: staff, body: { since: 0, changes: [] } })).status, 423);
   assert.equal((await api('/api/hours', { method: 'POST', token: admin, body: { f: '10:00', t: '10:00' } })).status, 400, 'same from/to refused');
+  /* v123.1: مدیر دیگر هم می‌تواند طبق ساعت قفل شود؛ خود مدیر ذخیره‌کننده نه؛ همه مدیرها هم نه */
+  assert.equal((await api('/api/users', { method: 'POST', token: admin, body: { username: 'boss2', name: 'مدیر دوم', password: 'secret123', role: 'admin' } })).status, 200);
+  const a2 = (await api('/api/login', { method: 'POST', body: { username: 'boss2', password: 'secret123' } })).j.token, a2id = (await api('/api/me', { token: a2 })).j.user.id, a1id = (await api('/api/me', { token: admin })).j.user.id;
+  assert.equal((await api('/api/sync', { method: 'POST', token: a2, body: { since: 0, changes: [] } })).status, 200, 'admin free by default');
+  const g = await api('/api/hours', { token: admin }); assert.ok(g.j.users.some(u => u.id === a2id && u.role === 'admin'), 'admins listed');
+  const s2 = await api('/api/hours', { method: 'POST', token: admin, body: { adm: [a2id, a1id] } }); assert.equal(s2.status, 200); assert.deepEqual(s2.j.h.adm, [a2id], 'own id is never added');
+  assert.equal((await api('/api/sync', { method: 'POST', token: a2, body: { since: 0, changes: [] } })).status, 423, 'included admin locked');
+  assert.equal((await api('/api/sync', { method: 'POST', token: admin, body: { since: 0, changes: [] } })).status, 200, 'saving admin open');
+  await api('/api/hours', { method: 'POST', token: admin, body: { adm: [] } });
+  assert.equal((await api('/api/sync', { method: 'POST', token: a2, body: { since: 0, changes: [] } })).status, 200, 'admin free again');
   await api('/api/hours', { method: 'POST', token: admin, body: { on: false } });
   assert.equal((await api('/api/sync', { method: 'POST', token: staff, body: { since: 0, changes: [] } })).status, 200);
+  const del = (await api('/api/users', { token: admin })).j.users.find(u => u.username === 'boss2'); await api('/api/users/' + del.id, { method: 'DELETE', token: admin });
 });
 test('حضور و غیاب: فقط داخل محدوده مغازه، ساعت سرور، ورود/خروج به نوبت', async () => {
   assert.equal((await api('/api/att', { method: 'POST', token: staff, body: { kind: 'in', lat: 35.7, lng: 51.4 } })).status, 400, 'off');
