@@ -93,8 +93,11 @@ function cdGest(w,sc,z){let g=null;
    خود #app (که زیر کشو کنار رفته بود) روی تنظیمات از پایین بالا می‌آید (CD.sub، html.cdsub)؛ برگشت (دکمه، هر دو کشیدن، دکمه برگشت گوشی/مرورگر)
    همان صفحه را پایین/کنار می‌برد و تنظیمات همان‌جا که بود زیرش است — صفحه خانه وسطش دیده نمی‌شود و کشو دوباره باز نمی‌شود. */
 const MESUB=new Set(['users','backups','stock','invset','phreq','chg','chats','att'])/* v123.7: پیام‌رسان و گزارش حضور هم از پایین روی تنظیمات */,MSE='cubic-bezier(.32,.72,0,1)';
-function meSubGo(n){const h=document.documentElement,ap=$('app');
-  if(!(ap&&h.classList.contains('cdon')&&CD.open&&CD.k==='me'&&!CD.sub&&MESUB.has(n))){go(n);return}
+/* v124.1 قانون ثابت صاحب اپ: هر صفحه‌ای که از تنظیمات باز می‌شود از پایین روی تنظیمات بالا می‌آید، نه از بغل — صفحه تازه‌ای هم که بعداً به تنظیمات اضافه شود خودش همین‌طور است (زبانه‌های نوار پایین مستثنا) */
+const MEDOCK=new Set(['home','custs','banks','audit','reports']);
+function meSubGo(n){const h=document.documentElement,ap=$('app'),me=ap&&h.classList.contains('cdon')&&CD.open&&CD.k==='me'&&!CD.sub;
+  if(me&&n&&!MEDOCK.has(n))MESUB.add(n);
+  if(!(me&&MESUB.has(n))){go(n);return}
   CD.sub=n;clearTimeout(CD.t);h.classList.add('cdsub');ap.style.transition='none';ap.style.transform='none';
   noAnim=true;navBack=true;go(n);
   if(!RM()&&ap.animate){const H=ap.offsetHeight||innerHeight;ap.animate([{transform:`translateY(${H}px)`},{transform:'none'}],{duration:460,easing:MSE})}}
