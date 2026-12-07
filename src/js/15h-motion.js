@@ -110,6 +110,8 @@ function appGhost(z){const ap=$('app');document.querySelectorAll('.pgghost').for
   ap.after(g);if(gv){gv.scrollTop=sy;/* جای خالی‌ها حاشیه ندارند؛ اولین چیز دیده‌شده را دقیقاً سر جایش بگذار */
     if(ref.re&&ref.ce){const dy=ref.ce.getBoundingClientRect().top-ref.re.getBoundingClientRect().top;if(Math.abs(dy)>.5)gv.scrollTop=sy+dy}}return g}
 function pageTurn(dir){const ap=$('app');if(!dir||!ap||RM()||!ap.animate)return null;
+  /* v122.7: دستگاه کند (html.lowfx، 01-core): کپی صفحه قبلی ساخته نمی‌شود (دو برابر کار استایل/چیدمان در هر رفتن) — فقط صفحه تازه کمی از کنار با محو شدن می‌آید */
+  if(cupOff())return ()=>{const w=ap.offsetWidth||innerWidth;const v=$('view');if(v)v.animate([{transform:`translateX(${dir*w*.18}px)`,opacity:.4},{transform:'none',opacity:1}],{duration:240,easing:'cubic-bezier(.32,.72,0,1)'})};
   const g=appGhost(0);ap.style.zIndex='1';ap.classList.add('turning');const tok=++turnTok;
   return ()=>{const w=ap.offsetWidth||innerWidth,E='cubic-bezier(.32,.72,0,1)',D=440;
     const inn=[{transform:`translateX(${dir*w}px)`,boxShadow:'0 0 0 0 transparent'},{transform:'none',boxShadow:'0 0 40px -10px #0b142640'}];
@@ -122,13 +124,14 @@ function pageTurn(dir){const ap=$('app');if(!dir||!ap||RM()||!ap.animate)return 
    بسته شدن (دکمه برگشت، کشیدن از لبه، کشیدن به پایین): صفحه مقصد همان لحظه زیر ساخته می‌شود و کپی صفحه فعلی
    از همان جایی که انگشت رها شد پایین/کنار می‌رود — دیگر صفحه سفید یا پرش آخر حرکت نیست. */
 let fullTok=0;
-function fullEnterGhost(){const ap=$('app');if(!ap||RM()||!ap.animate)return;const g=appGhost(0),tok=++fullTok;ap.style.zIndex='1';ap.classList.add('layered');
+function fullEnterGhost(){const ap=$('app');if(!ap||RM()||!ap.animate||cupOff())return;const g=appGhost(0),tok=++fullTok;ap.style.zIndex='1';ap.classList.add('layered');
   g.animate([{transform:'none',opacity:1},{transform:'scale(.95)',opacity:.55}],{duration:520,easing:'cubic-bezier(.32,.72,0,1)',fill:'forwards'});
   setTimeout(()=>{g.remove();if(tok!==fullTok)return;ap.style.zIndex='';ap.classList.remove('layered')},640)}
 let leaveTok=0;
 function pageLeave(to,o){o=o||{};const ap=$('app');
   const reset=()=>{['view','bar','act'].forEach(id=>{const e=$(id);if(e){e.style.transition='';e.style.transform='';e.style.opacity=''}});const v=$('view');if(v)v.classList.remove('edge','edgeback');if(ap)ap.classList.remove('entout')};
   if(!ap||RM()||!ap.animate){reset();noAnim=true;navBack=true;go(to);return}
+  if(cupOff()){reset();++fullTok;ap.style.zIndex='';ap.classList.remove('layered');noAnim=true;navBack=true;go(to);const v=$('view');if(v&&v.animate)v.animate([{opacity:.35,transform:o.side?'translateX(-18px)':'translateY(-10px)'},{opacity:1,transform:'none'}],{duration:220,easing:'ease-out'});return}
   const g=appGhost(3);g.querySelectorAll('#view,#bar,#act').forEach(e=>{e.style.transform='';e.style.opacity=''});
   const w=ap.offsetWidth||innerWidth,h=ap.offsetHeight||innerHeight,D=o.side?340:420,E='cubic-bezier(.32,.72,0,1)';
   const K=o.side?[{transform:`translateX(${-(o.dx||0)}px)`},{transform:`translateX(${-w}px)`}]:[{transform:`translateY(${o.dy||0}px)`},{transform:`translateY(${h}px)`}];

@@ -134,7 +134,7 @@ function meUpdate(u){if(!ME||!u||u.id!==ME.id)return;const k=x=>JSON.stringify([
 function applyRemote(res,sent){const touched=new Set(),byColl={},NEWAUD=[];
   for(const ch of res.changes||[]){if(!SYNC[ch.coll])continue;(byColl[ch.coll]=byColl[ch.coll]||[]).push(ch)}
   /* v108.2: نسخه سروری هر رکورد */{let vc=0;for(const c in byColl){if(c==='audit')continue;if(res.full){VV[c]={};vc=1}const M=VV[c]||(VV[c]={});for(const ch of byColl[c]){const id=String(ch.id);if(ch.deleted)delete M[id];else if(ch.ver!=null)M[id]=+ch.ver;vc=1}}
-    if(res.full)for(const c in SYNC)if(c!=='audit'&&!byColl[c]){VV[c]={};vc=1}if(vc)rawSet('m_vv',VV)}
+    if(res.full)for(const c in SYNC)if(c!=='audit'&&!byColl[c]){VV[c]={};vc=1}if(vc){VVN++;rawSet('m_vv',VV)}}
   for(const c in SYNC){const S=SYNC[c],B=SY.base[c]||(SY.base[c]=new Map()),list=byColl[c]||[];
     if(!res.full&&!list.length)continue;
     let arr=S.get().slice(),idx=findIdx(arr);
@@ -169,7 +169,10 @@ function applyRemote(res,sent){const touched=new Set(),byColl={},NEWAUD=[];
 const autoOk=()=>!TOKEN||(SY.boot&&SY.ckOk===1);
 /* v108.2: وارسی داده گوشی با اثر انگشت سرور؛ ناهمخوانی = یک همگام‌سازی کامل (داده‌های در صف ارسال حفظ می‌شوند) */
 function ckOkSet(v){const was=SY.ckOk;SY.ckOk=v;if(v===1&&was!==1)setTimeout(()=>{try{remoteRefresh()}catch(e){}},0)}
-function ckLocal(c){const M=VV[c]||{};let n=0,x=0;for(const r of SYNC[c].get()){if(!r||r.id==null)continue;n++;x+=+M[String(r.id)]||0}return {n,x}}
+/* v122.7: اثر انگشت محلی هر مجموعه بعد از هر همگام‌سازی (هر چند ثانیه) کل رکوردها را می‌شمرد؛ حالا تا داده آن مجموعه (DVN)، نسخه‌های سرور (VVN/VV) و آرایه‌اش عوض نشده همان نتیجه */
+let VVN=0;const CKL=new Map();
+function ckLocal(c){const A=SYNC[c].get(),k=(DVN[SYNC[c].key]||0)+'|'+VVN+'|'+(A?A.length:0),o=CKL.get(c);if(o&&o.k===k&&o.vv===VV&&o.a===A)return o.r;
+  const M=VV[c]||{};let n=0,x=0;for(const r of A||[]){if(!r||r.id==null)continue;n++;x+=+M[String(r.id)]||0}const r={n,x};CKL.set(c,{k,vv:VV,a:A,r});return r}
 function ckCheck(ck){if(!ck||typeof ck!=='object'){/* سرور قدیمی بی اثر انگشت */ckOkSet(1);return}if(pendN()||SY.again)return;const bad=[];
   for(const c in SYNC){if(c==='audit')continue;const s=ck[c]||{n:0,x:0},l=ckLocal(c);if(l.n!==(+s.n||0)||l.x!==(+s.x||0))bad.push(c+' '+l.n+'/'+(+s.n||0))}
   SY.ckBad=bad;if(!bad.length){ckOkSet(1);return}ckOkSet(0);const now=Date.now();if(now-(SY.ckAt||0)<10*60e3)return;SY.ckAt=now;

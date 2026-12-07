@@ -125,7 +125,7 @@ function entItSync(e,info){if(!e||!e.sentBid)return false;const st=(e.settles||[
 function sentBidFix(){const IM=new Map();for(const b of batches)for(const x of b.items||[])if(!IM.has(x.id))IM.set(x.id,b.id);let n=0;
   for(const e of entries){if(e.del)continue;const bid=IM.get(e.id);if(bid!=null&&e.sentBid!==bid&&!(e.sentBid!=null&&batches.some(b=>b.id===e.sentBid&&(b.items||[]).some(x=>x.id===e.id)))){e.sentBid=bid;n++}}
   if(n)saveE();return n}
-function entItSyncAll(){try{sentBidFix()}catch(_){}/* v88.9: بعد از هر داده تازه از سرور، نسخه‌های دوتایی یک سند و سند روز کارتخوان مرتب می‌شود */try{if(typeof posDaySyncAll==='function')posDaySyncAll()}catch(_){}let n=0;const B=batches;for(const e of entries)if(e.sentBid&&B.some(b=>b.id===e.sentBid))try{if(entItSync(e,true))n++}catch(_){}return n}
+function entItSyncAll(){try{sentBidFix()}catch(_){}/* v88.9: بعد از هر داده تازه از سرور، نسخه‌های دوتایی یک سند و سند روز کارتخوان مرتب می‌شود */try{if(typeof posDaySyncQ==='function')posDaySyncQ()}catch(_){}let n=0;const B=batches;for(const e of entries)if(e.sentBid&&B.some(b=>b.id===e.sentBid))try{if(entItSync(e,true))n++}catch(_){}return n}
 /* v90.9 (خواسته صاحب اپ: «مشتری کمتر از ۸۸۵ واریز کرد؛ بعد از ویرایش مبلغ باید مانده در نظر بگیرد که از حساب بانکی واریز کنم، ولی مستقیم
    به واریزی بانکی اضافه می‌کند»): مبلغ بخش بانکیِ ارسال‌شده (ردیف لیست پیگیری) با کم یا حذف شدن تسویه مشتری دیگر بزرگ نمی‌شود.
    اختلاف یک «مانده» می‌شود = بخش تازه همان واریزی (splitOf، بدون بانک، rem:1) که در لیست واریز «تخصیص‌نخورده» می‌آید و بانکش را
