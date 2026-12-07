@@ -7659,3 +7659,7 @@ html.andr .pmenu{background:var(--card)}
 @media (prefers-reduced-motion:reduce){.rdlzb{animation:none}}
 /* v122.7: دستگاه کند (html.lowfx از شمارش عددها تشخیص داده می‌شود): انیمیشن‌های ورود فهرست‌ها و داشبورد گزارش که هر قاب کل صفحه را دوباره حساب می‌کرد خاموش؛ سُرخوردن صفحه و نوار پایین می‌ماند */
 html.lowfx .rdw *,html.lowfx .c6l.anim :is(.cbk,.cbz,.c6z),html.lowfx :is(.ivd6.anim .d6r.d8,.iv9b.anim .iv8c),html.lowfx .rpp .rphd.hx>.rpsm>div{animation:none!important}
+/* v122.9: «حساب تازه» کنار جستجوی حساب‌ها (مشتریان و بانک) */
+.cusrow>.cuadd{flex:none;display:flex;align-items:center;justify-content:center;gap:6px;min-width:52px;padding:0 18px;border:0;border-radius:20px;background:var(--blu);color:#fff;font:inherit;font-weight:800;font-size:14.5px;white-space:nowrap;box-shadow:0 10px 20px -12px color-mix(in srgb,var(--blu) 75%,transparent)}
+.cusrow>.cuadd svg{width:22px;height:22px;flex:none;stroke:currentColor;stroke-width:2.4}
+@media (max-width:519px){.cusrow>.cuadd{width:52px;padding:0}.cusrow>.cuadd span{display:none}}
