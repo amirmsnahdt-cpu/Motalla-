@@ -7756,3 +7756,10 @@ html.atgon,html.atgon body{overflow:hidden}
 /* v123.6 حضور و غیاب: دکمه پیش از پیدا شدن موقعیت هم زده می‌شود (منتظر = چرخنده سفید) */
 .atd-sp{display:inline-block;width:20px;height:20px;border-radius:50%;border:2.5px solid #ffffff59;border-top-color:#fff;animation:pspin .7s linear infinite;flex:none}
 .atd-go.wt{flex-wrap:wrap}.atd-go.wt small{opacity:.95}
+/* v123.8 پیش‌نمایش نوار پایین در پنجره کاربر */
+.usdk{margin:2px 0 10px;padding:10px 10px 12px;border-radius:18px;background:color-mix(in srgb,var(--blu) 6%,var(--card));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--blu) 14%,transparent)}
+.usdk>small{display:block;font-size:11.5px;font-weight:800;color:var(--mut);margin:0 4px 8px}
+.usdkb{display:flex;gap:4px;padding:5px;border-radius:999px;background:var(--card);box-shadow:0 6px 18px -10px #0b142666,inset 0 0 0 1px var(--hair)}
+.usdkt{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px 5px;border-radius:999px;color:var(--mut);animation:bf3Up .22s ease-out}
+.usdkt svg{width:19px;height:19px}.usdkt em{font-style:normal;font-size:10.5px;font-weight:800;white-space:nowrap}
+.usdkt.on{background:var(--blu2);color:var(--blu)}

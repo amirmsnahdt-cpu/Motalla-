@@ -503,3 +503,12 @@ test('چند بازه بسته، انتخاب کاربر برای هر بازه�
   await api('/api/hours', { method: 'POST', token: admin, body: { on: false, w: [{ f: '22:00', t: '09:00', d: D }] } });
   await api('/api/users/' + sid, { method: 'DELETE', token: admin });
 });
+
+test('زبانه بانک: کاربران قدیمی با «بانک‌ها و منابع» زبانه بانک را دارند؛ تازه‌ها فقط اگر داده شود', async () => {
+  const mk = async (u, perms) => { assert.equal((await api('/api/users', { method: 'POST', token: admin, body: { username: u, name: u, password: 'secret123', perms } })).status, 200);
+    const t = (await api('/api/login', { method: 'POST', body: { username: u, password: 'secret123' } })).j.token; return (await api('/api/me', { token: t })).j.user.perms; };
+  assert.ok((await mk('nbk1', ['v2', 'v3', 'src', 'debt'])).includes('bank'), 'old src user keeps the bank tab');
+  assert.ok(!(await mk('nbk2', ['v2', 'v3', 'debt'])).includes('bank'), 'old user without src: no bank tab');
+  assert.ok(!(await mk('nbk3', ['v2', 'v3', 'v4', 'src'])).includes('bank'), 'new user: bank only when given');
+  const p4 = await mk('nbk4', ['v2', 'v3', 'v4', 'bank']); assert.ok(p4.includes('bank') && !p4.includes('src'), 'bank without src');
+});

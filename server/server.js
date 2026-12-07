@@ -87,14 +87,16 @@ try { db.exec('ALTER TABLE sessions ADD COLUMN pv INTEGER NOT NULL DEFAULT 0'); 
 /* ---------- دسترسی‌ها: مدیر همه را دارد؛ کارمند فقط آنچه مدیر روشن کرده ---------- */
 /* v123.2: دسترسی بخش‌های تنظیمات (sh آبشده شرطی، phq عکس اجباری، chat پیام‌رسان، att حضور و غیاب همه، hrs ساعت کاری، chg تغییرات شبا و مبلغ، bkp پشتیبان، ip آی‌پی و لینک نصب).
    کاربران و بازگردانی پشتیبان همیشه فقط مدیر */
-const PERMS = ['add', 'edit', 'del', 'split', 'track', 'close', 'unsend', 'debt', 'src', 'undo', 'export', 'doc', 'docEd', 'docDel', 'cuEd', 'stock', 'goods', 'rep', 'hist', 'inv', 'sh', 'phq', 'chat', 'att', 'hrs', 'chg', 'bkp', 'ip'];
+const PERMS = ['add', 'edit', 'del', 'split', 'track', 'close', 'unsend', 'debt', 'src', 'bank', 'undo', 'export', 'doc', 'docEd', 'docDel', 'cuEd', 'stock', 'goods', 'rep', 'hist', 'inv', 'sh', 'phq', 'chat', 'att', 'hrs', 'chg', 'bkp', 'ip'];
 const DEF_STAFF = ['add', 'edit', 'split', 'track', 'close', 'debt', 'export', 'doc', 'docEd', 'cuEd', 'rep', 'hist', 'sh', 'chat'];
-const PMARK = ['v2', 'v3'];
+const PMARK = ['v2', 'v3', 'v4'];
 /* v115.0: کاربرانی که پیش از دسترسی‌های تازه ذخیره شده‌اند (بدون نشان v2) همان کارهای قبلی را می‌توانند (برنامه هم همین permX را دارد) */
 /* v123.2: کاربرانی که پیش از دسترسی‌های تنظیمات ذخیره شده‌اند (بدون نشان v3): آبشده شرطی از «حساب مشتریان» (همان قاعده قبلی) و پیام‌رسان برای همه */
 function permX(a) { const S = new Set(a);
   if (!S.has('v2')) { if (S.has('debt')) ['doc', 'docEd', 'cuEd'].forEach(k => S.add(k)); if (S.has('del')) S.add('docDel'); if (S.has('src')) ['stock', 'goods'].forEach(k => S.add(k)); S.add('rep'); S.add('hist'); }
   if (!S.has('v3')) { if (S.has('debt')) S.add('sh'); S.add('chat'); }
+  /* v123.8: زبانه بانک (bank) تا امروز همراه «بانک‌ها و منابع» (src) بود */
+  if (!S.has('v4')) { if (S.has('src')) S.add('bank'); }
   return [...S].filter(x => !PMARK.includes(x)); }
 /* حساب مشتریان (سندها، کالا، موجودی و تنظیمات فاکتور در custs ذخیره می‌شوند) */
 const CUST_PERMS = ['debt', 'doc', 'docEd', 'docDel', 'cuEd', 'stock', 'goods', 'inv'];
