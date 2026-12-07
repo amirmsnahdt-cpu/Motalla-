@@ -11,20 +11,30 @@ const isAdmin=()=>!!ME&&ME.role==='admin';
 const PERMS=[['add','ثبت واریزی جدید','خرید دستی و چسباندن لیست','w'],['edit','ویرایش واریزی','تغییر نام، مبلغ، شبا و روز واریز','w'],['split','تخصیص و ارسال','تخصیص به بانک‌ها و فرستادن لیست','w'],['track','پیگیری و رسید','تأیید/ناموفق، رسید و واریز دوباره','w'],['close','بایگانی','بستن و بازگشایی لیست روز','w'],['unsend','برگرداندن ارسال','برگرداندن لیست ارسال‌شده به تخصیص','w'],
   /* v123.8 نوار پایین: هر زبانه یک کلید (خانه همیشه هست) */
   ['debt','مشتریان','زبانه مشتریان: حساب‌ها، مانده‌ها و سندها','n'],['bank','بانک','زبانه بانک: حساب‌های بانکی و مانده‌ها','n'],['hist','تاریخچه','زبانه تاریخچه همه کارها','n'],['rep','گزارش','زبانه گزارش و داشبورد','n'],
-  ['doc','ثبت سند تازه','فروش، خرید، دریافت، پرداخت و تسویه','d'],['docEd','ویرایش سند ثبت‌شده','باز کردن و عوض کردن سندهای قبلی','d'],['docDel','حذف سند','حذف سند از حساب مشتری','d'],['cuEd','ساختن و ویرایش حساب','حساب تازه، مشخصات، گروه و شبا','d'],
-  ['src','کار با بانک‌ها','حساب بانکی تازه، سند بانکی، اصلاح موجودی و منبع‌ها','b'],
+  ['doc','ثبت سند تازه','فروش، خرید، دریافت، پرداخت و تسویه','n','debt'],['docEd','ویرایش سند ثبت‌شده','باز کردن و عوض کردن سندهای قبلی','n','debt'],['docDel','حذف سند','حذف سند از حساب مشتری','n','debt'],['cuEd','ساختن و ویرایش حساب','حساب تازه، مشخصات، گروه و شبا','n','debt'],
+  ['src','کار با بانک‌ها','حساب بانکی تازه، سند بانکی، اصلاح موجودی و منبع‌ها','n','bank'],
   ['stock','اصلاح موجودی کالا','موجودی طلا، کالا، سکه و ارز','g'],['goods','تعریف کالا و اتیکت','کالای تازه، فی خرید و فروش، بارکد','g'],['sh','آبشده شرطی','ثبت عیار آبشده‌های شرطی','g'],
   ['export','خروجی','متن، PDF و اکسل','r'],
   ['del','حذف','حذف واریزی، حساب، پاک کردن لیست و سطل','s'],['undo','لغو و بازگردانی','لغو از تاریخچه و بازگردانی از سطل','s'],
   /* v123.2: بخش‌های تنظیمات (سرور همین کلیدها را بررسی می‌کند؛ کاربران و بازگردانی پشتیبان فقط مدیر) */
   ['inv','تنظیمات فاکتور و چاپ','قالب فاکتور، صورت‌حساب و جای چاپ','t'],['phq','عکس اجباری سند','کدام بخش سند، برای کدام کاربر عکس لازم دارد','t'],['chat','پیام‌رسان','گفتگو، گروه و کانال همکاران','t'],['att','حضور و غیاب همه','موقعیت مغازه، گزارش ورود و خروج همکاران، ثبت دستی','t'],['hrs','ساعت کاری برنامه','ساعت قفل شبانه و کارمندهای همیشه آزاد','t'],['chg','تغییرات شبا و مبلغ','چه کسی، کی، از چه به چه','t'],['bkp','پشتیبان‌ها','ساختن و دانلود نسخه پشتیبان (بازگردانی فقط مدیر)','t'],['ip','آی‌پی سرور و لینک نصب','آی‌پی خروجی سرور، لینک نصب برای همکاران','t']];
-const PGRP=[['n','نوار پایین (زبانه‌ها)','home'],['w','واریزی و لیست واریز','clock'],['d','سند و حساب مشتری','users'],['b','بانک','bank'],['g','طلا و کالا','coin'],['r','خروجی و چاپ','down'],['s','حذف و بازگردانی','trash'],['t','تنظیمات و همکاران','gear']];
+const PGRP=[['n','نوار پایین و بخش‌های داخلش','home'],['w','واریزی و لیست واریز','clock'],['g','طلا و کالا','coin'],['r','خروجی و چاپ','down'],['s','حذف و بازگردانی','trash'],['t','تنظیمات و همکاران','gear']];
 const DEF_STAFF=['add','edit','split','track','close','debt','doc','docEd','cuEd','rep','hist','export','sh','chat','v2','v3','v4'];
 /* v123.2: بدون نشان v3 = ذخیره‌شده پیش از دسترسی‌های تنظیمات → آبشده شرطی از «حساب مشتریان» (قاعده قبلی) و پیام‌رسان برای همه؛ سرور همین قاعده را دارد */
 function permX(a){a=Array.isArray(a)?a.slice():['add','edit','split','track','close','debt','export'];const S=new Set(a);
   if(!S.has('v2')){if(S.has('debt'))['doc','docEd','cuEd'].forEach(k=>S.add(k));if(S.has('del'))S.add('docDel');if(S.has('src'))['stock','goods'].forEach(k=>S.add(k));S.add('rep');S.add('hist');S.add('v2')}
   if(!S.has('v3')){if(S.has('debt'))S.add('sh');S.add('chat');S.add('v3')}
   /* v123.8: زبانه بانک تا امروز فقط با «بانک‌ها و منابع» (src) دیده می‌شد → همان */if(!S.has('v4')){if(S.has('src'))S.add('bank');S.add('v4')}return [...S]}
+/* v124.0 (صاحب اپ: «بخش‌های داخل نوار ابزار پایین هم می‌خواهم دسترسی بدهم»): بخش‌های داخل هر زبانه = کلید «پنهان» x:…
+   (نبودن کلید = می‌بیند؛ کاربرهای قبلی و کارمند تازه همه را می‌بینند تا مدیر خاموش کند؛ سرور فقط نگه می‌دارد). [کلید، عنوان، توضیح، زبانه] */
+const PXK=()=>[['x:dep','واریزی‌ها و لیست‌های روز','جمع و ردیف واریزی‌های خانه، صفحه لیست‌ها و جستجوی واریزی','home'],
+  ['x:cuSum','جمع طلب و بدهی حساب‌ها','کارت جمع بالای فهرست و جمع‌های پنجره فیلتر','debt'],
+  ['x:bkSum','جمع موجودی بانک‌ها','کارت جمع بالای زبانه بانک و جمع‌های فیلتر','bank'],
+  ['x:hAll','کار همه همکاران','خاموش = فقط کارهای خود همین کاربر دیده می‌شود','hist'],
+  ['x:dash','داشبورد ترازوی مغازه','ترازو، بانک و صندوق، طلب‌های چند روزه و نمودار فروش','rep'],
+  ...(typeof RPL!=='undefined'?RPL.filter(r=>r[0]!=='hist').map(r=>['x:r.'+r[0],r[1],r[2],'rep','r']):[])];
+const secOk=k=>isAdmin()||!(ME&&permX(ME.perms).includes(k));
+const rpOk=k=>k==='hist'?can('hist'):(can('rep')&&secOk('x:r.'+k));
 const myPerms=()=>!ME?[]:ME.role==='admin'?PERMS.map(p=>p[0]):permX(ME.perms);
 const can=p=>isAdmin()||myPerms().includes(p);
 /* هر کار ← دسترسی لازم (کارهای مدیر: 'admin') */
@@ -254,19 +264,27 @@ const genPass=()=>{const a='abcdefghjkmnpqrstuvwxyz23456789';let s='';const r=cr
    پنجره کاربر = کارت «ورود به برنامه» (نام، نام کاربری، رمز با ساخت تصادفی، فعال بودن)، نقش، و دسترسی‌ها گروه‌به‌گروه (PGRP) با شمارنده و «همه» در هر گروه */
 const usPC=a=>a.filter(k=>PERMS.some(p=>p[0]===k)).length;
 const permList=(role,perms)=>{const adm=role==='admin',P=new Set(adm?PERMS.map(x=>x[0]):permX(perms));
-  return `<div id="uperms" class="us2pl${adm?' adm':''}"><div class="us2ph"><b>دسترسی‌ها</b><span id="uPc">${adm?'همه':toFa(String(usPC([...P])))+' از '+toFa(String(PERMS.length))}</span>${adm?'':`<button type="button" class="us2a" data-act="uAll" data-v="1">همه</button><button type="button" class="us2a" data-act="uAll" data-v="0">هیچ</button>`}</div>
+  return `<div id="uperms" class="us2pl${adm?' adm':''}"><div class="us2ph"><b>دسترسی‌ها</b><span id="uPc">${adm?'همه':''}</span>${adm?'':`<button type="button" class="us2a" data-act="uAll" data-v="1">همه</button><button type="button" class="us2a" data-act="uAll" data-v="0">هیچ</button>`}</div>
   ${adm?'<div class="us2note">مدیر همه دسترسی‌ها را دارد، به‌علاوه کاربران و بازگردانی پشتیبان.</div>':'<div class="us2note">هر بخش برنامه و تنظیمات یک کلید دارد؛ کاربران و بازگردانی پشتیبان همیشه فقط با مدیر است.</div>'}
-  ${PGRP.map(([g,t,i])=>{const L=PERMS.filter(x=>x[3]===g),n=L.filter(x=>P.has(x[0])).length;return `<div class="us2g" data-g="${g}"><div class="us2gh"><span class="us2gi">${ic(i)}</span><b>${t}</b><em data-gc="${g}">${toFa(String(n))}/${toFa(String(L.length))}</em>${adm?'':`<button type="button" class="us2a" data-act="uGrp" data-g="${g}">${n===L.length?'خاموش':'همه'}</button>`}</div>
-    ${g==='n'?usDockH(P,adm):''}${L.map(([k,tt,d])=>`<label class="us2p"><span class="tx"><b>${tt}</b><small>${d}</small></span><input type="checkbox" data-p="${k}" data-g="${g}"${P.has(k)?' checked':''}${adm?' disabled':''}><span class="us2tg"></span></label>`).join('')}</div>`}).join('')}</div>`};
-const readPerms=()=>[...document.querySelectorAll('#uperms input[data-p]')].filter(i=>i.checked).map(i=>i.dataset.p).concat('v2','v3','v4');
+  ${PGRP.map(([g,t,i])=>{const L=PERMS.filter(x=>x[3]===g),X=g==='n'?PXK():[],n=L.filter(x=>P.has(x[0])).length+X.filter(x=>!P.has(x[0])).length,N=L.length+X.length;return `<div class="us2g" data-g="${g}"><div class="us2gh"><span class="us2gi">${ic(i)}</span><b>${t}</b><em data-gc="${g}">${toFa(String(n))}/${toFa(String(N))}</em>${adm?'':`<button type="button" class="us2a" data-act="uGrp" data-g="${g}">${n===N?'خاموش':'همه'}</button>`}</div>
+    ${g==='n'?usDockH(P,adm)+usTreeH(P,adm):L.map(([k,tt,d])=>usSw(k,tt,d,g,P.has(k),adm)).join('')}</div>`}).join('')}</div>`};
+/* v124.0: یک کلید؛ x = کلید «پنهان» (روشن = کلید نیست) */
+const usSw=(k,tt,d,g,on,adm,x,cls)=>`<label class="us2p${cls?' '+cls:''}"><span class="tx"><b>${tt}</b>${d?`<small>${d}</small>`:''}</span><input type="checkbox" ${x?'data-x':'data-p'}="${k}" data-g="${g}"${on?' checked':''}${adm?' disabled':''}><span class="us2tg"></span></label>`;
+/* درخت نوار پایین: هر زبانه (خانه همیشه هست) و زیرش بخش‌های داخلش؛ گزارش‌ها تکمه‌ای، گروه‌به‌گروه */
+function usTreeH(P,adm){const X=PXK();return USDK.map(([n,i,t,k])=>{const on=adm||!k||P.has(k),ch=PERMS.filter(x=>x[4]===n||(k&&x[4]===k)),xs=X.filter(x=>x[3]===(k||n)&&!x[4]),rp=X.filter(x=>x[3]===(k||n)&&x[4]==='r');
+    const head=k?usSw(k,t,(PERMS.find(x=>x[0]===k)||[])[2],'n',P.has(k),adm,0,'usxh'):`<div class="us2p usxh usxf"><span class="tx"><b>${t}</b><small>همیشه هست</small></span><em>همیشه</em></div>`;
+    const kids=xs.map(([x,tt,d])=>usSw(x,tt,d,'n',!P.has(x),adm,1)).join('')+ch.map(([c,tt,d])=>usSw(c,tt,d,'n',P.has(c),adm)).join('')
+      +(rp.length?`<div class="usxr"><small>گزارش‌هایی که می‌بیند</small>${(typeof RPG!=='undefined'?RPG:[]).map(([g,gt])=>{const L=rp.filter(x=>{const r=RPL.find(z=>'x:r.'+z[0]===x[0]);return r&&r[5]===g});return L.length?`<div class="usxg"><b>${gt}</b><div>${L.map(([x,tt])=>`<label class="usxc"><input type="checkbox" data-x="${x}" data-g="n"${P.has(x)?'':' checked'}${adm?' disabled':''}><span>${esc(tt)}</span></label>`).join('')}</div></div>`:''}).join('')}</div>`:'');
+    return `<div class="usxt${on?'':' off'}" data-t="${n}"><span class="usxi">${ic(i)}</span><div class="usxb">${head}${kids?`<div class="usxk">${kids}</div>`:''}</div></div>`}).join('')}
+const readPerms=()=>[...document.querySelectorAll('#uperms input[data-p]')].filter(i=>i.checked).map(i=>i.dataset.p).concat([...document.querySelectorAll('#uperms input[data-x]')].filter(i=>!i.checked).map(i=>i.dataset.x),'v2','v3','v4');
 const roleSeg=r=>`<div class="seg us2seg" id="urole">${[['staff','کارمند'],['admin','مدیر']].map(([k,t])=>`<button type="button" class="${r===k?'on':''}" data-act="uRole" data-r="${k}">${t}</button>`).join('')}</div><div class="us2rh" id="uroleh">${r==='admin'?'همه کارها، کاربران و تنظیمات':'فقط کارهایی که پایین روشن کنید'}</div>`;
 /* v123.8 (صاحب اپ: «دسترسی‌های بخش‌های مختلف نویگیشن را می‌خواهم تنظیم و چک کنم»): پیش‌نمایش نوار پایین همین کاربر؛ با هر تیک همان لحظه عوض می‌شود */
 const USDK=[['home','home','خانه',''],['custs','users','مشتریان','debt'],['banks','bank','بانک','bank'],['audit','clock','تاریخچه','hist'],['reports','rep','گزارش','rep']];
 const usDockH=(P,adm)=>{const on=USDK.filter(t=>adm||!t[3]||P.has(t[3]));return `<div class="usdk"><small>نوار پایین این کاربر</small><div class="usdkb" id="usDk">${on.map(t=>`<span class="usdkt${t[0]==='home'?' on':''}">${ic(t[1])}<em>${t[2]}</em></span>`).join('')}</div></div>`};
 function usDkPaint(){const e=$('usDk'),R=$('uperms');if(!e||!R)return;const P=new Set([...R.querySelectorAll('input[data-p]')].filter(i=>i.checked).map(i=>i.dataset.p));e.outerHTML=usDockH(P,R.classList.contains('adm')).replace(/^<div class="usdk"><small>[^<]*<\/small>/,'').replace(/<\/div>$/,'')}
-function usPaint(){const R=$('uperms');if(!R)return;usDkPaint();const I=[...R.querySelectorAll('input[data-p]')],on=I.filter(i=>i.checked).length;const c=$('uPc');if(c&&!R.classList.contains('adm'))c.textContent=toFa(String(on))+' از '+toFa(String(I.length));
+function usPaint(){const R=$('uperms');if(!R)return;usDkPaint();R.querySelectorAll('.usxt').forEach(T=>{const h=T.querySelector('.usxh input');T.classList.toggle('off',!!h&&!h.checked&&!R.classList.contains('adm'))});const I=[...R.querySelectorAll('input[data-p],input[data-x]')],on=I.filter(i=>i.checked).length;const c=$('uPc');if(c&&!R.classList.contains('adm'))c.textContent=toFa(String(on))+' از '+toFa(String(I.length));
   R.querySelectorAll('.us2g').forEach(G=>{const g=G.dataset.g,L=I.filter(i=>i.dataset.g===g),n=L.filter(i=>i.checked).length,e=G.querySelector('[data-gc]'),b=G.querySelector('[data-act="uGrp"]');if(e)e.textContent=toFa(String(n))+'/'+toFa(String(L.length));if(b)b.textContent=n===L.length?'خاموش':'همه';G.classList.toggle('on',n>0)})}
-function usBind(){const R=$('sheet');if(!R)return;R.addEventListener('change',e=>{if(e.target&&e.target.matches&&e.target.matches('#uperms input[data-p]'))usPaint()});usPaint();
+function usBind(){const R=$('sheet');if(!R)return;R.addEventListener('change',e=>{if(e.target&&e.target.matches&&e.target.matches('#uperms input[data-p],#uperms input[data-x]'))usPaint()});usPaint();
   const pw=$('upw');if(pw)pw.addEventListener('input',usPwPaint);usPwPaint();
   const un=$('uun');if(un)un.addEventListener('input',()=>{const v=toEn(un.value).replace(/^@+/,'').replace(/\s+/g,'');if(v!==un.value)un.value=v;usUnPaint()});usUnPaint()}
 /* v122.5 (صاحب اپ: «رمز و نام کاربری را نمی‌توانم دوباره کپی کنم؛ قسمت رمز دادن شکیل‌تر و درست»):

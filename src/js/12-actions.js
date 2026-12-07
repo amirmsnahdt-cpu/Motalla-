@@ -141,7 +141,7 @@ const ACT={
   uEye:()=>{const i=$('upw');if(i)usEye(i.classList.contains('msk'))},
   uCp:async d=>{const i=$(d.k==='u'?'uun':'upw'),v=i?(i.value||'').trim():'';if(!v){toast(d.k==='u'?'نام کاربری خالی است':'رمز خالی است؛ «رمز تازه» را بزنید',true);return}if(await copyText(v))toast(d.k==='u'?'نام کاربری کپی شد':'رمز کپی شد')},
   credShare:d=>{const t=credTxt(d.n,d.u,d.p);if(window.AndroidBridge&&AndroidBridge.share){AndroidBridge.share(t);return}if(navigator.share)navigator.share({text:t}).catch(()=>{});else ACT.credCopyU(d)},
-  uAll:d=>{document.querySelectorAll('#uperms input[data-p]').forEach(i=>{if(!i.disabled)i.checked=d.v==='1'});usPaint()},
+  uAll:d=>{document.querySelectorAll('#uperms input[data-p],#uperms input[data-x]').forEach(i=>{if(!i.disabled)i.checked=d.v==='1'});usPaint()},
   uGrp:d=>{const L=[...document.querySelectorAll('#uperms input[data-g="'+d.g+'"]')].filter(i=>!i.disabled),on=!L.every(i=>i.checked);L.forEach(i=>i.checked=on);usPaint()},
   userCreate:async()=>{const n=($('unm').value||'').trim(),u=($('uun').value||'').trim(),p=($('upw').value||'').trim();
     if(!n){toast('نام کامل را بنویسید',true);$('unm').focus();return}if(!u){toast('نام کاربری را بنویسید',true);$('uun').focus();return}

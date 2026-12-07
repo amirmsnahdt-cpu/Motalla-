@@ -512,3 +512,10 @@ test('زبانه بانک: کاربران قدیمی با «بانک‌ها و �
   assert.ok(!(await mk('nbk3', ['v2', 'v3', 'v4', 'src'])).includes('bank'), 'new user: bank only when given');
   const p4 = await mk('nbk4', ['v2', 'v3', 'v4', 'bank']); assert.ok(p4.includes('bank') && !p4.includes('src'), 'bank without src');
 });
+test('بخش‌های داخل زبانه‌ها: کلیدهای پنهان x: نگه داشته می‌شوند، کلید بی‌ربط نه؛ مدیر هیچ‌کدام را ندارد', async () => {
+  assert.equal((await api('/api/users', { method: 'POST', token: admin, body: { username: 'nsx1', name: 'nsx1', password: 'secret123', perms: ['v2', 'v3', 'v4', 'rep', 'hist', 'x:dep', 'x:r.prof', 'x:hAll', 'x:bad key', 'x:r.toolongkey', 'junk'] } })).status, 200);
+  const t = (await api('/api/login', { method: 'POST', body: { username: 'nsx1', password: 'secret123' } })).j.token, p = (await api('/api/me', { token: t })).j.user.perms;
+  for (const k of ['x:dep', 'x:r.prof', 'x:hAll', 'rep', 'hist']) assert.ok(p.includes(k), 'keeps ' + k);
+  for (const k of ['x:bad key', 'x:r.toolongkey', 'junk']) assert.ok(!p.includes(k), 'drops ' + k);
+  const a = (await api('/api/me', { token: admin })).j.user.perms; assert.ok(!a.some(k => k.startsWith('x:')), 'admin sees everything');
+});

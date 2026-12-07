@@ -24,7 +24,7 @@ function tlSet0(){const k=audit.length+'|'+(audit[0]&&audit[0].id);if(TLM.k===k&
   TLM={k,s:S};return S}
 const tlChk=()=>{const r=cfgRec();return (r&&r.accChk)||null};
 const tlDone=x=>tlSet0().has(String(x.id));
-const tlTodo=()=>audit.filter(x=>x.ts&&x.type!=='acc'&&!x.undone&&!tlDone(x)).length;
+const tlTodo=()=>{const me=typeof secOk==='function'&&!secOk('x:hAll')?who():null;return audit.filter(x=>x.ts&&x.type!=='acc'&&!x.undone&&!tlDone(x)&&(me==null||x.user===me)).length};
 function tlHead(){const c=tlChk(),n=tlTodo();
   return `<div class="tlhd ${n?'w':'ok'}"><span class="tlhi">${ic(n?'clock':'check')}</span><span class="tx"><b>${n?fmt(n)+' فعالیت هنوز وارد سیستم حسابداری نشده':'همه فعالیت‌ها وارد سیستم حسابداری شده'}</b><small>${(()=>{const a=audit.find(z=>z.type==='acc'&&(z.of||[]).length);return a?'آخرین تأیید: '+esc(relDay(isoOfTs(a.ts)))+' ساعت '+hm(a.ts)+' · '+esc(a.user||''):c?'آخرین تأیید: '+esc(c.by||''):'روی دایره کنار هر فعالیت بزنید تا تأیید شود'})()}</small></span>${n?`<button class="tlall" data-act="tlChkAll">${ic('check')}<span>تأیید همه</span></button>`:''}</div>
   <div class="tlnt">${tlNtBtn()}</div>`}
@@ -102,7 +102,7 @@ function ntPill(o){let B=$('ntp');if(B)B.remove();B=document.createElement('div'
 /* لمس روی جای قرص: اگر زیرش دکمه/ورودی است همان کار خودش را می‌کند؛ اگر جای خالی است کار اعلان انجام می‌شود */
 document.addEventListener('click',e=>{const B=$('ntp');if(!B||!B._tap)return;const r=B.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)return;
   if(e.target&&e.target.closest&&e.target.closest('button,a,input,select,textarea,label,[data-act],[role="button"]'))return;const f=B._tap;ntHide(B,1);try{f()}catch(x){}},true);
-function tlNotify(L){L=L.filter(x=>x&&x.ts&&x.type!=='acc'&&x.user!==who());if(!L.length)return;const x=L[0],[,lab,ico,col]=TLK(x);
+function tlNotify(L){if(typeof secOk==='function'&&!secOk('x:hAll'))return;L=L.filter(x=>x&&x.ts&&x.type!=='acc'&&x.user!==who());if(!L.length)return;const x=L[0],[,lab,ico,col]=TLK(x);
   /* اعلان سیستم وقتی برنامه جلوی چشم نیست (مثل قبل) */
   if(tlNtOk()&&document.visibilityState!=='visible'){const title=L.length>1?toFa(L.length)+' فعالیت تازه':(x.summary||lab),body=L.length>1?L.slice(0,3).map(z=>z.summary).join('، '):(x.user||'')+(x.detail?' · '+String(x.detail).split(' | ')[0]:''),o={body,tag:'motalla-'+x.id,icon:'icon-192.png'};(navigator.serviceWorker&&navigator.serviceWorker.ready?navigator.serviceWorker.ready.then(r=>r.showNotification(title,o)):Promise.reject()).catch(()=>{try{new Notification(title,o)}catch(e){}})}
   if(!tlBnOn()||cur==='audit')return;

@@ -69,7 +69,12 @@ function paintBars(){const dark=document.documentElement.getAttribute('data-them
   try{if(window.AndroidBridge&&AndroidBridge.setStatusBar)AndroidBridge.setStatusBar(top,home||dark)}catch(e){}}
 /* ترتیب لیست‌ها در خانه: واریز امروز بالا، بعد روزهای آینده به ترتیب، بعد روزهای گذشته */
 const pdOrd=K=>{const t=todayISO();return K.slice().sort((a,b)=>{const ra=a===t?0:a>t?1:2,rb=b===t?0:b>t?1:2;return ra!==rb?ra-rb:ra===2?(a<b?1:-1):(a<b?-1:1)})};
-function vHome(){AM=allocMap();const lo=isoAdd(dateVal,-HOME_DAYS),L0=validated().filter(x=>x.entryDate===dateVal||PD(x)>=lo),r=relDay(dateVal),lab=['امروز','دیروز','فردا'].includes(r)?r:'این روز',PKH=pdOrd([...new Set(L0.map(PD))]);if(!homeP||!PKH.includes(homeP))homeP=PKH.includes(dateVal)?dateVal:(PKH[0]||'');const PKP=PKH.filter(k=>k>=dateVal),D=dates(homeP||dateVal),L=homeP?L0.filter(x=>PD(x)===homeP):[];
+/* v124.0: کاربری که «واریزی‌ها و لیست‌های روز» را ندارد: خانه = قیمت، تاریخ، مناسبت، حضور و «ورود حساب» */
+function vHomeLite(){const D=dates(dateVal),em=typeof entOk==='function'&&entOk();
+  return `<div class="bhero bhlite">${glHomeHTML()}<span class="bhd">${ic('cal')}<span>${esc(D.wd)}، ${D.fa}</span></span>${typeof cevHomeHTML==='function'?cevHomeHTML():''}${typeof homeAtdH==='function'?homeAtdH():''}
+    ${em?`<div class="bha"><button class="ba pri" data-act="entryMenu"><i>${ic('plus')}</i><span>ورود حساب</span></button></div>`:''}</div>
+    ${can('chg')&&CHG?`<button class="lrow chgw" data-act="chgOpen"><span class="ic">${ic('edit')}</span><span class="tx"><b>${fmt(CHG)} تغییر شبا یا مبلغ بعد از ثبت</b><small>بزنید تا ببینید چه کسی، کی، از چه به چه</small></span></button>`:''}<div class="ver">مطلا · نسخه ${toFa(APP_V)}</div>`}
+function vHome(){if(typeof secOk==='function'&&ME&&!secOk('x:dep'))return vHomeLite();AM=allocMap();const lo=isoAdd(dateVal,-HOME_DAYS),L0=validated().filter(x=>x.entryDate===dateVal||PD(x)>=lo),r=relDay(dateVal),lab=['امروز','دیروز','فردا'].includes(r)?r:'این روز',PKH=pdOrd([...new Set(L0.map(PD))]);if(!homeP||!PKH.includes(homeP))homeP=PKH.includes(dateVal)?dateVal:(PKH[0]||'');const PKP=PKH.filter(k=>k>=dateVal),D=dates(homeP||dateVal),L=homeP?L0.filter(x=>PD(x)===homeP):[];
   const bad=L.filter(x=>x.level===2),ok=L.filter(isOkE),pend=L.filter(x=>x.level<2&&!isOkE(x)),f=flowState(),pa=pendingAll();
   if(homeF==='bad'&&!bad.length||homeF==='ok'&&!ok.length||homeF==='pend'&&!pend.length)homeF='all';
   const chip=(k,n,t,cls)=>n?`<button class="bhc-i ${cls}${homeF===k?' on':''}" data-act="homeF" data-f="${k}"><b>${fmt(n)}</b> ${t}</button>`:'';

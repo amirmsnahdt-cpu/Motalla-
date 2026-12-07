@@ -126,7 +126,7 @@ function hsMeta(x){let m=HSMC.get(x);if(m)return m;let L=Array.isArray(x.ch)?x.c
   m={ev,k,s,r,L,D,au,get txt(){const v=mkTxt();Object.defineProperty(m,'txt',{value:v});return v}};HSMC.set(x,m);return m}
 function hsX(id){return audit.find(a=>String(a.id)===String(id))||(HS.srv&&HS.srv.rows.find(a=>String(a.id)===String(id)))||null}
 /* همه ردیف‌های بازه: گوشی + سرور (قدیمی‌ترها) */
-function hsRange(){const a=hsUtc(HS.f),b=hsUtc(HS.t,1),M=new Map(),ok=x=>{if(!x||!x.ts||x.type==='acc')return false;const v=Date.parse(x.ts);return (a==null||v>=a)&&(b==null||v<b)};
+function hsRange(){const a=hsUtc(HS.f),b=hsUtc(HS.t,1),M=new Map(),me=typeof secOk==='function'&&!secOk('x:hAll')?who():null,ok=x=>{if(!x||!x.ts||x.type==='acc')return false;/* v124.0: فقط کارهای خود کاربر */if(me!=null&&x.user!==me)return false;const v=Date.parse(x.ts);return (a==null||v>=a)&&(b==null||v<b)};
   for(const x of audit)if(ok(x))M.set(String(x.id),x);
   if(HS.srv&&HS.srv.k===hsKey())for(const x of HS.srv.rows)if(ok(x)&&!M.has(String(x.id))){x._s=1;M.set(String(x.id),x)}
   return [...M.values()].sort((p,q)=>String(p.ts).localeCompare(String(q.ts))||(+p.id||0)-(+q.id||0))}

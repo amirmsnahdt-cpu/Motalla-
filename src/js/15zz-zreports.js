@@ -65,9 +65,10 @@ const RPL=[
   ['hist','تاریخچه کارها','همه کارهای کاربران','clock','b','x',0]];
 const RPG=[['a','حساب‌ها'],['g','طلا و کالا'],['s','فروش و دفترها'],['x','سیستم']];
 const rpDef=k=>RPL.find(z=>z[0]===k);
-function vReports(){if(PARENT.cust==='reports')PARENT.cust='custs';const ic2=k=>IC[k]?ic(k):ic('list');let dash='';try{dash=(!rdReady()&&!document.querySelector('#view .rdw'))?rdLzHTML():rdHTML()}catch(e){console.error(e)}
-  return `<div class="rpw rdw${RD.re?' noan':''}">${typeof smHubHTML==='function'?smHubHTML():''}${dash}<div class="rdall">همه گزارش‌ها</div>${RPG.map(([g,gt])=>`<div class="rpgh">${gt}</div><div class="rpgr">${RPL.filter(z=>z[5]===g).map((z,i)=>`<button class="rpti t-${z[4]}" data-act="rpGo" data-k="${z[0]}" style="--i:${i}"><i>${ic2(z[3])}</i><span><b>${z[1]}</b><small>${z[2]}</small></span></button>`).join('')}</div>`).join('')}</div>`}
-ACT.rpGo=d=>{const k=d.k;if(k==='stkp'){STK.f='all';STK.q='';meRet='reports';closeSheet();go('stock');return}
+function vReports(){if(PARENT.cust==='reports')PARENT.cust='custs';const ic2=k=>IC[k]?ic(k):ic('list');let dash='';const dOk=typeof secOk!=='function'||secOk('x:dash'),RV=RPL.filter(z=>typeof rpOk!=='function'||rpOk(z[0]));try{if(dOk)dash=(!rdReady()&&!document.querySelector('#view .rdw'))?rdLzHTML():rdHTML()}catch(e){console.error(e)}
+  /* v124.0: داشبورد و هر گزارش با دسترسی خودش */if(!dash&&!RV.length)return `<div class="rpw"><div class="cgn">${ic('padlock')}<b>گزارشی برای حساب شما باز نیست</b><small>مدیر از «کاربران و دسترسی‌ها» گزارش‌هایی را که می‌بینید روشن می‌کند.</small></div></div>`;
+  return `<div class="rpw rdw${RD.re?' noan':''}">${typeof smHubHTML==='function'&&RV.some(z=>z[0]==='sum')?smHubHTML():''}${dash}${RV.length?'<div class="rdall">همه گزارش‌ها</div>':''}${RPG.filter(([g])=>RV.some(z=>z[5]===g)).map(([g,gt])=>`<div class="rpgh">${gt}</div><div class="rpgr">${RV.filter(z=>z[5]===g).map((z,i)=>`<button class="rpti t-${z[4]}" data-act="rpGo" data-k="${z[0]}" style="--i:${i}"><i>${ic2(z[3])}</i><span><b>${z[1]}</b><small>${z[2]}</small></span></button>`).join('')}</div>`).join('')}</div>`}
+ACT.rpGo=d=>{const k=d.k;if(k!=='stkp'&&typeof rpOk==='function'&&!rpOk(k)){toast('دسترسی این گزارش برای حساب شما فعال نیست',true);return}if(k==='stkp'){STK.f='all';STK.q='';meRet='reports';closeSheet();go('stock');return}
   if(k==='hist'){histTab='ev';go('audit');return}
   if(RPT.k!==k){RPT.s='all';RPT.o='a';RPT.q=''}RPT.k=k;const D=rpDef(k);TITLES.rpt=D?D[1]:'گزارش';go('rpt')};
 /* پنجره بازه تاریخ — همان شکل و رفتار «بازه تاریخ» گردش حساب (stmRangeHTML): خلاصه بالا، بازه‌های آماده با تعداد، بازه دلخواه با تقویم */
@@ -141,7 +142,7 @@ prof(){const M=new Map();let AJ=0,PR=0,TX=0,N=0,DS=0;
    +`<div class="rpnote">${ic('info')} فقط اجرت و سود کالاهایی که در سند فروخته شده، پس از کم کردن تخفیف همان سند؛ سود خرید و فروش طلای متفرقه و پولی در این عدد نیست${TX?' · مالیات '+fmt(TX)+' تومان جدا':''}</div>`
    +(A.length?`<div class="rpls">${A.map(o=>rpRow({av:`<i class="rpav g">${ic('ring')}</i>`,t:esc(o.k),s:`${rpN(o.n)} قلم · ${wFmt(o.w)} گرم · اجرت ${fmt(o.aj)}`,v:`<em class="g"><b>${fmt(Math.round(o.aj+o.pr))}</b><small>اجرت + سود</small></em>`})).join('')}</div>`:rpEmpty('در این بازه کالایی فروخته نشده'))}};
 /* v122.0: fwd، chq، cap و گزارش‌های تازه mov و pnl در 15zz-zzzz-zrp.js؛ v122.1: day، ppl، gds، exp و cond در 15zz-zzzz-zrq.js */
-function vRpt(){if(PARENT.cust==='rpt')PARENT.cust='custs';const D=rpDef(RPT.k);if(!D||!RPF[RPT.k])return rpEmpty('گزارش پیدا نشد');let b='';try{b=RPF[RPT.k]()}catch(e){console.error(e);b=rpEmpty('این گزارش ساخته نشد')}/* v112.0 طراحی (صاحب اپ: «طبق حافظه طراحی بهتر و درست‌تر»): خلاصه گزارش (rpSum) داخل همان کارت سرِ گزارش می‌رود —
+function vRpt(){if(PARENT.cust==='rpt')PARENT.cust='custs';if(typeof rpOk==='function'&&!rpOk(RPT.k))return rpEmpty('دسترسی این گزارش برای حساب شما فعال نیست');const D=rpDef(RPT.k);if(!D||!RPF[RPT.k])return rpEmpty('گزارش پیدا نشد');let b='';try{b=RPF[RPT.k]()}catch(e){console.error(e);b=rpEmpty('این گزارش ساخته نشد')}/* v112.0 طراحی (صاحب اپ: «طبق حافظه طراحی بهتر و درست‌تر»): خلاصه گزارش (rpSum) داخل همان کارت سرِ گزارش می‌رود —
      یک کارت تیره با عنوان و عددهای اصلی، بعد جستجو و فیلتر، بعد فهرست. PDF/Excel در سرتیتر صفحه (hdGo) */
   let sm='';try{const T=document.createElement('template');T.innerHTML=b;const e=[...T.content.children].find(x=>x.classList&&x.classList.contains('rpsm'));if(e){sm=e.outerHTML;e.remove();b=T.innerHTML}}catch(e){}
   return `<div class="rpw rpp">${rpHead(D[6]?'':D[2],sm)}${b}</div>`}

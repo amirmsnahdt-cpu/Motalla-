@@ -90,6 +90,10 @@ try { db.exec('ALTER TABLE sessions ADD COLUMN pv INTEGER NOT NULL DEFAULT 0'); 
 const PERMS = ['add', 'edit', 'del', 'split', 'track', 'close', 'unsend', 'debt', 'src', 'bank', 'undo', 'export', 'doc', 'docEd', 'docDel', 'cuEd', 'stock', 'goods', 'rep', 'hist', 'inv', 'sh', 'phq', 'chat', 'att', 'hrs', 'chg', 'bkp', 'ip'];
 const DEF_STAFF = ['add', 'edit', 'split', 'track', 'close', 'debt', 'export', 'doc', 'docEd', 'cuEd', 'rep', 'hist', 'sh', 'chat'];
 const PMARK = ['v2', 'v3', 'v4'];
+/* v124.0: بخش‌های داخل زبانه‌های نوار پایین = کلیدهای «پنهان» (x:…): نبودن کلید یعنی آن بخش را می‌بیند؛ مدیر هیچ‌وقت ندارد.
+   x:dep واریزی‌های خانه و لیست‌ها، x:cuSum جمع حساب‌ها، x:bkSum جمع بانک‌ها، x:hAll کار همکاران، x:dash داشبورد، x:r.<گزارش> هر گزارش */
+const XK = /^x:[A-Za-z]{1,8}(\.[a-z]{2,6})?$/;
+const pOk = x => PERMS.includes(x) || PMARK.includes(x) || XK.test(x);
 /* v115.0: کاربرانی که پیش از دسترسی‌های تازه ذخیره شده‌اند (بدون نشان v2) همان کارهای قبلی را می‌توانند (برنامه هم همین permX را دارد) */
 /* v123.2: کاربرانی که پیش از دسترسی‌های تنظیمات ذخیره شده‌اند (بدون نشان v3): آبشده شرطی از «حساب مشتریان» (همان قاعده قبلی) و پیام‌رسان برای همه */
 function permX(a) { const S = new Set(a);
@@ -106,9 +110,9 @@ function userPerms(u) {
   if (u.role === 'admin') return PERMS.slice();
   let p = null; try { p = JSON.parse(u.perms || 'null'); } catch (e) { }
   /* نشان v2 در پاسخ می‌ماند تا برنامه دوباره از روی دسترسی‌های قدیمی گسترش ندهد (بقیه کد فقط P.has(کلید) می‌پرسد) */
-  return (Array.isArray(p) ? permX(p.filter(x => PERMS.includes(x) || PMARK.includes(x))).filter(x => PERMS.includes(x)) : DEF_STAFF.slice()).concat(PMARK);
+  return (Array.isArray(p) ? permX(p.filter(pOk)).filter(x => PERMS.includes(x) || XK.test(x)) : DEF_STAFF.slice()).concat(PMARK);
 }
-const cleanPerms = v => Array.isArray(v) ? [...new Set(v.map(String).filter(x => PERMS.includes(x) || PMARK.includes(x)))] : null;
+const cleanPerms = v => Array.isArray(v) ? [...new Set(v.map(String).filter(pOk))].slice(0, 120) : null;
 const hasPerm = (u, k) => !!u && (u.role === 'admin' || userPerms(u).includes(k));
 const now = () => new Date().toISOString();
 const q = {

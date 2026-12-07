@@ -7840,3 +7840,37 @@ html.atgon,html.atgon body{overflow:hidden}
 .cgth{top:-2px;margin-inline:-7px;padding-inline:9px}
 .cgt1{flex-wrap:wrap;row-gap:2px}
 .cgtd{z-index:auto}.cgth{z-index:3}.cgtls{border-radius:16px}
+/* v124.0 دسترسی بخش‌های داخل زبانه‌های نوار پایین: هر زبانه با بخش‌هایش زیرش (خاموش بودن زبانه = بخش‌ها کم‌رنگ و بسته) */
+.usxt{display:flex;gap:10px;padding:9px 0;border-top:1px solid color-mix(in srgb,var(--ink) 7%,transparent)}
+.usxi{flex:none;width:34px;height:34px;margin-top:4px;border-radius:11px;display:grid;place-items:center;color:var(--blu);background:color-mix(in srgb,var(--blu) 11%,transparent);transition:color .2s,background .2s}
+.usxi .i{width:18px;height:18px}
+.usxb{flex:1;min-width:0}
+.usxb>.us2p.usxh{border-top:0;padding:4px 0 6px}
+.usxh .tx b{font-size:15px;font-weight:900}
+.usxf{cursor:default}.usxf>em{flex:none;font-style:normal;font-size:11.5px;font-weight:900;color:#0f7a3d;background:color-mix(in srgb,#16a34a 13%,transparent);padding:3px 10px;border-radius:10px}
+.usxk{padding-inline-start:12px;border-inline-start:2px solid color-mix(in srgb,var(--blu) 22%,transparent);margin:2px 0 2px;transition:opacity .2s}
+.usxk>.us2p{padding:7px 0}
+.usxk>.us2p:first-child{border-top:0}
+.usxk>.us2p .tx b{font-size:13.5px;font-weight:800}
+.usxt.off .usxi{color:var(--mut);background:color-mix(in srgb,var(--ink) 7%,transparent)}
+.usxt.off .usxk{opacity:.38;pointer-events:none}
+.usxr{padding:8px 0 4px;border-top:1px solid color-mix(in srgb,var(--ink) 7%,transparent)}
+.usxr>small{display:block;font-size:12px;font-weight:800;color:var(--mut);margin-bottom:6px}
+.usxg{margin-bottom:8px}.usxg>b{display:block;font-size:11.5px;font-weight:900;color:var(--ink);opacity:.75;margin-bottom:5px}
+.usxg>div{display:flex;flex-wrap:wrap;gap:6px}
+.usxc{position:relative;cursor:pointer}
+.usxc input{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
+.usxc span{display:inline-flex;align-items:center;gap:5px;min-height:32px;padding:0 11px;border-radius:16px;font-size:12.5px;font-weight:800;color:var(--mut);background:var(--card);box-shadow:inset 0 0 0 1.3px color-mix(in srgb,var(--ink) 16%,transparent);text-decoration:line-through;text-decoration-color:color-mix(in srgb,var(--mut) 60%,transparent);transition:background .18s,color .18s,box-shadow .18s}
+.usxc input:checked+span{color:#fff;background:var(--blu);box-shadow:0 4px 10px -6px var(--blu);text-decoration:none}
+.usxc input:focus-visible+span{outline:2px solid var(--blu);outline-offset:2px}
+.usxc input:disabled+span{cursor:default}
+/* دسترسی‌های من: همان درخت */
+.myt{border-top:1px solid color-mix(in srgb,var(--ink) 7%,transparent);padding:2px 0}
+.myt:first-of-type{border-top:0}
+.myt>.mypr.myth .tx b{display:inline-flex;align-items:center;gap:6px;font-size:14.5px;font-weight:900}
+.myt>.mypr.myth .tx b .i{width:17px;height:17px;color:var(--blu)}
+.myt>.mypr.sub{margin-inline-start:12px;padding-inline-start:10px;border-inline-start:2px solid color-mix(in srgb,var(--blu) 22%,transparent);border-top:0}
+.myt.off>.mypr.myth{opacity:.55}
+.myrp .tx small{white-space:normal;line-height:1.6}
+/* خانه بدون واریزی‌ها */
+.bhero.bhlite{padding-bottom:18px}
