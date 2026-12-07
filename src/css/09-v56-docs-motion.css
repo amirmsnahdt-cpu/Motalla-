@@ -7725,3 +7725,15 @@ html.atgon,html.atgon body{overflow:hidden}
 .atg-f{margin-top:14px;text-align:center}.atg-f p{font-size:12.5px;line-height:1.8;color:var(--mut);font-weight:650;margin:0 6px 10px}
 .atg-l{display:inline-flex;align-items:center;gap:6px;border:0;padding:11px 22px;border-radius:999px;background:var(--seg);color:var(--ink);font:inherit;font-size:14px;font-weight:800}.atg-l svg{width:16px;height:16px}
 .atg.ok .atg-b{box-shadow:0 0 0 2px var(--ok),0 18px 50px -20px var(--ok)}
+/* v123.4 عکس رسید در کارت بررسی: دکمه + نمایش تمام‌صفحه */
+.rcvim.rcvzb{position:relative;width:78px;height:104px;border:0;padding:0;cursor:zoom-in;box-shadow:inset 0 0 0 1px rgb(0 0 0/.1),0 4px 12px -6px rgb(0 0 0/.35)}
+.rcvzb i{position:absolute;left:5px;bottom:5px;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:rgb(0 0 0/.55);color:#fff}.rcvzb i svg{width:13px;height:13px}
+.rcvz{position:fixed;inset:0;z-index:140;display:flex;flex-direction:column;background:#05070dfa}
+.rcvzs{flex:1;min-height:0;overflow:hidden;display:grid;place-items:center;direction:ltr;padding:calc(env(safe-area-inset-top,0px) + 10px) 10px 0;touch-action:manipulation}
+.rcvzs.zm{overflow:auto;display:block;place-items:initial;-webkit-overflow-scrolling:touch}
+.rcvzs img{display:block;max-width:100%;max-height:100%;object-fit:contain;transition:transform .2s;user-select:none;-webkit-user-drag:none}
+.rcvzt{flex:none;display:flex;align-items:center;gap:10px;padding:12px 14px calc(env(safe-area-inset-bottom,0px) + 12px)}
+.rcvzt small{flex:1;text-align:center;font-size:12px;font-weight:700;color:#ffffffa8}
+.rcvzb2{display:inline-flex;align-items:center;gap:6px;border:0;padding:10px 16px;border-radius:999px;background:#ffffff1f;color:#fff;font:inherit;font-size:13.5px;font-weight:800}
+.rcvzb2.x{background:#fff;color:#111}.rcvzb2 svg{width:16px;height:16px}
+#rcvp{pointer-events:auto}#rcvp .rcvpi{flex:none;width:30px;height:38px;margin:-4px 0 -4px -6px;border:0;padding:0;border-radius:8px;background:#ddd center/cover no-repeat;box-shadow:0 0 0 1.5px #ffffff55;cursor:zoom-in}

@@ -16,14 +16,14 @@ function prvMark(x,k,t,a){x.rv={t,a:+a||0,k,at:new Date().toISOString(),by:who()
 function prvPut(x,a){prvRead(x);x.amount=a;if(prvIsCK(x))CK.pre=0}
 function prvRun(x,u,k){if(!prvFor(x)||!u)return;if(PRVB){toastBg('بررسی رسید قبلی هنوز تمام نشده');return}PRVB=1;prvGo(x,u,k).catch(()=>{rcvPill('');toastBg('بررسی رسید انجام نشد؛ مبلغ را خودتان با عکس مقایسه کنید')}).finally(()=>{PRVB=0;rcvPill('')})}
 async function prvGo(x,u,k){prvRead(x);const A0=+x.amount||0,pre=prvIsCK(x)&&!!CK.pre,A=pre?0:A0;
-  rcvPill('بررسی رسید…');
+  rcvPill('بررسی رسید…',u);
   const ev=(text,P,F)=>{const N=rcvNums(text),XA=rcvAmts(text),am=rcvAmHas(XA,P),pa=+(P&&P.amount)||0,pu=(P&&P.conf&&P.conf.unit)||0,pc=Math.min((P&&P.conf&&P.conf.amount)||0,pu>=.8?1:.7),has=v=>am(v)===2,/* ocr2: واحد معلوم (ریال/تومان)؛ عدد بی‌واحد = پرسیدن */tn=P&&P.tn&&((P.conf&&P.conf.tn)||0)>=.8?String(P.tn):'';
     if(A&&has(A))return {t:'ok',a:A,c:1,tn};if(!A&&pre&&has(A0))return {t:'ok',a:A0,c:1,tn,pf:1};if(A&&(rcvAlt(F,A)||rcvPre(N,A,XA.gu)||am(A)===1))return {t:'unk',a:0,c:0,tn,alt:1};let R=pc>=.6?pa:0,c=pc;if(!R){const o=prvAmtLine(text)||(typeof ocrPick==='function'?ocrPick(text):0);if(o>=1000){R=o;c=.5}}/* v111.8: «یکی نیست» فقط با خواندن مطمئن و عددی که شبیه مبلغ ردیف نیست */if(R&&A&&(rcvNear(R,A)||c<.85))return {t:'unk',a:0,c:0,tn,alt:1};if(R)return {t:A?'bad':'fill',a:R,c,tn};return {t:'unk',a:0,c:0,tn}};
-  const r=await rcvOne(u,ev,n=>rcvPill(n?'بررسی رسید · چرخاندن عکس…':'بررسی رسید…'));rcvPill('');
+  const r=await rcvOne(u,ev,n=>rcvPill(n?'بررسی رسید · چرخاندن عکس…':'بررسی رسید…',u));rcvPill('');
   /* ردیف دیگر باز است (کاربر رفت سراغ کار دیگری) → فقط پیام */
   const live=prvIsCK(x)?CK===x:(typeof phT==='function'&&phT()===x);if(!live){toastBg(r.t==='ok'?'رسید درست بود':'رسید بررسی شد؛ ردیف را باز کنید و مبلغ را نگاه کنید');return}
   if(r.tn&&!clean(x.tn||'')&&x.m!=='pos'&&!(x.m==='bkx'))x.tn=rcvEn(r.tn).replace(/\D/g,'').slice(0,24);
-  const img=`<span class="rcvim" style="background-image:url(${u})"></span>`,nm=esc(prvLab(x)),row=(l,v,s,c)=>`<span>${l}</span><b${c?` class="${c}"`:''}>${v}</b>${s?`<small>${s}</small>`:''}`;
+  const img=rcvImH(u),nm=esc(prvLab(x)),row=(l,v,s,c)=>`<span>${l}</span><b${c?` class="${c}"`:''}>${v}</b>${s?`<small>${s}</small>`:''}`;
   if(r.t==='ok'){if(r.pf){prvPut(x,r.a)}prvMark(x,k,'ok',r.a);prvRe(x);return askWarn({kind:'ok',ico:'check',t:'رسید درست است',sub:nm,h:`<div class="rcvc">${img}<div class="rcvg">${row('مبلغ روی رسید',fmt(r.a)+' تومان',rcvR(r.a))}${x.tn?row('پیگیری',`<span class="ltr">${esc(x.tn)}</span>`):''}</div></div>`,ok:'باشه'})}
   if(r.t==='fill'){if(r.c>=.85){prvPut(x,r.a);prvMark(x,k,'ok',r.a);prvRe(x);return askWarn({kind:'ok',ico:'check',t:'مبلغ از رسید خوانده شد',sub:nm+' · یک نگاه به عکس بیندازید',h:`<div class="rcvc">${img}<div class="rcvg">${row('مبلغ ردیف',fmt(r.a)+' تومان',rcvR(r.a))}</div></div>`,ok:'درست است'})}
     prvRe(x);return askWarn({kind:'info',ico:'info',t:'مبلغ رسید این است؟',sub:nm,h:`<div class="rcvc">${img}<div class="rcvg">${row('خوانده‌شده',fmt(r.a)+' تومان',rcvR(r.a))}</div></div>`,ok:'نه، دستی می‌زنم',goT:'بله · همین مبلغ',goMain:1,go:()=>{prvPut(x,r.a);prvMark(x,k,'man',r.a);prvRe(x)}})}
