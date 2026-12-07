@@ -1,0 +1,22 @@
+/* ============ v124.2 «حواله به مشتری»: تأیید روی خود ردیف سند (بدون باز کردن) ============
+   صاحب اپ (عکس ردیف «حواله · محسن تقوی…» و صفحه واریزی): «دکمه‌ای برای تأیید واریزی باید داشته باشد که تأیید بخورد، وگرنه باید بروم توی واریزی تا تأیید بزنم».
+   تا حالا نوار تأیید (dpOkH / cwOk) فقط بعد از باز کردن ردیف دیده می‌شد. حالا زیر عنوان ردیف بسته، کنار ساعت ثبت، یک برچسب:
+   زرد «در انتظار تأیید · تأیید» (زدن = همان تأیید رسیدن حواله: ACT.dpOk برای حواله به واریزی، ACT.cwOk برای حواله مشتری به مشتری؛
+   در سند بازِ ثبت‌نشده، حواله مشتری به مشتری همان‌جا okAt می‌گیرد و با ثبت سند تأییدشده می‌نشیند) یا سبز «تأیید شد». */
+/* حواله مشتری به مشتریِ سند باز: با ثبت سند «در انتظار تأیید» می‌شود؟ (همان شرط cwMark) */
+function cwWill(p,c){if(!c||p.m!=='cust'||p.bk||p.okAt)return false;const Y=custs.find(z=>String(z.id)===String(p.cuId));if(!Y||Y.grp==='بانک'||c.grp==='بانک')return false;
+  if(sv&&sv.edit){const O=(c.txs||[]).find(t=>String(t.id)===String(sv.edit.tx)),o=O&&(O.pays||[]).find(q=>q.m==='cust'&&String(q.cuId)===String(p.cuId));if(o)return !!o.wt}return true}
+/* k = 's'+i (سند باز) | 'v'+txId+'.'+pi (سند ثبت‌شده) */
+function pyOkP(p,k,c){if(!p)return '';const s=String(k||'')[0]==='s';let st='';
+  if(p.m==='dep'){const tx=s?(sv&&sv.edit&&sv.edit.tx):String(k).slice(1).split('.')[0],{e,z}=dpStl(p,tx);if(!e)return '';st=z?(z.st==='wait'?'w':'k'):(p.okAt?'k':'w')}
+  else if(cwRole(p,c)){const Y=custs.find(z=>String(z.id)===String(p.cuId));if(!Y||Y.grp==='بانک'||c.grp==='بانک')return '';st=p.wt?'w':p.okAt?'k':s&&cwWill(p,c)?'w':''}
+  if(!st)return '';if(st==='k')return ` <i class="pyok k">${ic('check')}<span>تأیید شد</span></i>`;
+  const ok=dpOkCan();return ` <i class="pyok w"${ok?` role="button" data-act="pyOkGo" data-k="${esc(k)}"${c?` data-cu="${esc(c.id)}"`:''} aria-label="تأیید رسیدن حواله"`:''}>${ic('clock')}<span>حواله در انتظار تأیید رسیدن</span>${ok?`<b>${ic('check')}تأیید</b>`:''}</i>`}
+ACT.pyOkGo=d=>{if(!dpOkCan()){toast('اجازه تأیید ندارید؛ از مدیر بخواهید',true);return}const k=String(d.k||'');let p=null,c=null;
+  if(k[0]==='s'){p=sv&&sv.pays[+k.slice(1)];c=typeof svCu==='function'?svCu():null}
+  else if(k[0]==='v'){const [tx,pi]=k.slice(1).split('.');c=custs.find(z=>String(z.id)===String(d.cu));const t=c&&(c.txs||[]).find(z=>String(z.id)===String(tx)&&!z.del);p=t&&(t.pays||[])[+pi];
+    if(p&&p.m!=='dep'){ACT.cwOk({cu:d.cu,tx,i:pi});return}}
+  if(!p){toast('این ردیف پیدا نشد',true);return}if(p.m==='dep'){ACT.dpOk(d);return}
+  if(!cwRole(p,c)){toast('این ردیف حواله مشتری نیست',true);return}const Y=custs.find(z=>String(z.id)===String(p.cuId)),a=Math.abs(pAmt(p));
+  askConfirm('رسیدن حواله «'+(Y?cuName(Y):'')+'» '+(pAmt(p)<0?'به':'از')+' «'+(c?cuName(c):'')+'» به مبلغ '+fmt(a)+' تومان تأیید شود؟','تأیید رسید',()=>{p.okAt=new Date().toISOString();p.okBy=who();delete p.wt;
+    if(typeof svKeep==='function')svKeep();memoClear();closeSheet();if(cur==='sell'&&typeof svRe==='function')svRe();else render();toast('حواله تأیید شد ✓ · با ثبت سند تأییدشده می‌نشیند')})};

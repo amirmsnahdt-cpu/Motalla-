@@ -66,5 +66,5 @@ ACT.dpmIb=d=>{if(!DPM||!DPM.L)return;DPM.ix=+d.i||0;const X=custs.find(z=>String
 /* v117.3: جزئیات ردیف حواله به حساب مشتری به همان شکل جزئیات حواله به واریزی: واریز به · صاحب حساب · بانک · مبلغ · پرداخت‌کننده · وضعیت */
 const cwDocCu=txId=>{if(txId==null)return typeof svCu==='function'&&sv?svCu():null;return custs.find(c=>(c.txs||[]).some(t=>String(t.id)===String(txId)))||(typeof svCu==='function'&&sv?svCu():null)};
 function cwDet(p,txId){const c=cwDocCu(txId),r=c&&cwRole(p,c);if(!r)return '';const Y=custs.find(z=>String(z.id)===String(r.py)),X=custs.find(z=>String(z.id)===String(r.rc));if(!Y||!X||Y.grp==='بانک'||X.grp==='بانک')return '';
-  const o=cuIbL(X)[0],h=o&&(o.h||o.nm),bk=o?(ibanBank('IR'+o.d)||'').replace(/^بانک\s*/,''):'';
-  return ['واریز به: '+esc(cuName(X)),h&&h!==cuName(X)?'صاحب حساب: '+esc(h):'',o?'بانک: '+esc((bk?bk+' ':'')+toEn(o.d.slice(-4))):'شبا: ثبت نشده','مبلغ: '+dtT(r.a),'پرداخت‌کننده: '+esc(cuName(Y)),'وضعیت: '+(p.wt?'در انتظار تأیید':p.okAt?'تأیید شد':'ثبت شد'),p.tn?'پیگیری '+esc(p.tn):'',p.note?'توضیح: '+esc(p.note):''].filter(Boolean).join(' · ')}
+  const o=cuIbL(X)[0],h=o&&(o.h||o.nm);
+  return ['واریز به: '+esc(cuName(X)),...(o?ibDet({iban:o.d,cd:o.cd,h:h||cuName(X)}):['شبا: ثبت نشده'])/* v124.2 */,'مبلغ: '+dtT(r.a),'پرداخت‌کننده: '+esc(cuName(Y)),'وضعیت: '+(p.wt?'در انتظار تأیید':p.okAt?'تأیید شد':'ثبت شد'),p.tn?'پیگیری '+esc(p.tn):'',p.note?'توضیح: '+esc(p.note):''].filter(Boolean).join(' · ')}

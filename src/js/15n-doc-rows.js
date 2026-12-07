@@ -100,8 +100,8 @@ function shFix(c,t,R,ay){const keep=sv;try{sv=invSv(c,t);R.forEach(r=>{const o=(
 const depEnt=p=>entries.find(z=>String(z.id)===String(p.entId));
 const depName=p=>{const e=depEnt(p);return clean((p.entName||'')||(e?fullName(e):''))||'واریزی'};
 function depSub(p,txId){const e=depEnt(p);if(!e)return 'واریزی پیدا نشد';const z=(e.settles||[]).find(s=>s.id===p.stlId||(s.byInv&&txId!=null&&String(s.byInv.tx)===String(txId)));
-  const st=(e.settles||[]).reduce((a,s)=>a+(+s.amount||0),0),bank=e.iban?(ibanBank(e.iban)||'')+' '+String(e.iban).slice(-4):'';
-  return ['واریز به: '+esc(fullName(e)),e.holder&&e.holder!==e.name?'صاحب حساب: '+esc(e.holder):'',bank?'بانک: '+esc(bank):'','تاریخ واریز: '+esc(dates(PD(e)).fa),'کل واریزی: '+fmt(+e.amount||0)+' تومان','مانده بانکی: '+fmt(Math.max(0,(+e.amount||0)-st))+' تومان',
+  const st=(e.settles||[]).reduce((a,s)=>a+(+s.amount||0),0);
+  return ['واریز به: '+esc(fullName(e)),...ibDet({iban:e.iban,cd:e.card,h:clean(e.holder||'')||fullName(e),bk:e.bankShow||e.bank})/* v124.2 */,'تاریخ واریز: '+esc(dates(PD(e)).fa),'کل واریزی: '+fmt(+e.amount||0)+' تومان','مانده بانکی: '+fmt(Math.max(0,(+e.amount||0)-st))+' تومان',
     'تسویه روی واریزی: '+(z?(z.st==='wait'?'در انتظار تأیید':'تأیید شد'):'با ثبت سند'),e.sentBid?'ارسال‌شده به بانک':''].filter(Boolean).join(' · ')}
 function depImgSync(z,K){if(!z||!z.byInv)return;const c=custs.find(q=>String(q.id)===String(z.byInv.cu)),t=c&&(c.txs||[]).find(x=>String(x.id)===String(z.byInv.tx)&&!x.del);if(!t)return;
   let ch=false;(t.pays||[]).forEach(p=>{if(p.m==='dep'&&p.stlId===z.id){p.imgs=K.slice();p.img=K[0]||'';if(!K.length){delete p.imgs;delete p.img}ch=true}});if(ch){c.lastAt=new Date().toISOString();saveCu()}

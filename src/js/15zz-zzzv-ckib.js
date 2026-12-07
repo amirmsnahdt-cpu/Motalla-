@@ -10,7 +10,7 @@
 const ckDayW=g=>g==='پس‌فردا'?'پسفردا':g;
 /* v121.3: هر کلمه از وسط هم (srN)، جز روزها: «فردا» با «پس‌فردا» جور نمی‌شود */
 const CKDW=new Set(['فردا','دیروز','امروز']);
-function ckQM(q0){const T=srN(String(q0||'')).replace(/پس ?فردا/g,'پسفردا').split(' ').filter(Boolean);if(!T.length)return null;const z=T.join('');
+function ckQM(q0){const T=srN(String(q0||'')).replace(/پس ?فردا/g,'پسفردا').split(' ').filter(Boolean).map(w=>w.replace(/^ir(?=\d)/,''))/* v124.2: «IR57…» = رقم‌های شبا */;if(!T.length)return null;const z=T.join('');
   return (tx,dg)=>{const S=' '+srN(tx||'').replace(/پس ?فردا/g,'پسفردا')+' ',D=String(dg||'');
     if(T.every(w=>/^\d+$/.test(w)?(w.length>=3?D.includes(w):S.includes(w)||D.includes(w)):CKDW.has(w)?S.includes(' '+w):S.includes(w)||smL(S).includes(smL(w))))return true;
     return !/\d/.test(z)&&z.length>2&&!T.some(w=>CKDW.has(w))&&S.replace(/ /g,'').includes(z)}}
@@ -22,11 +22,18 @@ const ckIbA=c=>c?cuIbL(c):[];
 function ckIbOf(k,id){if(k==='cu'){const c=CU().find(q=>String(q.id)===String(id));return {A:ckIbA(c),n:c?cuName(c):''}}
   if(k==='dep'){const e=entries.find(q=>String(q.id)===String(id)||'d'+q.id===String(id));return {A:e&&e.iban?[{d:ibD(e.iban),cd:e.card||'',h:holdOf(e)||clean(e.name||''),n:0}]:[],n:e?fullName(e):''}}return {A:[],n:''}}
 const ckCard=v=>toEn(String(v||'')).replace(/\D/g,'');
-/* خط بانک: نشان + «بانک X» + …۱۲۳۴ + صاحب حساب (وقتی با نام فرق دارد) */
-function ckBkLine(A,nm){const o=A[0];if(!o)return '';const bk=ibBk(o),h=clean(o.h||'');
-  return `<small class="ptm-bkl">${bankBadge(bk)||`<i class="c6ibx">${ic('bank')}</i>`}<span class="bn">${bk?'بانک '+esc(bk):'بانک نامشخص'}</span><bdi dir="ltr">${ibTail(o)}</bdi>${h&&nzName(h)!==nzName(nm||'')?`<span class="hn">${esc(h)}</span>`:''}${A.length>1?`<u>+${toFa(A.length-1)}</u>`:''}</small>`}
+/* کادر حساب (v124.2، صاحب اپ: «اطلاعات مشتری واضح نیست؛ شبا گیج‌کننده است»): پایین هر ردیف، تمام‌عرض: خط اول نشان + «بانک X» + «به نام» صاحب حساب (همیشه، کامل)
+   + «N حساب دیگر»، خط دوم شبای کامل چپ‌به‌راست با فاصله‌های چهاررقمی (نه «…۴۹۰۱») */
+const ibFull=d=>`<bdi dir="ltr" class="ibg">${esc(ibanSp('IR'+d))}</bdi>`;
+const ckCdSp=v=>ckCard(v).replace(/(\d{4})(?=\d)/g,'$1 ');
+function ckBkLine(A,nm){const o=A[0];if(!o)return '';const bk=ibBk(o),h=clean(o.h||'')||clean(nm||'');
+  return `<span class="ptm-acb"><span class="ptm-bkl">${bankBadge(bk)||`<i class="c6ibx">${ic('bank')}</i>`}<span class="bn">${bk?'بانک '+esc(bk):'بانک نامشخص'}</span>${h?`<span class="hn">به نام ${esc(h)}</span>`:''}${A.length>1?`<u>+${toFa(A.length-1)} حساب</u>`:''}</span>`
+    +(o.d?`<span class="ptm-ibl"><i>شبا</i>${ibFull(o.d)}</span>`:o.cd?`<span class="ptm-ibl"><i>کارت</i><bdi dir="ltr" class="ibg">${esc(ckCdSp(o.cd))}</bdi></span>`:'')+`</span>`}
+/* v124.2: جزئیات ردیف سند (حواله به واریزی / به حساب مشتری) به جای «بانک: کشاورزی 4259»: بانک، صاحب حساب، شبای کامل، کارت — هر کدام خانه خودش */
+function ibDet(o){const d=ibD(o.iban||''),cd=ckCard(o.cd||''),bk=clean(o.bk||(d?ibanBank('IR'+d):'')||'').replace(/^بانک\s*/,'');
+  return [bk?'بانک: '+esc(bk):'',o.h?'صاحب حساب: '+esc(o.h):'',d?'شبا: '+ibFull(d):'شبا: ثبت نشده',cd?'کارت: <bdi dir="ltr" class="ibg">'+esc(ckCdSp(cd))+'</bdi>':''].filter(Boolean)}
 function ckPr2(z){const key=z.k+':'+z.id,A=z.A||[],op=!!(CK.ibx&&CK.ibx[key]);
-  return `<div class="ptm-rw${op?' ibo':''}${A.length?' hib':''}" data-ibk="${esc(key)}"><button type="button" class="ptm-br" data-act="ckPick" data-k="${z.k}" data-id="${z.id}"><span class="ckbi pa">${esc(userInit(z.n||'؟'))}</span><span class="tx"><b>${esc(z.n)}</b>${z.v!=null?`<small>${z.lab} <em${z.ec?' class="'+z.ec+'"':''}>${fmt(z.v)}</em></small>`:''}${ckBkLine(A,z.n)}${z.s?`<small class="s2">${z.s}</small>`:''}</span></button>${A.length?`<button type="button" class="ptm-ibt${op?' on':''}" data-act="ckIb" data-x="${esc(key)}" aria-expanded="${op}" aria-label="شبا و کارت ${esc(z.n)}">${ic('card')}<span>شبا</span></button>`:''}${op?ckIbD(A,z.n):''}</div>`}
+  return `<div class="ptm-rw${op?' ibo':''}${A.length?' hib':''}" data-ibk="${esc(key)}"><button type="button" class="ptm-br" data-act="ckPick" data-k="${z.k}" data-id="${z.id}"><span class="ckbi pa">${esc(userInit(z.n||'؟'))}</span><span class="tx"><b>${esc(z.n)}</b>${z.v!=null?`<small>${z.lab} <em${z.ec?' class="'+z.ec+'"':''}>${fmt(z.v)}</em></small>`:''}${z.s?`<small class="s2">${z.s}</small>`:''}</span>${ckBkLine(A,z.n)}</button>${A.length?`<button type="button" class="ptm-ibt${op?' on':''}" data-act="ckIb" data-x="${esc(key)}" aria-expanded="${op}" aria-label="کپی شبا و کارت ${esc(z.n)}">${ic('copy')}<span>کپی</span></button>`:''}${op?ckIbD(A,z.n):''}</div>`}
 /* جزئیات: هر حساب = سرتیتر (نشان، صاحب حساب، بانک) + «کپی همه»، شبا کامل، کارت کامل؛ هر خط با کپی */
 function ckIbD(A,nm,ov){const L=A.slice(0,6);
   return `<div class="ptm-ibd${ov?' ibov':''}">${ov?`<div class="ibx"><b>حساب‌های بانکی «${esc(nm)}»</b><button type="button" data-act="ckIbS" aria-label="بستن">${ic('x')}</button></div>`:''}${L.map(o=>{const bk=ibBk(o),h=clean(o.h||'')||nm||'',ib='IR'+o.d,cd=ckCard(o.cd),all=[h,bk?'بانک '+bk:'',ibanSp(ib),cd?'کارت '+cd.replace(/(\d{4})(?=\d)/g,'$1 '):''].filter(Boolean).join('\n');
@@ -40,8 +47,8 @@ ACT.ckIb=d=>{if(!CK)return;const k=String(d.x||'');const on=!(CK.ibx&&CK.ibx[k])
   const L=w.closest('.ptm-bl');if(L&&n){const r=n.getBoundingClientRect(),R=L.getBoundingClientRect();if(r.bottom>R.bottom)L.scrollBy({top:r.bottom-R.bottom+8,behavior:RM()?'auto':'smooth'})}};
 /* شخص انتخاب‌شده: نوار بانک زیر سرتیتر؛ زدن = جزئیات روی صفحه دستگاه */
 const ckSelKey=()=>CK&&CK.sel&&CK.sel.k!=='nm'?CK.sel.k+':'+CK.sel.id:'';
-function ckSelIbH(){const k=ckSelKey();if(!k)return '';const i=k.indexOf(':'),X=ckIbOf(k.slice(0,i),k.slice(i+1));if(!X.A.length)return '';const o=X.A[0],bk=ibBk(o),h=clean(o.h||'');
-  return `<button type="button" class="ptm-ibs${CK.ibs===k?' on':''}" data-act="ckIbS">${bankBadge(bk)||`<i class="c6ibx">${ic('bank')}</i>`}<span class="t"><b>${bk?'بانک '+esc(bk):'حساب بانکی'} <bdi dir="ltr">${ibTail(o)}</bdi></b>${h?`<small>${esc(h)}</small>`:''}</span><em>${ic('card')}${X.A.length>1?toFa(X.A.length)+' حساب':'شبا و کارت'}</em></button>${CK.ibs===k?ckIbD(X.A,X.n,1):''}`}
+function ckSelIbH(){const k=ckSelKey();if(!k)return '';const i=k.indexOf(':'),X=ckIbOf(k.slice(0,i),k.slice(i+1));if(!X.A.length)return '';const o=X.A[0],bk=ibBk(o),h=clean(o.h||'')||X.n;
+  return `<button type="button" class="ptm-ibs${CK.ibs===k?' on':''}" data-act="ckIbS">${bankBadge(bk)||`<i class="c6ibx">${ic('bank')}</i>`}<span class="t"><b>${bk?'بانک '+esc(bk):'حساب بانکی'}${h?` <span>· به نام ${esc(h)}</span>`:''}</b></span><em>${ic('copy')}${X.A.length>1?toFa(X.A.length)+' حساب':'کپی'}</em>${o.d?`<span class="ibr"><i>شبا</i>${ibFull(o.d)}</span>`:o.cd?`<span class="ibr"><i>کارت</i><bdi dir="ltr" class="ibg">${esc(ckCdSp(o.cd))}</bdi></span>`:''}</button>${CK.ibs===k?ckIbD(X.A,X.n,1):''}`}
 ACT.ckIbS=()=>{if(!CK)return;const k=ckSelKey();CK.ibs=CK.ibs===k?'':k;const D=$('posD'),B=D&&D.querySelector('.ptm-body');if(!B)return;
   const s=B.querySelector('.ptm-ibs'),o=B.querySelector('.ptm-ibd.ibov');if(o)o.remove();if(s)s.classList.toggle('on',!!CK.ibs);if(!CK.ibs||!s)return;
   const i=k.indexOf(':'),X=ckIbOf(k.slice(0,i),k.slice(i+1));s.insertAdjacentHTML('afterend',ckIbD(X.A,X.n,1));const n=B.querySelector('.ptm-ibd.ibov');if(n){n.style.top=(s.offsetTop+s.offsetHeight+6)+'px';if(!RM()&&n.animate)n.animate([{opacity:0,transform:'translateY(-8px)'},{opacity:1,transform:'none'}],{duration:220,easing:'cubic-bezier(.2,.9,.3,1)'})}};

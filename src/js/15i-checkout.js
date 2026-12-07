@@ -108,12 +108,13 @@ function ckList(){const q0=clean(CK.q||''),q=nzName(toEn(q0)),dOk=pDig(q0),QM=ck
   const gk=d=>d==='f'?'f':!d||d<=t0?'0':d===t1?'1':d===t2?'2':'3',GT={0:'امروز',1:'فردا',2:'پس‌فردا',3:'روزهای بعد',f:'طلب آزاد · بیرون از لیست'};
   const ph=c=>c&&c.phone?telH(c.phone):'';
   const dA=x=>x.iban?[{d:ibD(x.iban),cd:x.card||'',h:holdOf(x)||clean(x.name||''),n:0}]:[];
-  const dHay=(x,v)=>[ddBk(x),'بانک '+ddBk(x),holdOf(x),fullName(x),x.bank||'',ckDayW(GT[gk(ddK(x))]),ddLab(ddK(x))||'',x.settled?'تسویه':''].join(' ');
-  const dDig=(x,v)=>[ibD(x.iban),x.card,x.code,v,x.phone].map(z=>toEn(String(z||'')).replace(/\D/g,'')).join('|');
+  /* v124.2 (صاحب اپ: «سرچش باید همه چی سرچ کنه از بانک و حساب و غیره»): متن = بانک، صاحب حساب، نام واریزی، نام و گروه حساب، روز؛ رقم = شبا، کارت، فاکتور، شماره سند، مبلغ، تلفن واریزی و حساب، شماره مشتری */
+  const dHay=(x,v,c)=>[ddBk(x),'بانک '+ddBk(x),holdOf(x),clean(x.holder||''),fullName(x),x.bank||'',c?cuName(c):'',c&&c.grp||'',ckDayW(GT[gk(ddK(x))]),ddLab(ddK(x))||'',x.settled?'تسویه':''].join(' ');
+  const dDig=(x,v,c)=>[ibD(x.iban),x.card,x.code,x.wd&&x.wd.no,v,x.phone,c&&c.phone,c&&c.cno].map(z=>toEn(String(z||'')).replace(/\D/g,'')).join('|');
   C0.forEach(o=>{const c=o.c,cH=!!q&&(cuHit(c,q,dOk)||ckCuQ(c,QM,0,1)),its=[];
-    o.D.forEach(([x,l])=>its.push({d:ddK(x),k:'dep',id:x.id,n:cuName(c),v:l,s:[x.settled?'بخشی تسویه شده':'',ph(c)].filter(Boolean).join('، '),A:dA(x),m:!QM||QM(dHay(x,l),dDig(x,l))}));
+    o.D.forEach(([x,l])=>its.push({d:ddK(x),k:'dep',id:x.id,n:cuName(c),v:l,s:[x.settled?'بخشی تسویه شده':'',ph(c)].filter(Boolean).join('، '),A:dA(x),m:!QM||QM(dHay(x,l,c),dDig(x,l,c))}));
     if(o.f>0){const aH=z=>[ibBk(z),'بانک '+ibBk(z),z.h].join(' '),aD=z=>z.d+'|'+toEn(String(z.cd||'')).replace(/\D/g,''),A=QM?[...ckIbA(c)].sort((x,y)=>QM(aH(y),aD(y))-QM(aH(x),aD(x))):ckIbA(c);/* حسابی که با جستجو جور است اول */its.push({d:'f',k:'cu',id:c.id,n:cuName(c),v:o.f,s:[c.grp?esc(c.grp):'',ph(c),o.D.length?'واریزی '+ddTx(o.D):''].filter(Boolean).join('، '),A,
-      m:!QM||QM(['طلب آزاد بیرون از لیست',cuName(c),...A.map(aH)].join(' '),[...A.map(aD),o.f].join('|'))})}
+      m:!QM||QM(['طلب آزاد بیرون از لیست',cuName(c),c.grp||'',...A.map(aH)].join(' '),[...A.map(aD),o.f,toEn(String(c.phone||'')).replace(/\D/g,''),c.cno].join('|'))})}
     const M=its.filter(z=>z.m);(M.length?M:cH?its:[]).forEach(z=>IT.push(z))});
   D0.forEach(([x,r])=>{if(QM&&!QM(dHay(x,r)+' '+(x.phone||''),dDig(x,r))&&!nzName(fullName(x)+' '+(x.holder||'')).includes(q))return;IT.push({d:ddK(x),k:'dep',id:x.id,n:fullName(x),v:r,s:'بدون حساب',A:dA(x)})});
   if(!IT.length)return `<div class="ptm-bt">${q?'با این جستجو چیزی پیدا نشد':'به هیچ مشتری‌ای بدهکار نیستیم و واریزیِ ارسال‌نشده‌ای نیست'}</div>${ckNmRow(q0)}`;
