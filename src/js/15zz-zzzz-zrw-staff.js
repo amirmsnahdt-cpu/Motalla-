@@ -200,7 +200,7 @@ FULLP.add('att');SLIDEP.add('att');TITLES.att='حضور و غیاب';PARENT.att=
 const ATP={rows:null,users:[],pr:'td',sel:null,ld:0,geo:0};
 function atpRange(){const t=todayISO();if(ATP.pr==='yd'){const y=isoAdd(t,-1);return [y,y]}if(ATP.pr==='wk'){let d=t;for(let i=0;i<7&&new Date(d+'T12:00:00').getDay()!==6;i++)d=isoAdd(d,-1);return [d,t]}if(ATP.pr==='m'){const j=g2j(t);return [j2g(j[0],j[1],1),t]}return [t,t]}
 async function atpLoad(){const [f,t]=atpRange();ATP.ld=1;try{const [j]=await Promise.all([api('/api/att/list?from='+f+'&to='+t),atdPull()]);ATP.rows=j.rows;ATP.users=j.users}catch(e){toast(e.message,true);ATP.rows=ATP.rows||[]}ATP.ld=0;if(cur==='att')render()}
-ACT.atdPage=()=>{closeSheet();ATP.rows=null;go('att')};
+ACT.atdPage=()=>{const me=typeof CD!=='undefined'&&CD.open&&CD.k==='me'&&!CD.sub;closeSheet();ATP.rows=null;if(me){if(!MESUB.has(cur))meRet=cur;meSubGo('att')}else go('att')};
 function atpDays(){const M=new Map();for(const r of ATP.rows||[]){const k=r.day+'|'+r.uid;(M.get(k)||M.set(k,{day:r.day,uid:r.uid,name:r.name,L:[]}).get(k)).L.push(r)}
   return [...M.values()].map(o=>{let tot=0,open=null,first=null,last=null;for(const r of o.L){const t=Date.parse(r.at);if(r.kind==='in'){open=t;if(first==null)first=r}else{last=r;if(open!=null){tot+=t-open;open=null}}}
     return {...o,first,last,tot,open:open!=null?open:null}}).sort((a,b)=>b.day.localeCompare(a.day)||a.name.localeCompare(b.name))}
