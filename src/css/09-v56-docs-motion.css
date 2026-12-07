@@ -7625,3 +7625,22 @@ html.whlon,html.whlon body{overflow:hidden}
 .cgspv s{font-size:11px;color:var(--mut)}.cgspv b{font-size:13px;font-weight:800}
 .cgsp .tx small.cgspu{font-size:11px;opacity:.85}
 #sheet .us2pv input{background:transparent!important;box-shadow:none!important;border:0!important;border-radius:16px}
+/* v122.6 (صاحب اپ، عکس تبلت: «قسمت قیمت باگ ظاهری نداشته باشد»): نوار نرخ سند —
+   عدد زیر عنوانش راست‌چین (روی گوشی هم)؛ وقتی نوار پهن است (تبلت) «مظنه/زنده» کنار نرخ می‌نشیند، نه ته نوار */
+#view .d6hd .d6rate2 input{text-align:right}
+.d6hd{container:d6hd/inline-size}
+@container d6hd (min-width:500px){
+  .d6hd .d6rate2{grid-template-columns:max-content max-content!important;justify-content:start;column-gap:28px!important}
+  .d6hd .d6rate2 .d6rx,.d6hd .d6rate2 .d6gl{justify-self:start!important}
+}
+/* v122.6 تبلت افقی (لمسی، از ۹۰۰px): محتوای صفحه، سرتیتر و نوار پایین با عرض خوانا (۸۸۰px) وسط صفحه؛ پس‌زمینه همچنان تا لبه */
+@media (pointer:coarse) and (min-width:900px){
+  #view,#bar{padding-left:max(16px,calc((100% - 880px)/2))!important;padding-right:max(16px,calc((100% - 880px)/2))!important}
+  #act{max-width:880px;margin-left:auto!important;margin-right:auto!important}
+  #app:not(.full) #dock{max-width:640px;margin-left:auto!important;margin-right:auto!important}
+}
+/* v122.6 تبلت (عرض بیش از ۵۶۰): پنجره «تسویه سند» به اندازه محتوایش (زیر کاشی‌ها سفید خالی نمی‌ماند)؛ کارتخوان/حواله/نقد حداکثر ۸۸۰px بلندی (کلیدها غول‌آسا نمی‌شوند) */
+@media (min-width:561px){
+  #sheet:has(>.ckw.cko.fix){height:auto;max-height:calc(100dvh - 56px)}
+  #sheet:has(>.ckw.ckfo.fix){height:min(calc(100dvh - 56px),880px)}
+}
