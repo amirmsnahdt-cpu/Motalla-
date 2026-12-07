@@ -229,6 +229,10 @@ public class MainActivity extends Activity {
             geoCb = null;
             geoOrigin = null;
         }
+        if (req == GEO_REQ && geoPendMs > 0) {
+            int ms = geoPendMs; boolean hi = geoPendHi; geoPendMs = 0;
+            if (geoGranted()) geoStart(ms, hi); else geoSend("{\"err\":\"deny\"}");
+        }
     }
 
     @Override
@@ -439,6 +443,80 @@ public class MainActivity extends Activity {
         return false;
     }
 
+    /* v123.6 موقعیت سریع برای «حضور و غیاب»: موقعیت WebView فقط GPS می‌خواست (داخل مغازه کند یا هیچ).
+       اینجا: اول آخرین موقعیت تازه‌ی گوشی (هر منبع، تا ۲ دقیقه) همان لحظه، بعد موقعیت شبکه (وای‌فای/دکل) و GPS با هم؛
+       هر موقعیت با window.__geo({lat,lng,acc,t,p}) به صفحه می‌رود و صفحه بهترینش را نگه می‌دارد. */
+    private android.location.LocationManager geoLm;
+    private android.location.LocationListener geoL;
+    private int geoPendMs = 0;
+    private boolean geoPendHi = false;
+    private final Runnable geoEnd = this::geoStopN;
+
+    private void geoSend(String json) {
+        ui.post(() -> { if (web != null) web.evaluateJavascript("window.__geo&&window.__geo(" + json + ")", null); });
+    }
+
+    private static String geoJ(android.location.Location l, boolean last) {
+        try {
+            JSONObject o = new JSONObject();
+            o.put("lat", l.getLatitude());
+            o.put("lng", l.getLongitude());
+            o.put("acc", l.hasAccuracy() ? l.getAccuracy() : 999);
+            o.put("t", l.getTime());
+            o.put("p", String.valueOf(l.getProvider()));
+            if (last) o.put("last", 1);
+            return o.toString();
+        } catch (Exception e) { return "{}"; }
+    }
+
+    private void geoStopN() {
+        ui.removeCallbacks(geoEnd);
+        if (geoLm != null && geoL != null) { try { geoLm.removeUpdates(geoL); } catch (Exception ignored) { } }
+        geoL = null;
+    }
+
+    private void geoStart(int ms, boolean hi) {
+        geoStopN();
+        if (!geoGranted()) {
+            if (Build.VERSION.SDK_INT >= 23) {
+                geoPendMs = Math.max(3000, ms); geoPendHi = hi;
+                requestPermissions(new String[]{
+                        android.Manifest.permission.ACCESS_FINE_LOCATION,
+                        android.Manifest.permission.ACCESS_COARSE_LOCATION}, GEO_REQ);
+            } else geoSend("{\"err\":\"deny\"}");
+            return;
+        }
+        try {
+            if (geoLm == null) geoLm = (android.location.LocationManager) getSystemService(LOCATION_SERVICE);
+            if (geoLm == null) { geoSend("{\"err\":\"off\"}"); return; }
+            java.util.List<String> en = geoLm.getProviders(true);
+            boolean net = en.contains(android.location.LocationManager.NETWORK_PROVIDER), gps = en.contains(android.location.LocationManager.GPS_PROVIDER);
+            // آخرین موقعیت تازه (تا ۲ دقیقه) از هر منبعی، همان لحظه
+            android.location.Location best = null;
+            long now = System.currentTimeMillis();
+            for (String p : geoLm.getProviders(false)) {
+                try {
+                    android.location.Location l = geoLm.getLastKnownLocation(p);
+                    if (l == null || now - l.getTime() > 120000) continue;
+                    if (best == null || l.getTime() > best.getTime() + 20000
+                            || (Math.abs(l.getTime() - best.getTime()) <= 20000 && l.hasAccuracy() && (!best.hasAccuracy() || l.getAccuracy() < best.getAccuracy()))) best = l;
+                } catch (SecurityException | IllegalArgumentException ignored) { }
+            }
+            if (best != null) geoSend(geoJ(best, true));
+            if (!net && !gps) { if (best == null) geoSend("{\"err\":\"off\"}"); return; }
+            geoL = new android.location.LocationListener() {
+                @Override public void onLocationChanged(android.location.Location l) { if (l != null) geoSend(geoJ(l, false)); }
+                @Override public void onStatusChanged(String p, int st, Bundle b) { }
+                @Override public void onProviderEnabled(String p) { }
+                @Override public void onProviderDisabled(String p) { }
+            };
+            if (net) geoLm.requestLocationUpdates(android.location.LocationManager.NETWORK_PROVIDER, 1000, 0, geoL, Looper.getMainLooper());
+            if (gps && (hi || !net)) geoLm.requestLocationUpdates(android.location.LocationManager.GPS_PROVIDER, 1000, 0, geoL, Looper.getMainLooper());
+            ui.postDelayed(geoEnd, Math.max(3000, Math.min(ms, 120000)));
+        } catch (SecurityException e) { geoSend("{\"err\":\"deny\"}"); }
+        catch (Exception e) { geoSend("{\"err\":\"off\"}"); }
+    }
+
     private DirectPrint dprint;
     private synchronized DirectPrint directPrint() {
         if (dprint == null) dprint = new DirectPrint(this, (kind, json) -> ui.post(() -> {
@@ -477,6 +555,17 @@ public class MainActivity extends Activity {
         /** v122.3: موقعیت گوشی برای «حضور و غیاب» در این نسخه کار می‌کند */
         @JavascriptInterface
         public boolean geoOk() { return true; }
+
+        /** v123.6: اجازه موقعیت داده شده؟ (برای آماده کردن موقعیت پیش از باز شدن پنجره حضور) */
+        @JavascriptInterface
+        public boolean geoHas() { return geoGranted(); }
+
+        /** v123.6: موقعیت سریع (آخرین موقعیت + شبکه + GPS اگر hi) تا ms میلی‌ثانیه؛ نتیجه با window.__geo */
+        @JavascriptInterface
+        public void geoFix(final int ms, final boolean hi) { ui.post(() -> geoStart(ms, hi)); }
+
+        @JavascriptInterface
+        public void geoStop() { ui.post(() -> geoStopN()); }
 
         @JavascriptInterface
         public boolean camera() { return getPackageManager().hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY); }
