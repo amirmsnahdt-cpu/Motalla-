@@ -471,3 +471,35 @@ test('پیام‌رسان: گفتگوی دونفره خصوصی، گروه، ک�
   const vg = await api('/api/chat/sync?v=' + v2, { token: viewer }); assert.ok(vg.j.chats.some(c => c.id === gr.id && c.gone), 'removed member told');
   assert.equal((await api('/api/chat/read', { method: 'POST', token: admin, body: { chat: dm.id, n: m1.j.msg.n } })).status, 200);
 });
+test('چند بازه بسته، انتخاب کاربر برای هر بازه، خروج خودکار و درخواست دوباره ورود', async () => {
+  const P = {}; for (const x of new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Tehran', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(new Date())) P[x.type] = x.value;
+  const m = (+P.hour % 24) * 60 + +P.minute, day = `${P.year}-${P.month}-${P.day}`, hh = x => { x = ((x % 1440) + 1440) % 1440; return String(Math.floor(x / 60)).padStart(2, '0') + ':' + String(x % 60).padStart(2, '0'); };
+  if (m < 40 || m > 1380) return; /* نزدیک نیمه‌شب تهران بازه‌ها به روز دیگر می‌افتند */
+  await api('/api/users', { method: 'POST', token: admin, body: { username: 'perw', name: 'بازه‌ای', password: 'secret123' } });
+  const staff = (await api('/api/login', { method: 'POST', body: { username: 'perw', password: 'secret123' } })).j.token;
+  const sid = (await api('/api/me', { token: staff })).j.user.id, D = [0, 1, 2, 3, 4, 5, 6];
+  const far = { f: hh(m + 300), t: hh(m + 360), d: D };
+  let r = await api('/api/hours', { method: 'POST', token: admin, body: { on: true, w: [far, { f: hh(m - 10), t: hh(m + 20), d: D, no: [sid] }] } }); assert.equal(r.status, 200); assert.equal(r.j.h.w.length, 2);
+  assert.equal((await api('/api/sync', { method: 'POST', token: staff, body: { since: 0, changes: [] } })).status, 200, 'not chosen for the closed period');
+  const hs = await api('/api/hours', { token: staff }); assert.equal(hs.j.h.mine.length, 1, 'staff sees only own periods'); assert.equal(hs.j.h.w, undefined);
+  await api('/api/hours', { method: 'POST', token: admin, body: { w: [far, { f: hh(m - 10), t: hh(m + 20), d: D }] } });
+  assert.equal((await api('/api/sync', { method: 'POST', token: staff, body: { since: 0, changes: [] } })).status, 423, 'chosen → locked');
+  assert.equal((await api('/api/hours', { method: 'POST', token: admin, body: { w: [{ f: '10:00', t: '10:00', d: D }] } })).status, 400);
+  assert.equal((await api('/api/hours', { method: 'POST', token: admin, body: { w: [] } })).status, 400);
+  /* خروج خودکار: ورود ۳۰ دقیقه پیش، بازه‌ای که ۲۰ دقیقه پیش شروع و ۵ دقیقه پیش تمام شده */
+  await api('/api/att/cfg', { method: 'POST', token: admin, body: { lat: 35.7, lng: 51.4, on: true } });
+  assert.equal((await api('/api/att/man', { method: 'POST', token: admin, body: { uid: sid, kind: 'in', at: new Date(Date.now() - 30 * 60e3).toISOString(), day } })).status, 200);
+  await api('/api/hours', { method: 'POST', token: admin, body: { w: [far, { f: hh(m - 20), t: hh(m - 5), d: D }] } });
+  const g = await api('/api/att', { token: staff }); assert.equal(g.status, 200);
+  assert.equal(g.j.last.kind, 'out', 'auto check-out'); assert.equal(g.j.last.by, 'ساعت کاری');
+  assert.ok(Math.abs(Date.parse(g.j.last.at) - (Date.now() - 20 * 60e3)) < 90e3, 'at the start of the period');
+  assert.equal(g.j.need, true, 'asks again after the period');
+  assert.equal((await api('/api/att', { token: staff })).j.today.filter(x => x.by === 'ساعت کاری').length, 1, 'only once');
+  assert.equal((await api('/api/att', { token: admin })).j.need, false, 'admin not asked');
+  await api('/api/att/cfg', { method: 'POST', token: admin, body: { ask: false } });
+  assert.equal((await api('/api/att', { token: staff })).j.need, false, 'ask off');
+  assert.equal((await api('/api/att', { token: staff })).j.cfg.ask, false);
+  await api('/api/att/cfg', { method: 'POST', token: admin, body: { ask: true, on: false } });
+  await api('/api/hours', { method: 'POST', token: admin, body: { on: false, w: [{ f: '22:00', t: '09:00', d: D }] } });
+  await api('/api/users/' + sid, { method: 'DELETE', token: admin });
+});

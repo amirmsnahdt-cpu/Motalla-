@@ -33,28 +33,47 @@ CREATE TABLE IF NOT EXISTS chat_reads(chat INTEGER NOT NULL, uid INTEGER NOT NUL
   const userOne = db.prepare('SELECT id,username,name,role,active,av FROM users WHERE id=?');
 
   /* ================= ساعت کاری ================= */
-  /* adm (v123.1) = مدیرهایی که مثل کارمند طبق ساعت قفل می‌شوند (پیش‌فرض: هیچ مدیری قفل نمی‌شود) */
-  const HDEF = { on: false, f: '22:00', t: '09:00', d: [0, 1, 2, 3, 4, 5, 6], ex: [], adm: [], tmp: {} };
-  const hGet = () => { const h = { ...HDEF, ...meta('hours', {}) }; h.ex = Array.isArray(h.ex) ? h.ex.map(Number) : []; h.adm = Array.isArray(h.adm) ? h.adm.map(Number) : []; h.tmp = h.tmp && typeof h.tmp === 'object' ? h.tmp : {}; h.d = Array.isArray(h.d) ? h.d.map(Number).filter(x => x >= 0 && x < 7) : HDEF.d; return h; };
-  /* پنجره بسته: از f تا t (اگر f بعد از t است یعنی از شب تا صبح روز بعد)؛ روزهای d = روزی که بسته شدن از آن شروع می‌شود */
-  function closedAt(h, ms) {
-    const f = hm(h.f), t = hm(h.t); if (f == null || t == null || f === t) return null;
-    const T = teh(ms), on = w => h.d.includes(((w % 7) + 7) % 7);
-    let shut = false;
-    if (f > t) shut = (T.m >= f && on(T.wd)) || (T.m < t && on(T.wd - 1)); else shut = T.m >= f && T.m < t && on(T.wd);
-    if (!shut) return null;
-    const left = ((t - T.m + 1440) % 1440) || 1440, base = ms - (ms % 60000);
-    return { from: h.f, to: h.t, until: new Date(base + left * 60000).toISOString() };
+  /* v123.3 (صاحب اپ: «ساعت ۱۳:۳۰ قفل شود تا ۱۶ دوباره باز شود؛ برای قفل کاربران مختلف قسمتی که کاربران را انتخاب کنم»):
+     چند «بازه بسته» w. هر بازه: f تا t (اگر f بعد از t است یعنی تا صبح روز بعد)، d = روزهایی که بازه از آن شروع می‌شود،
+     no = کارمندهایی که این بازه قفلشان نمی‌کند، ad = مدیرهایی که این بازه قفلشان می‌کند (مدیر پیش‌فرض آزاد است).
+     tmp = باز کردن موقت یک کاربر تا لحظه‌ای مشخص. داده نسخه‌های قبل (f,t,d,ex,adm) خودکار یک بازه می‌شود. */
+  const ids = a => Array.isArray(a) ? [...new Set(a.map(Number).filter(x => Number.isInteger(x) && x > 0))] : [];
+  const days = a => Array.isArray(a) ? [...new Set(a.map(Number).filter(x => Number.isInteger(x) && x >= 0 && x < 7))].sort() : [];
+  const hh = (v, d) => hm(v) != null ? String(v).padStart(5, '0') : d;
+  const wNorm = w => ({ f: hh(w.f, '22:00'), t: hh(w.t, '09:00'), d: days(w.d).length ? days(w.d) : [0, 1, 2, 3, 4, 5, 6], no: ids(w.no), ad: ids(w.ad) });
+  const hGet = () => { const r = meta('hours', {}) || {}, h = { on: !!r.on, tmp: r.tmp && typeof r.tmp === 'object' ? { ...r.tmp } : {} };
+    h.w = Array.isArray(r.w) && r.w.length ? r.w.map(wNorm) : [wNorm({ f: r.f, t: r.t, d: r.d, no: r.ex, ad: r.adm })]; return h; };
+  const inW = (w, u) => !!u && (u.role === 'admin' ? w.ad.includes(u.id) : !w.no.includes(u.id));
+  const exempt = (h, u, ms) => !u || (+(h.tmp[u.id] || 0) > ms);
+  function wShut(w, T) { const f = hm(w.f), t = hm(w.t); if (f == null || t == null || f === t) return false; const on = x => w.d.includes(((x % 7) + 7) % 7);
+    return f > t ? (T.m >= f && on(T.wd)) || (T.m < t && on(T.wd - 1)) : T.m >= f && T.m < t && on(T.wd); }
+  /* بازه بسته در لحظه ms (برای کاربر u؛ بی u = هر بازه‌ای). اگر چند بازه با هم بسته‌اند، دیرترین باز شدن */
+  function closedAt(h, ms, u) {
+    const T = teh(ms), base = ms - (ms % 60000); let best = null;
+    for (const w of h.w) { if (u && !inW(w, u)) continue; if (!wShut(w, T)) continue;
+      const left = ((hm(w.t) - T.m + 1440) % 1440) || 1440, until = base + left * 60000;
+      if (!best || until > best.x) best = { x: until, o: { from: w.f, to: w.t, until: new Date(until).toISOString() } }; }
+    return best ? best.o : null;
   }
-  const exempt = (h, u, ms) => !u || (u.role === 'admin' && !h.adm.includes(u.id)) || h.ex.includes(u.id) || (+(h.tmp[u.id] || 0) > ms);
-  function offFor(u, ms = Date.now()) { const h = hGet(); if (!h.on || exempt(h, u, ms)) return null; return closedAt(h, ms); }
+  function offFor(u, ms = Date.now()) { const h = hGet(); if (!h.on || exempt(h, u, ms)) return null; return closedAt(h, ms, u); }
+  /* ساعت تهران ← لحظه (ایران از ۱۴۰۱ ساعت تابستانی ندارد: همیشه ‎+03:30) */
+  const dAdd = (d, n) => { const x = new Date(d + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
+  const tms = (d, s) => Date.parse(d + 'T' + s + ':00+03:30');
+  const wdOf = d => new Date(d + 'T12:00:00Z').getUTCDay();
+  /* لحظه‌های شروع (k='s') یا پایان (k='e') بازه‌های کاربر u که بعد از a و تا b هستند */
+  function wEdges(h, u, a, b, k) { const out = []; if (!h.on || !u) return out; const d1 = teh(b).d;
+    for (let d = dAdd(teh(a).d, -1), i = 0; d <= d1 && i < 40; d = dAdd(d, 1), i++) for (const w of h.w) { if (!inW(w, u) || !w.d.includes(wdOf(d))) continue;
+      const s = tms(d, w.f), e = tms(d, w.t) + (hm(w.t) <= hm(w.f) ? 864e5 : 0), x = k === 's' ? s : e; if (x > a && x <= b) out.push(x); }
+    return out.sort((x, y) => x - y); }
   const fa = s => String(s).replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[d]);
   const offMsg = o => `ساعت کاری برنامه تمام شده؛ از ساعت ${fa(o.from)} تا ${fa(o.to)} ورود به برنامه بسته است`;
   /* مسیرهایی که در ساعت بسته هم باز است: وضعیت خود کاربر، خروج، و ثبت خروج حضور و غیاب */
   const OPEN = /^\/api\/(me|logout|hours|att)$/;
 
   /* ================= حضور و غیاب ================= */
-  const ADEF = { on: false, lat: null, lng: null, r: 80, nm: 'مغازه' };
+  /* ask = اول برنامه ثبت ورود را بخواهد (v123.3)؛ must = تا ورود ثبت نشده برنامه باز نشود */
+  const ADEF = { on: false, lat: null, lng: null, r: 80, nm: 'مغازه', ask: true, must: false };
+  const aCfg = a => ({ on: !!a.on, lat: a.lat, lng: a.lng, r: a.r, nm: a.nm, ask: a.ask !== false, must: !!a.must });
   const aGet = () => ({ ...ADEF, ...meta('att', {}) });
   const R = Math.PI / 180, dist = (a, b, c, d) => { const x = Math.sin((c - a) * R / 2) ** 2 + Math.cos(a * R) * Math.cos(c * R) * Math.sin((d - b) * R / 2) ** 2; return 6371000 * 2 * Math.atan2(Math.sqrt(x), Math.sqrt(1 - x)); };
   const qa = {
@@ -67,6 +86,18 @@ CREATE TABLE IF NOT EXISTS chat_reads(chat INTEGER NOT NULL, uid INTEGER NOT NUL
   };
   const aOut = r => r && { n: r.n, uid: r.uid, name: r.name, kind: r.kind, at: r.at, day: r.day, dist: r.dist == null ? null : Math.round(r.dist), acc: r.acc == null ? null : Math.round(r.acc), man: !!r.man, by: r.by || '', note: r.note || '' };
   const dayOk = s => /^\d{4}-\d{2}-\d{2}$/.test(String(s || ''));
+  /* v123.3: «ورود» بازی که بازه بسته شروع شده → خروج خودکار در همان لحظه شروع (ثبت با by «ساعت کاری»)؛
+     بعد از باز شدن دوباره (مثلاً ساعت ۱۶) کاربر باید دوباره ورود بزند */
+  function autoOut(u, ms = Date.now(), h = hGet()) { if (!u || !h.on) return; const last = qa.last.get(u.id); if (!last || last.kind !== 'in') return;
+    const S = wEdges(h, u, Date.parse(last.at), ms, 's').find(x => !(+(h.tmp[u.id] || 0) > x)); if (!S) return;
+    qa.add.run(u.id, u.name || last.name, 'out', new Date(S).toISOString(), last.day, null, null, null, null, 1, 'ساعت کاری', 'خروج خودکار با شروع ساعت بسته', null); }
+  const autoAll = () => { try { const h = hGet(); if (h.on) for (const u of userAll.all()) if (u.active) autoOut(u, Date.now(), h); } catch (e) { } };
+  setInterval(autoAll, 120e3).unref?.();
+  /* آیا اول برنامه باید ثبت ورود بخواهد؟ از آخرین باز شدن (پایان آخرین بازه بسته، یا اول امروز) هیچ ثبتی نیست و الان داخل نیست */
+  function attNeed(u, ms = Date.now()) { const a = aGet(), h = hGet(); if (!u || !a.on || a.ask === false || !isNum(a.lat)) return false;
+    if (u.role === 'admin' && !(h.on && h.w.some(w => inW(w, u)))) return false; if (offFor(u, ms)) return false;
+    const T = teh(ms), E = Math.max(tms(T.d, '00:00'), ...wEdges(h, u, ms - 2 * 864e5, ms, 'e')), last = qa.last.get(u.id);
+    if (!last) return true; const at = Date.parse(last.at); if (last.kind === 'in' && ms - at < 20 * 3600e3) return false; return at < E; }
 
   /* ================= پیام‌رسان ================= */
   let CV = +meta('chatv', 0) || 0;
@@ -106,43 +137,57 @@ CREATE TABLE IF NOT EXISTS chat_reads(chat INTEGER NOT NULL, uid INTEGER NOT NUL
   async function handle(req, res, p, url, me) {
     const admin = me.role === 'admin', hrs = may(me, 'hrs'), attA = may(me, 'att');
     /* ---- ساعت کاری ---- */
+    const wPub = w => ({ f: w.f, t: w.t, d: w.d });
+    const hOut = (h, ms) => { const mine = h.w.filter(w => inW(w, me)); const o = { on: !!h.on, mine: mine.map(wPub), f: (mine[0] || h.w[0]).f, t: (mine[0] || h.w[0]).t, d: (mine[0] || h.w[0]).d };
+      /* نسخه‌های قبل برنامه (۱۲۳٫۱ و قبل) فقط یک بازه و ex/adm را می‌شناسند */
+      if (hrs) Object.assign(o, { w: h.w, ex: h.w[0].no, adm: h.w[0].ad, tmp: h.tmp }); return o; };
     if (p === '/api/hours' && req.method === 'GET') {
-      const h = hGet(), ms = Date.now(), o = { t: now(), h: { on: !!h.on, f: h.f, t: h.t, d: h.d }, ex: exempt(h, me, ms), off: offFor(me, ms), tmp: +(h.tmp[me.id] || 0) || 0 };
-      if (hrs) { o.h.ex = h.ex; o.h.adm = h.adm; o.h.tmp = h.tmp; o.users = userAll.all().filter(u => u.active).map(u => ({ id: u.id, name: u.name, username: u.username, role: u.role, av: u.av || '' })); o.closed = closedAt(h, ms); }
+      const h = hGet(), ms = Date.now(), o = { t: now(), h: hOut(h, ms), ex: exempt(h, me, ms) || !h.w.some(w => inW(w, me)), off: offFor(me, ms), tmp: +(h.tmp[me.id] || 0) || 0 };
+      if (hrs) { o.users = userAll.all().filter(u => u.active).map(u => ({ id: u.id, name: u.name, username: u.username, role: u.role, av: u.av || '' })); o.closed = closedAt(h, ms); }
       return send(res, 200, o);
     }
     if (p === '/api/hours' && req.method === 'POST') {
       if (!hrs) return bad(res, 403, 'دسترسی «ساعت کاری برنامه» برای حساب شما فعال نیست');
-      const b = await readBody(req, 2e4), h = hGet();
-      if (b.f != null) { if (hm(b.f) == null) return bad(res, 400, 'ساعت بسته شدن نادرست است'); h.f = String(b.f).padStart(5, '0'); }
-      if (b.t != null) { if (hm(b.t) == null) return bad(res, 400, 'ساعت باز شدن نادرست است'); h.t = String(b.t).padStart(5, '0'); }
-      if (hm(h.f) === hm(h.t)) return bad(res, 400, 'ساعت بسته شدن و باز شدن یکی است');
-      if (b.on != null) h.on = !!b.on;
-      if (Array.isArray(b.d)) { const d = [...new Set(b.d.map(Number).filter(x => Number.isInteger(x) && x >= 0 && x < 7))]; if (!d.length) return bad(res, 400, 'دست‌کم یک روز را انتخاب کنید'); h.d = d.sort(); }
-      if (Array.isArray(b.ex)) h.ex = [...new Set(b.ex.map(Number).filter(x => Number.isInteger(x) && x > 0))];
-      /* مدیرهای قفل‌شونده: خود مدیرِ ذخیره‌کننده را نمی‌شود از این‌جا اضافه/حذف کرد؛ دست‌کم یک مدیر فعال همیشه آزاد می‌ماند */
-      /* قفل کردن مدیرها فقط با خود مدیر؛ کارمندِ دارای دسترسی «ساعت کاری» فقط کارمندها را تنظیم می‌کند */
-      if (Array.isArray(b.adm) && admin) {
-        const A = userAll.all().filter(u => u.active && u.role === 'admin').map(u => u.id), was = h.adm.includes(me.id);
-        const n = [...new Set(b.adm.map(Number).filter(x => Number.isInteger(x) && A.includes(x) && x !== me.id))]; if (was) n.push(me.id);
-        if (A.length && A.every(x => n.includes(x))) return bad(res, 400, 'دست‌کم یک مدیر باید همیشه بتواند وارد شود');
-        h.adm = n.sort((x, y) => x - y);
+      const b = await readBody(req, 4e4), h = hGet(), old = h.w;
+      const A = userAll.all().filter(u => u.active && u.role === 'admin').map(u => u.id);
+      /* مدیرهای قفل‌شونده: فقط مدیر تعیین می‌کند؛ خود مدیرِ ذخیره‌کننده را نمی‌شود اضافه کرد (اگر از قبل بوده، می‌ماند) */
+      const adOf = (v, k) => { const was = (old[k] || { ad: [] }).ad; if (!admin || !Array.isArray(v)) return was.slice(); const n = ids(v).filter(x => A.includes(x) && x !== me.id); if (was.includes(me.id)) n.push(me.id); return n.sort((x, y) => x - y); };
+      if (Array.isArray(b.w)) {
+        if (!b.w.length || b.w.length > 6) return bad(res, 400, 'بین ۱ تا ۶ بازه بسته می‌شود تعریف کرد');
+        const W = [];
+        for (let k = 0; k < b.w.length; k++) { const x = b.w[k] || {}, f = hm(x.f), t = hm(x.t);
+          if (f == null || t == null) return bad(res, 400, 'ساعت بازه ' + fa(k + 1) + ' نادرست است'); if (f === t) return bad(res, 400, 'در بازه ' + fa(k + 1) + ' ساعت بسته شدن و باز شدن یکی است');
+          const d = days(x.d); if (!d.length) return bad(res, 400, 'برای بازه ' + fa(k + 1) + ' دست‌کم یک روز را انتخاب کنید');
+          W.push({ f: hh(x.f), t: hh(x.t), d, no: ids(x.no), ad: adOf(x.ad, k) }); }
+        h.w = W;
+      } else {
+        /* برنامه قدیمی: یک بازه */
+        const w0 = { ...h.w[0] };
+        if (b.f != null) { if (hm(b.f) == null) return bad(res, 400, 'ساعت بسته شدن نادرست است'); w0.f = hh(b.f); }
+        if (b.t != null) { if (hm(b.t) == null) return bad(res, 400, 'ساعت باز شدن نادرست است'); w0.t = hh(b.t); }
+        if (hm(w0.f) === hm(w0.t)) return bad(res, 400, 'ساعت بسته شدن و باز شدن یکی است');
+        if (Array.isArray(b.d)) { const d = days(b.d); if (!d.length) return bad(res, 400, 'دست‌کم یک روز را انتخاب کنید'); w0.d = d; }
+        if (Array.isArray(b.ex)) w0.no = ids(b.ex);
+        if (Array.isArray(b.adm)) w0.ad = adOf(b.adm, 0);
+        h.w = [w0, ...h.w.slice(1)];
       }
-      /* باز کردن موقت برای یک کاربر: تا ساعت باز شدن بعدی (یا until داده‌شده، حداکثر ۲۴ ساعت) */
-      if (b.tmp && typeof b.tmp === 'object') { const uid = toInt(b.tmp.uid); if (uid) { if (b.tmp.off) delete h.tmp[uid]; else { const c = closedAt({ ...h, on: true }, Date.now()), lim = Date.now() + 24 * 3600e3, u = Date.parse(b.tmp.until || '') || (c ? Date.parse(c.until) : Date.now() + 3 * 3600e3); h.tmp[uid] = Math.min(lim, u); } } }
+      if (A.length && A.every(x => h.w.some(w => w.ad.includes(x)))) return bad(res, 400, 'دست‌کم یک مدیر باید همیشه بتواند وارد شود');
+      if (b.on != null) h.on = !!b.on;
+      /* باز کردن موقت برای یک کاربر: تا باز شدن بازه‌ای که الان قفلش کرده (یا until داده‌شده، حداکثر ۲۴ ساعت) */
+      if (b.tmp && typeof b.tmp === 'object') { const uid = toInt(b.tmp.uid), tu = uid && userOne.get(uid); if (tu) { if (b.tmp.off) delete h.tmp[uid]; else { const c = closedAt(h, Date.now(), tu) || closedAt(h, Date.now()), lim = Date.now() + 24 * 3600e3, u = Date.parse(b.tmp.until || '') || (c ? Date.parse(c.until) : Date.now() + 3 * 3600e3); h.tmp[uid] = Math.min(lim, u); } } }
       for (const k of Object.keys(h.tmp)) if (+h.tmp[k] < Date.now()) delete h.tmp[k];
-      setMeta('hours', h);
-      return send(res, 200, { ok: true, h: { on: !!h.on, f: h.f, t: h.t, d: h.d, ex: h.ex, adm: h.adm, tmp: h.tmp }, closed: closedAt(h, Date.now()) });
+      const f0 = h.w[0]; setMeta('hours', { on: h.on, w: h.w, tmp: h.tmp, f: f0.f, t: f0.t, d: f0.d });
+      return send(res, 200, { ok: true, h: hOut(h, Date.now()), closed: closedAt(h, Date.now()) });
     }
 
     /* ---- حضور و غیاب ---- */
     if (p === '/api/att' && req.method === 'GET') {
-      const a = aGet(), T = teh(Date.now());
-      return send(res, 200, { t: now(), day: T.d, cfg: { on: !!a.on, lat: a.lat, lng: a.lng, r: a.r, nm: a.nm }, last: aOut(qa.last.get(me.id)), today: qa.day.all(me.id, T.d).map(aOut) });
+      autoOut(me); const a = aGet(), T = teh(Date.now());
+      return send(res, 200, { t: now(), day: T.d, cfg: aCfg(a), last: aOut(qa.last.get(me.id)), today: qa.day.all(me.id, T.d).map(aOut), need: attNeed(me) });
     }
     if (p === '/api/att' && req.method === 'POST') {
       const b = await readBody(req, 1e4), a = aGet(), kind = b.kind === 'out' ? 'out' : b.kind === 'in' ? 'in' : '';
-      if (!kind) return bad(res, 400, 'نوع ثبت نادرست است');
+      if (!kind) return bad(res, 400, 'نوع ثبت نادرست است'); autoOut(me);
       if (!a.on) return bad(res, 400, 'حضور و غیاب خاموش است');
       if (!isNum(a.lat) || !isNum(a.lng)) return bad(res, 400, 'موقعیت مغازه هنوز تنظیم نشده؛ از مدیر بخواهید');
       const lat = Number(b.lat), lng = Number(b.lng), acc = Number(b.acc);
@@ -164,14 +209,15 @@ CREATE TABLE IF NOT EXISTS chat_reads(chat INTEGER NOT NULL, uid INTEGER NOT NUL
       if (b.lat != null || b.lng != null) { const lat = Number(b.lat), lng = Number(b.lng); if (!isNum(lat) || !isNum(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) return bad(res, 400, 'موقعیت نادرست است'); a.lat = lat; a.lng = lng; }
       if (b.r != null) { const r = Number(b.r); if (!isNum(r) || r < 15 || r > 2000) return bad(res, 400, 'شعاع باید بین ۱۵ تا ۲۰۰۰ متر باشد'); a.r = Math.round(r); }
       if (b.nm != null) a.nm = clean(b.nm, 40) || 'مغازه';
+      if (b.ask != null) a.ask = !!b.ask; if (b.must != null) a.must = !!b.must;
       if (a.on && (!isNum(a.lat) || !isNum(a.lng))) return bad(res, 400, 'اول موقعیت مغازه را تعیین کنید');
       setMeta('att', a);
-      return send(res, 200, { ok: true, cfg: { on: !!a.on, lat: a.lat, lng: a.lng, r: a.r, nm: a.nm } });
+      return send(res, 200, { ok: true, cfg: aCfg(a) });
     }
     if (p === '/api/att/list' && req.method === 'GET') {
       if (!attA) return bad(res, 403, 'دسترسی «حضور و غیاب همه» برای حساب شما فعال نیست');
       const f = String(url.searchParams.get('from') || ''), t = String(url.searchParams.get('to') || '');
-      if (!dayOk(f) || !dayOk(t)) return bad(res, 400, 'بازه نادرست');
+      if (!dayOk(f) || !dayOk(t)) return bad(res, 400, 'بازه نادرست'); autoAll();
       return send(res, 200, { rows: qa.range.all(f, t).map(aOut), users: userAll.all().map(u => ({ id: u.id, name: u.name, username: u.username, role: u.role, active: !!u.active, av: u.av || '' })), day: teh(Date.now()).d });
     }
     if (p === '/api/att/man' && req.method === 'POST') {

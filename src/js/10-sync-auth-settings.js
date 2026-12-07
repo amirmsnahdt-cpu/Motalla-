@@ -363,7 +363,7 @@ function vSettings(){const sgi=(act,icn,cls,t,sub,extra,attrs)=>`<button class="
     const un=can('chat')&&typeof chtUnread==='function'?chtUnread():0,ao=ATD.cfg&&ATD.cfg.on;
     h+=grp('همکاران',[can('chat')&&sgi('go','chat','k','پیام‌رسان','گفتگو، گروه و کانال همکاران'+(un?' · '+toFa(String(un))+' پیام تازه':''),null,' data-n="chats"'),
       (ao||can('att'))&&sgi('atdOpen','pinL','k','حضور و غیاب',ao?(atdIn()?'حاضر از ساعت '+atdHM(ATD.last.at):'ثبت ورود و خروج داخل مغازه'):'خاموش · موقعیت مغازه و گزارش'),
-      can('hrs')&&sgi('whSet','moon','k','ساعت کاری برنامه',WH.h&&WH.h.on?'بسته از '+whT(WH.h.f)+' تا '+whT(WH.h.t):'خاموش'),
+      can('hrs')&&sgi('whSet','moon','k','ساعت کاری برنامه',WH.h&&WH.h.on?(WH.h.w||[WH.h]).map(w=>whT(w.f)+' تا '+whT(w.t)).join('، '):'خاموش'),
       isAdmin()&&sgi('go','users','k','کاربران و دسترسی‌ها','همکار تازه، رمز و دسترسی هر بخش',null,' data-n="users"')],'sgc-c');
     h+=grp('بانک و داده‌ها',[can('src')&&sgi('tab','bank','','حساب‌های بانکی','موجودی، لوگو و منبع‌های تقسیم',null,' data-n="banks"'),
       can('chg')&&sgi('go','clock','','تغییرات شبا و مبلغ','چه کسی، کی، از چه به چه'+(CHG?'، '+toFa(CHG)+' تغییر تازه':''),null,' data-n="chg"'),
