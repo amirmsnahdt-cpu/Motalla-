@@ -56,8 +56,8 @@ ACT.whSet=async()=>{if(!can('hrs'))return;sheet(`<div class="sh-h"><div><b>سا�
   WH.set={h:{on:!!j.h.on,w:W,tmp:{...(j.h.tmp||{})}},users:j.users,closed:j.closed,pk:''};sheet(whSetHTML())};
 const whIn=(w,u)=>u.role==='admin'?w.ad.includes(u.id):!w.no.includes(u.id);
 function whSetHTML(){const S=WH.set,h=S.h,shut=h.on&&whShut({on:1,w:h.w},whNow()),U=S.users.filter(u=>!ME||u.id!==ME.id).sort((a,b)=>(a.role==='admin')-(b.role==='admin'));
-  const tile=(k,key,lab,icn)=>{const w=h.w[k],v=w[key],ov=whM(w.f)>whM(w.t),pk=S.pk===k+':'+key;return `<button type="button" class="whs-tm${pk?' on':''}" data-act="whPk" data-k="${k}:${key}"><span class="i0">${ic(icn)}</span><small>${lab}</small><b>${whT(v)}</b><em>${key==='t'&&ov?'صبح روز بعد':whM(v)<12*60?'صبح':whM(v)<17*60?'بعدازظهر':'شب'}</em></button>`};
-  const pick=k=>{if(!S.pk||+S.pk.split(':')[0]!==k)return '';const key=S.pk.split(':')[1],v=whM(h.w[k][key]);return `<div class="whs-pk"><div class="whs-ph">${[...Array(24)].map((_,i)=>`<button type="button" class="${(v/60|0)===i?'on':''}" data-act="whH" data-v="${i}">${toFa(p2(i))}</button>`).join('')}</div><div class="whs-pm">${[0,15,30,45].map(m=>`<button type="button" class="${v%60===m?'on':''}" data-act="whMin" data-v="${m}">:${toFa(p2(m))}</button>`).join('')}</div></div>`};
+  const tile=(k,key,lab,icn)=>{const w=h.w[k],v=w[key],ov=whM(w.f)>whM(w.t),pk=S.pk===k+':'+key;return `<button type="button" class="whs-tm${pk?' on':''}" data-act="whPk" data-k="${k}:${key}"><span class="i0">${ic(icn)}</span><small>${lab}</small><b>${whT(v)}</b><em>${whEm(w,key)}</em></button>`};
+  const pick=k=>{if(!S.pk||+S.pk.split(':')[0]!==k)return '';const key=S.pk.split(':')[1],v=whM(h.w[k][key]);return whalHTML(key,v/60|0,v%60)};
   const card=(w,k)=>{const n=U.filter(u=>whIn(w,u)).length;return `<div class="whw"><div class="whw-h"><span class="whw-n">${toFa(String(k+1))}</span><b>بازه بسته ${whWn(w)}</b><small>${whT(w.f)} تا ${whT(w.t)}</small>${h.w.length>1?`<button type="button" class="whw-x" data-act="whDel" data-k="${k}" aria-label="حذف این بازه">${ic('trash')}</button>`:''}</div>
     <div class="whs-tms">${tile(k,'f','بسته شدن','moon')}<span class="whs-ar">${ic('back')}</span>${tile(k,'t','باز شدن','sun')}</div>${pick(k)}
     <div class="whs-l">روزها</div><div class="whs-d">${WHD.map(([v,l])=>`<button type="button" class="${w.d.includes(v)?'on':''}" data-act="whD" data-k="${k}" data-v="${v}">${l}</button>`).join('')}</div>
@@ -73,12 +73,34 @@ function whSetHTML(){const S=WH.set,h=S.h,shut=h.on&&whShut({on:1,w:h.w},whNow()
    ${tmp}
    <div class="whs-n">${ic('info')}<span>خود شما همیشه وارد می‌شوید؛ مدیرهای دیگر فقط اگر تیکشان را بزنید. کسی که هنگام بسته شدن «ورود» زده، همان لحظه خودکار «خروج» می‌خورد و بعد از باز شدن، برنامه دوباره ثبت ورود می‌خواهد. ساعت از سرور خوانده می‌شود.</span></div>
    <button type="button" class="xgo" data-act="whSave">${ic('check')}<span>ذخیره</span></button></div>`}
-function whRe(){const y=($('sheet')||{}).scrollTop||0;sheet(whSetHTML());const s=$('sheet');if(s)s.scrollTop=y;phPaint(s)}
+function whRe(){const y=($('sheet')||{}).scrollTop||0;sheet(whSetHTML());const s=$('sheet');if(s)s.scrollTop=y;phPaint(s);whalInit()}
 document.addEventListener('change',e=>{const t=e.target;if(t&&t.matches&&t.matches('input[data-whon]')&&WH.set){WH.set.h.on=t.checked;whRe()}});
-ACT.whPk=d=>{WH.set.pk=WH.set.pk===d.k?'':d.k;whRe()};
+/* v123.5 (صاحب اپ: «بازه ساعت را شبیه آلارم آیفون می‌خواهم»): به جای شبکه دکمه‌های ساعت/دقیقه، دو چرخ مثل آلارم آیفون —
+   ساعت ۰۰–۲۳ و دقیقه ۰۰–۵۹، چرخشی (چند نسخه پشت هم؛ بعد از ایستادن بی‌صدا به نسخه وسط برمی‌گردد)، نوار انتخاب وسط، ردیف‌های بالا و پایین
+   مثل استوانه می‌خوابند و کم‌رنگ می‌شوند. با چرخاندن همان لحظه مقدار بازه، کارت‌ها و سربرگ عوض می‌شوند (پنجره از نو ساخته نمی‌شود تا چرخش
+   قطع نشود)؛ زدن روی یک عدد = همان عدد؛ هر تغییر یک لرزش کوتاه (اندروید). */
+const WHR=40,WHC={h:[24,7],m:[60,5]};
+const whEm=(w,key)=>{const v=whM(w[key]);return key==='t'&&whM(w.f)>whM(w.t)?'صبح روز بعد':v<12*60?'صبح':v<17*60?'بعدازظهر':'شب'};
+function whalHTML(key,H,M){const col=u=>{const [n,c]=WHC[u],sel=u==='h'?H:M;let o='';for(let r=0;r<c;r++)for(let i=0;i<n;i++)o+=`<i${i===sel&&r===(c>>1)?' class="on"':''} data-v="${i}">${toFa(p2(i))}</i>`;return `<div class="whal-c" data-u="${u}" aria-label="${u==='h'?'ساعت':'دقیقه'}">${o}</div>`};
+  return `<div class="whs-pk whal"><div class="whal-hd"><span>${ic(key==='f'?'moon':'sun')}</span><b>${key==='f'?'ساعت بسته شدن':'ساعت باز شدن'}</b><button type="button" class="whal-ok" data-act="whPk" data-k="${WH.set.pk}">تمام</button></div>
+   <div class="whal-w">${col('h')}<span class="whal-col">:</span>${col('m')}<span class="whal-lb h">ساعت</span><span class="whal-lb m">دقیقه</span></div></div>`}
+function whalPaint(el){const t=el.scrollTop,i0=Math.round(t/WHR),it=el.children,L=el._lt||[];for(const x of L)x.style.transform=x.style.opacity='';const N=[];
+  for(let i=Math.max(0,i0-4);i<=Math.min(it.length-1,i0+4);i++){const d=(i*WHR-t)/WHR,x=it[i],a=Math.max(-1,Math.min(1,d/3.2));x.style.transform=`rotateX(${(-a*72).toFixed(1)}deg) scale(${(1-Math.abs(a)*.12).toFixed(3)})`;x.style.opacity=(1-Math.abs(a)*.7).toFixed(2);N.push(x)}el._lt=N}
+function whalSet(){const S=WH.set;if(!S||!S.pk)return;const [k,key]=S.pk.split(':'),w=S.h.w[+k],pk=document.querySelector('#sheet .whal');if(!w||!pk)return;
+  const g=u=>{const el=pk.querySelector(`.whal-c[data-u="${u}"]`),n=WHC[u][0];return el?((Math.round(el.scrollTop/WHR)%n)+n)%n:0};const v=p2(g('h'))+':'+p2(g('m'));if(w[key]===v)return;w[key]=v;try{navigator.vibrate&&navigator.vibrate(4)}catch(_){}
+  const c=document.querySelectorAll('#sheet .whw')[+k];if(c){const hb=c.querySelector('.whw-h b'),hs=c.querySelector('.whw-h small');if(hb)hb.textContent='بازه بسته '+whWn(w);if(hs)hs.textContent=whT(w.f)+' تا '+whT(w.t);
+    c.querySelectorAll('.whs-tm').forEach(b=>{const kk=b.dataset.k.split(':')[1],bb=b.querySelector('b'),em=b.querySelector('em');if(bb)bb.textContent=whT(w[kk]);if(em)em.textContent=whEm(w,kk)})}
+  const hb=document.querySelector('#sheet .whs-hero.on .tx b');if(hb)hb.textContent=toFa(String(S.h.w.length))+' بازه بسته · '+S.h.w.map(x=>whT(x.f)+' تا '+whT(x.t)).join('، ')}
+function whalInit(){const S=WH.set;if(!S||!S.pk)return;const [k,key]=S.pk.split(':'),w=S.h.w[+k];if(!w)return;const v=whM(w[key]);
+  document.querySelectorAll('#sheet .whal-c').forEach(el=>{const u=el.dataset.u,[n,c]=WHC[u],sel=u==='h'?v/60|0:v%60;el.scrollTop=((c>>1)*n+sel)*WHR;whalPaint(el);let raf=0,tm=0,last=Math.round(el.scrollTop/WHR);
+    const fin=()=>{if(el._dn)return;const i=Math.round(el.scrollTop/WHR),r=Math.floor(i/n),mid=c>>1;if(r!==mid){el.scrollTop+=(mid-r)*n*WHR}last=Math.round(el.scrollTop/WHR);
+      [...el.children].forEach((x,j)=>x.classList.toggle('on',j===last));whalPaint(el);whalSet()},arm=()=>{clearTimeout(tm);tm=setTimeout(fin,150)};
+    el.addEventListener('scroll',()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;whalPaint(el);const i=Math.round(el.scrollTop/WHR);if(i!==last){last=i;whalSet()}});arm()},{passive:true});
+    const dn=()=>{el._dn=1},up=()=>{el._dn=0;arm()};el.addEventListener('touchstart',dn,{passive:true});el.addEventListener('touchend',up,{passive:true});el.addEventListener('touchcancel',up,{passive:true});
+    el.addEventListener('mousedown',dn,{passive:true});const mu=()=>{if(!el.isConnected){removeEventListener('mouseup',mu);return}if(el._dn)up()};addEventListener('mouseup',mu,{passive:true});
+    el.addEventListener('click',e=>{const x=e.target.closest('i');if(!x)return;const j=[...el.children].indexOf(x);if(j>=0)el.scrollTo({top:j*WHR,behavior:'smooth'})})})}
+ACT.whPk=d=>{WH.set.pk=WH.set.pk===d.k?'':d.k;whRe();const p=WH.set.pk&&document.querySelector('#sheet .whal');if(p)setTimeout(()=>p.scrollIntoView({behavior:'smooth',block:'nearest'}),40)};
 const whPkW=()=>{const S=WH.set,[k,key]=S.pk.split(':');return {w:S.h.w[+k],key}};
-ACT.whH=d=>{const {w,key}=whPkW(),m=whM(w[key])%60;w[key]=p2(+d.v)+':'+p2(m);whRe()};
-ACT.whMin=d=>{const {w,key}=whPkW(),h0=whM(w[key])/60|0;w[key]=p2(h0)+':'+p2(+d.v);WH.set.pk='';whRe()};
 ACT.whD=d=>{const D=WH.set.h.w[+d.k].d,v=+d.v,i=D.indexOf(v);if(i>=0){if(D.length===1){toast('دست‌کم یک روز را انتخاب کنید',true);return}D.splice(i,1)}else D.push(v);whRe()};
 ACT.whU=d=>{const w=WH.set.h.w[+d.k],id=+d.id,u=WH.set.users.find(x=>x.id===id);if(!u)return;if(u.role==='admin'){if(!isAdmin())return;w.ad=w.ad.includes(id)?w.ad.filter(x=>x!==id):[...w.ad,id]}else w.no=w.no.includes(id)?w.no.filter(x=>x!==id):[...w.no,id];whRe()};
 ACT.whUA=d=>{const w=WH.set.h.w[+d.k];w.no=+d.v?[]:WH.set.users.filter(u=>u.role!=='admin').map(u=>u.id);if(!+d.v&&isAdmin())w.ad=[];whRe()};

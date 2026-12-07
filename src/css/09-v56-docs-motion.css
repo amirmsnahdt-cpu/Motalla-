@@ -7737,3 +7737,19 @@ html.atgon,html.atgon body{overflow:hidden}
 .rcvzb2{display:inline-flex;align-items:center;gap:6px;border:0;padding:10px 16px;border-radius:999px;background:#ffffff1f;color:#fff;font:inherit;font-size:13.5px;font-weight:800}
 .rcvzb2.x{background:#fff;color:#111}.rcvzb2 svg{width:16px;height:16px}
 #rcvp{pointer-events:auto}#rcvp .rcvpi{flex:none;width:30px;height:38px;margin:-4px 0 -4px -6px;border:0;padding:0;border-radius:8px;background:#ddd center/cover no-repeat;box-shadow:0 0 0 1.5px #ffffff55;cursor:zoom-in}
+/* v123.5 چرخ ساعت مثل آلارم آیفون (ساعت کاری برنامه) */
+.whs-pk.whal{padding:12px 12px 14px}
+.whal-hd{display:flex;align-items:center;gap:8px;margin:0 2px 8px}.whal-hd>span{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--blu2);color:var(--blu)}.whal-hd>span svg{width:15px;height:15px}
+.whal-hd b{flex:1;font-size:14px;font-weight:850}
+.whal-ok{border:0;height:32px;padding:0 16px;border-radius:99px;background:var(--blu);color:#fff;font:inherit;font-size:13.5px;font-weight:800;cursor:pointer}
+.whal-w{position:relative;direction:ltr;display:grid;grid-template-columns:minmax(0,1fr) 22px minmax(0,1fr);align-items:center;height:200px;padding:0 6px;user-select:none;-webkit-user-select:none}
+.whal-w::before{content:'';position:absolute;inset-inline:4px;top:80px;height:40px;border-radius:12px;background:var(--card);box-shadow:0 1px 3px #0b14261f,inset 0 0 0 1px color-mix(in srgb,var(--blu) 22%,transparent);pointer-events:none}
+.whal-c{position:relative;height:200px;overflow-y:auto;overflow-x:hidden;scroll-snap-type:y mandatory;padding:80px 0;scrollbar-width:none;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;perspective:420px;perspective-origin:50% 50%;
+  mask-image:linear-gradient(transparent,#000 30%,#000 70%,transparent);-webkit-mask-image:linear-gradient(transparent,#000 30%,#000 70%,transparent);touch-action:pan-y;cursor:grab}
+.whal-c::-webkit-scrollbar{display:none}
+.whal-c i{display:block;height:40px;line-height:40px;text-align:center;font-style:normal;font-size:25px;font-weight:700;color:var(--mut);font-variant-numeric:tabular-nums;scroll-snap-align:center;scroll-snap-stop:normal;transform-origin:50% 50%;backface-visibility:hidden;will-change:transform;transition:color .15s}
+.whal-c i.on{color:var(--ink);font-weight:900}
+.whal-c[data-u="h"] i{text-align:right;padding-right:22%}.whal-c[data-u="m"] i{text-align:left;padding-left:22%}
+.whal-col{position:relative;z-index:1;text-align:center;font-size:26px;font-weight:900;color:var(--ink);line-height:1;margin-top:-4px;pointer-events:none}
+.whal-lb{position:absolute;top:80px;height:40px;line-height:40px;font-size:11.5px;font-weight:800;color:var(--blu);pointer-events:none;z-index:1}
+.whal-lb.h{left:16px}.whal-lb.m{right:16px}

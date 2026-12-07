@@ -36,7 +36,7 @@ const PERM_OF={bkCuAdd:'cuEd',cuAddTop:'cuEd',aaOpen:'split',aaMv:'split',aaTo:'
   /* v115.0 */lkDel:'docDel',cwDel:'docDel',svNew:'doc',docDk:'doc',svtNew:'doc',scDoc:'doc',scPay:'doc',bcPvAdd:'doc',cibPay:'doc',svSave:()=>typeof sv!=='undefined'&&sv&&sv.edit?'docEd':'doc',invEdit:'docEd',invBal:'docEd',invDel:'docDel',cuNewQ:'cuEd',
   stkFix:'stock',skSave:'stock',gdInfoSave:'goods',gdnSave:'goods',bcNew:'goods',bcEdit:'goods',bcFSave:'goods',bcDel:'goods',rpGo:'rep',tab:d=>d&&d.n==='reports'?'rep':d&&d.n==='audit'?'hist':null,invSet:'inv',invSetDoc:'inv',ivSave:'inv',
   bkShare:'bkp',chgOpen:'chg',chgSeen:'chg',chgRe:'chg',chgMore:'chg',chgF:'chg',bkUpPick:'admin',bkUpGo:'admin',bkDl:'bkp',bkFull:'bkp',bkLoad:'bkp',bkRestore:'admin',
-  /* v123.2 */shOpen:'sh',shSet:'sh',phqU:'phq',phqGrp:'phq',phqUAll:'phq',phqURes:'phq',whSet:'hrs',whSave:'hrs',whTmp:'hrs',whEx:'hrs',whD:'hrs',whPk:'hrs',whH:'hrs',whMin:'hrs',
+  /* v123.2 */shOpen:'sh',shSet:'sh',phqU:'phq',phqGrp:'phq',phqUAll:'phq',phqURes:'phq',whSet:'hrs',whSave:'hrs',whTmp:'hrs',whEx:'hrs',whD:'hrs',whPk:'hrs',
   atdPage:'att',atpPr:'att',atpR:'att',atpHere:'att',atpU:'att',atpMk:'att',atpMan:'att',atpDel:'att',egIp:'ip',egIpRe:'ip',shareInstall:'ip',chtGo0:'chat',chtNew:'chat',
   go:d=>{const n=d&&d.n;return n==='chats'||n==='chat'?'chat':n==='chg'?'chg':n==='backups'?'bkp':n==='phreq'?'phq':n==='att'?'att':n==='users'?'admin':n==='invset'?'inv':null},userNew:'admin',userEdit:'admin',userCreate:'admin',userSave:'admin',userDel:'admin',backup:'bkp'};
 const permFor=(k,d)=>{const v=PERM_OF[k];return typeof v==='function'?v(d):v||null};
