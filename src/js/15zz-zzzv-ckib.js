@@ -35,8 +35,8 @@ function ibDet(o){const d=ibD(o.iban||''),cd=ckCard(o.cd||''),bk=clean(o.bk||(d?
 function ckPr2(z){const key=z.k+':'+z.id,A=z.A||[],op=!!(CK.ibx&&CK.ibx[key]);
   return `<div class="ptm-rw${op?' ibo':''}${A.length?' hib':''}" data-ibk="${esc(key)}"><button type="button" class="ptm-br" data-act="ckPick" data-k="${z.k}" data-id="${z.id}"><span class="ckbi pa">${esc(userInit(z.n||'؟'))}</span><span class="tx"><b>${esc(z.n)}</b>${z.v!=null?`<small>${z.lab} <em${z.ec?' class="'+z.ec+'"':''}>${fmt(z.v)}</em></small>`:''}${z.s?`<small class="s2">${z.s}</small>`:''}</span>${ckBkLine(A,z.n)}</button>${A.length?`<button type="button" class="ptm-ibt${op?' on':''}" data-act="ckIb" data-x="${esc(key)}" aria-expanded="${op}" aria-label="کپی شبا و کارت ${esc(z.n)}">${ic('copy')}<span>کپی</span></button>`:''}${op?ckIbD(A,z.n):''}</div>`}
 /* جزئیات: هر حساب = سرتیتر (نشان، صاحب حساب، بانک) + «کپی همه»، شبا کامل، کارت کامل؛ هر خط با کپی */
-function ckIbD(A,nm,ov){const L=A.slice(0,6);
-  return `<div class="ptm-ibd${ov?' ibov':''}">${ov?`<div class="ibx"><b>حساب‌های بانکی «${esc(nm)}»</b><button type="button" data-act="ckIbS" aria-label="بستن">${ic('x')}</button></div>`:''}${L.map(o=>{const bk=ibBk(o),h=clean(o.h||'')||nm||'',ib='IR'+o.d,cd=ckCard(o.cd),all=[h,bk?'بانک '+bk:'',ibanSp(ib),cd?'کارت '+cd.replace(/(\d{4})(?=\d)/g,'$1 '):''].filter(Boolean).join('\n');
+function ckIbD(A,nm){const L=A.slice(0,6);
+  return `<div class="ptm-ibd">${L.map(o=>{const bk=ibBk(o),h=clean(o.h||'')||nm||'',ib='IR'+o.d,cd=ckCard(o.cd),all=[h,bk?'بانک '+bk:'',ibanSp(ib),cd?'کارت '+cd.replace(/(\d{4})(?=\d)/g,'$1 '):''].filter(Boolean).join('\n');
     return `<div class="ptm-ib1"><div class="ibh">${bankBadge(bk)||`<i class="c6ibx">${ic('bank')}</i>`}<span><b>${esc(h||'صاحب حساب نامشخص')}</b><small>${bk?'بانک '+esc(bk):'بانک نامشخص'}${o.n>1?'، '+toFa(o.n)+' واریزی':''}</small></span><button type="button" class="ibc cp" data-cp="${esc(all)}" aria-label="کپی همه">${ic('copy')}<span>کپی همه</span></button></div>
       <button type="button" class="ibv cp" data-cp="${esc(ib)}" aria-label="کپی شبا"><small>شبا</small><bdi dir="ltr">${esc(ibanSp(ib))}</bdi><span class="kcp">${ic('copy')}</span></button>${cd?`<button type="button" class="ibv cp" data-cp="${esc(cd)}" aria-label="کپی کارت"><small>کارت</small><bdi dir="ltr">${esc(cd.replace(/(\d{4})(?=\d)/g,'$1 '))}</bdi><span class="kcp">${ic('copy')}</span></button>`:''}</div>`}).join('')}${A.length>L.length?`<small class="ibm">${toFa(A.length-L.length)} حساب دیگر در صفحه حساب مشتری</small>`:''}</div>`}
 /* باز و بسته کردن جزئیات یک ردیف در جا (فهرست دوباره ساخته نمی‌شود؛ کیبورد و جای اسکرول می‌ماند) */
@@ -47,10 +47,22 @@ ACT.ckIb=d=>{if(!CK)return;const k=String(d.x||'');const on=!(CK.ibx&&CK.ibx[k])
   const L=w.closest('.ptm-bl');if(L&&n){const r=n.getBoundingClientRect(),R=L.getBoundingClientRect();if(r.bottom>R.bottom)L.scrollBy({top:r.bottom-R.bottom+8,behavior:RM()?'auto':'smooth'})}};
 /* شخص انتخاب‌شده: نوار بانک زیر سرتیتر؛ زدن = جزئیات روی صفحه دستگاه */
 const ckSelKey=()=>CK&&CK.sel&&CK.sel.k!=='nm'?CK.sel.k+':'+CK.sel.id:'';
-function ckSelIbH(){const k=ckSelKey();if(!k)return '';const i=k.indexOf(':'),X=ckIbOf(k.slice(0,i),k.slice(i+1));if(!X.A.length)return '';const o=X.A[0],bk=ibBk(o),h=clean(o.h||'')||X.n;
-  return `<button type="button" class="ptm-ibs${CK.ibs===k?' on':''}" data-act="ckIbS">${bankBadge(bk)||`<i class="c6ibx">${ic('bank')}</i>`}<span class="t"><b>${bk?'بانک '+esc(bk):'حساب بانکی'}${h?` <span>· به نام ${esc(h)}</span>`:''}</b></span><em>${ic('copy')}${X.A.length>1?toFa(X.A.length)+' حساب':'کپی'}</em>${o.d?`<span class="ibr"><i>شبا</i>${ibFull(o.d)}</span>`:o.cd?`<span class="ibr"><i>کارت</i><bdi dir="ltr" class="ibg">${esc(ckCdSp(o.cd))}</bdi></span>`:''}</button>${CK.ibs===k?ckIbD(X.A,X.n,1):''}`}
-ACT.ckIbS=()=>{if(!CK)return;const k=ckSelKey();CK.ibs=CK.ibs===k?'':k;const D=$('posD'),B=D&&D.querySelector('.ptm-body');if(!B)return;
-  const s=B.querySelector('.ptm-ibs'),o=B.querySelector('.ptm-ibd.ibov');if(o)o.remove();if(s)s.classList.toggle('on',!!CK.ibs);if(!CK.ibs||!s)return;
-  const i=k.indexOf(':'),X=ckIbOf(k.slice(0,i),k.slice(i+1));s.insertAdjacentHTML('afterend',ckIbD(X.A,X.n,1));const n=B.querySelector('.ptm-ibd.ibov');if(n){n.style.top=(s.offsetTop+s.offsetHeight+6)+'px';if(!RM()&&n.animate)n.animate([{opacity:0,transform:'translateY(-8px)'},{opacity:1,transform:'none'}],{duration:220,easing:'cubic-bezier(.2,.9,.3,1)'})}};
-/* جای پنل روی صفحه دستگاه: زیر نوار بانک (بعد از هر ساخته شدن دستگاه، از ckBind) */
-function ckIbPos(){const B=document.querySelector('#posD .ptm-body'),s=B&&B.querySelector('.ptm-ibs'),n=B&&B.querySelector('.ptm-ibd.ibov');if(s&&n)n.style.top=(s.offsetTop+s.offsetHeight+6)+'px'}
+/* v124.3 (صاحب اپ، عکس پنجره «حساب‌های بانکی» روی دستگاه: «این قسمت باید بهتر و درست‌تر شود»): پنل روی کلیدها (خالی و تکراری) حذف شد.
+   شخص انتخاب‌شده = یک کارت حساب جمع‌وجور روی صفحه دستگاه: نشان + «بانک X» + «به نام» صاحب حساب، ردیف شبا و ردیف کارت (زدن هر ردیف = کپی همان،
+   «✓ کپی شد» همان‌جا)، «کپی همه» = صاحب حساب، بانک، شبا، کارت و مبلغ نوشته‌شده؛ چند حساب = «۱ از ۳ ›» حساب بعدی را نشان می‌دهد (CK.ibi) */
+function ckSelIbH(){const k=ckSelKey();if(!k)return '';const i=k.indexOf(':'),X=ckIbOf(k.slice(0,i),k.slice(i+1));if(!X.A.length)return '';
+  const n=X.A.length,j=CK.ibk===k?Math.min(+CK.ibi||0,n-1):0,o=X.A[j],bk=ibBk(o),h=clean(o.h||'')||X.n,cd=ckCard(o.cd);
+  return `<div class="ptm-ibc" data-k="${esc(k)}"><div class="ibch">${bankBadge(bk)||`<i class="c6ibx">${ic('bank')}</i>`}<span class="t"><b>${bk?'بانک '+esc(bk):'حساب بانکی'}</b><small>به نام ${esc(h)}</small></span>${n>1?`<button type="button" class="ibnx" data-act="ckIbS" aria-label="حساب بعدی">${toFa(j+1)} از ${toFa(n)}${ic('back')}</button>`:''}<button type="button" class="iball" data-act="ckIbAll">${ic('copy')}<span>کپی همه</span></button></div>`
+    +ckIbRow(o,cd)+`</div>`}
+/* یک ردیف برای شماره: شبا یا کارت (برچسب «شبا ⇄ کارت» عوضش می‌کند، CK.ibv)؛ زدن شماره = کپی همان — کارت حساب از نوار قبلی بلندتر نمی‌شود و کلیدها جا دارند */
+function ckIbRow(o,cd){const c=CK.ibv==='c'&&cd||!o.d&&cd,v=c?cd:'IR'+o.d;if(!o.d&&!cd)return '';const two=!!(o.d&&cd);
+  return `<div class="ibvr"><button type="button" class="ibvt${two?' two':''}" ${two?'data-act="ckIbT"':'disabled'} aria-label="${two?'نمایش '+(c?'شبا':'کارت'):''}">${c?'کارت':'شبا'}${two?ic('swap'):''}</button><button type="button" class="ibvn cp" data-cp="${esc(v)}" aria-label="کپی ${c?'کارت':'شبا'}">${c?`<bdi dir="ltr" class="ibg">${esc(ckCdSp(cd))}</bdi>`:ibFull(o.d)}<span class="kcp">${ic('copy')}</span></button></div>`}
+ACT.ckIbT=()=>{if(!CK)return;CK.ibv=CK.ibv==='c'?'i':'c';const c=document.querySelector('#posD .ptm-ibc');if(c)c.outerHTML=ckSelIbH()};
+/* حساب بعدی همان شخص: فقط همین کارت عوض می‌شود (مبلغ و کلیدها دست نمی‌خورند) */
+ACT.ckIbS=()=>{if(!CK)return;const k=ckSelKey();if(!k)return;const i=k.indexOf(':'),X=ckIbOf(k.slice(0,i),k.slice(i+1)),n=X.A.length;if(n<2)return;
+  CK.ibi=((CK.ibk===k?+CK.ibi||0:0)+1)%n;CK.ibk=k;const c=document.querySelector('#posD .ptm-ibc');if(!c)return;c.outerHTML=ckSelIbH();const nw=document.querySelector('#posD .ptm-ibc');if(nw&&!RM()&&nw.animate)nw.animate([{opacity:.3,transform:'translateX(-10px)'},{opacity:1,transform:'none'}],{duration:220,easing:'cubic-bezier(.2,.9,.3,1)'})};
+/* «کپی همه»: اطلاعات حساب + مبلغ نوشته‌شده روی دستگاه */
+ACT.ckIbAll=async(d,ev)=>{if(!CK)return;ckRead();const k=ckSelKey();if(!k)return;const i=k.indexOf(':'),X=ckIbOf(k.slice(0,i),k.slice(i+1));if(!X.A.length)return;
+  const j=CK.ibk===k?Math.min(+CK.ibi||0,X.A.length-1):0,o=X.A[j],bk=ibBk(o),h=clean(o.h||'')||X.n,cd=ckCard(o.cd),a=Math.round(+CK.amount||0);
+  const t=['به نام '+h,bk?'بانک '+bk:'',o.d?'شبا '+ibanSp('IR'+o.d):'',cd?'کارت '+ckCdSp(cd):'',a>0?'مبلغ '+fmt(a)+' تومان':''].filter(Boolean).join('\n');
+  const el=ev&&ev.target&&ev.target.closest('.iball'),ok=await copyText(t);if(ok){depFx(el,true,'کپی شد');toast('اطلاعات حساب'+(a>0?' و مبلغ':'')+' کپی شد ✓')}else{depFx(el,false,'کپی نشد');cpOut(t,'')}};
