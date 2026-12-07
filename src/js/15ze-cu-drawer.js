@@ -13,7 +13,9 @@ function cdInit(){if(cdEl())return;const w=document.createElement('aside');w.id=
   const z=document.createElement('div');z.id='cdez';z.className='cdez';z.setAttribute('aria-hidden','true');document.body.appendChild(z);cdGest(w,sc,z)}
 /* v101.2 (خواسته صاحب اپ: «تنظیمات با همین انیمیشن کل صفحه باز شود و با دکمه بک یا کشیدن برگردد»): کشوی «حساب کاربری» تمام‌عرض است
    (همان حرکت، صفحه کامل کنار می‌رود)؛ کشیدن به هر دو طرف روی خودش و دکمه برگشت گوشی/مرورگر آن را می‌بندد */
-const cdW=()=>CD.k==='me'?Math.min(innerWidth,560):Math.min(Math.round(innerWidth*.84),340);
+/* v122.4: پهنای ستون برنامه از خود #app (تبلت لمسی = تمام صفحه، کامپیوتر = ۵۶۰) */
+const appW=()=>{const a=document.getElementById('app');return Math.min(innerWidth,(a&&a.offsetWidth)||560)};
+const cdW=()=>CD.k==='me'?appW():Math.min(Math.round(innerWidth*.84),340);
 /* v73.0 روانی مثل Claude: فقط transform و opacity سه عنصر (صفحه، کشو، پرده) و مستقیم روی همان عنصرها —
    نه متغیر روی html (که هر فریم کل صفحه را دوباره حساب می‌کرد)، نه گوشه/سایه متحرک. هنگام کشیدن هر فریم یک بار (rAF)؛
    رها کردن = ادامه با سرعت انگشت (مدت حرکت از فاصله باقی‌مانده و سرعت). */

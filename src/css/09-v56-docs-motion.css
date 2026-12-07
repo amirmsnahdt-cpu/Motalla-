@@ -7554,3 +7554,11 @@ html.whlon,html.whlon body{overflow:hidden}
 .mgx-rl{flex:none;font-style:normal;font-size:11.5px;font-weight:850;color:var(--blu);padding:3px 8px;border-radius:10px;background:var(--blu2)}
 @media (prefers-reduced-motion:reduce){.mgx-fab,.mgx-ub,.mgx-mn,.mgx-mo,.hchb,.mgx-ck.on,.mgx-m.fl .mgx-b{animation:none}}
 .atp-dh{display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:10px 6px 0}.atp-dh b{font-size:13px;font-weight:850}.atp-dh small{font-size:12px;color:var(--mut);font-weight:750}
+/* v122.4 (عکس تبلت صاحب اپ: «کادر دورش کامل نیست»): ستون ۵۶۰ پیکسلی برنامه روی تبلت لمسی کنارهای خاکستری می‌گذاشت
+   و نوار وضعیت آبی تمام‌عرض بود. پهنای ستون = متغیر --aw: کامپیوتر (ماوس) همان ۵۶۰، هر صفحه لمسی پهن‌تر = تمام صفحه.
+   همه جاهایی که ۵۶۰ را فرض می‌کردند (کشوی تنظیمات/حساب‌ها، لبه کشیدن، پنجره‌ها) از همین متغیر می‌خوانند */
+:root{--aw:560px}
+@media (pointer:coarse) and (min-width:561px){:root{--aw:100vw}#app{box-shadow:none}}
+#app{max-width:var(--aw)}
+.sheet{max-width:min(var(--aw),640px)}
+#edgez,.cdw,.cdez{right:max(0px,calc((100vw - var(--aw))/2))}
