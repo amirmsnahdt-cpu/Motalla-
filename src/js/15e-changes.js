@@ -30,6 +30,33 @@ function chgSpOld(eid,x){if(!(+x.new<+x.old))return false;if(!CHSP){CHSP=new Map
   const e=entries.find(z=>String(z.id)===String(eid));if(e&&e.splitOf!=null)return false;const T=CHSP.get(String(eid)),t=Date.parse(x.ts)||0;return !!(T&&T.some(v=>Math.abs(v-t)<150e3))}
 /* خط یک تقسیم: کم شدن مبلغ اصلی = بخشی جدا شد؛ زیاد شدن = بخشی برگشت (ادغام) */
 function chgSpH(z,g){const a=+z.old||0,b=+z.new||0,d=Math.abs(b-a);return `<div class="cgsp"><span class="cgspi">${ic('split')}</span><span class="tx"><b>تقسیم بین بانک‌ها</b><small>${b<a?fmt(d)+' تومان جدا شد و به بانک دیگر رفت':fmt(d)+' تومان از بخش دیگر برگشت'}؛ جمع واریزی همان ماند</small>${g?`<small class="cgspu">${esc(g.user||'—')}، ${esc(entDayL(chgDy(g.ts)))} ساعت <bdi>${hm(g.ts)}</bdi></small>`:''}</span><span class="cgspv"><s>${fmt(a)}</s><b>${fmt(b)}</b></span></div>`}
+/* v123.9 (صاحب اپ، عکس سه کارت بزرگ «تقسیم بین بانک‌ها»: «این قسمت باید اسکرولی باشد، شسته‌رفته و قابل فهم، با رنگ‌ها بازی شود»):
+   تقسیم‌ها در صفحه واریزی = یک خط زمانی فشرده که خودش اسکرول می‌خورد (تازه‌ترین بالا، سرتیتر روز)؛ هر ردیف: مبلغ بزرگ + برچسب رنگی
+   «رفت به بانک دیگر» (بنفش = رنگ «تخصیص‌شده» مسیر پرداخت) یا «برگشت» (طلایی = «در لیست»)، مقصد با لوگوی بانک و وضعیتش (بخشی که همان لحظه ساخته شد،
+   chgSpMatch)، و یک خط کوچک: بخش اصلی قبلی ← جدید · کاربر. سرتیتر بخش: وضعیت با رنگ (سبز = شبا و مبلغ دست‌نخورده، کهربایی = ویرایش شده) */
+const CGTI={o:'<path d="M14 4h6v6"/><path d="M20 4l-8.5 8.5"/><path d="M18 14v4.5a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 4 18.5v-11A1.5 1.5 0 0 1 5.5 6H10"/>',i:'<path d="M20 4l-8.5 8.5"/><path d="M11 6.5v6h6"/><path d="M18 14v4.5a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 4 18.5v-11A1.5 1.5 0 0 1 5.5 6H10"/>'};
+const cgtIc=k=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${CGTI[k]}</svg>`;
+/* بخشی که هر «جدا شد» ساخت: بخش همین واریزی که همان لحظه (±۱۵۰ ثانیه) ساخته شده، اول هم‌مبلغ؛ هر بخش فقط یک بار. برگشت: بخشی که همان لحظه حذف شد */
+function chgSpMatch(S){const M=new Map(),used=new Set();let A=null;try{A=allocMap()}catch(_){}const all=entries.concat(trash||[]);
+  for(const g of S)for(const z of g.L){if(!z.sp)continue;const a=+z.old||0,b=+z.new||0,d=Math.abs(b-a),t=Date.parse(g.ts)||0,e=entries.find(x=>String(x.id)===String(g.eid))||(trash||[]).find(x=>String(x.id)===String(g.eid)),root=String(e&&e.splitOf!=null?e.splitOf:g.eid);
+    let best=null,bs=1e15;for(const p of all){if(!p||p.splitOf==null||String(p.splitOf)!==root||String(p.id)===String(g.eid)||used.has(String(p.id)+(b<a?'o':'i')))continue;
+      const tt=b<a?entAt(p):(p.deletedAt?new Date(p.deletedAt):null);if(!tt||isNaN(tt))continue;const dt=Math.abs(tt.getTime()-t);if(dt>150e3)continue;if(Math.round(+p.amount||0)!==Math.round(d))continue;if(dt<bs){bs=dt;best=p}}
+    if(!best){if(b<a){/* بخش بعداً پاک و ادغام شده (در سطل نیست): همان مبلغ بعدتر «برگشت» خورده */const bk=S.slice(0,S.indexOf(g)).some(h=>h.L.some(y=>y.sp&&+y.new>+y.old&&Math.round(+y.new-+y.old)===Math.round(d)&&!used.has('b'+h.k)&&used.add('b'+h.k)));if(bk)M.set(z,{live:false})}continue}used.add(String(best.id)+(b<a?'o':'i'));const live=entries.some(x=>String(x.id)===String(best.id));let src=null;if(live&&A)try{src=famSrc(best,A)}catch(_){}
+    M.set(z,{p:best,live,src,ok:!!(src&&src.sent&&src.st==='ok')})}
+  return M}
+function chgTlRow(g,z,m){const a=+z.old||0,b=+z.new||0,d=Math.abs(b-a),o=b<a;let to='';
+  if(o){if(m&&!m.live)to=`<span class="cgtw">${ic('restore')}بعداً به همین واریزی برگشت</span>`;
+    else if(m&&m.src&&m.src.st!=='fail'){const st=m.ok?'واریز شد':m.src.sent?'ارسال شده':'تخصیص خورده';to=`${bankBadge((typeof bkNameBank==='function'&&bkNameBank(m.src.name))||m.src.name)||`<i class="cgtb">${ic('bank')}</i>`}<span class="cgtn">به «${esc(m.src.name)}»</span><em class="cgts${m.ok?' ok':m.src.sent?' sn':''}">${st}</em>`}
+    else to=`<i class="cgtb">${ic('bank')}</i><span class="cgtn">${m?'بخش جدا · هنوز بانک ندارد':'به بخش دیگر همین واریزی'}</span>`}
+  else to=`<i class="cgtb">${ic('split')}</i><span class="cgtn">${m&&m.p?'برگشت: بخش «'+fmt(+m.p.amount||d)+'» حذف و به این بخش اضافه شد':'برگشت از بخش دیگر به این بخش'}</span>`;
+  return `<div class="cgtr ${o?'o':'i'}"><div class="cgtx">
+    <div class="cgt1"><span class="cgtd">${cgtIc(o?'o':'i')}</span><b>${fmt(d)}</b><small>تومان</small><time>${hm(g.ts)}</time></div>
+    <div class="cgt2">${to}</div>
+    <div class="cgt3"><span>بخش اصلی <s>${fmt(a)}</s> ← <b>${fmt(b)}</b></span><span class="u">${ic('user')}${esc(g.user||'—')}</span></div></div></div>`}
+function chgTlH(S){const M=chgSpMatch(S);let h='',d0='';for(const g of S){const d=chgDy(g.ts);if(d!==d0){d0=d;h+=`<div class="cgth"><b>${esc(relDay(d))}</b><span>${esc(dates(d).fa)}</span></div>`}for(const z of g.L)if(z.sp)h+=chgTlRow(g,z,M.get(z))}
+  setTimeout(cgTlFit,0);return `<div class="cgtl"><div class="cgtls">${h}</div></div>`}
+/* سایه بالا/پایین فقط وقتی واقعاً ادامه دارد */
+function cgTlFit(){document.querySelectorAll('.cgtl').forEach(w=>{const s=w.firstElementChild;if(!s)return;const p=()=>{const m=s.scrollHeight>s.clientHeight+2;w.classList.toggle('sct',m&&s.scrollTop>4);w.classList.toggle('scb',m&&s.scrollTop+s.clientHeight<s.scrollHeight-4)};if(!s._cgt){s._cgt=1;s.addEventListener('scroll',p,{passive:true})}p()})}
 /* ---------- نمایش مقدارها ---------- */
 const chgDig=v=>String(v||'').replace(/^IR/i,'').replace(/\s/g,'');
 function chgMark(s,o){if(!o||o.length!==s.length)return esc(s);{let k=0;for(let i=0;i<s.length;i++)if(s[i]!==o[i])k++;if(k>8)return esc(s)}/* شبای کاملاً تازه: بی‌رنگ؛ فقط چند رقم عوض‌شده رنگ می‌گیرد */let h='',on=0;for(let i=0;i<s.length;i++){const d=s[i]!==' '&&s[i]!==o[i];if(d&&!on){h+='<u>';on=1}else if(!d&&on){h+='</u>';on=0}h+=esc(s[i])}return h+(on?'</u>':'')}
@@ -83,10 +110,13 @@ function chgFetch(ids,slot,draw){const k=ids.join(','),o=CGX.get(k);if(o&&Date.n
     api('/api/changes?limit=300&docs='+encodeURIComponent(k)).then(r=>{CGX.set(k,{t:Date.now(),rows:r.rows||[],seen:+r.seen||0});const S=$(slot);if(S)S.outerHTML=draw()}).catch(()=>{CGX.set(k,{t:Date.now(),rows:[]});const S=$(slot);if(S)S.outerHTML=draw()})}
   return o?o.rows:null}
 function chgEntH(x){if(!can('chg')||!x)return '';let F;try{F=famOf(x).map(r=>String(r.id))}catch(_){F=[]}const ids=[...new Set([String(x.id),...F])].slice(0,60);
-  const draw=()=>{const R=chgFetch(ids,'cgEnt',draw);if(R==null)return `<div class="esec cgsec" id="cgEnt"><b>سابقه تغییر بعد از ثبت</b><small class="cgss">در حال دریافت…</small></div>`;
-    const A0=chgEvs(R,1e15),EM=chgEMap(),A=A0.filter(g=>!g.sp),S=A0.filter(g=>g.sp),SP=S.length?`<div class="cgspl">${S.map(g=>g.L.map(z=>chgSpH(z,g)).join('')).join('')}</div>`:'';
-    if(!A.length)return `<div class="esec cgsec z" id="cgEnt"><b>سابقه تغییر بعد از ثبت</b><small class="cgss">${ic('check')} بعد از ثبت، شبا و مبلغ این واریزی تغییری نکرده${S.length?'؛ فقط '+(S.length>1?toFa(String(S.length))+' بار ':'')+'بین بانک‌ها تقسیم شد':''}</small>${SP}</div>`;
-    return `<div class="esec cgsec" id="cgEnt"><b>سابقه تغییر بعد از ثبت</b><small class="cgss">${toFa(String(A.length))} بار ویرایش · قدیمی‌ها خط‌خورده، تازه‌ها پررنگ</small><div class="cgin">${A.map(g=>chgCard(g,EM,{noEnt:1,day:1,noCu:1})).join('')}</div>${SP}</div>`};
+  const hd=(cls,st,sub)=>`<div class="cgeh2"><span class="cgehi">${ic('clock')}</span><span class="tx"><b>سابقه تغییر بعد از ثبت</b><span class="cgsr">${st}<small>${sub}</small></span></span></div>`;
+  const draw=()=>{const R=chgFetch(ids,'cgEnt',draw);if(R==null)return `<div class="esec cgsec cgs2" id="cgEnt">${hd('','','در حال دریافت…')}</div>`;
+    const A0=chgEvs(R,1e15),EM=chgEMap(),A=A0.filter(g=>!g.sp),S=A0.filter(g=>g.sp),nS=S.reduce((n,g)=>n+g.L.filter(z=>z.sp).length,0);
+    const st=A.length?`<em class="cgst w">${ic('edit')}${toFa(String(A.length))} ویرایش</em>`:`<em class="cgst ok">${ic('check')}شبا و مبلغ دست‌نخورده</em>`;
+    const sub=A.length?'قبلی خط‌خورده، جدید پررنگ':nS?'فقط بین بانک‌ها تقسیم شد':'بعد از ثبت عوض نشده';
+    const tl=nS?`<div class="cgtt"><b>${ic('split')}تقسیم بین بانک‌ها</b><span>${toFa(String(nS))} بار · جمع واریزی همان ماند</span></div>${chgTlH(S)}`:'';
+    return `<div class="esec cgsec cgs2${A.length?'':' z'}" id="cgEnt">${hd('',st,sub)}${A.length?`<div class="cgin">${A.map(g=>chgCard(g,EM,{noEnt:1,day:1,noCu:1})).join('')}</div>`:''}${tl}</div>`};
   return draw()}
 /* پنجره حساب‌های بانکی مشتری: شباهایی که دیگر روی هیچ واریزی این حساب نیست (قبلی) + سابقه تغییرها */
 function chgCuH(c){if(!can('chg')||!c)return '';const ids=entries.filter(e=>!e.del&&String(mgCu(e))===String(c.id)).map(e=>String(e.id)).slice(-300);if(!ids.length)return '';

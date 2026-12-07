@@ -7763,3 +7763,80 @@ html.atgon,html.atgon body{overflow:hidden}
 .usdkt{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px 5px;border-radius:999px;color:var(--mut);animation:bf3Up .22s ease-out}
 .usdkt svg{width:19px;height:19px}.usdkt em{font-style:normal;font-size:10.5px;font-weight:800;white-space:nowrap}
 .usdkt.on{background:var(--blu2);color:var(--blu)}
+/* v123.9 سابقه تغییر در صفحه واریزی: سرتیتر با وضعیت رنگی + خط زمانی تقسیم‌ها که خودش اسکرول می‌خورد
+   بنفش = بخشی رفت به بانک دیگر (رنگ «تخصیص‌شده»)، طلایی = بخشی برگشت (رنگ «در لیست») */
+.cgs2{--cgo:#6d3fc4;--cgi:#b7861f}
+:root[data-theme="dark"] .cgs2{--cgo:#a78bfa;--cgi:#e3b54d}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .cgs2{--cgo:#a78bfa;--cgi:#e3b54d}}
+.cgs2>b{display:none}
+.cgeh2{display:flex;align-items:center;gap:10px}
+.cgehi{flex:none;width:34px;height:34px;border-radius:11px;display:grid;place-items:center;color:var(--blu);background:color-mix(in srgb,var(--blu) 11%,transparent)}
+.cgehi .i{width:18px;height:18px}
+.cgeh2 .tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.cgeh2 .tx b{font-size:14.5px;font-weight:900}
+.cgeh2 .tx small{font-size:11.5px;line-height:1.5;color:var(--mut);font-weight:700}
+.cgst{flex:none;display:inline-flex;align-items:center;gap:4px;height:26px;padding:0 9px;border-radius:13px;font-style:normal;font-size:11.5px;font-weight:900;white-space:nowrap}
+.cgst .i{width:13px;height:13px}
+.cgst.ok{color:#0f7a3d;background:color-mix(in srgb,#16a34a 13%,transparent)}
+.cgst.w{color:#9a5b00;background:color-mix(in srgb,#f59e0b 17%,transparent)}
+:root[data-theme="dark"] .cgst.ok{color:#4ade80}:root[data-theme="dark"] .cgst.w{color:#fbbf24}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .cgst.ok{color:#4ade80}:root:not([data-theme="light"]) .cgst.w{color:#fbbf24}}
+.cgtt{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:12px 2px 6px}
+.cgtt b{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:900}
+.cgtt b .i{width:15px;height:15px;color:var(--cgo)}
+.cgtt span{font-size:11.5px;font-weight:800;color:var(--mut);white-space:nowrap}
+.cgtl{position:relative;border-radius:16px;background:color-mix(in srgb,var(--ink) 3%,var(--card));box-shadow:inset 0 0 0 1px var(--line)}
+.cgtls{max-height:min(300px,46dvh);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:2px 10px 6px;scrollbar-width:thin}
+.cgtl::before,.cgtl::after{content:"";position:absolute;inset-inline:1px;height:22px;pointer-events:none;opacity:0;transition:opacity .2s;z-index:2}
+.cgtl::before{top:1px;border-radius:16px 16px 0 0;background:linear-gradient(color-mix(in srgb,var(--ink) 3%,var(--card)),transparent)}
+.cgtl::after{bottom:1px;border-radius:0 0 16px 16px;background:linear-gradient(transparent,color-mix(in srgb,var(--ink) 3%,var(--card)))}
+.cgtl.sct::before,.cgtl.scb::after{opacity:1}
+.cgth{position:sticky;top:0;z-index:1;display:flex;align-items:baseline;gap:6px;padding:8px 2px 5px;background:color-mix(in srgb,var(--ink) 3%,var(--card))}
+.cgth b{font-size:12px;font-weight:900}.cgth span{font-size:11px;color:var(--mut);font-weight:700}
+.cgtr{--k:var(--cgo);position:relative;display:flex;gap:10px;padding:8px 0 10px}
+.cgtr.i{--k:var(--cgi)}
+.cgtr+.cgtr::before{content:"";position:absolute;inset-inline-start:15px;top:-10px;height:18px;border-inline-start:2px dotted color-mix(in srgb,var(--mut) 45%,transparent)}
+.cgtd{flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;color:#fff;background:var(--k);box-shadow:0 4px 12px -6px var(--k),0 0 0 3px color-mix(in srgb,var(--k) 16%,transparent);z-index:1}
+.cgtd .i{width:16px;height:16px;stroke-width:2.2}
+.cgtx{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;padding:8px 10px 9px;border-radius:14px;background:var(--card);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--k) 22%,var(--line)),0 2px 8px -6px #0003;border-inline-start:3px solid var(--k)}
+.cgt1{display:flex;align-items:baseline;gap:5px;min-width:0}
+.cgt1>b{font-size:16px;font-weight:900;font-variant-numeric:tabular-nums;color:var(--ink)}
+.cgt1>small{font-size:11px;color:var(--mut);font-weight:700}
+.cgtk{font-style:normal;font-size:11px;font-weight:900;color:var(--k);background:color-mix(in srgb,var(--k) 12%,transparent);padding:2px 7px;border-radius:8px;white-space:nowrap;align-self:center}
+.cgt1 time{margin-inline-start:auto;font-size:11.5px;font-weight:800;color:var(--mut);font-variant-numeric:tabular-nums;white-space:nowrap}
+.cgt2{display:flex;align-items:center;gap:6px;min-width:0;font-size:12.5px;font-weight:800}
+.cgt2 .bkb{flex:none;width:20px;height:20px;font-size:9px}
+.cgtb{flex:none;width:20px;height:20px;border-radius:6px;display:grid;place-items:center;color:var(--k);background:color-mix(in srgb,var(--k) 12%,transparent)}
+.cgtb .i{width:13px;height:13px}
+.cgtn{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cgts{flex:none;font-style:normal;font-size:10.5px;font-weight:900;padding:1px 7px;border-radius:7px;color:#7c3aed;background:color-mix(in srgb,#7c3aed 11%,transparent)}
+.cgts.sn{color:#2152d9;background:color-mix(in srgb,#2152d9 11%,transparent)}
+.cgts.ok{color:#0f7a3d;background:color-mix(in srgb,#16a34a 13%,transparent)}
+.cgtw{display:inline-flex;align-items:center;gap:5px;color:var(--mut);font-weight:800}.cgtw .i{width:14px;height:14px}
+.cgt3{display:flex;align-items:center;gap:8px;min-width:0;font-size:11px;color:var(--mut);font-weight:700}
+.cgt3>span:first-child{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.cgt3 s{opacity:.75}.cgt3 b{color:var(--ink);font-weight:800}
+.cgt3 .u{flex:0 1 auto;min-width:0;margin-inline-start:auto;display:inline-flex;align-items:center;gap:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:42%}
+.cgt3 .u .i{flex:none;width:12px;height:12px}
+.cgs2 .cgin{margin-top:12px}
+.cgt1>b{white-space:nowrap}.cgt1 time{flex:none}
+/* v123.9 جمع‌وجورتر برای گوشی باریک: نشانه رنگی داخل کارت، خط‌ها در صورت نیاز می‌شکنند (چیزی بریده نمی‌شود) */
+.cgeh2{align-items:flex-start}.cgehi{margin-top:2px}
+.cgsr{display:flex;align-items:center;flex-wrap:wrap;gap:4px 7px;margin-top:3px}
+.cgsr small{font-size:11.5px;color:var(--mut);font-weight:700;line-height:1.5}
+.cgst{height:24px;font-size:11px}
+.cgtt{flex-wrap:wrap;row-gap:2px}.cgtt b{white-space:nowrap}
+.cgtls{padding:2px 7px 6px}
+.cgtr{padding:4px 0 6px}
+.cgtr+.cgtr::before{display:none}
+.cgtd{width:24px;height:24px;color:var(--k);background:color-mix(in srgb,var(--k) 15%,transparent);box-shadow:none;align-self:center}
+.cgtd .i{width:14px;height:14px}
+.cgt1{align-items:center}
+.cgt2{flex-wrap:wrap;row-gap:4px}
+.cgtn{flex:0 1 auto}
+.cgt3{flex-wrap:wrap;row-gap:2px}
+.cgt3>span:first-child{white-space:normal;overflow:visible}
+.cgt3 .u{max-width:100%}
+.cgth{top:-2px;margin-inline:-7px;padding-inline:9px}
+.cgt1{flex-wrap:wrap;row-gap:2px}
+.cgtd{z-index:auto}.cgth{z-index:3}.cgtls{border-radius:16px}
