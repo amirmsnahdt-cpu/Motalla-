@@ -206,10 +206,11 @@ function hsPaintQ(){const V=$('view'),w=V&&V.querySelector('.hs9w'),bar=w&&w.que
   const b0=bar.querySelector('.x'),b1=n.querySelector('.stmbar .x'),I=$('hsQ');if(b0&&!b1)b0.remove();else if(!b0&&b1&&I)I.after(b1);
   while(bar.nextSibling)bar.nextSibling.remove();const bar1=n.querySelector('.stmbar'),F=document.createDocumentFragment();let x=bar1?bar1.nextSibling:null;while(x){const nx=x.nextSibling;F.appendChild(x);x=nx}bar.after(F);
   if(typeof phPaint==='function')try{phPaint(w)}catch(e){}hsMoreObs()}
-function hsBindQ(){hsMoreObs();const I=$('hsQ');if(!I||I._hs)return;I._hs=1;let comp=0;
-  const run=()=>{clearTimeout(I._t);I._t=setTimeout(()=>{if(comp)return;if(HS.q===I.value)return;HS.q=I.value;HS.lim=40;const v=$('view'),y=v?v.scrollTop:0;hsPaintQ();if(v)v.scrollTop=Math.min(y,v.scrollHeight)},200)};
-  I.addEventListener('compositionstart',()=>{comp=1});I.addEventListener('compositionend',()=>{comp=0;run()});
-  I.oninput=run;I.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();clearTimeout(I._t);comp=0;HS.q=I.value;hsPaintQ();I.blur()}}}
+function hsBindQ(){hsMoreObs();const I=$('hsQ');if(!I||I._hs)return;I._hs=1;
+  /* کادر جستجو دست نمی‌خورد، پس وسط نوشتن یک کلمه در کیبورد اندروید (composition) هم فهرست بی‌خطر به‌روز می‌شود */
+  const run=()=>{clearTimeout(I._t);I._t=setTimeout(()=>{if(!I.isConnected||HS.q===I.value)return;HS.q=I.value;HS.lim=40;const v=$('view'),y=v?v.scrollTop:0;hsPaintQ();if(v)v.scrollTop=Math.min(y,v.scrollHeight)},200)};
+  I.addEventListener('compositionend',run);
+  I.oninput=run;I.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();clearTimeout(I._t);HS.q=I.value;hsPaintQ();I.blur()}}}
 ACT.hsQClr=()=>{HS.q='';HS.lim=40;const I=$('hsQ');if(I&&I.isConnected){I.value='';hsPaintQ();I.focus()}else render()};
 ACT.hsEv=d=>{HS.ev=HS.ev===d.v&&d.v!=='all'?'all':d.v;HS.lim=40;render()};
 function hsOth(){const f=HS.f,t=HS.t,a=hsUtc(f),b=hsUtc(t,1);let n=0;HS.f=HS.t='';try{n=hsFilt(hsRange()).filter(x=>{const v=Date.parse(x.ts);return !((a==null||v>=a)&&(b==null||v<b))}).length}finally{HS.f=f;HS.t=t}return n}
