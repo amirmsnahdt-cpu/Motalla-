@@ -206,10 +206,13 @@ setInterval(()=>{if(TOKEN&&document.visibilityState!=='visible')syncNow()},60000
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&TOKEN){syncNow();if(SY.updNote&&cur==='home'&&$('ov').classList.contains('hide'))location.reload()}});
 window.addEventListener('online',()=>syncSoon(100));
 /* ---------- عکس رسیدها روی سرور ---------- */
-{const _put=imgPut,_get=imgGet,_del=imgDel;
-  imgPut=async(k,v)=>{const ok=await _put(k,v);if(TOKEN)api('/api/img/'+encodeURIComponent(k),{data:v},'PUT').catch(e=>{if(e&&e.status===403){toastBg(e.message);return}const q=ls.get('m_imgq',[]);if(!q.includes(k)){q.push(k);rawSet('m_imgq',q)}});return ok};
-  imgGet=async k=>{let v=await _get(k);if(!v&&TOKEN){try{const j=await api('/api/img/'+encodeURIComponent(k));if(j&&j.data){v=j.data;_put(k,v)}}catch(e){}}return v};
-  imgDel=async k=>{await _del(k);if(TOKEN)api('/api/img/'+encodeURIComponent(k),undefined,'DELETE').catch(e=>{if(e&&e.status===403)toastBg(e.message)})}}
+/* v124.8: imgL = فقط حافظه خود گوشی (برای عکس کوچک)؛ IMGF = یک دانلود برای هر کلید حتی اگر چند جا هم‌زمان بخواهند */
+let imgL=null;const IMGF=new Map();
+{const _put=imgPut,_get=imgGet,_del=imgDel;imgL={get:_get,put:_put,del:_del};
+  imgPut=async(k,v)=>{const ok=await _put(k,v);if(TOKEN)api('/api/img/'+encodeURIComponent(k),{data:v},'PUT').catch(e=>{if(e&&e.status===403){toastBg(e.message);return}const q=ls.get('m_imgq',[]);if(!q.includes(k)){q.push(k);rawSet('m_imgq',q)}});
+    /* v124.8: هر عکس تازه همان لحظه نسخه کوچک هم می‌گیرد (گوشی‌های دیگر فقط همان را برای فهرست‌ها دانلود می‌کنند) */if(!/\.t$/.test(k)&&typeof v==='string'&&v.startsWith('data:image/')&&typeof thFromFull==='function')setTimeout(()=>{thFromFull(k,v,1)},60);return ok};
+  imgGet=k=>{if(IMGF.has(k))return IMGF.get(k);const p=(async()=>{let v=await _get(k);if(!v&&TOKEN){try{const j=await api('/api/img/'+encodeURIComponent(k));if(j&&j.data){v=j.data;_put(k,v)}}catch(e){}}return v})().finally(()=>IMGF.delete(k));IMGF.set(k,p);return p};
+  imgDel=async k=>{await _del(k);if(!/\.t$/.test(k)){try{await _del(k+'.t')}catch(e){}if(typeof THM!=='undefined')THM.delete(k)}if(TOKEN)api('/api/img/'+encodeURIComponent(k),undefined,'DELETE').catch(e=>{if(e&&e.status===403)toastBg(e.message)})}}
 async function flushImgs(){const q=ls.get('m_imgq',[]);if(!q.length)return;const left=[];for(const k of q){try{const v=await imgGet(k);if(v)await api('/api/img/'+encodeURIComponent(k),{data:v},'PUT')}catch(e){if(!(e&&e.status===403))left.push(k)}}rawSet('m_imgq',left)}
 /* ---------- صفحه ورود و راه‌اندازی ---------- */
 function showAuth(msg){const a=$('auth');a.classList.remove('hide');a.innerHTML=`<div class="authc"><div class="amk amlg" role="img" aria-label="طلای مطلا"></div><b class="atl">بده بستون</b><small class="ast">طلای مطلا</small><div class="aspin">در حال اتصال…</div></div>`;

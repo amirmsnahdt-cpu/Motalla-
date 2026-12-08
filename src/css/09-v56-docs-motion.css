@@ -8053,3 +8053,6 @@ a.btn.bk9dl svg{width:20px;height:20px}
 .txr .bri.txph{position:relative;padding:0;overflow:hidden;border-radius:12px;background:var(--seg);cursor:zoom-in}
 .txr .bri.txph img{width:100%;height:100%;object-fit:cover;display:block}
 .txr .bri.txph em{position:absolute;bottom:3px;left:3px;min-width:16px;height:16px;padding:0 3px;border-radius:8px;background:#000a;color:#fff;font-style:normal;font-size:10px;font-weight:800;line-height:16px;text-align:center}
+/* v124.8 نمایشگر عکس: تا رسیدن عکس کامل، نسخه کوچک + چرخنده */
+.zv .zvs{position:relative}
+.zv.zld .zvs::after{content:'';position:absolute;top:50%;left:50%;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;border:3px solid #ffffff40;border-top-color:#fff;animation:imgspin .8s linear infinite;pointer-events:none}

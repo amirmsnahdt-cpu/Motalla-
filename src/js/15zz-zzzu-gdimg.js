@@ -9,8 +9,8 @@ const gimOf=k=>{try{const g=cfgRec().gimg;return (g&&k&&g[k])||''}catch(_){retur
 function gimThumb(src){return new Promise(res=>{const im=new Image();im.onload=()=>{try{const m=160,s=Math.min(1,m/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.width*s));c.height=Math.max(1,Math.round(im.height*s));c.getContext('2d').drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',.8))}catch(_){res(src)}};im.onerror=()=>res('');im.src=src})}
 /* بارگیری تنبل: بعد از ساخته شدن HTML، همه <img data-gk> با همین کلید پر می‌شوند */
 /* v124.7: صف کوچک (دو عکس هم‌زمان) — صورت‌حساب‌های پرعکس همه عکس‌ها را یک‌جا باز نکنند */
-const GIMQ=[];let gimRun=0;function gimNext(){while(gimRun<2&&GIMQ.length){const f=GIMQ.shift();gimRun++;f().finally(()=>{gimRun--;gimNext()})}}
-function gimLoad(key){if(!key||GIMC.has(key)||GIML.has(key))return;GIML.add(key);GIMQ.push(async()=>{let t='';try{const v=await imgGet(key);if(v)t=await gimThumb(v)}catch(_){}GIML.delete(key);GIMC.set(key,t);
+const GIMQ=[];let gimRun=0;function gimNext(){while(gimRun<4&&GIMQ.length){const f=GIMQ.shift();gimRun++;f().finally(()=>{gimRun--;gimNext()})}}
+function gimLoad(key){if(!key||GIMC.has(key)||GIML.has(key))return;GIML.add(key);GIMQ.push(async()=>{let t='';try{t=(await imgThumb(key))||''}catch(_){}GIML.delete(key);GIMC.set(key,t);
   document.querySelectorAll('img.gdim').forEach(im=>{if(im.dataset.gk!==key)return;if(t)im.src=t;else{const p=im.parentElement;if(p){p.classList.remove('gdph');im.replaceWith(document.createRange().createContextualFragment(ic(p.dataset.gi||'ring')))}}})});setTimeout(gimNext,0)}
 const gimImg=key=>{const t=GIMC.get(key);if(t==null)gimLoad(key);return `<img class="gdim" data-gk="${esc(key)}"${t?` src="${t}"`:''} alt="" draggable="false">`};
 /* ردیف فهرست سند: نماد ردیف همان عکس کالا می‌شود */

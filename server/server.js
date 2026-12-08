@@ -725,8 +725,9 @@ async function handle(req, res) {
   if (p === '/api/imgs/scan' && req.method === 'GET') {
     if (me.role !== 'admin') return bad(res, 403, 'فقط مدیر دسترسی دارد');
     const after = String(url.searchParams.get('after') || ''), lim = Math.max(1, Math.min(60, +url.searchParams.get('n') || 30));
-    const rows = db.prepare('SELECT k, LENGTH(data) n, updated_at at FROM imgs WHERE k > ? ORDER BY k LIMIT ?').all(after, lim);
-    const left = db.prepare('SELECT COUNT(*) c FROM imgs WHERE k > ?').get(after).c;
+    /* v124.8: نسخه‌های کوچک («k.t») جزو فهرست نیستند؛ t = آیا این عکس نسخه کوچک روی سرور دارد (گوشی مدیر برای بقیه می‌سازد) */
+    const rows = db.prepare("SELECT k, LENGTH(data) n, updated_at at, EXISTS(SELECT 1 FROM imgs b WHERE b.k = imgs.k || '.t') t FROM imgs WHERE k > ? AND k NOT LIKE '%.t' ORDER BY k LIMIT ?").all(after, lim);
+    const left = db.prepare("SELECT COUNT(*) c FROM imgs WHERE k > ? AND k NOT LIKE '%.t'").get(after).c;
     return send(res, 200, { rows, left });
   }
   if (p === '/api/imgs/compact' && req.method === 'POST') {
@@ -752,14 +753,16 @@ async function handle(req, res) {
       const old = q.getImg.get(k);
       if (old && old.data === b.data) return send(res, 200, { ok: true });
       if (old && !mayChange) return bad(res, 403, 'تغییر عکس برای حساب شما مجاز نیست');
-      if (me.role !== 'admin' && !imgQuota(me.id, b.data.length)) return bad(res, 429, 'سقف عکس امروز برای حساب شما پر شده؛ فردا دوباره یا از مدیر بخواهید');
-      tx(() => { if (old) q.keepOldImg.run(now(), me.name, k); q.putImg.run(k, b.data, now()); });
+      /* v124.8: «k.t» = نسخه کوچک همان عکس (۴۰۰ پیکسل) که گوشی‌ها می‌سازند؛ در سقف روزانه حساب نمی‌شود و نسخه قبلی‌اش نگه داشته نمی‌شود */
+      const th = /\.t$/.test(k) && b.data.length <= 160000;
+      if (me.role !== 'admin' && !th && !imgQuota(me.id, b.data.length)) return bad(res, 429, 'سقف عکس امروز برای حساب شما پر شده؛ فردا دوباره یا از مدیر بخواهید');
+      tx(() => { if (old && !th) q.keepOldImg.run(now(), me.name, k); q.putImg.run(k, b.data, now()); if (old && !th) q.delImg.run(k + '.t'); });
       return send(res, 200, { ok: true });
     }
     if (req.method === 'DELETE') {
       if (!q.getImg.get(k)) return send(res, 200, { ok: true });
       if (!mayChange) return bad(res, 403, 'حذف عکس برای حساب شما مجاز نیست');
-      tx(() => { q.keepOldImg.run(now(), me.name, k); q.delImg.run(k); });
+      tx(() => { q.keepOldImg.run(now(), me.name, k); q.delImg.run(k); if (!/\.t$/.test(k)) q.delImg.run(k + '.t'); });
       return send(res, 200, { ok: true });
     }
   }
@@ -993,7 +996,7 @@ function diskInfo() {
   let total = 0, free = 0; try { const st = fs.statfsSync(DATA_DIR); total = st.blocks * st.bsize; free = st.bavail * st.bsize; } catch (e) { }
   const sz = f => { try { return fs.statSync(f).size; } catch (e) { return 0; } };
   const dbSize = sz(path.join(DATA_DIR, 'motalla.db')) + sz(path.join(DATA_DIR, 'motalla.db-wal'));
-  const imgs = db.prepare('SELECT COUNT(*) n, COALESCE(SUM(LENGTH(data)),0) b FROM imgs').get();
+  const imgs = db.prepare("SELECT COALESCE(SUM(k NOT LIKE '%.t'),0) n, COALESCE(SUM(LENGTH(data)),0) b FROM imgs").get();
   const bks = listBackups(), old = db.prepare('SELECT COUNT(*) n, COALESCE(SUM(LENGTH(data)),0) b FROM imgs_old').get();
   /* v124.5: جای فضا دقیق‌تر: نسخه‌های قبلی عکس‌های عوض‌شده (۹۰ روز)، فضای خالی داخل پایگاه داده (بعد از پاک شدن/کوچک شدن عکس‌ها دوباره برای عکس تازه استفاده می‌شود)، فایل کامل آماده دانلود */
   let fp = 0; try { fp = db.prepare('PRAGMA freelist_count').get().freelist_count * db.prepare('PRAGMA page_size').get().page_size; } catch (e) { }

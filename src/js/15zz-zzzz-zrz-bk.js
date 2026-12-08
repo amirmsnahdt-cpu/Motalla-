@@ -41,16 +41,19 @@ document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest
 /* ---------- جای دیسک: کوچک کردن عکس‌های قبلی (فقط مدیر، روی همین گوشی) ---------- */
 const CMPK='m_cmp',CMPMIN=140000,CMPM=1600,CMPQ=.72;
 let CMP=null;
-function cmpSt(){if(!CMP){let o={};try{o=JSON.parse(LS.getItem(CMPK)||'{}')||{}}catch(e){}CMP={after:o.after||'',done:+o.done||0,saved:+o.saved||0,fin:+o.fin||0,run:0,left:null,wl:null}}return CMP}
-function cmpSave(){const C=cmpSt();try{LS.setItem(CMPK,JSON.stringify({after:C.after,done:C.done,saved:C.saved,fin:C.fin}))}catch(e){}}
+/* v124.8: دور قبلی (بدون ساختن نسخه کوچک) حساب نیست؛ v:2 = این دور نسخه کوچک هم می‌سازد */
+function cmpSt(){if(!CMP){let o={};try{o=JSON.parse(LS.getItem(CMPK)||'{}')||{}}catch(e){}if((+o.v||0)<2)o={saved:+o.saved||0};CMP={after:o.after||'',done:+o.done||0,saved:+o.saved||0,fin:+o.fin||0,run:0,left:null,wl:null}}return CMP}
+function cmpSave(){const C=cmpSt();try{LS.setItem(CMPK,JSON.stringify({v:2,after:C.after,done:C.done,saved:C.saved,fin:C.fin}))}catch(e){}}
 function cmpOne(src){return new Promise(res=>{const im=new Image();im.onload=()=>{try{const s=Math.min(1,CMPM/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.width*s));c.height=Math.max(1,Math.round(im.height*s));
   const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);const d=c.toDataURL('image/jpeg',CMPQ);c.width=c.height=1;res(d)}catch(e){res(null)}};im.onerror=()=>res(null);im.src=src})}
 async function cmpRun(){const C=cmpSt();if(C.run)return;C.run=1;C.fin=0;C.err='';cmpSave();bkPaint(1);
   try{C.wl=navigator.wakeLock?await navigator.wakeLock.request('screen'):null}catch(e){C.wl=null}
   try{for(;;){if(!C.run||cur!=='backups')break;
       const r=await api('/api/imgs/scan?n=24&after='+encodeURIComponent(C.after));C.left=r.left;if(!r.rows.length){C.fin=1;break}
-      let i=0;const W=async()=>{while(C.run&&i<r.rows.length){const x=r.rows[i++];if(x.n>CMPMIN){try{const o=await api('/api/img/'+encodeURIComponent(x.k));
-            if(o&&typeof o.data==='string'&&o.data.startsWith('data:image/jpeg')){const d=await cmpOne(o.data);if(d&&d.length<x.n*.85){const w=await api('/api/imgs/compact',{k:x.k,data:d,at:x.at});if(w&&w.ok)C.saved+=w.saved}}}catch(e){}}
+      /* v124.8: هر عکسی که نسخه کوچک روی سرور ندارد (x.t) همین‌جا نسخه کوچک هم می‌گیرد تا گوشی‌های دیگر فهرست‌ها را سریع ببینند */
+      let i=0;const W=async()=>{while(C.run&&i<r.rows.length){const x=r.rows[i++];if(/\.t$/.test(x.k)){C.done++;continue}if(x.n>CMPMIN||!x.t){try{const o=await api('/api/img/'+encodeURIComponent(x.k));
+            if(o&&typeof o.data==='string'&&o.data.startsWith('data:image/')&&!x.t){try{if(await thFromFull(x.k,o.data,0)){await api('/api/img/'+encodeURIComponent(x.k+'.t'),{data:THM.get(x.k)},'PUT');C.th=(C.th||0)+1}}catch(e){}}
+            if(x.n>CMPMIN&&o&&typeof o.data==='string'&&o.data.startsWith('data:image/jpeg')){const d=await cmpOne(o.data);if(d&&d.length<x.n*.85){const w=await api('/api/imgs/compact',{k:x.k,data:d,at:x.at});if(w&&w.ok)C.saved+=w.saved}}}catch(e){}}
           C.done++;cmpPaint()}};
       await Promise.all([W(),W(),W()]);if(!C.run)break;C.after=r.rows[r.rows.length-1].k;cmpSave()}}
   catch(e){C.err=e&&e.status===404?'این ابزار بعد از به‌روز شدن سرور (استقرار روی لیارا) کار می‌کند':e.message||'خطا'}
@@ -67,5 +70,5 @@ function bkDiskH(){if(!isAdmin()||!BK||!BK.imgCount)return '';const C=cmpSt(),T=
       <div class="bk9a"><button type="button" class="btn bkgo sm" data-act="cmpGo">${started?'ادامه کوچک کردن':'شروع کوچک کردن'}</button></div>`;
   const old=BK.oldImgBytes||0;
   return `<div class="bk9d"><div class="bk9h">${ic('gal')}<b>کوچک کردن عکس‌های قبلی</b></div>
-    <div class="bk9n">عکس‌ها با همان کیفیت خوانا (رسید و کالا) دوباره فشرده می‌شوند؛ عکسی که کوچک‌تر نشود دست نمی‌خورد. جای آزادشده برای عکس‌های تازه دوباره استفاده می‌شود، پس دیسک تا مدت‌ها پر نمی‌شود.</div>${row}
+    <div class="bk9n">عکس‌ها با همان کیفیت خوانا (رسید و کالا) دوباره فشرده می‌شوند؛ عکسی که کوچک‌تر نشود دست نمی‌خورد. جای آزادشده برای عکس‌های تازه دوباره استفاده می‌شود، پس دیسک تا مدت‌ها پر نمی‌شود. هم‌زمان برای هر عکس قدیمی «نسخه کوچک» ساخته می‌شود تا عکس‌ها در فهرست‌ها و سندها روی همه گوشی‌ها سریع باز شوند.</div>${row}
     <div class="bk9l"><span>${ic('check')} عکس‌های تازه از این نسخه خودشان حدود یک‌سوم کوچک‌تر ذخیره می‌شوند.</span>${old?`<span>${ic('clock')} نسخه‌های قبلی عکس‌های عوض‌شده (${fsz(old)}) بعد از ۹۰ روز خودشان پاک می‌شوند.</span>`:''}<span>${ic('info')} اگر باز هم جا کم آمد: در پنل لیارا، دیسک «data» را بزرگ‌تر کنید.</span></div></div>`}
