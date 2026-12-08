@@ -172,7 +172,7 @@ ACT.skSave=()=>{if(!SKX)return;if(!stkCan()){toast('اصلاح موجودی فق
   c.gstk={...(c.gstk||{}),[r.k]:{w:nw,n:nn,at:now}};c.gstkL=[{k:r.k,at:now,by:who(),w0:r.w,n0:r.n,w:nw,n:nn},...(c.gstkL||[])].slice(0,80);
   saveCu();window.__gsc=null;window.__abp=null;const u=r.isX?((XA[r.k]||{}).u||'عدد'):'گرم',fx=v=>r.isX?gdSgn(v,qFmt):gdSgn(v,wFmt);
   logA('cust','اصلاح موجودی کالا',r.t+' | از '+fx(r.isX?r.n:r.w)+' به '+fx(r.isX?nn:nw)+' '+u+(!r.isX&&z.hn&&z.dn?' | تعداد '+qFmt(nn):''));
-  SKX=null;closeSheet();stkRe();if(typeof gdRe==='function')gdRe();toast('موجودی «'+r.t+'» اصلاح شد · '+fx(r.isX?nn:nw)+' '+u)};
+  SKX=null;closeSheet();stkRe();if(typeof gdRe==='function')gdRe();/* v125.0: پله «آبشده موجود» باز در سند هم تازه شود */if(cur==='sell'&&sv&&sv.qa&&(sv.qa.k||sv.qa.x)&&typeof stRe==='function')setTimeout(()=>{try{stRe()}catch(e){}},30);toast('موجودی «'+r.t+'» اصلاح شد · '+fx(r.isX?nn:nw)+' '+u)};
 
 /* ---- v96.1 آبشده‌های موجود (خواسته صاحب اپ، مثل پنجره «تسویه با آبشده» کیمیا: «وقتی می‌خواهیم آبشده تحویل بدهیم فهرست آبشده‌های موجود خودمان را بدهد») ----
    هر ردیف خرید/دریافت آبشده = یک «تکه» با شناسه ثابت pid (ردیف‌های قدیمی: L<شناسه سند>:<ردیف>). ردیف فروش/تحویل آبشده می‌تواند با pc به یک تکه وصل شود.
@@ -209,11 +209,20 @@ const abNm=p=>p.base?'موجودی قبلی':[p.ang?'انگ '+toFa(String(p.ang)
 const abSub=p=>p.base?'از اصلاح موجودی · '+abDate(p):[p.cu?'از '+p.cu:'',abDate(p),p.no?'سند '+toFa(String(p.no)):''].filter(Boolean).join(' · ');
 const abAyT=p=>p.sh?'شرطی':'عیار '+toFa(String(p.ay));
 /* پله اول اختیاری ردیف فروش/تحویل آبشده: انتخاب از آبشده‌های موجود (وزن، عیار، انگ و آزمایشگاه همان تکه پر می‌شود) */
-function stPcS(o){const L=abList();if(!L.length&&!o.pc)return [];
+/* v125.0 (صاحب اپ، عکس «فروش › آبشده» بدون فهرست: «لیست آبشده‌ها این‌جا نیست؟»): پله «آبشده موجود» دیگر بی‌صدا حذف نمی‌شود.
+   فهرست خالی = پله در نوار پله‌ها با «ندارد» می‌ماند (ردیف از پله وزن شروع می‌شود، skip0) و زدنش توضیح می‌دهد چرا خالی است:
+   موجودی آبشده برنامه صفر/منفی (فروش و تحویل آبشده بیشتر از خرید و دریافت ثبت‌شده) یا همه تکه‌ها در ردیف‌های همین سند انتخاب شده‌اند؛ با «اصلاح موجودی آبشده» همین‌جا. */
+function abNoneH(){const G=gdStockAll(),w=(G.get('آبشده')||{}).w||0,ws=(G.get(STK_SH)||{}).w||0,inDoc=abBase(sv&&sv.edit?sv.edit.tx:'').some(p=>p.av>0.0004);
+  const t=inDoc?'همه آبشده‌های موجود در ردیف‌های همین سند انتخاب شده‌اند':'آبشده‌ای در موجودی برنامه نیست';
+  const s=inDoc?'برای فروش بیشتر، وزن همین ردیف را بزنید یا موجودی را اصلاح کنید':w+ws<=0.0004?'در برنامه فروش و تحویل آبشده بیشتر از خرید و دریافت آبشده ثبت شده است. خرید آبشده را با «خرید › آبشده» ثبت کنید یا موجودی واقعی را این‌جا اصلاح کنید':'تکه‌های خریداری‌شده پیدا نشد؛ موجودی را اصلاح کنید';
+  return `<div class="abn0"><span class="abn0i">${ic('coin')}</span><b>${t}</b><small class="abn0m">موجودی آبشده در برنامه: <em${w<0?' class="ng"':''}>${gdSgn(w,wFmt)} گرم</em>${ws?` · آبشده شرطی: <em${ws<0?' class="ng"':''}>${gdSgn(ws,wFmt)} گرم</em>`:''}</small><small>${s}</small>
+    <div class="abn0b">${stkCan()?`<button type="button" class="abn0f" data-act="stkFix" data-k="آبشده">${ic('edit')}اصلاح موجودی</button>`:''}<button type="button" class="abn0n" data-act="stPickV" data-v="-">ادامه بدون انتخاب</button></div></div>`}
+function stPcS(o){const L=abList(),E=!L.length&&!o.pc;
   return [stS('pc','آبشده موجود','','pick',()=>o.pc||'',v=>{if(v==='-'){o.pc='';return}const p=abList().find(z=>z.key===v);if(!p)return;o.pc=p.key;if(o.sh!==1&&p.ay)o.ay=p.ay;if(p.lab)o.lab=p.lab;if(p.ang)o.ang=p.ang;if(p.av>0){o.w=String(p.av);o.amT='';if('am' in o)o.am=''}},
     {opt:1,tbl:(L2,v)=>abTblH(L2.filter(x=>x.p).map(x=>x.p),{pick:1,cur:v,none:L2.some(x=>x.v==='-')}),
      opts:()=>[...L.map(p=>({v:p.key,p,t:abNm(p),sub:abSub(p),amt:wFmt(p.av)+' گرم',lab:esc(abAyT(p))+(p.av<p.w-0.0004?' · از '+wFmt(p.w):''),ico:'coin',cls:'ab abc'})),{v:'-',t:'بدون انتخاب',sub:'آبشده‌ای که در این فهرست نیست',ico:'plus'}],
-     lab0:v=>{const p=v&&abBase(sv.edit?sv.edit.tx:'').find(z=>z.key===v);return p?abNm(p):''}})]}
+     ...(E?{skip0:1,tbl:()=>abNoneH()}:{}),
+     lab0:v=>{const p=v&&abBase(sv.edit?sv.edit.tx:'').find(z=>z.key===v);return p?abNm(p):E?'ندارد':''}})]}
 /* وزن ردیف از موجودی تکه انتخاب‌شده بیشتر نشود */
 function stPcN(o){if(!o.pc)return {};const p=abList().find(z=>z.key===o.pc);if(!p)return {};return {need:()=>(parseFloat(o.w)||0)>p.av+0.0004,msg:'وزن از موجودی این آبشده بیشتر است · موجود '+wFmt(p.av)+' گرم'}}
 /* تسویه طلا (تحویل آبشده): همان تکه‌ها به شکل برچسب بالای وزن */

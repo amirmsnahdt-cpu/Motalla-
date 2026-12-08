@@ -8056,3 +8056,18 @@ a.btn.bk9dl svg{width:20px;height:20px}
 /* v124.8 نمایشگر عکس: تا رسیدن عکس کامل، نسخه کوچک + چرخنده */
 .zv .zvs{position:relative}
 .zv.zld .zvs::after{content:'';position:absolute;top:50%;left:50%;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;border:3px solid #ffffff40;border-top-color:#fff;animation:imgspin .8s linear infinite;pointer-events:none}
+/* v125.0: پله «آبشده موجود» وقتی فهرست خالی است — یک کارت توضیح به جای حذف بی‌صدای پله */
+#qa .abn0{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding:16px 14px 14px;margin:4px 2px;border-radius:18px;background:color-mix(in srgb,#c9992e 9%,var(--card));box-shadow:inset 0 0 0 1px color-mix(in srgb,#c9992e 30%,transparent)}
+#qa .abn0i{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:linear-gradient(145deg,#ecd08a,#c9992e);color:#3b2a06;box-shadow:0 6px 16px -8px #c9992e}
+#qa .abn0i svg{width:22px;height:22px}
+#qa .abn0>b{font-size:15px;font-weight:900;color:var(--ink);line-height:1.5}
+#qa .abn0>small{font-size:12.5px;color:var(--mut);line-height:1.7}
+#qa .abn0 .abn0m{color:var(--ink);font-weight:600}
+#qa .abn0 .abn0m em{font-style:normal;font-weight:900;font-variant-numeric:tabular-nums}
+#qa .abn0 .abn0m em.ng{color:#b4232c}
+#qa .abn0b{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:6px;width:100%}
+#qa .abn0b button{flex:1 1 140px;min-height:42px;border-radius:14px;font-weight:800;font-size:13.5px;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0 12px}
+#qa .abn0b button svg{width:17px;height:17px}
+#qa .abn0f{background:linear-gradient(145deg,#ecd08a,#c9992e);color:#3b2a06;box-shadow:0 8px 18px -10px #c9992e}
+#qa .abn0n{background:var(--card);color:var(--blu);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--blu) 40%,transparent)}
+html[data-theme=dark] #qa .abn0 .abn0m em.ng{color:#ff8a8f}
