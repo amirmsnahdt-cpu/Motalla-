@@ -10,6 +10,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: '17' }
       - uses: gradle/actions/setup-gradle@v4
@@ -50,4 +51,5 @@ jobs:
           if git diff --cached --quiet; then exit 0; fi
           git commit -m "فایل نصب اندروید جدید برای دانلود از سرور"
           # فقط main؛ استقرار لیارا با کار «استقرار روی لیارا» انجام می‌شود
-          git push origin HEAD:main
+          # اگر در همین فاصله کامیت تازه‌ای روی main رفته، اول به آن می‌رسیم (وگرنه push رد می‌شود و فایل نصب روی سرور کهنه می‌ماند)
+          for i in 1 2 3; do git pull --rebase origin main && git push origin HEAD:main && exit 0; sleep $((i*5)); done; exit 1
