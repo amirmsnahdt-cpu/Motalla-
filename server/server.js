@@ -999,7 +999,7 @@ function diskInfo() {
   return { total, free, dbSize, imgCount: imgs.n, imgBytes: imgs.b, oldImgCount: old.n, oldImgBytes: old.b, dbFree: fp, fullSize, backups: bks, backupsSize: bks.reduce((a, b) => a + b.size, 0) };
 }
 // هر ۳۰ دقیقه: اگر ساعت تهران از ۳ گذشته و نسخه امروز ساخته نشده، بساز (بعد از هر راه‌اندازی هم بررسی می‌شود)
-function backupTick() { cleanUploads(); try { const h = new Date(Date.now() + 3.5 * 3600e3).getUTCHours(); if (h >= 3 || !listBackups().length) makeBackup(false); } catch (e) { console.error('backup failed', e); } }
+function backupTick() { cleanUploads(); try { fullPub(); } catch (e) { } /* v124.5: فایل کامل منقضی‌شده جای دیسک نگیرد */ try { const h = new Date(Date.now() + 3.5 * 3600e3).getUTCHours(); if (h >= 3 || !listBackups().length) makeBackup(false); } catch (e) { console.error('backup failed', e); } }
 setTimeout(backupTick, 60e3).unref(); setInterval(backupTick, 30 * 60e3).unref();
 /* بازگردانی: اسناد به وضعیت نسخه پشتیبان برمی‌گردند (کاربران و عکس‌ها دست نمی‌خورند)؛ همه گوشی‌ها با همگام‌سازی بعدی به‌روز می‌شوند */
 function restoreBackup(name, byName) {
