@@ -189,7 +189,7 @@ function abBase(ex,cut){ex=ex==null?'':String(ex);const C=window.__abp;if(!cut&&
   const shA=o=>o.sh===1||(!!cut&&o.sh===2&&!!o.sht&&String(o.sht).slice(0,10)>cut);
   const out=(pc,w,sh)=>{if(!(w>0))return;if(pc)U.set(pc,(U.get(pc)||0)+w);else if(sh)freeS+=w;else free+=w};
   for(const c of custs){if(!c||c.del||c.sys)continue;for(const t of c.txs||[]){if(!t||t.del||t.type!=='inv'||(cut&&(!t.date||t.date>cut)))continue;const at=String(t.at0||t.at||'');if(bat&&at<=bat)continue;const own=!!ex&&String(t.id)===ex;
-    (t.xr||[]).forEach((x,i)=>{if(abIn(x))P.push({key:abKey(x,t,i),w:xrWt(x),ay:shA(x)?0:+x.ay||750,sh:shA(x)?1:0,lab:x.lab||'',ang:x.ang||'',ds:x.ds||'',cu:cuName(c),cid:c.id,tx:t.id,no:t.no,date:t.date||'',at});else if(abOutX(x)&&!own)out(x.pc,xrWt(x),shA(x))});
+    (t.xr||[]).forEach((x,i)=>{if(abIn(x))P.push({key:abKey(x,t,i),w:xrWt(x),ay:shA(x)?0:+x.ay||750,sh:shA(x)?1:0,lab:x.lab||'',ang:x.ang||'',ds:x.ds||'',cu:cuName(c),cid:c.id,tx:t.id,no:t.no,date:t.date||'',at,ph:xrPh(x)});else if(abOutX(x)&&!own)out(x.pc,xrWt(x),shA(x))});
     if(!own)for(const it of t.items||[])if(it&&it.ab)out(it.pc,+it.w||0,shA(it))}}
   if(bat&&+b.w>0)P.push({key:'B',w:+b.w,ay:750,sh:0,lab:'',ang:'',ds:'',cu:'',base:1,date:bat.slice(0,10),at:bat});
   P.sort((x,y)=>x.at<y.at?-1:x.at>y.at?1:0);const K=new Set(P.map(p=>p.key));U.forEach((w,k)=>{if(!K.has(k))free+=w});
@@ -229,12 +229,15 @@ function skTblH(H,R,gt,cls){return `<div class="sktb${cls?' '+cls:''}"${gt?` sty
 const skC2=(b,sm)=>`<b>${b}</b>${sm?`<small>${sm}</small>`:''}`;
 /* آبشده: موجودی · عیار · آزمایشگاه (ری‌گیری) · شماره انگ (قبض) · دریافتی از (روز و سند زیرش). گوشی باریک (زیر ۴۴۰px جدول): ستون انگ کنار نمی‌رود،
    زیر نام آزمایشگاه می‌نشیند («انگ ۱۵۶۵۴۵») تا هیچ عددی بریده نشود؛ عریض = همان پنج ستون کیمیا (container query روی .sktb.ab5) */
-function abTblH(L,o){o=o||{};const R=L.map(p=>{const an=p.ang?toFa(String(p.ang)):'',ds=esc(p.ds||'');return {a:o.pick?`data-act="stPickV" data-v="${esc(p.key)}"`:'',on:o.pick&&p.key===o.cur,cls:p.sh?'sh':'',
-    c:[skC2(wFmt(p.av),p.av<p.w-0.0004?'از '+wFmt(p.w):'گرم'),skC2(p.sh?'شرطی':toFa(String(p.ay||'—'))),
+function abTblH(L,o){o=o||{};const PH=L.some(p=>p.ph&&p.ph.length);const R=L.map(p=>{const an=p.ang?toFa(String(p.ang)):'',ds=esc(p.ds||'');return {a:o.pick?`data-act="stPickV" data-v="${esc(p.key)}"`:'',on:o.pick&&p.key===o.cur,cls:p.sh?'sh':'',
+    c:[...(PH?[skPhH(p.ph,p.cu)]:[]),skC2(wFmt(p.av),p.av<p.w-0.0004?'از '+wFmt(p.w):'گرم'),skC2(p.sh?'شرطی':toFa(String(p.ay||'—'))),
       `<b>${esc(p.lab||(p.base?'—':'بی‌آزمایشگاه'))}</b>${an||ds?`<small>${an?`<i class="skn">انگ ${an}${ds?' · ':''}</i>`:''}${ds}</small>`:''}`,skC2(an||'—'),
       skC2(esc(p.base?'موجودی قبلی':p.cu||'—'),esc(p.base?'اصلاح موجودی · '+abDate(p):[abDate(p),p.no?'سند '+toFa(String(p.no)):''].filter(Boolean).join(' · ')))]}});
   if(o.none)R.push({a:'data-act="stPickV" data-v="-"',cls:'sk0',c:[ic('plus'),'<b>بدون انتخاب</b><small>آبشده‌ای که در این فهرست نیست</small>']});
-  return skTblH(['موجودی','عیار','آزمایشگاه<i class="skn"> · انگ</i>','شماره انگ','دریافتی از'],R,'','ab5'+(o.pick?' skpk':''))}
+  return skTblH([...(PH?['عکس']:[]),'موجودی','عیار','آزمایشگاه<i class="skn"> · انگ</i>','شماره انگ','دریافتی از'],R,'','ab5'+(PH?' skph5':'')+(o.pick?' skpk':''))}
+/* v124.7 (صاحب اپ: «در موجودی کالا عکس‌ها را بتوانم ببینم؛ کلاً هر قسمت»): تکه‌های موجود (آبشده و هر کالا) ستون «عکس» دارند — عکس ردیف خرید/دریافت
+   همان تکه (عکس اجباری خرید از v112.5)؛ لمس = عکس بزرگ با بزرگ‌نمایی و ورق زدن بین عکس‌های همان تکه (gdim → همان نمایشگر عکس کالا). */
+const skPhH=(K,n)=>K&&K.length?`<i class="skph gdph" data-gi="cam" data-gks="${esc(K.join(','))}" data-gn="${esc(n||'')}">${gimImg(K[0])}${K.length>1?`<em>${toFa(K.length)}</em>`:''}</i>`:`<i class="skph sk0p">${ic('cam')}</i>`;
 
 /* ---- v96.4 مرجوعی از روی فروش‌های همین مشتری (خواسته صاحب اپ: «در مرجوعی طلاهایی که به مشتری فروخته شده با وزن لیست شود، انتخاب شود و بشود ویرایش کرد») ----
    فهرست = ردیف‌های کالای فروخته‌شده (items) و فروش طلا (xr sell، غیر پولی) در سندهای زنده همین حساب. کلید = «شماره سند:ردیف» (شماره سند با ویرایش عوض نمی‌شود).

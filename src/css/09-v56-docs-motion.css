@@ -8033,3 +8033,23 @@ a.btn.bk9dl svg{width:20px;height:20px}
 .atd-up .i0{flex:none;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--warn);color:#fff}.atd-up .i0 svg{width:18px;height:18px}
 .atd-up .tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.atd-up .tx b{font-size:14px;font-weight:850}.atd-up .tx small{font-size:12px;font-weight:650;color:var(--mut);line-height:1.6}
 .atd-up>svg{flex:none;width:15px;height:15px;color:var(--mut);transform:scaleX(-1)}
+/* v124.7 عکس تکه‌های موجود: ستون «عکس» در جدول تکه‌ها؛ لمس = عکس بزرگ */
+.sktb.ab5.skph5 .sktr{grid-template-columns:40px minmax(56px,.85fr) minmax(32px,.48fr) minmax(0,1.3fr) minmax(0,1.3fr)}
+.sktb.ab5.skph5 .sktr>span:nth-child(4){display:flex}.sktb.ab5.skph5 .sktr>span:nth-child(5){display:none}
+.sktb.ab5.skph5 .sktr.sk0{grid-template-columns:24px 1fr}
+.sktr .skph{position:relative;display:grid;place-items:center;width:36px;height:36px;border-radius:10px;overflow:hidden;background:var(--seg);color:var(--mut);font-style:normal;cursor:zoom-in;flex:none}
+.sktr .skph img{width:100%;height:100%;object-fit:cover;display:block}.sktr .skph svg{width:16px;height:16px}
+.sktr .skph em{position:absolute;bottom:2px;left:2px;min-width:15px;height:15px;padding:0 3px;border-radius:8px;background:#000a;color:#fff;font-style:normal;font-size:9.5px;font-weight:800;line-height:15px;text-align:center}
+.sktr .skph.sk0p{cursor:default;opacity:.45}
+.sktr.skth>span:first-child:empty{display:block}
+.sk2i.gdph,.av.gdph{cursor:zoom-in}
+.sktb.skph5 .sktr.skth>span:nth-child(5){display:none}
+@container (min-width:440px){
+  .sktb.ab5.skph5 .sktr{grid-template-columns:40px minmax(62px,1fr) minmax(38px,.5fr) minmax(0,1fr) minmax(0,.9fr) minmax(0,1.3fr)}
+  .sktb.ab5.skph5 .sktr>span:nth-child(5){display:flex}.sktb.ab5.skph5 .sktr.skth>span:nth-child(5){display:block}
+}
+.sktr>span:has(>.skph)+span>b{font-size:14px;font-weight:900;color:color-mix(in srgb,#b27c0e 72%,var(--ink))}
+.sktr>span:has(>.skph){align-items:center}
+.txr .bri.txph{position:relative;padding:0;overflow:hidden;border-radius:12px;background:var(--seg);cursor:zoom-in}
+.txr .bri.txph img{width:100%;height:100%;object-fit:cover;display:block}
+.txr .bri.txph em{position:absolute;bottom:3px;left:3px;min-width:16px;height:16px;padding:0 3px;border-radius:8px;background:#000a;color:#fff;font-style:normal;font-size:10px;font-weight:800;line-height:16px;text-align:center}

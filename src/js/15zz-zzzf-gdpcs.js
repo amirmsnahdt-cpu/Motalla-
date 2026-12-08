@@ -8,7 +8,7 @@
 const GPU=k=>XA[k]||gCat(k)==='سایر';/* کالای شمارشی (بدون وزن) */
 function gdMoves(k){if(!k||k==='آبشده'||(typeof STK_SH!=='undefined'&&k===STK_SH))return [];const L=[],b=(gdC().gstk||{})[k];
   for(const c of custs){if(!c||c.del||c.sys)continue;for(const t of c.txs||[]){if(!t||t.del||t.type!=='inv')continue;const at=t.at0||t.at;if(b&&b.at&&String(at||'')<=String(b.at))continue;
-      const R=(o,s,w,n,i)=>L.push({at:String(at||''),date:t.date||'',s,w:+w||0,n:+n||0,cu:cuName(c),cuId:c.id,tx:t.id,no:t.no,ds:typeof dsOf==='function'?dsOf(o):'',ay:+o.ay||0,i});
+      const R=(o,s,w,n,i)=>L.push({at:String(at||''),date:t.date||'',s,w:+w||0,n:+n||0,cu:cuName(c),cuId:c.id,tx:t.id,no:t.no,ds:typeof dsOf==='function'?dsOf(o):'',ay:+o.ay||0,i,ph:xrPh(o)});
       (t.items||[]).forEach((it,i)=>{if(it&&it.k===k)R(it,-1,+it.w||0,+it.cnt||0,'i'+i)});
       (t.xr||[]).forEach((x,i)=>{if(!x||x.pul||x.cat==='مانده قبلی')return;const s=x.t==='buy'||x.t==='in'?1:-1;
         if(x.a==='gold'){if(x.cat==='مانده قبلی'||(x.cat==='آبشده'&&!x.pz))return;const kk=x.pz?'سکه پارسیان':!x.cat||x.cat==='تعویض'||x.cat==='مرجوعی'?'متفرقه':x.cat;if(kk===k)R(x,s,xrWt(x),+x.cnt||0,'x'+i)}
@@ -23,11 +23,12 @@ const gdQ=(k,v)=>GPU(k)?qFmt(v)+' '+esc((XA[k]||{}).u||'عدد'):wFmt(Math.round
 const gdMvLab=m=>m.s>0?(m.i[0]==='i'?'ورود':'خرید / دریافت'):(m.i[0]==='i'?'فروش':'فروش / تحویل');
 function gdPcsHTML(k){if(!k||k==='آبشده')return '';let R;try{R=gdPieces(k)}catch(err){console.warn('gdPieces',err);return ''}const {P,over,M}=R;if(!P.length&&!over&&!M.length)return '';const U=GPU(k);
   /* v121.5: تکه‌های موجود به شکل جدول ستونی (مثل آبشده و کیمیا): موجودی · عیار · شرح · دریافتی از (روز و سند زیرش) */
-  const pc=P.length?`<div class="abpl gdpl"><div class="abph"><b>${esc(k)} · موجود</b><small>${toFa(P.length)} ${U?'ردیف':'تکه'} · ${gdQ(k,P.reduce((s,p)=>s+p.av,0))}</small></div>${skTblH(U?['موجودی','شرح','دریافتی از']:['موجودی','عیار','شرح','دریافتی از'],P.map(p=>{const full=U?p.n:p.w,part=p.av<full-0.0004,
+  const PH=P.some(p=>p.ph&&p.ph.length),ph0=PH?['عکس']:[],pw=PH?'40px ':'';
+  const pc=P.length?`<div class="abpl gdpl"><div class="abph"><b>${esc(k)} · موجود</b><small>${toFa(P.length)} ${U?'ردیف':'تکه'} · ${gdQ(k,P.reduce((s,p)=>s+p.av,0))}</small></div>${skTblH(U?[...ph0,'موجودی','شرح','دریافتی از']:[...ph0,'موجودی','عیار','شرح','دریافتی از'],P.map(p=>{const full=U?p.n:p.w,part=p.av<full-0.0004,
       who=skC2(esc(p.base?'موجودی قبلی':p.cu||(p.i&&p.i[0]==='i'?'ورود':'خرید')),esc(p.base?'اصلاح موجودی'+(p.date?' · '+payLab(p.date):''):[p.date?payLab(p.date):'',p.no?'سند '+toFa(String(p.no)):''].filter(Boolean).join(' · ')));
       const q=skC2(U?qFmt(p.av):wFmt(Math.round(p.av*1000)/1000),part?'از '+(U?qFmt(full):wFmt(full)):U?esc((XA[k]||{}).u||'عدد'):'گرم');
-      return {a:p.base?'':`data-act="gdMvGo" data-cu="${esc(String(p.cuId))}" data-tx="${esc(String(p.tx))}"`,c:U?[q,skC2(esc(p.ds||'—')),who]:[q,skC2(p.ay?toFa(String(p.ay)):'—'),skC2(esc(p.ds||'—')),who]}}),
-    U?'minmax(58px,.9fr) minmax(0,1.2fr) minmax(0,1.4fr)':'minmax(58px,1fr) minmax(36px,.55fr) minmax(0,1.25fr) minmax(0,1.4fr)')}</div>`:'';
+      const f=PH?[skPhH(p.ph,p.cu)]:[];return {a:p.base?'':`data-act="gdMvGo" data-cu="${esc(String(p.cuId))}" data-tx="${esc(String(p.tx))}"`,c:U?[...f,q,skC2(esc(p.ds||'—')),who]:[...f,q,skC2(p.ay?toFa(String(p.ay)):'—'),skC2(esc(p.ds||'—')),who]}}),
+    U?pw+'minmax(58px,.9fr) minmax(0,1.2fr) minmax(0,1.4fr)':pw+'minmax(58px,1fr) minmax(36px,.55fr) minmax(0,1.25fr) minmax(0,1.4fr)')}</div>`:'';
   const ov=over>0.0004?`<div class="bf3d r gdov"><span class="bf3di">${ic('x')}</span><span class="tx"><b>${gdQ(k,over)} بیش از ورودی فروخته شده</b><small>خرید یا موجودی قبلی این کالا ثبت نشده؛ با «اصلاح موجودی» درست می‌شود</small></span></div>`:'';
   const ML=M.slice(-25).reverse();
   const mv=ML.length?`<div class="abpl gdml"><div class="abph"><b>گردش این کالا</b><small>${toFa(M.length)} حرکت${M.length>ML.length?' · '+toFa(ML.length)+' آخر':''}</small></div>${ML.map(m=>`<button type="button" class="abpr gdmr ${m.s>0?'in':'out'}" data-act="gdMvGo" data-cu="${esc(String(m.cuId))}" data-tx="${esc(String(m.tx))}"><span class="gdms">${m.s>0?'+':'−'}</span><span class="tx"><b>${esc(gdMvLab(m))}${m.ds?' · '+esc(m.ds):''}</b><small>${esc([m.cu,m.date?payLab(m.date):'',m.no?'سند '+toFa(String(m.no)):''].filter(Boolean).join(' · '))}</small></span><span class="abpv"><b>${U?qFmt(m.n):wFmt(m.w)}</b><small>${U?esc((XA[k]||{}).u||'عدد'):'گرم'+(m.ay?' · عیار '+toFa(String(m.ay)):'')}</small></span></button>`).join('')}</div>`:'';
