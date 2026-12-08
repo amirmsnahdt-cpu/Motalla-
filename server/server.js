@@ -83,6 +83,8 @@ CREATE TABLE IF NOT EXISTS docs_old(n INTEGER PRIMARY KEY AUTOINCREMENT, coll TE
 // ستون دسترسی‌ها (برای پایگاه‌داده‌های قدیمی اضافه می‌شود)
 try { db.exec('ALTER TABLE users ADD COLUMN perms TEXT'); } catch (e) { /* از قبل هست */ }
 try { db.exec('ALTER TABLE users ADD COLUMN av TEXT'); } catch (e) { /* v76.1: کلید عکس پروفایل کاربر */ }
+try { db.exec('ALTER TABLE users ADD COLUMN phone TEXT'); } catch (e) { /* v125.8: موبایل برای کد ورود پیامکی */ }
+try { db.exec('ALTER TABLE users ADD COLUMN otp INTEGER NOT NULL DEFAULT 0'); } catch (e) { /* v125.8: ورود با کد پیامکی روشن/خاموش */ }
 try { db.exec('ALTER TABLE sessions ADD COLUMN pv INTEGER NOT NULL DEFAULT 0'); } catch (e) { /* v78.9: نشست لینک پیش‌نمایش */ }
 /* ---------- دسترسی‌ها: مدیر همه را دارد؛ کارمند فقط آنچه مدیر روشن کرده ---------- */
 /* v123.2: دسترسی بخش‌های تنظیمات (sh آبشده شرطی، phq عکس اجباری، chat پیام‌رسان، att حضور و غیاب همه، hrs ساعت کاری، chg تغییرات شبا و مبلغ، bkp پشتیبان، ip آی‌پی و لینک نصب).
@@ -119,7 +121,7 @@ const q = {
   userCount: db.prepare('SELECT COUNT(*) n FROM users'),
   userByName: db.prepare('SELECT * FROM users WHERE username=?'),
   userById: db.prepare('SELECT * FROM users WHERE id=?'),
-  users: db.prepare('SELECT id,username,name,role,perms,active,created_at,last_login FROM users ORDER BY id'),
+  users: db.prepare('SELECT id,username,name,role,perms,active,created_at,last_login,phone,otp FROM users ORDER BY id'),
   addUser: db.prepare('INSERT INTO users(username,name,pass,role,active,created_at,perms) VALUES(?,?,?,?,1,?,?)'),
   addSession: db.prepare('INSERT INTO sessions(token,user_id,created_at,expires_at,device,pv) VALUES(?,?,?,?,?,?)'),
   pvSession: db.prepare('UPDATE sessions SET pv=1, expires_at=MIN(expires_at, ?) WHERE token=?'),
@@ -174,7 +176,7 @@ function checkPass(p, stored) {
   try { const [alg, s, h] = String(stored).split('$'); if (alg !== 'scrypt') return false; const want = Buffer.from(h, 'hex'); const got = crypto.scryptSync(String(p), Buffer.from(s, 'hex'), want.length, { N: 16384, r: 8, p: 1 }); return crypto.timingSafeEqual(want, got); } catch (e) { return false; }
 }
 const sha = s => crypto.createHash('sha256').update(s).digest('hex');
-const pubUser = u => ({ id: u.id, username: u.username, name: u.name, role: u.role, perms: userPerms(u), active: !!u.active, created_at: u.created_at, last_login: u.last_login || null, av: u.av || '' });
+const pubUser = u => ({ id: u.id, username: u.username, name: u.name, role: u.role, perms: userPerms(u), active: !!u.active, created_at: u.created_at, last_login: u.last_login || null, av: u.av || '', phone: u.phone || '', otp: !!u.otp });
 
 /* ---------- ادغام سه‌طرفه (برای ویرایش هم‌زمان چند کاربر) ---------- */
 function stable(v) { if (v === undefined) return 'u'; if (v === null || typeof v !== 'object') return JSON.stringify(v); if (Array.isArray(v)) return '[' + v.map(stable).join(',') + ']'; return '{' + Object.keys(v).sort().filter(k => v[k] !== undefined).map(k => JSON.stringify(k) + ':' + stable(v[k])).join(',') + '}'; }
@@ -729,6 +731,8 @@ async function labGet(force) {
 /* ---------- مسیرها ---------- */
 /* v122.3: ساعت کاری، حضور و غیاب، پیام‌رسان (server/staff.js) */
 const ST = require('./staff')({ db, q, now, send, bad, readBody, pubUser, hasPerm });
+/* v125.8 ورود با کد پیامکی (server/otp.js) */
+const OT = require('./otp')({ db, q, now, send, bad, readBody, pubUser, newSession, sha, ST, fromPreview, PREVIEW_MSG });
 async function handle(req, res) {
   cors(req, res); secHeaders(req, res);
   if (req.method === 'OPTIONS') { res.writeHead(204); res.end(); return; }
@@ -772,8 +776,12 @@ async function handle(req, res) {
     if (fromPreview(req) && u.role !== 'admin') return bad(res, 403, PREVIEW_MSG);
     fails.delete(key);
     { const oh = ST.offFor(u); if (oh) return send(res, 423, { error: ST.offMsg(oh), off: oh }); }
+    /* v125.8: ورود پیامکی — گوشی‌ای که نشست معتبر همین کاربر را دارد (وصل کردن Face ID) دوباره کد نمی‌خواهد */
+    { const cu = auth(req); if (cu) req._authUser = cu.user; }
+    if (!(await OT.gate(req, res, u, 'pw'))) return;
     return send(res, 200, { token: newSession(u, req), user: pubUser(u) });
   }
+  if (p.startsWith('/api/login/otp')) { if ((await OT.handle(req, res, p)) === null) return bad(res, 404, 'not found'); return; }
 
   /* ورود با اثر انگشت: گوشی بعد از تأیید اثر انگشت، کلید ورود خودش را از Keystore باز می‌کند و این‌جا می‌فرستد */
   if (p === '/api/bio/login' && req.method === 'POST') {
@@ -787,6 +795,7 @@ async function handle(req, res) {
     if (fromPreview(req) && u.role !== 'admin') return bad(res, 403, PREVIEW_MSG);
     { const oh = ST.offFor(u); if (oh) return send(res, 423, { error: ST.offMsg(oh), off: oh }); }
     fails.delete(key); q.usedBioKey.run(now(), k.id);
+    if (!(await OT.gate(req, res, u, 'bio'))) return;
     return send(res, 200, { token: newSession(u, req), user: pubUser(u) });
   }
 
@@ -903,6 +912,10 @@ async function handle(req, res) {
     const v = await labGet(url.searchParams.get('f') === '1');
     return v ? send(res, 200, { at: v.at, tried: v.tried || 0, src: v.src || [], L: v.L || [] }) : bad(res, 503, 'فهرست آزمایشگاه‌ها الان از سایت‌ها نیامد');
   }
+  if (p === '/api/otp' || p === '/api/otp/test') {
+    if (me.role !== 'admin') return bad(res, 403, 'فقط مدیر دسترسی دارد');
+    if ((await OT.admin(req, res, p, me)) !== null) return;
+  }
   if (p === '/api/egress-ip' && req.method === 'GET') {
     if (!hasPerm(me, 'ip')) return bad(res, 403, 'دسترسی «آی‌پی سرور» برای حساب شما فعال نیست');
     const f = url.searchParams.get('f') === '1', [e] = await Promise.all([egressIp(f), f || !tgnSt.at ? tgnOne() : null]);
@@ -963,7 +976,10 @@ async function handle(req, res) {
       if (!name) return bad(res, 400, 'نام کامل را بنویسید');
       if (!validPass(b.password)) return bad(res, 400, 'رمز عبور باید حداقل ۸ کاراکتر باشد');
       if (q.userByName.get(username)) return bad(res, 409, 'این نام کاربری قبلاً ساخته شده است');
+      const ph = OT.phN(b.phone); if (String(b.phone || '').trim() && !ph) return bad(res, 400, 'شماره موبایل درست نیست (مثل ۰۹۱۲۳۴۵۶۷۸۹)');
+      if (b.otp && !ph) return bad(res, 400, 'برای ورود با کد پیامکی، شماره موبایل لازم است');
       const r = q.addUser.run(username, name.slice(0, 60), hashPass(b.password), role, now(), JSON.stringify(cleanPerms(b.perms) || DEF_STAFF));
+      db.prepare('UPDATE users SET phone=?, otp=? WHERE id=?').run(ph || null, b.otp && ph ? 1 : 0, r.lastInsertRowid);
       return send(res, 200, { user: pubUser(q.userById.get(r.lastInsertRowid)) });
     }
     const um = p.match(/^\/api\/users\/(\d+)$/);
@@ -977,6 +993,10 @@ async function handle(req, res) {
         if (b.role !== undefined) { const role = b.role === 'admin' ? 'admin' : 'staff'; if (u.role === 'admin' && role !== 'admin' && admins <= 1) return bad(res, 400, 'حداقل یک مدیر لازم است'); db.prepare('UPDATE users SET role=? WHERE id=?').run(role, u.id); }
         if (b.perms !== undefined) { const pp = cleanPerms(b.perms); if (pp) db.prepare('UPDATE users SET perms=? WHERE id=?').run(JSON.stringify(pp), u.id); }
         if (b.active !== undefined) { const act = b.active ? 1 : 0; if (!act && u.id === me.id) return bad(res, 400, 'نمی‌توانید حساب خودتان را غیرفعال کنید'); if (!act && u.role === 'admin' && admins <= 1) return bad(res, 400, 'حداقل یک مدیر فعال لازم است'); db.prepare('UPDATE users SET active=? WHERE id=?').run(act, u.id); if (!act) { q.delUserSessions.run(u.id); q.delUserBioKeys.run(u.id); } }
+        if (b.phone !== undefined) { const ph = OT.phN(b.phone); if (String(b.phone || '').trim() && !ph) return bad(res, 400, 'شماره موبایل درست نیست (مثل ۰۹۱۲۳۴۵۶۷۸۹)'); if (!ph && (b.otp === undefined ? u.otp : b.otp)) return bad(res, 400, 'ورود با کد پیامکی روشن است؛ اول آن را خاموش کنید و بعد شماره را پاک کنید'); db.prepare('UPDATE users SET phone=? WHERE id=?').run(ph || null, u.id); }
+        if (b.otp !== undefined) { const on = b.otp ? 1 : 0, ph = OT.phN((q.userById.get(u.id) || {}).phone); if (on && !ph) return bad(res, 400, 'برای ورود با کد پیامکی، شماره موبایل لازم است'); db.prepare('UPDATE users SET otp=? WHERE id=?').run(on, u.id);
+          /* «دوباره با پیامک وارد شود»: نشست‌ها و اثر انگشت‌های قبلی این همکار باطل می‌شود */
+          if (on && b.kick && u.id !== me.id) { q.delUserSessions.run(u.id); q.delUserBioKeys.run(u.id); } }
         if (b.password !== undefined) { if (!validPass(b.password)) return bad(res, 400, 'رمز عبور باید حداقل ۸ کاراکتر باشد'); db.prepare('UPDATE users SET pass=? WHERE id=?').run(hashPass(b.password), u.id); if (u.id !== me.id) { q.delUserSessions.run(u.id); q.delUserBioKeys.run(u.id); } }
         return send(res, 200, { user: pubUser(q.userById.get(u.id)) });
       }
@@ -1217,4 +1237,4 @@ const server = http.createServer((req, res) => {
 setInterval(() => { try { q.purgeSessions.run(now()); q.purgeOldImgs.run(new Date(Date.now() - 90 * 864e5).toISOString()); q.purgeOldDocs.run(new Date(Date.now() - 90 * 864e5).toISOString()); } catch (e) { } }, 6 * 3600e3).unref();
 try { fs.watch(path.join(ROOT, 'index.html'), () => setTimeout(appVersion, 200)).unref(); } catch (e) { }
 if (require.main === module) server.listen(PORT, process.env.HOST || '0.0.0.0', () => console.log('motalla server on :' + PORT + ' data=' + DATA_DIR + ' app=' + APP_VER));
-module.exports = { server, merge3, goldParse, tgnParse, tgnTime, labParse, labMerge, db };
+module.exports = { server, merge3, goldParse, tgnParse, tgnTime, labParse, labMerge, db, smsFake: OT.FAKE };

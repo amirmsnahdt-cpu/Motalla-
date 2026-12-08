@@ -122,7 +122,7 @@ const ACT={
   authRetry:()=>showAuth(),
   pwToggle:d=>{const i=$(d.t);if(i)i.type=i.type==='password'?'text':'password'},
   authLogin:async()=>{const u=($('au').value||'').trim(),p=$('ap').value||'';if(!u||!p){authErr('نام کاربری و رمز را بنویسید');return}authBusy();
-    try{const r=await api('/api/login',{username:u,password:p});loggedIn(r);pwhSet(p)}catch(e){authErr(e.message)}},
+    try{const r=await api('/api/login',{username:u,password:p});/* v125.8 کد پیامکی */if(r&&r.otp){otpStep(r.otp,p);return}loggedIn(r);pwhSet(p)}catch(e){authErr(e.message)}},
   authSetup:async()=>{const n=($('an').value||'').trim(),u=($('au').value||'').trim(),p=$('ap').value||'',p2=$('ap2').value||'';
     if(!n||!u||!p){authErr('همه کادرها را پر کنید');return}if(p!==p2){authErr('تکرار رمز یکسان نیست');return}authBusy();
     try{loggedIn(await api('/api/setup',{name:n,username:u,password:p}))}catch(e){authErr(e.message)}},
@@ -145,8 +145,8 @@ const ACT={
   uGrp:d=>{const L=[...document.querySelectorAll('#uperms input[data-g="'+d.g+'"]')].filter(i=>!i.disabled),on=!L.every(i=>i.checked);L.forEach(i=>i.checked=on);usPaint()},
   userCreate:async()=>{const n=($('unm').value||'').trim(),u=($('uun').value||'').trim(),p=($('upw').value||'').trim();
     if(!n){toast('نام کامل را بنویسید',true);$('unm').focus();return}if(!u){toast('نام کاربری را بنویسید',true);$('uun').focus();return}
-    try{const j=await api('/api/users',{name:n,username:u,password:p,role:uTmp.role,perms:readPerms()});USERS=null;loadUsers();credCard(j.user,p)}catch(e){toast(e.message,true)}},
-  userSave:async()=>{const un=($('uun').value||'').trim(),b={name:($('unm').value||'').trim(),role:uTmp.role,...(uTmp.role==='admin'?{}:{perms:readPerms()})},p=($('upw').value||'').trim(),ac=$('uact');if(p)b.password=p;if(ac)b.active=ac.checked;if(un&&un!==uTmp.un)b.username=un;
+    try{const j=await api('/api/users',{name:n,username:u,password:p,role:uTmp.role,perms:readPerms(),...usOtpRead(0)});USERS=null;loadUsers();credCard(j.user,p)}catch(e){toast(e.message,true)}},
+  userSave:async()=>{const un=($('uun').value||'').trim(),b={name:($('unm').value||'').trim(),role:uTmp.role,...(uTmp.role==='admin'?{}:{perms:readPerms()})},p=($('upw').value||'').trim(),ac=$('uact');if(p)b.password=p;Object.assign(b,usOtpRead(1,(USERS||[]).find(x=>x.id===uTmp.id)));if(ac)b.active=ac.checked;if(un&&un!==uTmp.un)b.username=un;
     if(!b.name){toast('نام کامل خالی است',true);$('unm').focus();return}
     try{const j=await api('/api/users/'+uTmp.id,b,'PATCH');if(j.user.id===ME.id){ME={...ME,...j.user};rawSet('m_me',ME);user=ME.name;applyPerms()}
       USERS=(USERS||[]).map(x=>x.id===j.user.id?j.user:x);if(p){render();credCard(j.user,p,1)}else{closeSheet();render();toast('ذخیره شد')}}catch(e){toast(e.message,true)}},

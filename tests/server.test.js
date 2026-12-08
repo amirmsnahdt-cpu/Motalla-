@@ -6,7 +6,8 @@ const assert = require('node:assert');
 const fs = require('fs'), os = require('os'), path = require('path');
 
 process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'motalla-test-'));
-const { server, merge3, goldParse, tgnParse, tgnTime, labParse, labMerge } = require('../server/server.js');
+process.env.SMS_PROV = 'fake';   // v125.8: پیامک‌های کد ورود به‌جای پنل واقعی در حافظه می‌ماند
+const { server, merge3, goldParse, tgnParse, tgnTime, labParse, labMerge, smsFake } = require('../server/server.js');
 
 let base = '';
 test.before(() => new Promise(r => server.listen(0, '127.0.0.1', () => { base = 'http://127.0.0.1:' + server.address().port; r(); })));
@@ -565,4 +566,53 @@ test('پشتیبان کامل روی سرور ساخته و با لینک موق
   const ok = await api('/api/imgs/compact', { method: 'POST', token: admin, body: { k: 'bkfull1', data: small, at: row.at } }); assert.equal(ok.j.ok, true);
   assert.equal((await api('/api/img/bkfull1', { token: admin })).j.data, small);
   assert.equal((await api('/api/imgs/scan?n=60', { token: admin })).j.rows.find(x => x.k === 'bkfull1').at, row.at, 'زمان عکس عوض نمی‌شود');
+});
+
+test('ورود با کد پیامکی: کد، کد اشتباه، ارسال دوباره، اثر انگشت، دیدن کد توسط مدیر، مدیر بدون پیامک', async () => {
+  const mk = b => api('/api/users', { method: 'POST', token: admin, body: { name: 'پیامکی', password: 'secret123', perms: ['add'], ...b } });
+  assert.equal((await mk({ username: 'otpx', phone: '12345' })).status, 400, 'شماره خراب');
+  assert.equal((await mk({ username: 'otpx', otp: true })).status, 400, 'کد پیامکی بدون شماره');
+  const c = await mk({ username: 'otpu', phone: '+98 ۹۱۲ ۰۰۰ ۰۰۰۱', otp: true }); assert.equal(c.status, 200);
+  assert.equal(c.j.user.phone, '09120000001'); assert.equal(c.j.user.otp, true);
+  const last = () => smsFake[smsFake.length - 1];
+  const login = () => api('/api/login', { method: 'POST', body: { username: 'otpu', password: 'secret123' } });
+  let l = await login(); assert.equal(l.status, 200); assert.ok(!l.j.token, 'بدون کد نشست نمی‌دهد'); assert.ok(l.j.otp && l.j.otp.t);
+  assert.equal(l.j.otp.ph, '0912•••0001'); assert.equal(l.j.otp.ok, true); assert.equal(last().ph, '09120000001');
+  const code = last().code, t = l.j.otp.t, bad = code === '11111' ? '22222' : '11111';
+  const w = await api('/api/login/otp', { method: 'POST', body: { t, code: bad } }); assert.equal(w.status, 400); assert.equal(w.j.left, 4);
+  assert.equal((await api('/api/login/otp/re', { method: 'POST', body: { t } })).status, 429, 'ارسال دوباره زودتر از یک دقیقه');
+  const pend = await api('/api/otp', { token: admin }); assert.equal(pend.status, 200); assert.equal(pend.j.on, true); assert.ok(pend.j.pend.some(x => x.username === 'otpu' && x.code === code), 'مدیر کد را می‌بیند');
+  assert.equal((await api('/api/otp', { token: staff })).status, 403);
+  const fa = code.replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[d]);
+  const ok = await api('/api/login/otp', { method: 'POST', body: { t, code: fa } }); assert.equal(ok.status, 200); assert.ok(ok.j.token);
+  const tok = ok.j.token; assert.equal((await api('/api/me', { token: tok })).status, 200);
+  assert.equal((await api('/api/login/otp', { method: 'POST', body: { t, code } })).status, 410, 'کد یک بار مصرف');
+  // همان گوشی با نشست معتبر (وصل کردن Face ID) کد نمی‌خواهد
+  const re = await api('/api/login', { method: 'POST', token: tok, body: { username: 'otpu', password: 'secret123' } }); assert.ok(re.j.token);
+  // ۵ بار اشتباه = ورود باطل
+  l = await login(); let r; for (let i = 0; i < 5; i++) r = await api('/api/login/otp', { method: 'POST', body: { t: l.j.otp.t, code: last().code === '11111' ? '22222' : '11111' } });
+  assert.equal(r.status, 410);
+  // اثر انگشت هم کد می‌خواهد
+  const en = await api('/api/bio/enroll', { method: 'POST', token: tok, body: {} }); assert.equal(en.status, 200);
+  const b = await api('/api/bio/login', { method: 'POST', body: { id: en.j.id, secret: en.j.secret } }); assert.equal(b.status, 200); assert.ok(!b.j.token && b.j.otp);
+  assert.ok((await api('/api/login/otp', { method: 'POST', body: { t: b.j.otp.t, code: last().code } })).j.token);
+  // پنل پیامک کار نکند: همکار پشت در می‌ماند ولی مدیر کدش را می‌بیند؛ مدیر خودش بدون کد وارد می‌شود
+  process.env.SMS_FAKE_FAIL = '1';
+  try {
+    l = await login(); assert.equal(l.j.otp.ok, false); assert.ok(l.j.otp.err);
+    const pc = (await api('/api/otp', { token: admin })).j.pend.find(x => x.username === 'otpu'); assert.ok(pc && pc.code && !pc.ok);
+    assert.ok((await api('/api/login/otp', { method: 'POST', body: { t: l.j.otp.t, code: pc.code } })).j.token);
+    const me = (await api('/api/me', { token: admin })).j.user;
+    assert.equal((await api('/api/users/' + me.id, { method: 'PATCH', token: admin, body: { phone: '09120000009', otp: true } })).status, 200);
+    const al = await api('/api/login', { method: 'POST', body: { username: 'boss', password: 'secret123' } }); assert.ok(al.j.token, 'مدیر پشت در نمی‌ماند');
+    assert.equal((await api('/api/users/' + me.id, { method: 'PATCH', token: admin, body: { otp: false } })).status, 200);
+  } finally { delete process.env.SMS_FAKE_FAIL; }
+  // خاموش کردن با «دوباره با پیامک»: نشست‌های قبلی باطل
+  const uid = c.j.user.id;
+  assert.equal((await api('/api/users/' + uid, { method: 'PATCH', token: admin, body: { otp: true, kick: true } })).status, 200);
+  assert.equal((await api('/api/me', { token: tok })).status, 401);
+  assert.equal((await api('/api/users/' + uid, { method: 'PATCH', token: admin, body: { phone: '' } })).status, 400, 'روشن است؛ شماره پاک نمی‌شود');
+  assert.equal((await api('/api/users/' + uid, { method: 'PATCH', token: admin, body: { phone: '', otp: false } })).status, 200);
+  assert.equal((await api('/api/users/' + uid, { method: 'PATCH', token: admin, body: { otp: true } })).status, 400, 'بدون شماره روشن نمی‌شود');
+  const t2 = await api('/api/otp/test', { method: 'POST', token: admin, body: { phone: '09120000002' } }); assert.equal(t2.j.ok, true); assert.equal(last().ph, '09120000002');
 });

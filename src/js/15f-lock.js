@@ -73,7 +73,7 @@ ACT.authBio=async()=>{if(!bioLoginMeta()){authForm('login');return}const b=$('ab
     else if(r.v!=='cancel')authErr(r.v==='error'?'اثر انگشت تأیید نشد؛ دوباره امتحان کنید':r.v);return}
   let k=null;try{k=JSON.parse(r.v)}catch(e){}
   if(!k||!k.id||!k.s){free();bioLoginForget();authForm('login','ورود با اثر انگشت باید دوباره روشن شود؛ با نام کاربری و رمز وارد شوید');return}
-  try{loggedIn(await api('/api/bio/login',{id:k.id,secret:k.s}))}
+  try{const r=await api('/api/bio/login',{id:k.id,secret:k.s});/* v125.8 کد پیامکی */if(r&&r.otp){otpStep(r.otp,'');return}loggedIn(r)}
   catch(e){free();if(e&&(e.status===401||e.status===403)){bioLoginForget();authForm('login',e.message)}else authErr(e.message)}};
 ACT.bioApk=()=>{closeSheet();if(apkOldKey())apkMoveSheet();else ACT.getApk()};
 async function bioEnroll(){
