@@ -172,7 +172,7 @@ function peerInSet(p,v){const s=String(v||'');if(s[0]==='d'){const x=validated()
 /* ============ v61.77 (خواسته صاحب اپ): از همان پنل حواله، اطلاعات حساب فروشنده واریزی با «مبلغ همین حواله» کپی یا فرستاده شود ============
    (نه مانده واریزی) تا مشتری پرداخت‌کننده واریز کند؛ و دکمه رفتن به خود واریزی. در جزئیات ردیف سند، سند ثبت‌شده و فرم تسویه. */
 function depTxt(e,amt,payer){const bk=e.bankShow||e.bank||ibanBank(e.iban)||'';
-  return 'مطلا | اطلاعات واریز'+'\nواریز به: '+Bo(accName(e))+(bk?'\nبانک: '+bk:'')+(e.iban?'\nشبا: '+Mo(ibanSp(e.iban)):'')+(e.card?'\nکارت: '+Mo(e.card):'')+'\nمبلغ: '+Bo(N(amt)+' تومان')+(payer?'\nپرداخت‌کننده: '+payer:'')}
+  return 'مطلا | اطلاعات واریز'+'\nواریز به: '+Bo(accName(e))+(bk?'\nبانک: '+bk:'')+(e.iban?'\nشبا: '+Mo(ibanSp(e.iban)):'')+(e.card?'\nکارت: '+Mo(e.card):'')+(hnidOf(e)?'\nکد ملی صاحب حساب: '+Mo(hnidOf(e)):'')+'\nمبلغ: '+Bo(N(amt)+' تومان')+(payer?'\nپرداخت‌کننده: '+payer:'')}
 const depBar=(entId,src,i,cu)=>{const a=` data-e="${esc(entId)}" data-s="${src}"${i!=null?` data-i="${esc(i)}"`:''}${cu!=null?` data-cu="${esc(cu)}"`:''}`;
   /* v111.2: اول «پیام به …» (پنجره پیامک/واتس‌اپ به خود پرداخت‌کننده) */
   const pc=cu!=null&&cu!==''?custs.find(z=>String(z.id)===String(cu)):(typeof svCu==='function'&&sv?svCu():null);

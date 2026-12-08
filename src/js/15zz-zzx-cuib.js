@@ -6,18 +6,19 @@
 let CIBC=null;
 const ibD=i=>String(i||'').replace(/^IR/i,'').replace(/\D/g,'').slice(-24);
 function cuIbMap(){const sig=[DVN.m_entries||0,DVN.m_custs||0,entries.length,custs.length].join('|');if(CIBC&&CIBC.s===sig)return CIBC.m;const M=new Map();
-  const add=(cu,iban,holder,card,at,nm,pf)=>{const d=ibD(iban);if(d.length<20)return;const k=String(cu);let L=M.get(k);if(!L)M.set(k,L=new Map());const o=L.get(d);
-    if(o){if(!pf)o.n++;if(at&&at>o.at){o.at=at;if(holder)o.h=holder;if(card)o.cd=card}else if(!o.h&&holder)o.h=holder}else L.set(d,{d,h:holder||'',cd:card||'',at:at||'',n:pf?0:1,nm:nm||'',pf:pf?1:0})};
+  const add=(cu,iban,holder,card,at,nm,pf,ni)=>{const d=ibD(iban);if(d.length<20)return;const k=String(cu);let L=M.get(k);if(!L)M.set(k,L=new Map());const o=L.get(d);ni=toEn(String(ni||'')).replace(/\D/g,'');ni=ni.length===10?ni:'';
+    if(o){if(!pf)o.n++;/* کد ملی همیشه با همان صاحب حسابی می‌آید که از آن واریزی آمده */if(at&&at>o.at){o.at=at;if(holder){o.h=holder;o.ni=ni}else if(ni&&!o.h)o.ni=ni;if(card)o.cd=card}else{if(!o.h&&holder){o.h=holder;o.ni=ni}else if(!o.ni&&ni&&(!holder||hnz(holder)===hnz(o.h)))o.ni=ni}}else L.set(d,{d,h:holder||'',cd:card||'',at:at||'',n:pf?0:1,nm:nm||'',pf:pf?1:0,ni})};
+  /* v125.6: ni = کد ملی صاحب حساب (واریزی: hnid، یا کد ملی خود واریزی وقتی صاحب حساب همان شخص است؛ پروفایل: c.bk.nid) */
   /* v121.2 (صاحب اپ: «شبای واریزی سحر رفیعی به سامان تغییر کرد ولی در لیست همان حساب قبلی بالا می‌آید»): ریشه = شبای پروفایل حساب (c.bk) که با اولین واریزی
      ذخیره شده بود همیشه اول می‌نشست (at:'9') و با ویرایش واریزی عوض نمی‌شد. حالا ترتیب = تازه‌ترین (پروفایل با زمان خودش c.bk.at، واریزی با روز پرداخت/ساخت)؛
      شبای پروفایلی که از یک واریزی آمده (همان چند دقیقه ساخته شده) ولی آن واریزی حالا شبای دیگری دارد و هیچ واریزی دیگری از آن استفاده نمی‌کند = کهنه، نشان داده نمی‌شود.
      ویرایش شبای واریزی هم از این به بعد پروفایل را با خودش عوض می‌کند (cuBkFollow در entSave). */
   const U=new Map(),T=new Map();
   for(const e of entries){if(e.del||!e.iban||e.splitOf!=null)continue;/* v111.5: بخش‌های یک واریزی یک بار شمرده می‌شوند */const cu=mgCu(e);if(cu==null||cu==='')continue;const k=String(cu),t=typeof entAt==='function'?entAt(e):null;
-    add(cu,e.iban,clean(e.holder||''),e.card||'',e.payDate||e.entryDate||String(e.createdAt||'').slice(0,10),clean(e.name||''));if(!U.has(k))U.set(k,new Set());U.get(k).add(ibD(e.iban));if(t){if(!T.has(k))T.set(k,[]);T.get(k).push(+t)}}
+    add(cu,e.iban,clean(e.holder||''),e.card||'',e.payDate||e.entryDate||String(e.createdAt||'').slice(0,10),clean(e.name||''),0,e.hnid||(clean(e.holder||'')&&hnz(e.holder)!==hnz(e.name)?'':e.nid));if(!U.has(k))U.set(k,new Set());U.get(k).add(ibD(e.iban));if(t){if(!T.has(k))T.set(k,[]);T.get(k).push(+t)}}
   for(const c of custs){if(c.del||c.sys||!c.bk||!c.bk.iban)continue;const k=String(c.id),d=ibD(c.bk.iban),at=c.bk.at||'',ta=at?+new Date(at):NaN;
     if(!(U.get(k)||new Set()).has(d)&&!isNaN(ta)&&(T.get(k)||[]).some(x=>Math.abs(x-ta)<180000))continue;
-    add(c.id,c.bk.iban,clean(c.bk.holder||''),c.bk.card||'',at?at.slice(0,10):'0',cuName(c),1)}
+    add(c.id,c.bk.iban,clean(c.bk.holder||''),c.bk.card||'',at?at.slice(0,10):'0',cuName(c),1,c.bk.nid||(!c.bk.holder||hnz(c.bk.holder)===hnz(c.name||'')||hnz(c.bk.holder)===hnz(cuName(c))?c.nid:''))}
   const R=new Map();M.forEach((L,k)=>R.set(k,[...L.values()].sort((a,b)=>String(b.at).localeCompare(String(a.at))||b.pf-a.pf||b.n-a.n)));CIBC={s:sig,m:R};return R}
 /* ویرایش شبا/کارت/صاحب حساب یک واریزی: اگر شبای پروفایل حساب همان شبای قبلی این واریزی بود، پروفایل هم با آن عوض می‌شود (دفعه بعد «واریز به مشتری» همین را پر می‌کند) */
 function cuBkFollow(e0,e1){if(!e0||!e1)return;const o=ibD(e0.iban),n=ibD(e1.iban);if(o===n&&String(e0.card||'')===String(e1.card||'')&&String(e0.holder||'')===String(e1.holder||''))return;
@@ -45,9 +46,9 @@ function cuIbsHTML(c){const L=cuIbL(c),R=Math.max(0,Math.round(cuBal(c).R)),P=ci
   const cards=L.map((o,i)=>{const bk=ibBk(o),h=ibHold(o,c),ib='IR'+o.d,D=P.filter(x=>ibD(x.e.iban)===o.d);D.forEach(x=>used.add(x.e.id));
     return `<div class="cib2${i?'':' f'}"><div class="cibh">${bankBadge(bk)||`<i class="c6ibx">${ic('bank')}</i>`}<span><b>${esc(h||'صاحب حساب نامشخص')}</b><small>${bk?'بانک '+esc(bk):'بانک نامشخص'}${o.n?'، '+toFa(o.n)+' واریزی تا حالا':''}${o.at&&o.at!=='9'?'، آخرین '+esc(payLab(o.at)||dates(o.at).fa):''}</small></span>${i?'':'<em>تازه‌ترین</em>'}</div>
     <div class="cibr"><button type="button" class="cibv cp" data-cp="${esc(ib)}" aria-label="کپی شبا"><small>شبا</small><bdi dir="ltr">${esc(ibanSp(ib))}</bdi><span class="kcp">${ic('copy')}</span></button>
-    ${o.cd?`<button type="button" class="cibv cp" data-cp="${esc(o.cd)}" aria-label="کپی کارت"><small>کارت</small><bdi dir="ltr">${esc(toFa(String(o.cd).replace(/(\d{4})(?=\d)/g,'$1 ')))}</bdi><span class="kcp">${ic('copy')}</span></button>`:''}</div>
+    ${o.cd?`<button type="button" class="cibv cp" data-cp="${esc(o.cd)}" aria-label="کپی کارت"><small>کارت</small><bdi dir="ltr">${esc(toFa(String(o.cd).replace(/(\d{4})(?=\d)/g,'$1 ')))}</bdi><span class="kcp">${ic('copy')}</span></button>`:''}${o.ni?`<button type="button" class="cibv cp" data-cp="${esc(o.ni)}" aria-label="کپی کد ملی صاحب حساب"><small>کد ملی</small><bdi dir="ltr">${esc(toFa(o.ni))}</bdi><span class="kcp">${ic('copy')}</span></button>`:''}</div>
     ${D.length?`<div class="cibp"><small>در راه به این حساب · ${fmt(D.reduce((s2,x)=>s2+x.p,0))} تومان</small>${D.map(dRow).join('')}</div>`:''}
-    <div class="cibb">${free>0&&ed?`<button type="button" class="cibgo" data-act="cibPay" data-id="${c.id}" data-i="${esc(o.d)}">${ic('bank')}<span>واریز ${fmt(free)} به این حساب</span></button>`:''}<button type="button" class="cibcp cp" data-cp="${esc((h?h+'\n':'')+(bk?'بانک '+bk+'\n':'')+ibanSp(ib)+(o.cd?'\nکارت '+o.cd:''))}" aria-label="کپی همه">${ic('copy')}<span>کپی</span></button></div></div>`}).join('');
+    <div class="cibb">${free>0&&ed?`<button type="button" class="cibgo" data-act="cibPay" data-id="${c.id}" data-i="${esc(o.d)}">${ic('bank')}<span>واریز ${fmt(free)} به این حساب</span></button>`:''}<button type="button" class="cibcp cp" data-cp="${esc((h?h+'\n':'')+(bk?'بانک '+bk+'\n':'')+ibanSp(ib)+(o.cd?'\nکارت '+o.cd:'')+(o.ni?'\nکد ملی صاحب حساب '+o.ni:''))}" aria-label="کپی همه">${ic('copy')}<span>کپی</span></button></div></div>`}).join('');
   const rest=P.filter(o=>!used.has(o.e.id));
   return `<div class="sh-h"><div><b>${R>0?'پرداخت به':'حساب‌های بانکی'} «${esc(cuName(c))}»</b><small class="shsub">حساب‌های بانکی${R>0?' و واریزی‌های در راه':''}${isAdmin()?' · شباهای قبلی و سابقه تغییر':''}</small></div><button class="x" data-act="close" aria-label="بستن">×</button></div>
   <div class="cibw2"><div class="cibs"><div class="t"><small>بدهکاریم</small><b>${fmt(R)}</b></div><div class="w"><small>در راه بانک</small><b>${pend?fmt(pend):'—'}</b></div><div class="${free?'f':'z'}"><small>نرفته به لیست</small><b>${free?fmt(free):'—'}</b></div></div>

@@ -336,7 +336,7 @@ const validPass = p => typeof p === 'string' && p.length >= 8 && p.length <= 128
 /* ---------- همگام‌سازی ---------- */
 function rowOut(r) { return { coll: r.coll, id: r.id, ver: r.ver, deleted: !!r.deleted, data: r.deleted ? null : JSON.parse(r.data) }; }
 /* فیلدهای اصلی واریزی: تغییرشان بعد از ثبت فقط با مجوز «ویرایش» (مبلغ با «ویرایش» یا «تقسیم»، برای پرداخت از چند منبع) */
-const CORE_FIELDS = ['name', 'code', 'iban', 'card', 'holder', 'bank', 'phone', 'nid', 'title', 'amount'], ITEM_FIELDS = ['iban', 'amount', 'name', 'code'];
+const CORE_FIELDS = ['name', 'code', 'iban', 'card', 'holder', 'hnid', 'bank', 'phone', 'nid', 'title', 'amount'], ITEM_FIELDS = ['iban', 'amount', 'name', 'code'];
 const ENTRY_FIELD_PERMS = [['payDate', ['edit', 'split']], ['entryDate', ['edit']], ['note', ['edit']], ['settles', ['edit', 'debt', 'track']]];
 const sv = v => v === undefined || v === null ? '' : typeof v === 'object' ? JSON.stringify(v) : String(v);
 const diffFields = (a, b, F) => F.filter(f => sv(a && a[f]) !== sv(b && b[f]));

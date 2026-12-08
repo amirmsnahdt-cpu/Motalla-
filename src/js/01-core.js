@@ -375,6 +375,8 @@ const hnz=s=>clean(String(s||'')).replace(/^(آقای|آقا|خانم|سرکار
 function holdOf(x){if(!x)return '';let h=x.holder;if(!h&&x.id!=null){const e=entries.find(q=>q.id===x.id);h=e&&e.holder}h=clean(h||'');return h&&hnz(h)!==hnz(x.name)?h:''}
 const holdLine=x=>{const h=holdOf(x);return h?`<small class="bhold" aria-label="صاحب حساب ${esc(h)}">${ic('bank')}<b>${esc(h)}</b></small>`:''};
 /* v63.9 (خواسته صاحب اپ): در متن‌های کپی (تکی و لیست) نام صاحب حساب اول می‌آید و نام مشتری دیگر کپی نمی‌شود؛ اگر صاحب حساب ثبت نشده، همان نام مشتری */
+/* v125.6 (صاحب اپ: «کد ملی صاحب حساب هم می‌خواهم»): کد ملی خود صاحب حساب بانکی (e.hnid)؛ بخش‌های جداشده از ریشه می‌خوانند */
+function hnidOf(x){if(!x)return '';let v=x.hnid;if(!v&&x.id!=null){const e=entries.find(q=>q.id===x.id);v=e&&e.hnid;if(!v){const r=x.splitOf!=null?x.splitOf:e&&e.splitOf;if(r!=null){const R=entries.find(q=>q.id===r);v=R&&R.hnid}}}return toEn(String(v||'')).replace(/\D/g,'').slice(0,10)}
 function accName(r){if(!r)return '';let h=r.holder;if(!h&&r.id!=null){const e=entries.find(q=>q.id===r.id);h=e&&e.holder}return clean(h||'')||fullName(r)}
 /* v90.9 (خواسته صاحب اپ: «اسم صاحب حساب اصلاً دیده نمی‌شود»): در ردیف واریزی، خط دوم وقتی صاحب حساب فرق دارد = کادر طلایی با لوگوی بانک + نام صاحب حساب
    که اولویت کامل دارد (تا تمام عرض ستون نام را می‌گیرد)؛ نام بانک و «واریز… · فاکتور…» فقط اگر جا بماند بعدش می‌آید (جا نشد، کامل پنهان می‌شود). سطر اضافه نمی‌شود. */

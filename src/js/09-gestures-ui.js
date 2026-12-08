@@ -157,7 +157,7 @@ function srcBack(){if(srcRet==='mgr'){srcMgr();return}if(aSt){allocSheet();recal
 function srcInfo(id){for(const b of batches){const x=b.items.find(z=>z.id===id);if(x)return{src:x.src,tn:x.tn||'',st:x.st,time:x.time||''}}return null}
 /* ================= v22: متن کپی یک واریزی ================= */
 function entTxt(r){const bk=r.bankShow||r.bank||ibanBank(r.iban)||'';
-  const pd=r.payDate||r.entryDate;return 'صاحب حساب: '+Bo(accName(r))+'\nشماره فاکتور: '+(toEn(r.code||'')||'—')+(bk?'\nبانک: '+bk:'')+'\nمبلغ: '+Bo(N(r.amount)+' تومان')+(pd?'\nتاریخ واریز: '+dates(pd).fa:'')+(r.iban?'\nشبا: '+Mo(ibanSp(r.iban)):'')+(r.card?'\nکارت: '+Mo(r.card):'')}
+  const pd=r.payDate||r.entryDate;return 'صاحب حساب: '+Bo(accName(r))+'\nشماره فاکتور: '+(toEn(r.code||'')||'—')+(bk?'\nبانک: '+bk:'')+'\nمبلغ: '+Bo(N(r.amount)+' تومان')+(pd?'\nتاریخ واریز: '+dates(pd).fa:'')+(r.iban?'\nشبا: '+Mo(ibanSp(r.iban)):'')+(r.card?'\nکارت: '+Mo(r.card):'')+(hnidOf(r)?'\nکد ملی صاحب حساب: '+Mo(hnidOf(r)):'')}
 async function cpOut(t,ok){(await copyText(t))?toast(ok):(txtGen=()=>t,txtName='motalla-copy',openText())}
 /* ================= v22: منوی هر واریزی (⋯) ================= */
 function entMenu(id){const r=validated().find(x=>x.id==id);if(!r)return;const si=r.sentBid?srcInfo(r.id):null;

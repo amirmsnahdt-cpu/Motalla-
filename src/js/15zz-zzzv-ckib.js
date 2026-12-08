@@ -20,7 +20,7 @@ function ckCuQ(c,QM,amt,noIb){if(!QM)return true;const A=noIb?[]:cuIbL(c);
 const ckIbA=c=>c?cuIbL(c):[];
 /* حساب‌های بانکی یک ردیف/شخص: cu = همه شباهای حساب؛ dep = شبای خود واریزی */
 function ckIbOf(k,id){if(k==='cu'){const c=CU().find(q=>String(q.id)===String(id));return {A:ckIbA(c),n:c?cuName(c):''}}
-  if(k==='dep'){const e=entries.find(q=>String(q.id)===String(id)||'d'+q.id===String(id));return {A:e&&e.iban?[{d:ibD(e.iban),cd:e.card||'',h:holdOf(e)||clean(e.name||''),n:0}]:[],n:e?fullName(e):''}}return {A:[],n:''}}
+  if(k==='dep'){const e=entries.find(q=>String(q.id)===String(id)||'d'+q.id===String(id));return {A:e&&e.iban?[{d:ibD(e.iban),cd:e.card||'',h:holdOf(e)||clean(e.name||''),n:0,ni:hnidOf(e)||(holdOf(e)?'':toEn(e.nid||'').replace(/\D/g,''))}]:[],n:e?fullName(e):''}}return {A:[],n:''}}
 const ckCard=v=>toEn(String(v||'')).replace(/\D/g,'');
 /* کادر حساب (v124.2، صاحب اپ: «اطلاعات مشتری واضح نیست؛ شبا گیج‌کننده است»): پایین هر ردیف، تمام‌عرض: خط اول نشان + «بانک X» + «به نام» صاحب حساب (همیشه، کامل)
    + «N حساب دیگر»، خط دوم شبای کامل چپ‌به‌راست با فاصله‌های چهاررقمی (نه «…۴۹۰۱») */
@@ -64,7 +64,7 @@ ACT.ckIbS=()=>{if(!CK)return;const k=ckSelKey();if(!k)return;const i=k.indexOf('
 /* «کپی همه»: اطلاعات حساب + مبلغ نوشته‌شده روی دستگاه */
 ACT.ckIbAll=async(d,ev)=>{if(!CK)return;ckRead();const k=ckSelKey();if(!k)return;const i=k.indexOf(':'),X=ckIbOf(k.slice(0,i),k.slice(i+1));if(!X.A.length)return;
   const j=CK.ibk===k?Math.min(+CK.ibi||0,X.A.length-1):0,o=X.A[j],bk=ibBk(o),h=clean(o.h||'')||X.n,cd=ckCard(o.cd),a=Math.round(+CK.amount||0);
-  const t=['به نام '+h,bk?'بانک '+bk:'',o.d?'شبا '+ibanSp('IR'+o.d):'',cd?'کارت '+ckCdSp(cd):'',a>0?'مبلغ '+fmt(a)+' تومان':''].filter(Boolean).join('\n');
+  const t=['به نام '+h,bk?'بانک '+bk:'',o.d?'شبا '+ibanSp('IR'+o.d):'',cd?'کارت '+ckCdSp(cd):'',o.ni?'کد ملی صاحب حساب '+o.ni:'',a>0?'مبلغ '+fmt(a)+' تومان':''].filter(Boolean).join('\n');
   const el=ev&&ev.target&&ev.target.closest('.iball'),ok=await copyText(t);if(ok){depFx(el,true,'کپی شد');toast('اطلاعات حساب'+(a>0?' و مبلغ':'')+' کپی شد ✓')}else{depFx(el,false,'کپی نشد');cpOut(t,'')}};
 /* v124.4 (صاحب اپ: «مشخصات را می‌خواهم در همان پنجره، وقتی زدی رویش باز شود و اطلاعات را کامل بشود دید»): زدن کارت حساب شخص انتخاب‌شده
    = مشخصات کامل روی صفحه همان دستگاه، جای مبلغ و کلیدها (مثل فهرست بانک‌ها؛ پنجره تازه‌ای باز نمی‌شود): شخص (نام، شماره مشتری، گروه، تلفن، مانده حساب)،
@@ -75,7 +75,7 @@ function ckSelWho(){const s=CK&&CK.sel;let e=null,c=null;if(!s)return {e,c};
   if(s.k==='dep'){e=entries.find(q=>String(q.id)===String(s.id)||'d'+q.id===String(s.id))||null;const ci=e?mgCu(e):null;c=ci!=null?CU().find(z=>String(z.id)===String(ci))||null:null}
   else if(s.k==='cu')c=CU().find(z=>String(z.id)===String(s.id))||null;return {e,c}}
 const ckIbfR=(l,v,cp,cls)=>v?(cp?`<button type="button" class="ibfr cp${cls?' '+cls:''}" data-cp="${esc(cp)}"><small>${l}</small><span class="v">${v}</span><span class="kcp">${ic('copy')}</span></button>`:`<div class="ibfr${cls?' '+cls:''}"><small>${l}</small><span class="v">${v}</span></div>`):'';
-function ckIbfTxt(o,nm,a){const bk=ibBk(o),h=clean(o.h||'')||nm||'',cd=ckCard(o.cd);return ['به نام '+h,bk?'بانک '+bk:'',o.d?'شبا '+ibanSp('IR'+o.d):'',cd?'کارت '+ckCdSp(cd):'',a>0?'مبلغ '+fmt(a)+' تومان':''].filter(Boolean).join('\n')}
+function ckIbfTxt(o,nm,a){const bk=ibBk(o),h=clean(o.h||'')||nm||'',cd=ckCard(o.cd);return ['به نام '+h,bk?'بانک '+bk:'',o.d?'شبا '+ibanSp('IR'+o.d):'',cd?'کارت '+ckCdSp(cd):'',o.ni?'کد ملی صاحب حساب '+o.ni:'',a>0?'مبلغ '+fmt(a)+' تومان':''].filter(Boolean).join('\n')}
 function ckIbFull(){const k=ckSelKey();if(!k)return '';const i=k.indexOf(':'),X=ckIbOf(k.slice(0,i),k.slice(i+1)),{e,c}=ckSelWho(),out=ckOut(),a=Math.round(+CK.amount||0),I=oweIx();
   const n=X.A.length,j=CK.ibk===k?Math.min(+CK.ibi||0,Math.max(0,n-1)):0,nm=X.n||(c?cuName(c):''),ph=(c&&c.phone)||(e&&e.phone)||'',tl=ph?telL(ph):[];
   const r=c?Math.round(cuBal(c).R||0):0,bal=!c?'':r>0?`<em class="kb">بدهکاریم ${fmt(r)}</em>`:r<0?`<em class="kr">طلبکاریم ${fmt(-r)}</em>`:'<em class="kz">تسویه</em>';
@@ -85,7 +85,7 @@ function ckIbFull(){const k=ckSelKey();if(!k)return '';const i=k.indexOf(':'),X=
   const acc=X.A.map((o,x)=>{const bk=ibBk(o),h=clean(o.h||'')||nm||'',cd=ckCard(o.cd),on=n>1&&x===j;
     return `<div class="ibfa${on?' on':''}"><div class="ibfh">${bankBadge(bk)||`<i class="c6ibx">${ic('bank')}</i>`}<span class="t"><b>${bk?'بانک '+esc(bk):'بانک نامشخص'}</b><small>به نام ${esc(h||'نامشخص')}${o.n>0?'، '+toFa(o.n)+' واریزی تا حالا':''}</small></span>${n>1?(on?`<em class="ibfs">${ic('check')}همین حساب</em>`:`<button type="button" class="ibfu" data-act="ckIbU" data-i="${x}">انتخاب</button>`):''}</div>`
       +(o.d?ckIbfR('شبا',ibFull(o.d),'IR'+o.d,'ibw'):ckIbfR('شبا','<i class="ibfn">ثبت نشده</i>'))+(cd?ckIbfR('کارت',`<bdi dir="ltr" class="ibg">${esc(ckCdSp(cd))}</bdi>`,cd,'ibw'):'')
-      +ckIbfR('صاحب حساب',esc(h),h)+`<button type="button" class="ibfc cp" data-cp="${esc(ckIbfTxt(o,nm,a))}">${ic('copy')}<span>کپی همه اطلاعات این حساب${a>0?' با مبلغ':''}</span><span class="kcp"></span></button></div>`}).join('');
+      +ckIbfR('صاحب حساب',esc(h),h)+(o.ni?ckIbfR('کد ملی صاحب حساب',`<bdi dir="ltr" class="ibg">${esc(toFa(o.ni))}</bdi>`,o.ni):'')+`<button type="button" class="ibfc cp" data-cp="${esc(ckIbfTxt(o,nm,a))}">${ic('copy')}<span>کپی همه اطلاعات این حساب${a>0?' با مبلغ':''}</span><span class="kcp"></span></button></div>`}).join('');
   return `<div class="ptm-ibf" id="ckIbf"><div class="ibfo"><button type="button" class="ibfx" data-act="ckIbF">${ic('back')}<span>برگشت به مبلغ</span></button><span class="ibfa0">${a>0?`مبلغ این حواله <b>${fmt(a)}</b>`:'مبلغ هنوز زده نشده'}</span></div>
     <div class="ibfp"><span class="ckbi pa">${esc(userInit(nm||'؟'))}</span><span class="t"><b>${esc(nm||'بدون نام')}</b><small>${[c&&c.cno?'مشتری '+toFa(c.cno):'',c&&c.grp?esc(c.grp):'',e&&!c?'واریزی بدون حساب':''].filter(Boolean).join('، ')||'حساب مشتری'}</small></span>${bal}</div>
     <div class="ibfl">${n?`حساب‌های بانکی${n>1?' · '+toFa(n):''}`:'حساب بانکی ثبت نشده'}</div>${acc}${dep}${tl.length?ckIbfR('تلفن',telH(ph),tl.join(', ')):''}</div>`}

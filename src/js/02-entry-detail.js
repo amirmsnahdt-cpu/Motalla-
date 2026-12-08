@@ -14,6 +14,7 @@ function vEnt(){const x=entRow();if(!x){setTimeout(()=>{if(cur==='ent')go('home'
     x.card?kv('شماره کارت',`<span class="ltr">${grp4(x.card)}</span>`,x.card):'',
     x.acct?kv('شماره حساب',`<span class="ltr">${esc(x.acct)}</span>`,x.acct):'',
     x.holder?kv('صاحب حساب',esc(x.holder)):'',
+    (v=>v&&(x.holder||v!==toEn(x.nid||''))?kv('کد ملی صاحب حساب',`<span class="ltr">${esc(v)}</span>`,v):'')(hnidOf(x))/* v125.6 */,
     kv('بانک',bankBadge(x.bankShow)+esc(x.bankShow||'نامشخص'))].join(''),
     rows2=[x.settled?kv('کل خرید',`<s class="was">${fmt(x.total)}</s> <i>تومان</i>`,x.total):FM?kv('مبلغ واریزی',fmt(FM.bank)+' <i>تومان</i>',FM.bank)+kv('بخش‌ها',toFa(FM.F.length)+' بخش · '+(FM.free?'بدون بانک '+fmt(FM.free):'همه تخصیص خورده')):kv('مبلغ',fmt(x.amount)+' <i>تومان</i>',x.amount),
     x.settled?kv('از مشتری',`<span class="kg">− ${fmt(x.settled)}</span> <i>تومان</i>`):'',
@@ -137,6 +138,7 @@ function vEntEdit(x){const e=entries.find(y=>y.id===x.id)||x;eeTitle=e.title||''
     ${row('eeI','شماره شبا',ibanGroups((e.iban||'').replace(/^IR/,'')),{ltr:1,im:'numeric',pre:'IR',ph:'۲۴ رقم',hint:1,col:1,ib:1})}
     ${row('eeK','کارت',grp4(e.card||''),{ltr:1,im:'numeric',ph:'اختیاری',hint:1})}
     ${row('eeH','صاحب حساب',e.holder||'',{ph:'اگر با مشتری فرق دارد'})}
+    ${row('eeHM','کد ملی صاحب حساب',hnidOf(e),{ltr:1,im:'numeric',ph:'۱۰ رقم · اختیاری',hint:1})}
     <button class="er ebtn" data-act="eePay"><span class="erl">تاریخ واریز</span><span class="erv"><b id="eePayL">${esc(payLab(fPay))}، ${esc(dates(fPay).fa)}</b>${ic('cal')}</span></button></div>
   </div>`}
 const eeTitles=()=>['خانم','آقا',''].map(t=>`<button class="tch${eeTitle===t?' on':''}" data-act="eeT" data-t="${t}">${t||'بدون عنوان'}</button>`).join('');
@@ -148,16 +150,18 @@ function bindEntEdit(){const A=$('eeA'),I=$('eeI'),K=$('eeK'),C=$('eeC');if(!A)r
   K.oninput=()=>{const v=dg(K.value).slice(0,16);K.value=grp4(v);const o=$('eeKv');o.className='eh erh'+(v.length===16?(luhn(v)?' ok':' bad'):'');o.textContent=!v?'':v.length<16?toFa(v.length)+' از ۱۶ رقم':luhn(v)?'کارت معتبر است':'رقم کنترلی کارت نمی‌خواند'};
   const P=$('eeP'),M=$('eeM'),W=$('eeW'),hn=(id,t,c)=>{const o=$(id+'v');if(o){o.textContent=t;o.className='eh erh'+(c?' '+c:'')}};
   P.oninput=()=>{const v=toEn(P.value).replace(/\D/g,'').slice(0,11);P.value=v;const m=phoneMsg(v);hn('eeP',m[0],m[1])};P.oninput();
+  {const HM=$('eeHM');if(HM){HM.oninput=()=>{const v=toEn(HM.value).replace(/\D/g,'').slice(0,10);HM.value=v;hn('eeHM',!v?'':v.length<10?toFa(v.length)+' از ۱۰ رقم':nidOk(v)?'کد ملی معتبر است':'کد ملی معتبر نیست',v.length===10?(nidOk(v)?'ok':'bad'):'')};if(HM.value)HM.oninput()}}
   M.oninput=()=>{const v=toEn(M.value).replace(/\D/g,'').slice(0,10);M.value=v;hn('eeM',v.length===10?(nidOk(v)?'کد ملی معتبر است':'کد ملی معتبر نیست'):'',v.length===10?(nidOk(v)?'ok':'bad'):'')};
   const pgH=()=>{const pg=ppgOf(num($('eeA').value),W.value);hn('eeW',pg?'هر گرم تمام‌شده: '+fmt(pg)+' تومان':'',pg?'ok':'')};
   W.oninput=()=>{W.value=toEn(W.value).replace(/[٫،,\/]/g,'.').replace(/[^0-9.]/g,'').replace(/(\..*)\./g,'$1');pgH()};A.addEventListener('input',pgH);pgH();
-  const F=['eeN','eeP','eeM','eeC','eeW','eeA','eeI','eeK','eeH'];F.forEach((id,i)=>{const el=$(id);if(el)el.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();if(i<F.length-1)$(F[i+1]).focus();else{el.blur()}}})});
+  const F=['eeN','eeP','eeM','eeC','eeW','eeA','eeI','eeK','eeH','eeHM'];F.forEach((id,i)=>{const el=$(id);if(el)el.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();if(i<F.length-1)$(F[i+1]).focus();else{el.blur()}}})});
   eeIbanChk();if(K.value)K.oninput();if(M.value)M.oninput()}
 function entSave(){const x=entRow(),i=x?entries.findIndex(y=>y.id===x.id):-1;if(i<0)return;const e0=entries[i];
   const name=stripName($('eeN').value),amount=num($('eeA').value),code=toEn($('eeC').value).trim(),dI=dg($('eeI').value).slice(0,24),card=dg($('eeK').value).slice(0,16),phone=toEn($('eeP').value).replace(/\D/g,''),nidv=toEn($('eeM').value).replace(/\D/g,''),weight=toEn($('eeW').value).trim(),holder=clean($('eeH').value||'');
   if(phone&&!phoneOk(phone)){toast('شماره تماس درست نیست',true);$('eeP').focus();return}if(nidv&&!nidOk(nidv)){toast('کد ملی معتبر نیست',true);$('eeM').focus();return}
+  const hnv=$('eeHM')?toEn($('eeHM').value).replace(/\D/g,''):hnidOf(e0);if(hnv&&!nidOk(hnv)){toast(hnv.length<10?'کد ملی صاحب حساب ۱۰ رقم است':'کد ملی صاحب حساب معتبر نیست',true);$('eeHM').focus();return}
   if(!name){toast('نام را وارد کنید',true);$('eeN').focus();return}if(!amount){toast('مبلغ را وارد کنید',true);$('eeA').focus();return}
   if((e0.settles||[]).reduce((a,z)=>a+(+z.amount||0),0)>amount){toast('مبلغ از جمع واریز مستقیم مشتری کمتر است',true);return}
-  const iban=dI?'IR'+dI:'',before=pick(e0);entries[i]={...e0,name,amount,code,iban,card,phone,nid:nidv,weight,ppg:ppgOf(amount,weight),holder:holder&&holder!==name?holder:'',title:'',payDate:fPay||e0.payDate||e0.entryDate,bank:iban===e0.iban?e0.bank:'',updatedBy:who(),updatedAt:new Date().toISOString()};
+  const iban=dI?'IR'+dI:'',before=pick(e0);entries[i]={...e0,name,amount,code,iban,card,phone,nid:nidv,weight,ppg:ppgOf(amount,weight),holder:holder&&holder!==name?holder:'',hnid:hnv,title:'',payDate:fPay||e0.payDate||e0.entryDate,bank:iban===e0.iban?e0.bank:'',updatedBy:who(),updatedAt:new Date().toISOString()};
   logA('edit','ویرایش واریزی',name+' | '+fmt(amount)+' تومان',{ids:[e0.id],before,after:pick(entries[i])});saveE();entItSync(entries[i],true)/* v72.0: ردیف بانکِ ارسال‌شده هم همراه ویرایش */;cuBkFollow(e0,entries[i])/* v121.2 پروفایل حساب همراه شبای تازه */;depDocFix(entries[i],amount-(+e0.amount||0));/* v103.4: حساب بی‌نامی که از واریزی ساخته شده (چسباندن لیست بدون نام) با اصلاح نام واریزی نام می‌گیرد */{const D=depDoc(entries[i]);if(D&&!clean(D.c.name||'')&&name){D.c.name=name;D.c.lastAt=new Date().toISOString();saveCu()}}alloc=null;entEdit=false;eD=null;back();
   const bad=iban&&!ibanOk(iban);toast(bad?'ذخیره شد، اما شماره شبا اشتباه است':'تغییرات ذخیره شد ✓',bad)}

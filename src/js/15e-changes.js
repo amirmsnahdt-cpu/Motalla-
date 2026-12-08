@@ -8,9 +8,9 @@
    - صفحه واریزی: بخش «سابقه تغییر بعد از ثبت» (chgEntH، همه بخش‌های همان واریزی).
    - پنجره حساب‌های بانکی مشتری (cuIbsHTML): «شباهای قبلی» + سابقه تغییر واریزی‌های همان حساب (chgCuH)؛ صفحه حساب مشتری دکمه این پنجره را دارد. */
 let CHG=0;
-const CHF={name:'نام',code:'شماره فاکتور',iban:'شبا',card:'شماره کارت',holder:'صاحب حساب',bank:'بانک',phone:'تلفن',nid:'کد ملی',title:'عنوان',amount:'مبلغ'};
-const CHO=['amount','iban','card','holder','bank','name','code','phone','nid','title'],CHI={amount:'coin',iban:'bank',card:'card',holder:'user',bank:'bank',name:'user',code:'tag',phone:'info',nid:'info',title:'tag'};
-const CHFL={all:['همه',()=>1],nw:['تازه',g=>g.nw],ib:['شبا و کارت',g=>g.L.some(z=>/^(iban|card|holder|bank)$/.test(z.field))],am:['مبلغ',g=>g.L.some(z=>z.field==='amount'&&!z.sp)],sp:['تقسیم بین بانک‌ها',g=>g.sp],ot:['سایر',g=>g.L.some(z=>!/^(iban|card|holder|bank|amount)$/.test(z.field))]};
+const CHF={name:'نام',code:'شماره فاکتور',iban:'شبا',card:'شماره کارت',holder:'صاحب حساب',hnid:'کد ملی صاحب حساب',bank:'بانک',phone:'تلفن',nid:'کد ملی',title:'عنوان',amount:'مبلغ'};
+const CHO=['amount','iban','card','holder','hnid','bank','name','code','phone','nid','title'],CHI={amount:'coin',iban:'bank',card:'card',holder:'user',hnid:'info',bank:'bank',name:'user',code:'tag',phone:'info',nid:'info',title:'tag'};
+const CHFL={all:['همه',()=>1],nw:['تازه',g=>g.nw],ib:['شبا و کارت',g=>g.L.some(z=>/^(iban|card|holder|hnid|bank)$/.test(z.field))],am:['مبلغ',g=>g.L.some(z=>z.field==='amount'&&!z.sp)],sp:['تقسیم بین بانک‌ها',g=>g.sp],ot:['سایر',g=>g.L.some(z=>!/^(iban|card|holder|bank|amount)$/.test(z.field))]};
 function chgNote(n){if(!can('chg')||n==null)return;const was=CHG;CHG=+n||0;if(was!==CHG&&(cur==='home'||cur==='settings')){const v=$('view');if(!v)return;const y=v.scrollTop;render();v.scrollTop=y}}
 const CG={rows:null,seen:0,more:false,f:'all',q:'',err:'',ld:0};
 const chgDy=ts=>new Date((Date.parse(ts)||0)+3.5*3600e3).toISOString().slice(0,10);/* روز به وقت تهران */
@@ -64,7 +64,7 @@ function chgVal(f,v,o,nw){if(v===''||v==null)return `<i class="cgx">${nw?'پاک
   if(f==='iban'){const d=chgDig(v),ib='IR'+d,bk=ibanBank(ib),sp=ibanSp(ib),so=o?ibanSp('IR'+chgDig(o)):'';return `<span class="cgib"><bdi dir="ltr">${nw?chgMark(sp,so):esc(sp)}</bdi><small>${bankBadge(bk)||''}${bk?'بانک '+esc(bk):'بانک نامشخص'}</small></span>`}
   if(f==='card'){const g=s=>String(s||'').replace(/\D/g,'').replace(/(\d{4})(?=\d)/g,'$1 '),sp=g(v),bk=typeof bankOfCard==='function'?bankOfCard(String(v).replace(/\D/g,'')):'';return `<span class="cgib"><bdi dir="ltr">${nw?chgMark(sp,g(o)):esc(sp)}</bdi>${bk?`<small>${bankBadge(bk)||''}بانک ${esc(bk)}</small>`:''}</span>`}
   if(f==='amount'){const a=+v||0,b=+o||0,df=a-b;return `<span class="cgam"><b>${fmt(a)}</b><i>تومان</i>${nw&&o!==''&&o!=null&&df?`<em class="${df>0?'up':'dn'}">${fmt(Math.abs(df))} ${df>0?'بیشتر':'کمتر'}</em>`:''}</span>`}
-  if(/^(phone|nid)$/.test(f))return `<bdi dir="ltr">${esc(toFa(v))}</bdi>`;return esc(v)}
+  if(/^(phone|nid|hnid)$/.test(f))return `<bdi dir="ltr">${esc(toFa(v))}</bdi>`;return esc(v)}
 const chgEMap=()=>{const M=new Map();for(const e of entries)M.set(String(e.id),e);return M};
 const chgCuOf=e=>{const id=e?mgCu(e):null;return id==null||id===''?null:custs.find(c=>String(c.id)===String(id)&&!c.del)||null};
 /* کارت یک رویداد. o.noEnt = همان صفحه واریزی؛ o.day = روز هم کنار ساعت */
