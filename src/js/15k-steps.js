@@ -191,7 +191,7 @@ function stBind(){phPaint($('qa'));const I=$('stI'),a=sv.qa;if(!I)return;const S
   /* v61.94 (خواسته صاحب اپ): «بعدی» روی خود کیبورد — فلش‌های ⌃⌄ بالای کیبورد آیفون به این دو فیلد نامرئی می‌روند و پله را عوض می‌کنند؛
      در اندروید کلید «بعدی» کیبورد همان Enter است. فوکوس همیشه روی همان فیلد می‌ماند (کیبورد بسته و باز نمی‌شود). */
   document.querySelectorAll('#qa .stkb').forEach(k=>{k.onfocus=()=>{const n=+k.dataset.kbn,J=$('stI');if(J)try{J.focus({preventScroll:true})}catch(_){J.focus()}if(n>0)ACT.stNext();else if((sv.qa.st||0)>0)ACT.stUp()}});
-  document.querySelectorAll('#qa .stnx,#qa .stp,#qa .stdone,#qa .stdsc,#qa .stlbc,#qa .stayb,#qa .stpzc').forEach(b=>{b.onpointerdown=b.onmousedown=e=>{if(document.activeElement===I)e.preventDefault()}});/* v125.1: فهرست آزمایشگاه‌ها هم کیبورد را نمی‌بندد */{const As=$('stAs');if(As)As.onpointerdown=As.onmousedown=e=>{if(e.target.closest&&e.target.closest('.asyr')&&document.activeElement===I)e.preventDefault()}}}
+  document.querySelectorAll('#qa .stnx,#qa .stp,#qa .stdone,#qa .stdsc,#qa .stlbc,#qa .stayb,#qa .stpzc').forEach(b=>{b.onpointerdown=b.onmousedown=e=>{if(document.activeElement===I)e.preventDefault()}});/* v125.1: فهرست آزمایشگاه‌ها هم کیبورد را نمی‌بندد */{const As=$('stAs');if(As)As.onpointerdown=As.onmousedown=e=>{if(e.target.closest&&e.target.closest('.asyr,.asys button')&&document.activeElement===I)e.preventDefault()}}}
 const stKbT=s=>!s?'':s.type==='pick'?'pick':s.type==='text'?'text':'num';
 /* v61.94 (خواسته صاحب اپ): با «بعدی» پنجره نمی‌پرد — اگر نوع کیبورد پله بعد همان است، فقط تکه‌ها عوض می‌شوند و همان فیلد
    (با همان فوکوس و کیبورد) می‌ماند؛ ردیف پله‌ها فقط افقی جابه‌جا می‌شود (scrollIntoView عمودی صفحه را تکان می‌داد) */

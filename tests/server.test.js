@@ -6,7 +6,7 @@ const assert = require('node:assert');
 const fs = require('fs'), os = require('os'), path = require('path');
 
 process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'motalla-test-'));
-const { server, merge3, goldParse, tgnParse, tgnTime } = require('../server/server.js');
+const { server, merge3, goldParse, tgnParse, tgnTime, labParse, labMerge } = require('../server/server.js');
 
 let base = '';
 test.before(() => new Promise(r => server.listen(0, '127.0.0.1', () => { base = 'http://127.0.0.1:' + server.address().port; r(); })));
@@ -262,6 +262,26 @@ test('قیمت تابان گوهر نفیس: تومان، سکه بدون سه �
   assert.equal(tgnParse({ Error: 'Unauthorized' }), null);
   assert.equal(tgnParse({ YekGram18: 1442800, YekMesghal17: 99 }), null, 'bad ratio rejected');
   assert.equal(tgnParse({ YekGram18: 1442800 }).mz, Math.round(1442800 * 4.3318));
+});
+
+test('فهرست آزمایشگاه‌ها از سایت: جدول با سرستون، چند تلفن، ردیف عنوان شهر، صفحه بی‌جدول، ادغام', () => {
+  /* شماره‌ها ساختگی‌اند (۰۰۰…)؛ شکل جدول مثل صفحه‌های واقعی (TablePress: «نام آزمایشگاه | شماره تماس»، چند شماره با <br>) */
+  const h = `<h2>لیست آزمایشگاه های ری گیری کشور</h2><table><thead><tr><th>نام آزمایشگاه</th><th>شماره تماس</th></tr></thead><tbody>
+  <tr><td>آلفا اصفهان</td><td>۰۳۱-۰۰۰۰۰۰۰۱<br />
+  ۰۹۰۰۰۰۰۰۰۰۱</td></tr><tr><td>بتا</td><td>021-00000002-7</td></tr><tr><td colspan="2">مشهد</td></tr>
+  <tr><td>گاما (گاما زر)</td><td>05100000003تلفن گویا<br/>05100000004 تلفن مغازه</td></tr><tr><td>دلتا &amp; شرکا</td><td></td></tr></tbody></table>`;
+  const L = labParse(h);
+  assert.equal(L.length, 4);
+  assert.deepEqual(L[0], { n: 'آلفا اصفهان', t: [{ v: '031-00000001' }, { v: '09000000001' }] });
+  assert.equal(L[1].t[0].v, '021-00000002-7', 'extension kept in one number');
+  assert.equal(L[2].c, 'مشهد', 'single-cell row = city of the rows after it');
+  assert.deepEqual(L[2].t, [{ v: '05100000003', l: 'تلفن گویا' }, { v: '05100000004', l: 'تلفن مغازه' }]);
+  assert.equal(L[3].n, 'دلتا & شرکا'); assert.deepEqual(L[3].t, []);
+  const P = labParse('<h3>تبریز</h3><p>آزمایشگاه امگا: ۰۴۱-۰۰۰۰۰۰۰۵</p><p>متن بی‌شماره</p>');
+  assert.deepEqual(P, [{ n: 'آزمایشگاه امگا', t: [{ v: '041-00000005' }], c: 'تبریز' }]);
+  const M = labMerge([['a', L], ['b', [{ n: 'آلفا  اصفهان', t: [{ v: '03100000001' }, { v: '031-00000009' }] }]]]);
+  const al = M.find(o => o.n === 'آلفا اصفهان');
+  assert.equal(M.length, 4); assert.deepEqual(al.s, ['a', 'b']); assert.equal(al.t.length, 3, 'same number not doubled');
 });
 
 test('قیمت لحظه‌ای طلا: خواندن پاسخ tgju (ریال → تومان) و رد عدد خراب؛ بدون ورود بسته', async () => {

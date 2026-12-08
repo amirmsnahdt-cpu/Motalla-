@@ -8099,3 +8099,27 @@ html[data-theme=dark] #qa .abn0 .abn0m em.ng{color:#ff8a8f}
 @media (max-width:360px){#view .hs9oth{flex-wrap:wrap}#view .hs9oth em{margin-inline-start:auto}}
 #view .hs9no.hs9no2{padding-top:22px;padding-bottom:22px}
 #view .hs9oth bdi{font-weight:800}
+/* v125.7 فهرست زنده آزمایشگاه‌ها: نام بالا، شهر/استان و تلفن زیرش، دکمه تماس کنار ردیف، خط منبع بالای فهرست */
+#qa .asyw{display:flex;align-items:stretch;border-bottom:1px solid color-mix(in srgb,var(--ink) 7%,transparent)}
+#qa .asyw:last-child{border-bottom:0}
+#qa .asyw>.asyr{flex:1;min-width:0;border-bottom:0}
+#qa .asyn{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:1px}
+#qa .asyn b{max-width:100%}
+#qa .asyn small{flex:none;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11.5px;color:var(--mut)}
+#qa .asyn small bdi{font-variant-numeric:tabular-nums;letter-spacing:.2px}
+#qa .asyt{flex:none;width:46px;display:grid;place-items:center;color:#15803d;border-inline-start:1px solid color-mix(in srgb,var(--ink) 7%,transparent);text-decoration:none}
+#qa .asyt svg{width:19px;height:19px;padding:6px;box-sizing:content-box;border-radius:10px;background:color-mix(in srgb,#16a34a 11%,transparent)}
+#qa .asyt:active svg{background:#16a34a;color:#fff}
+#qa .asys{display:flex;align-items:center;gap:8px;padding:7px 10px 7px 12px;font-size:11.5px;font-weight:700;color:var(--mut);background:color-mix(in srgb,var(--blu) 4%,var(--card));border-bottom:1px solid color-mix(in srgb,var(--blu) 12%,transparent)}
+#qa .asys>span:first-child{flex:1;min-width:0;line-height:1.5}
+#qa .asys button{flex:none;display:inline-flex;align-items:center;gap:4px;height:28px;padding:0 10px;border:0;border-radius:99px;background:color-mix(in srgb,var(--blu) 11%,transparent);color:var(--blu);font:inherit;font-weight:800}
+#qa .asys button svg{width:14px;height:14px}
+#qa .asys button[disabled]{opacity:.7}
+#qa .asys.ld{color:var(--blu)}
+#qa .asysp{flex:none;width:14px;height:14px;border-radius:50%;border:2px solid color-mix(in srgb,var(--blu) 25%,transparent);border-top-color:var(--blu);animation:asySp .8s linear infinite}
+@keyframes asySp{to{transform:rotate(360deg)}}
+#qa .stas .asyl{max-height:min(270px,38dvh)}
+#qa .asyn small{display:flex;align-items:center;gap:6px;overflow:visible;white-space:nowrap}
+#qa .asyn small i{font-style:normal;min-width:0;overflow:hidden;text-overflow:ellipsis}
+#qa .asyn small .asyd{flex:none}
+#qa .asyn small bdi{flex:none}

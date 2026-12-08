@@ -618,6 +618,114 @@ async function goldGet() {
   return goldLast ? { ...goldLast, at: new Date(goldAt).toISOString(), stale: true } : null;
 }
 
+/* ---------- v125.7 فهرست زنده آزمایشگاه‌های ری‌گیری (صاحب اپ: «لیست را به صورت واقعی از سایت بگیرد مثل کیمیا») ----------
+   سرور (لیارا، داخل ایران) صفحه‌های عمومی «لیست آزمایشگاه‌های ری‌گیری» را می‌خواند (کیمیا، رازی‌گلد، بازار طلا)، از هر جدول نام و تلفن را
+   درمی‌آورد، ادغام می‌کند و یک روز نگه می‌دارد (در meta هم، تا بعد از راه‌اندازی دوباره و قطعی سایت‌ها فهرست قبلی بماند).
+   هیچ تلفنی در مخزن نیست؛ فقط به کاربران واردشده داده می‌شود. خواننده عمومی است: جدول با سرستون (نام/تلفن/شهر)، جدول بی‌سرستون،
+   ردیف تک‌خانه‌ای = عنوان شهر/استان، و اگر جدولی نبود، خط‌هایی که تلفن دارند */
+const LAB_URLS = [['kimia', 'https://kimiadevelop.com/reygiri-labs/'], ['razi', 'https://razigold.com/reygiri-labs/'], ['bazar', 'https://bazaretala.com/reygiri']];
+const LAB_TTL = 24 * 3600e3;
+let labC = null, labBusy = null, labTry = 0;
+try { const m = q.getMeta.get('labs'); if (m && m.v) labC = JSON.parse(m.v); } catch (e) { labC = null; }
+const labEn = s => String(s || '').replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+function labTxt(h) {
+  return String(h || '').replace(/<br\s*\/?>/gi, '\n').replace(/<\/(p|div|li|h\d)>/gi, '\n').replace(/<[^>]+>/g, ' ')
+    .replace(/&nbsp;|&#160;/g, ' ').replace(/&zwnj;|&#8204;/g, '‌').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#0?39;|&apos;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>')
+    .replace(/&#x([0-9a-f]+);/gi, (m, x) => String.fromCodePoint(parseInt(x, 16))).replace(/&#(\d+);/g, (m, x) => String.fromCodePoint(+x))
+    .split('\n').map(l => l.replace(/[ \t ]+/g, ' ').trim()).filter(Boolean).join('\n');
+}
+/* تلفن‌های یک خانه: هر خط/جداکننده یک شماره؛ «۰۲۱-۵۵۱۵۶۰۲۶-۷» یک شماره است، برچسب کوتاه («تلفن گویا») کنارش می‌ماند */
+function labPhones(t) {
+  const out = [];
+  for (const part of labEn(t).split(/\n|،|,|;|\||\s+و\s+|\s+-\s+|\s*\/\s*/)) {
+    const m = /\+?\d[\d\- ]{2,18}\d/.exec(part); if (!m) continue;
+    const v = m[0].replace(/\s+/g, ''), d = v.replace(/\D/g, ''); if (d.length < 4 || d.length > 14) continue;
+    const l = part.replace(m[0], '').replace(/[:：\-–()]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 16);
+    if (!out.some(o => o.v.replace(/\D/g, '') === d)) out.push(l && !/\d/.test(l) ? { v, l } : { v });
+  }
+  return out.slice(0, 5);
+}
+const LABHDR = { n: /نام|آزمایشگاه|ری.?گیری|ریگیری|عنوان/, t: /تلفن|تماس|شماره|موبایل|همراه/, c: /شهر|استان|منطقه/, a: /آدرس|نشانی/ };
+function labRow(cells, M) {
+  const C = cells.map(labTxt);
+  let ni = M && M.n >= 0 ? M.n : -1, ti = M && M.t >= 0 ? M.t : -1;
+  if (ti < 0) { let b = -1, bd = 0; C.forEach((x, i) => { const d = labEn(x).replace(/\D/g, '').length; if (d > bd && d >= 4) { bd = d; b = i; } }); ti = b; }
+  if (ni < 0) ni = C.findIndex((x, i) => i !== ti && x && labEn(x).replace(/\D/g, '').length < 4 && /[؀-ۿ]/.test(x));
+  if (ni < 0) return null;
+  const n = C[ni].split('\n')[0].replace(/\s+/g, ' ').trim(); if (!n || n.length < 2 || n.length > 48 || LABHDR.n.test(n) && LABHDR.t.test(n)) return null;
+  const o = { n, t: ti >= 0 ? labPhones(C[ti]) : [] };
+  const ci = M && M.c >= 0 ? M.c : -1; if (ci >= 0 && C[ci]) o.c = C[ci].replace(/\s+/g, ' ').slice(0, 30);
+  return o;
+}
+function labParse(html) {
+  const s = String(html || '').replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>|<!--[\s\S]*?-->/gi, ' ');
+  const L = []; let tb;
+  const TRE = /<table[\s\S]*?<\/table>/gi;
+  while ((tb = TRE.exec(s))) {
+    const before = s.slice(Math.max(0, tb.index - 1500), tb.index), hm = [...before.matchAll(/<h[2-5][^>]*>([\s\S]*?)<\/h[2-5]>/gi)].pop();
+    let reg = hm ? labTxt(hm[1]).replace(/\n/g, ' ') : '';
+    if (!reg || reg.length > 24 || /لیست|فهرست|آزمایشگاه|ری.?گیری|ریگیری|طلا/.test(reg)) reg = '';
+    let M = null;
+    for (const tr of tb[0].match(/<tr[\s\S]*?<\/tr>/gi) || []) {
+      const cells = [...tr.matchAll(/<t([hd])([^>]*)>([\s\S]*?)<\/t[hd]>/gi)].map(c => [c[0], c[1], c[3], c[2]]); if (!cells.length) continue;
+      const tx = cells.map(c => labTxt(c[2]));
+      const isH = cells.every(c => c[1].toLowerCase() === 'h') || (!M && tx.some(x => LABHDR.t.test(x)) && tx.some(x => LABHDR.n.test(x)) && !tx.some(x => labEn(x).replace(/\D/g, '').length >= 4));
+      if (isH) { M = {}; for (const k in LABHDR) M[k] = tx.findIndex(x => LABHDR[k].test(x) && (k !== 'n' || !LABHDR.t.test(x))); continue; }
+      const ne = tx.filter(Boolean);
+      if (ne.length === 1 && (cells.length === 1 || /colspan/i.test(cells[0][3])) && labEn(ne[0]).replace(/\D/g, '').length < 4 && ne[0].length <= 24) { reg = ne[0].replace(/^(استان|شهر)\s+/, ''); continue; }
+      const o = labRow(cells.map(c => c[2]), M); if (!o) continue;
+      if (!o.c && reg) o.c = reg; L.push(o);
+    }
+  }
+  if (!L.length) { /* بی‌جدول: خط‌هایی که نام و تلفن دارند؛ عنوان‌های کوتاه = شهر */
+    let reg = '';
+    for (const ln of labTxt(s.replace(/<h[2-5][^>]*>/gi, '\n§').replace(/<\/h[2-5]>/gi, '\n')).split('\n')) {
+      if (ln.startsWith('§')) { const r = ln.slice(1).trim(); reg = r.length <= 24 && !/لیست|فهرست|آزمایشگاه|ری.?گیری|طلا/.test(r) ? r : ''; continue; }
+      const m = /[0-9۰-۹٠-٩][0-9۰-۹٠-٩\-\s]{5,}/.exec(ln); if (!m || m.index < 2) continue;
+      const n = ln.slice(0, m.index).replace(/(شماره\s*)?(تلفن|تماس|موبایل)|[:：\-–]/g, ' ').replace(/\s+/g, ' ').trim();
+      if (!n || n.length > 48 || !/[؀-ۿ]/.test(n)) continue;
+      const o = { n, t: labPhones(ln.slice(m.index)) }; if (reg) o.c = reg; if (o.t.length) L.push(o);
+    }
+  }
+  return L;
+}
+const labKey = n => String(n || '').replace(/ي/g, 'ی').replace(/ك/g, 'ک').replace(/[ً-ٰٟ]/g, '').replace(/^آزمایشگاه\s+/, '').replace(/[\s‌\-_.()«»"]/g, '').toLowerCase();
+function labMerge(lists) {
+  const M = new Map();
+  lists.forEach(([k, L]) => L.forEach(o => {
+    const z = labKey(o.n); if (!z) return;
+    const e = M.get(z); if (!e) { M.set(z, { n: o.n, t: o.t.slice(), c: o.c || '', s: [k] }); return; }
+    for (const p of o.t) if (!e.t.some(x => x.v.replace(/\D/g, '') === p.v.replace(/\D/g, ''))) e.t.push(p);
+    e.t = e.t.slice(0, 6); if (!e.c && o.c) e.c = o.c; if (!e.s.includes(k)) e.s.push(k);
+  }));
+  return [...M.values()].sort((a, b) => a.n.localeCompare(b.n, 'fa'));
+}
+async function labOne(k, u) {
+  const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 15000);
+  try {
+    const r = await fetch(u, { signal: ac.signal, redirect: 'follow', headers: { 'User-Agent': 'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/124 Mobile Safari/537.36', Accept: 'text/html', 'Accept-Language': 'fa-IR,fa;q=0.9' } });
+    if (!r.ok) return { k, ok: false, err: 'HTTP ' + r.status, L: [] };
+    const h = (await r.text()).slice(0, 4e6), L = labParse(h);
+    return { k, ok: L.length >= 5, err: L.length >= 5 ? '' : 'empty', L };
+  } catch (e) { return { k, ok: false, err: e && e.name === 'AbortError' ? 'timeout' : 'net', L: [] }; } finally { clearTimeout(tm); }
+}
+async function labFetch() {
+  labTry = Date.now();
+  const R = await Promise.all(LAB_URLS.map(([k, u]) => labOne(k, u))), ok = R.filter(x => x.ok);
+  const src = R.map(x => ({ k: x.k, ok: x.ok, n: x.L.length, err: x.err }));
+  if (!ok.length) { if (labC) labC = { ...labC, src, tried: labTry }; return labC; }
+  const L = labMerge(ok.map(x => [x.k, x.L]));
+  labC = { at: Date.now(), tried: labTry, src, L };
+  try { q.setMeta.run('labs', JSON.stringify(labC)); } catch (e) { }
+  return labC;
+}
+async function labGet(force) {
+  const old = !labC || Date.now() - labC.at > LAB_TTL, again = Date.now() - labTry > (force ? 6e5 : 36e5);
+  if ((old || force) && again && !labBusy) labBusy = labFetch().finally(() => { labBusy = null; });
+  if (!labC && labBusy) await labBusy; else if (force && labBusy) await labBusy;
+  return labC;
+}
+
 /* ---------- مسیرها ---------- */
 /* v122.3: ساعت کاری، حضور و غیاب، پیام‌رسان (server/staff.js) */
 const ST = require('./staff')({ db, q, now, send, bad, readBody, pubUser, hasPerm });
@@ -790,6 +898,10 @@ async function handle(req, res) {
       return send(res, 200, { rows, seen, more: rows.length === lim });
     }
     if (req.method === 'POST' && p === '/api/changes/seen') { const b = await readBody(req, 1e4), n = Math.max(seen, +b.n || 0); q.setMeta.run(key, String(n)); return send(res, 200, { ok: true, seen: n }); }
+  }
+  if (p === '/api/labs' && req.method === 'GET') {
+    const v = await labGet(url.searchParams.get('f') === '1');
+    return v ? send(res, 200, { at: v.at, tried: v.tried || 0, src: v.src || [], L: v.L || [] }) : bad(res, 503, 'فهرست آزمایشگاه‌ها الان از سایت‌ها نیامد');
   }
   if (p === '/api/egress-ip' && req.method === 'GET') {
     if (!hasPerm(me, 'ip')) return bad(res, 403, 'دسترسی «آی‌پی سرور» برای حساب شما فعال نیست');
@@ -1105,4 +1217,4 @@ const server = http.createServer((req, res) => {
 setInterval(() => { try { q.purgeSessions.run(now()); q.purgeOldImgs.run(new Date(Date.now() - 90 * 864e5).toISOString()); q.purgeOldDocs.run(new Date(Date.now() - 90 * 864e5).toISOString()); } catch (e) { } }, 6 * 3600e3).unref();
 try { fs.watch(path.join(ROOT, 'index.html'), () => setTimeout(appVersion, 200)).unref(); } catch (e) { }
 if (require.main === module) server.listen(PORT, process.env.HOST || '0.0.0.0', () => console.log('motalla server on :' + PORT + ' data=' + DATA_DIR + ' app=' + APP_VER));
-module.exports = { server, merge3, goldParse, tgnParse, tgnTime, db };
+module.exports = { server, merge3, goldParse, tgnParse, tgnTime, labParse, labMerge, db };
