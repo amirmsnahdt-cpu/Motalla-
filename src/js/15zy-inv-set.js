@@ -91,6 +91,7 @@ function ivSecHTML(){if(IS.p==='stm')return stmSecHTML();const S=IS.W[IS.p],k=IS
       +ivPick('wr','واژه‌های دو طرف حساب','از دید مطلا یا از دید مشتری',[['w','طلبکاریم / بدهکاریم'],['c','بدهکار / بستانکار']]):'')
     +ivSw('bph','عکس کالاها در فاکتور','زیر جدول، کوچک: عکس کالاهای فروخته‌شده، خریداری‌شده و دریافتی (تا ۶ عکس)؛ برای همه فاکتورها')
     +ivSw('wds','واریزی‌های در راه مشتری','زیر جدول: مانده‌ای که در لیست واریز است با تاریخ واریزش، و اینکه پس از آن حساب تسویه است یا چقدر می‌ماند')
+    +(S.wds?ivSw('wdi','شماره شبای حساب مقصد','کنار اسم صاحب حساب و بانک: «… بانک ملت به شبای IR…»؛ در پیش‌نمایش یک شبای نمونه دیده می‌شود'):'')
     +(S.wds?ivRow('شماره پیگیری واریزی‌ها','زیر واریزی‌ها چاپ می‌شود؛ خالی = این جمله چاپ نمی‌شود. برای همه فاکتورها یکی است',`<input class="ivin ltr" id="ivWt" inputmode="tel" value="${esc(S.wdt||'')}" placeholder="خالی = چاپ نمی‌شود" maxlength="40" autocomplete="off" enterkeyhint="done">`,'col')
       +(S.wdt?ivRow('ساعت تماس','بعد از شماره می‌آید؛ خالی = بدون ساعت',`<input class="ivin" id="ivWh" value="${esc(S.wdh||'')}" placeholder="مثلاً از ساعت ۱۲ ظهر به بعد" maxlength="40" autocomplete="off" enterkeyhint="done">`,'col')
       +ivRow('متن جمله پیگیری','ابتدای جمله، پیش از «با شماره …»؛ خالی = متن همیشگی',`<input class="ivin" id="ivWx" value="${esc(S.wdx||'')}" placeholder="${esc(WDTX)}" maxlength="90" autocomplete="off" enterkeyhint="done">`,'col')
@@ -131,7 +132,7 @@ function vInvSet(){if(!can('inv'))return '<div class="card empty"><b>فقط مد
 const aInvSet=()=>'';
 /* پیش‌نمایش: برگه واقعی در اندازه واقعی کاغذ، با transform کوچک می‌شود تا در پهنای صفحه (و حداکثر ۳۶٪ ارتفاع) جا شود */
 /* v98.9: در پیش‌نمایش نمونه (نه سند واقعی) اگر به مشتری بدهکاریم، یک واریزی در راه برای فردا نشان داده می‌شود تا کلید «واریزی‌های در راه» دیده شود */
-function ivSchedS(X){if(!X||X.real)return {};let r=0;try{r=Math.round(cuBalBefore(X.c,X.t).R+txD(X.t).r)}catch(_){}if(r<=0)return {};const d=new Date(Date.now()+864e5);return {sched:[{d:d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate()),a:r,n:1}]}}
+function ivSchedS(X){if(!X||X.real)return {};let r=0;try{r=Math.round(cuBalBefore(X.c,X.t).R+txD(X.t).r)}catch(_){}if(r<=0)return {};const d=new Date(Date.now()+864e5);return {sched:[{d:d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate()),a:r,n:1,h:[cuName(X.c)],b:'ملت',i:'IR000000000000000000000000'}]}}
 function ivPrev(now){clearTimeout(ivPrev.t);ivPrev.t=setTimeout(()=>{const box=$('ivPw');if(!box||!IS)return;const X=ivDoc(),st=IS.p==='stm';let h;try{h=st?stmtPdfHTML(X.c,{},{S:IS.W.stm}):ivWithShop(()=>invDoc(X.c,X.t,{S:IS.W[IS.p],prof:IS.p,...ivSchedS(X)}))}catch(e){const i=$('ivPi');if(i)i.textContent='پیش‌نمایش ساخته نشد';return}
     const Q=pageSpec(h),PX=96/25.4,W=Math.round(Q.mmW*PX),H=Math.round(Q.mmH*PX),n=(h.match(/<section class="sht"/g)||[]).length,cw=Math.max(200,box.parentNode.clientWidth-16),sc=Math.min(cw/W,Math.max(150,innerHeight*.3)/H);
     box.style.width=Math.floor(W*sc)+'px';box.style.height=Math.floor(H*sc)+'px';

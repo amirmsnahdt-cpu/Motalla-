@@ -20,7 +20,7 @@ const INVD={paper:'b14',bg:'c',ink:'c',frame:'g',copy:0,
   cw:'a',cay:'a',cw7:'n',clab:'n',cang:'n',crt:'a',cgv:'n',caj:'a',cpp:'a',ctx:'a',
   aj:'p',pp:'p',rt:'m',
   rh:5.5,fs:0,cap:'a',sum:1,ex:1,py:1,tn:1,fill:'b',
-  acc:1,ap:1,ad:1,ag:'y',ax:'a',an:1,lg:1,wr:'w',wds:1,wdt:'',/* v117.8 ساعت تماس و متن جمله پیگیری (خالی = متن همیشگی) */wdh:'',wdx:'',/* v112.4 عکس طلاهای خریداری‌شده/دریافتی از مشتری زیر فاکتور */bph:1,
+  acc:1,ap:1,ad:1,ag:'y',ax:'a',an:1,lg:1,wr:'w',wds:1,/* v125.5 شبای مقصد در خط واریزی */wdi:1,wdt:'',/* v117.8 ساعت تماس و متن جمله پیگیری (خالی = متن همیشگی) */wdh:'',wdx:'',/* v112.4 عکس طلاهای خریداری‌شده/دریافتی از مشتری زیر فاکتور */bph:1,
   /* v100.5 (صاحب اپ: «سود بیشتر از ۷ مثلاً ۷٫۰۱ ذخیره می‌شود؛ همان ۷ بزند») درصد سود در چاپ بدون اعشار (فقط نوشته؛ مبلغ‌ها دست نمی‌خورد) */ppi:1,/* v107.8: کنار ردیف تخفیف «از سود کم شد · سود نهایی n٪» (ردیف کالا دست نمی‌خورد) */dpf:1,/* v110.4 (صاحب اپ: «کنار ریز طلا و مبلغ، بدهکار/بستانکار») کنار مبلغ هر ردیف (و وزن ۷۵۰ ردیفی که به حساب طلا می‌نشیند) طرف حساب نوشته می‌شود */rsd:1,
   /* v99.3 «تنظیم جای چاپ روی کاغذ»، جدا برای هر راه چاپ (a = اپ اندروید، i = آیفون، w = کامپیوتر/مرورگر): psk؟ = اندازه ٪، psx؟ = جابه‌جایی به راست (میلی‌متر، منفی = چپ)،
      psy؟ = جابه‌جایی به پایین. فقط هنگام چاپ اعمال می‌شود (prCal)، نه در خود برگه. نام‌ها عمداً بلندند: py از قبل «هر پرداخت یک ردیف / یک ردیف جمع» است */pska:100,psxa:0,psya:0,pski:100,psxi:0,psyi:0,pskw:100,psxw:0,psyw:0,
@@ -285,9 +285,14 @@ function invDoc(c,t,o){o=o||{};const PF=o.prof||invProf(t),S=o.S?invClean({...IN
   /* v117.8: برآورد پهنای خط واریزی‌ها محتاط‌تر — با «بانک …» و روز هفته، خط تک‌سطری در برگه چاپی «است» آخرش بریده می‌شد */
   const wFit=l=>tw(l)<=178;
   const wdHf=(x,mk)=>{for(const L of [40,24,16,10]){const l=mk(wdHn(x,L));if(wFit(l))return l}return mk(wdHn(x,8))};
-  let WL=[];if(WS0.length===1){const a1=wdHf(WS0[0],h=>`${DIA}مبلغ ${wdA(WS0[0].a)} ${h} ${wdD(WS0[0])}`),a2=`پس از این واریز، ${wdE}`;WL=wFit(a1+' · '+a2)?[a1+'<s>·</s>'+a2]:[a1,'<span class="wsp"></span>'+a2]}
+  /* v125.5 (صاحب اپ، عکس فاکتور ۳۶۱۲: «شماره شبا هم در این قسمت باشد»): «… بانک ملت به شبای IR.. …»؛ شبا لاتین و چپ‌به‌راست، چهاررقمی.
+     تکه‌های جمله (مبلغ و حساب · شبا · روز · نتیجه) به ترتیب در خط‌ها چیده می‌شوند (wPk)؛ هر چه در خط جا نشد به خط بعد می‌رود، اسم فقط وقتی کوتاه می‌شود که تکه خودش جا نشود */
+  const ibF=v=>{v=toEn(String(v||'')).toUpperCase().replace(/[^A-Z0-9]/g,'');return /^IR\d{24}$/.test(v)?v.replace(/(.{4})(?=.)/g,'$1 '):''};
+  const wdI=x=>{const f=S.wdi&&x&&x.i?ibF(x.i):'';return f?`به شبای <bdi class="wib" dir="ltr">${f}</bdi>`:''};
+  const wPk=P=>{const out=[];let cu='';for(const [t,j] of P){if(!t)continue;if(!cu){cu=t;continue}const c2=cu+(j||' ')+t;if(wFit(c2))cu=c2;else{out.push(cu);cu='<span class="wsp"></span>'+t}}if(cu)out.push(cu);return out};
+  let WL=[];if(WS0.length===1){const x=WS0[0];WL=wPk([[wdHf(x,h=>`${DIA}مبلغ ${wdA(x.a)} ${h}`)],[wdI(x),' '],[wdD(x),' '],[`پس از این واریز، ${wdE}`,'<s>·</s>']])}
   else if(WS0.length){const L3=WS0.length>3?WS0.slice(0,2):WS0,RS=WS0.slice(L3.length);/* v109.1: یک خط برای هر حساب (مبلغ · حساب · روز)؛ وقتی همه یک روزند، روز فقط یک‌بار در خط آخر */const sd=WS0.every(x=>x.d===WS0[0].d);
-    WL=L3.map((x,i)=>wdHf(x,h=>`${i?'<span class="wsp"></span>':DIA}${i?'و ':'واریزهای در راه: '}${wdA(x.a)} ${h}${sd?'':' '+wdD(x)}`));
+    WL=[];L3.forEach((x,i)=>WL.push(...wPk([[wdHf(x,h=>`${i?'<span class="wsp"></span>':DIA}${i?'و ':'واریزهای در راه: '}${wdA(x.a)} ${h}`)],[wdI(x),' '],[sd?'':wdD(x),' ']])));
     if(RS.length){const lz=RS[RS.length-1],Dz=lz.d?dates(lz.d):null;WL.push(`<span class="wsp"></span>و ${wdA(RS.reduce((s,x)=>s+x.a,0))} در ${toFa(RS.length)} نوبت دیگر${Dz?` تا <b>${esc(Dz.fa)}</b>`:''}`)}
     WL.push(`<span class="wsp"></span>جمع ${wdA(WST)}${sd&&!RS.length?' '+wdD(WS0[0]):''}<s>·</s>پس از این واریزها، ${wdE}`)}
   /* v106.4 (صاحب اپ): زیر واریزی‌های در راه، شماره پیگیری واریزی‌ها و رسید (تنظیمات فاکتور › حساب مشتری؛ خالی = چاپ نمی‌شود) */
@@ -384,7 +389,7 @@ ${[2,3,4].map(n=>`.r.x${n}{height:${+(RH2+(n-1)*XLH()).toFixed(2)}mm}.r.x${n}>sp
 .phs{height:${PHH}mm;padding-top:1.4mm;overflow:hidden}.phi{border-top:.22mm solid ${C.hr};padding:0 1.4mm}.phi .phs{height:${+(PHH-.3).toFixed(2)}mm;padding-top:1mm}.pht0{height:3.6mm;line-height:3.6mm;font-size:7pt;font-weight:800;color:${C.gl};white-space:nowrap}
 .pht{table-layout:fixed;border-collapse:separate;border-spacing:0;margin-top:.6mm}.pht td{width:29mm;padding:0 0 0 1.4mm;vertical-align:top}.pht .im{height:16.8mm;border:.3mm solid ${C.ln};border-bottom:0;border-radius:1.6mm 1.6mm 0 0;background:${C.ti} center/cover no-repeat}
 .pht .cp{height:3.6mm;line-height:3.4mm;border:.3mm solid ${C.ln};border-top:.3mm solid ${C.gd};border-radius:0 0 1.6mm 1.6mm;padding:0 .8mm;font-size:5.8pt;color:${C.t2};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}.pht .cp b{font-weight:800;color:${C.ink}}.pht .mo .im{background:${C.ti}}
-.wds{height:${WDH}mm;padding:.9mm 1mm 0;overflow:hidden}.wl{height:${WLH}mm;line-height:${WLH}mm;font-size:7.6pt;font-weight:600;color:${C.t2};white-space:nowrap;overflow:hidden}.wl b{font-weight:800;color:${C.ink}}.wl b.wa{font-size:8.6pt}.wl i{font-style:normal;font-size:6.6pt;color:${C.mu}}.wl em{font-style:normal;font-weight:800}.wl s{text-decoration:none;margin:0 2mm;color:${C.gd}}.wl .wsp{display:inline-block;width:3.3mm}
+.wds{height:${WDH}mm;padding:.9mm 1mm 0;overflow:hidden}.wl{height:${WLH}mm;line-height:${WLH}mm;font-size:7.6pt;font-weight:600;color:${C.t2};white-space:nowrap;overflow:hidden}.wl b{font-weight:800;color:${C.ink}}.wl b.wa{font-size:8.6pt}.wl .wib{font-weight:800;color:${C.ink};font-size:8pt;letter-spacing:.15pt;unicode-bidi:isolate;direction:ltr}.wl i{font-style:normal;font-size:6.6pt;color:${C.mu}}.wl em{font-style:normal;font-weight:800}.wl s{text-decoration:none;margin:0 2mm;color:${C.gd}}.wl .wsp{display:inline-block;width:3.3mm}
 .lgd{height:3.6mm;line-height:4mm;font-size:6.3pt;color:${C.t2};white-space:nowrap;overflow:hidden;padding:0 1mm}.lgd em{font-weight:700}.lgd s{margin:0 2mm;color:${C.gd}}
 .r .am .sdw,.r .c7 .sdw{font-style:normal;font-weight:700;font-size:${z(6.2)}pt}.r .am .sdw{float:left;margin-inline-start:.8mm;margin-top:${z(.75)}mm;line-height:1}.vd{color:${C.rd}}.vc{color:${C.bl}}.vz{color:${C.gn}}
 .nt{height:4.2mm;margin-top:0;padding:.6mm 1mm 0;font-size:6.8pt;line-height:3.4mm;color:${C.t2};white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.nt.n2{height:7.6mm;white-space:normal}
