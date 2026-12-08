@@ -151,6 +151,7 @@ const q = {
   getMeta: db.prepare('SELECT v FROM meta WHERE k=?'),
   setMeta: db.prepare('INSERT INTO meta(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v'),
   getImg: db.prepare('SELECT data FROM imgs WHERE k=?'),
+  hasImg: db.prepare('SELECT 1 x FROM imgs WHERE k=?'),
   putImg: db.prepare('INSERT INTO imgs(k,data,updated_at) VALUES(?,?,?) ON CONFLICT(k) DO UPDATE SET data=excluded.data,updated_at=excluded.updated_at'),
   delImg: db.prepare('DELETE FROM imgs WHERE k=?'),
   // نسخه قبلی هر عکس پیش از حذف یا جایگزینی اینجا نگه داشته می‌شود (۹۰ روز)
@@ -285,6 +286,13 @@ function secHeaders(req, res) {
 }
 /* v78.8 امنیت: هر کارمند در روز حداکثر ۵۰۰ عکس یا ۶۰۰ مگابایت (جلوی پر کردن دیسک سرور)؛ مدیر محدودیت ندارد */
 const IMG_DAY = new Map(), IMG_MAX_N = 500, IMG_MAX_B = 600 * 1048576;
+/* v126.0: کلید عکس + عکس‌هایی که گوشی‌ها پیدا نکرده‌اند (فقط در حافظه؛ ۳ روز) */
+const IMGK = /^[A-Za-z0-9:_\-.]{1,120}$/, IMG_WANT = new Map();
+function imgWantL() {
+  if (!IMG_WANT.size) return null; const cut = Date.now() - 3 * 864e5, out = [];
+  for (const [k, w] of IMG_WANT) { if (w.at < cut || q.hasImg.get(k)) { IMG_WANT.delete(k); continue; } if (out.length < 60) out.push(k); }
+  return out.length ? out : null;
+}
 function imgQuota(uid, bytes) {
   const k = uid + '|' + new Date(Date.now() + 3.5 * 3600e3).toISOString().slice(0, 10), q = IMG_DAY.get(k) || { n: 0, b: 0 };
   if (q.n + 1 > IMG_MAX_N || q.b + bytes > IMG_MAX_B) return false;
@@ -834,7 +842,7 @@ async function handle(req, res) {
     db.prepare('UPDATE users SET pass=? WHERE id=?').run(hashPass(b.password), me.id); q.delOtherSessions.run(me.id, a.tokenHash);
     return send(res, 200, { ok: true });
   }
-  if (p === '/api/sync' && req.method === 'POST') { const b = await readBody(req, 30e6); return send(res, 200, { ...doSync(me, b), cv: ST.cv() }); }
+  if (p === '/api/sync' && req.method === 'POST') { const b = await readBody(req, 30e6), iw = imgWantL(); return send(res, 200, { ...doSync(me, b), cv: ST.cv(), ...(iw ? { iw } : {}) }); }
 
   /* v124.5 «کوچک کردن عکس‌های قبلی» (فقط مدیر): گوشی مدیر عکس‌ها را صفحه‌به‌صفحه می‌گیرد، با همان کیفیت خوانا دوباره فشرده می‌کند و
      نسخه کوچک‌تر را می‌فرستد. فقط وقتی جایگزین می‌شود که عکس از لحظه خواندن عوض نشده باشد و واقعاً کوچک‌تر باشد؛ نسخه قبلی نگه داشته
@@ -846,6 +854,19 @@ async function handle(req, res) {
     const rows = db.prepare("SELECT k, LENGTH(data) n, updated_at at, EXISTS(SELECT 1 FROM imgs b WHERE b.k = imgs.k || '.t') t FROM imgs WHERE k > ? AND k NOT LIKE '%.t' ORDER BY k LIMIT ?").all(after, lim);
     const left = db.prepare("SELECT COUNT(*) c FROM imgs WHERE k > ? AND k NOT LIKE '%.t'").get(after).c;
     return send(res, 200, { rows, left });
+  }
+  /* v126.0: عکس‌هایی که به سرور نرسیده‌اند. have = کدام کلیدها را سرور ندارد (گوشی‌ای که عکس را دارد بعد می‌فرستد)؛
+     want = گوشی بیننده عکس را پیدا نکرد → در فهرست می‌ماند (حداکثر ۳ روز) و با هر همگام‌سازی به همه گوشی‌ها داده می‌شود (iw) */
+  if (p === '/api/imgs/have' && req.method === 'POST') {
+    const b = await readBody(req, 64e3), K = [...new Set((Array.isArray(b.keys) ? b.keys : []).filter(k => typeof k === 'string' && IMGK.test(k)))].slice(0, 400);
+    const has = new Set(); for (let i = 0; i < K.length; i += 100) { const P = K.slice(i, i + 100); for (const r of db.prepare(`SELECT k FROM imgs WHERE k IN (${P.map(() => '?').join(',')})`).all(...P)) has.add(r.k); }
+    return send(res, 200, { miss: K.filter(k => !has.has(k)) });
+  }
+  if (p === '/api/imgs/want' && req.method === 'POST') {
+    const b = await readBody(req, 16e3), K = (Array.isArray(b.keys) ? b.keys : []).filter(k => typeof k === 'string' && IMGK.test(k) && !/\.t$/.test(k)).slice(0, 50);
+    for (const k of K) if (!q.hasImg.get(k) && !IMG_WANT.has(k)) IMG_WANT.set(k, { at: Date.now(), by: me.name });
+    while (IMG_WANT.size > 400) IMG_WANT.delete(IMG_WANT.keys().next().value);
+    return send(res, 200, { ok: true });
   }
   if (p === '/api/imgs/compact' && req.method === 'POST') {
     if (me.role !== 'admin') return bad(res, 403, 'فقط مدیر دسترسی دارد');
@@ -862,7 +883,10 @@ async function handle(req, res) {
   let imk = null; if (im) { try { imk = decodeURIComponent(im[1]); } catch (e) { } }
   if (imk && /^[A-Za-z0-9:_\-.]{1,120}$/.test(imk)) {
     const k = imk;
-    if (req.method === 'GET') { const r = q.getImg.get(k); return r ? send(res, 200, { data: r.data }) : bad(res, 404, 'not found'); }
+    if (req.method === 'GET') { const r = q.getImg.get(k); if (r) return send(res, 200, { data: r.data });
+      /* v126.0: عکسی که حذف شده ولی سندی هنوز به آن اشاره دارد (مثلاً ویرایشی که ذخیره نشد) از نسخه نگه‌داشته‌شده (imgs_old) دیده می‌شود */
+      const o = /\.t$/.test(k) ? null : db.prepare('SELECT data FROM imgs_old WHERE k=? ORDER BY n DESC LIMIT 1').get(k);
+      return o ? send(res, 200, { data: o.data, old: 1 }) : bad(res, 404, 'not found'); }
     // عوض‌کردن یا حذف عکسی که از قبل هست فقط با مجوز ویرایش/پیگیری/بدهی/حذف؛ نسخه قبلی همیشه نگه داشته می‌شود
     const mayChange = me.role === 'admin' || userPerms(me).some(x => IMG_PERMS.includes(x));
     if (req.method === 'PUT') {
@@ -874,6 +898,7 @@ async function handle(req, res) {
       const th = /\.t$/.test(k) && b.data.length <= 160000;
       if (me.role !== 'admin' && !th && !imgQuota(me.id, b.data.length)) return bad(res, 429, 'سقف عکس امروز برای حساب شما پر شده؛ فردا دوباره یا از مدیر بخواهید');
       tx(() => { if (old && !th) q.keepOldImg.run(now(), me.name, k); q.putImg.run(k, b.data, now()); if (old && !th) q.delImg.run(k + '.t'); });
+      IMG_WANT.delete(k);
       return send(res, 200, { ok: true });
     }
     if (req.method === 'DELETE') {

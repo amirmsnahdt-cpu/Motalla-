@@ -144,7 +144,7 @@ async function syncNow(){if(!TOKEN||!SY.boot)return;if(typeof whHeld==='function
     ckCheck(res.ck);
     if(res.rejected&&res.rejected.length)toastBg(res.rejected[0].why||'این تغییر مجاز نبود');
     if(SY.rsy){SY.rsy=0;rawSet('m_rsy1',1)}/* v104.0: همگام‌سازی کامل یک‌باره انجام شد */
-    SY.last=Date.now();rawSet('m_srv',1);setSync(pendN()?'busy':'ok','');flushImgs();
+    SY.last=Date.now();rawSet('m_srv',1);setSync(pendN()?'busy':'ok','');flushImgs();try{if(typeof imgHeal==='function')imgHeal(res.iw)}catch(e){}
   }catch(e){if(e.status!==401&&e.status!==423)setSync(e.net?'off':'err',e.message)}
   finally{SY.busy=false;if(SY.again){SY.again=false;syncSoon(50)}}}
 /* نقش یا دسترسی‌های این کاربر روی سرور عوض شد → فوراً در برنامه اعمال کن */
@@ -209,11 +209,23 @@ window.addEventListener('online',()=>syncSoon(100));
 /* v124.8: imgL = فقط حافظه خود گوشی (برای عکس کوچک)؛ IMGF = یک دانلود برای هر کلید حتی اگر چند جا هم‌زمان بخواهند */
 let imgL=null;const IMGF=new Map();
 {const _put=imgPut,_get=imgGet,_del=imgDel;imgL={get:_get,put:_put,del:_del};
-  imgPut=async(k,v)=>{const ok=await _put(k,v);if(TOKEN)api('/api/img/'+encodeURIComponent(k),{data:v},'PUT').catch(e=>{if(e&&e.status===403){toastBg(e.message);return}const q=ls.get('m_imgq',[]);if(!q.includes(k)){q.push(k);rawSet('m_imgq',q)}});
+  /* v126.0 (صاحب اپ: «عکسی که آپلود شده پیدا نمی‌شود»): ریشه — کلید عکس فقط بعد از «شکست» ارسال در صف m_imgq می‌رفت؛ اگر برنامه وسط
+     ارسال بسته یا در پس‌زمینه کشته می‌شد (عکس بزرگ است و چند ثانیه طول می‌کشد، سند کوچک زود می‌رسد) آن catch هرگز اجرا نمی‌شد و عکس
+     برای همیشه فقط روی همان گوشی می‌ماند. حالا کلید پیش از ارسال در صف نوشته می‌شود و فقط بعد از جواب درست سرور برداشته می‌شود (imgUp) */
+  imgPut=async(k,v)=>{const ok=await _put(k,v);if(/\.t$/.test(k)){if(TOKEN)api('/api/img/'+encodeURIComponent(k),{data:v},'PUT').catch(()=>{})}else{imgQAdd(k);if(TOKEN)imgUp(k,v)}
     /* v124.8: هر عکس تازه همان لحظه نسخه کوچک هم می‌گیرد (گوشی‌های دیگر فقط همان را برای فهرست‌ها دانلود می‌کنند) */if(!/\.t$/.test(k)&&typeof v==='string'&&v.startsWith('data:image/')&&typeof thFromFull==='function')setTimeout(()=>{thFromFull(k,v,1)},60);return ok};
-  imgGet=k=>{if(IMGF.has(k))return IMGF.get(k);const p=(async()=>{let v=await _get(k);if(!v&&TOKEN){try{const j=await api('/api/img/'+encodeURIComponent(k));if(j&&j.data){v=j.data;_put(k,v)}}catch(e){}}return v})().finally(()=>IMGF.delete(k));IMGF.set(k,p);return p};
+  imgGet=k=>{if(IMGF.has(k))return IMGF.get(k);const p=(async()=>{let v=await _get(k);if(!v&&TOKEN){try{const j=await api('/api/img/'+encodeURIComponent(k));if(j&&j.data){v=j.data;_put(k,v)}}catch(e){/* v126.0: عکسی که روی سرور نیست از گوشی‌ای که دارد خواسته می‌شود (15zz-zzzz-zsd) */if(e&&e.status===404&&typeof imgWant==='function')imgWant(k)}}return v})().finally(()=>IMGF.delete(k));IMGF.set(k,p);return p};
   imgDel=async k=>{await _del(k);if(!/\.t$/.test(k)){try{await _del(k+'.t')}catch(e){}if(typeof THM!=='undefined')THM.delete(k)}if(TOKEN)api('/api/img/'+encodeURIComponent(k),undefined,'DELETE').catch(e=>{if(e&&e.status===403)toastBg(e.message)})}}
-async function flushImgs(){const q=ls.get('m_imgq',[]);if(!q.length)return;const left=[];for(const k of q){try{const v=await imgGet(k);if(v)await api('/api/img/'+encodeURIComponent(k),{data:v},'PUT')}catch(e){if(!(e&&e.status===403))left.push(k)}}rawSet('m_imgq',left)}
+/* v126.0: صف عکس‌های ارسال‌نشده — هر کلید فقط وقتی برداشته می‌شود که سرور گرفته باشد (یا عکس دیگر روی گوشی نباشد).
+   قبلاً flushImgs در پایان کل صف را با «باقی‌مانده‌های خودش» بازنویسی می‌کرد و کلیدی که وسط کار به صف آمده بود پاک می‌شد */
+const IMGUP=new Set();let IMGFL=0;
+const imgQ=()=>{const q=ls.get('m_imgq',[]);return Array.isArray(q)?q:[]};
+function imgQAdd(k){const q=imgQ();if(!q.includes(k)){q.push(k);rawSet('m_imgq',q)}}
+function imgQDel(k){const q=imgQ(),i=q.indexOf(k);if(i>=0){q.splice(i,1);rawSet('m_imgq',q)}}
+async function imgUp(k,v){if(IMGUP.has(k))return 0;IMGUP.add(k);try{await api('/api/img/'+encodeURIComponent(k),{data:v},'PUT');imgQDel(k);if(typeof IMGOK!=='undefined')IMGOK.add(k);return 1}
+  catch(e){if(e&&e.status===403){imgQDel(k);toastBg(e.message);return 0}if(e&&e.status===400){imgQDel(k);return 0}return e&&e.net?-1:0}finally{IMGUP.delete(k)}}
+async function flushImgs(){if(IMGFL||!TOKEN)return;const q=imgQ();if(!q.length)return;IMGFL=1;
+  try{for(const k of q){if(IMGUP.has(k))continue;let v=null;try{v=await imgL.get(k)}catch(e){}if(!v){imgQDel(k);continue}if((await imgUp(k,v))<0)break}}finally{IMGFL=0}}
 /* ---------- صفحه ورود و راه‌اندازی ---------- */
 function showAuth(msg){const a=$('auth');a.classList.remove('hide');a.innerHTML=`<div class="authc"><div class="amk amlg" role="img" aria-label="طلای مطلا"></div><b class="atl">بده بستون</b><small class="ast">طلای مطلا</small><div class="aspin">در حال اتصال…</div></div>`;
   api('/api/status').then(s=>authForm(s.setup?'setup':'login',msg)).catch(e=>{a.innerHTML=`<div class="authc"><div class="amk amlg" role="img" aria-label="طلای مطلا"></div><b class="atl">بده بستون</b><div class="msg bad" style="margin-top:14px">${esc(e.message)}</div><button class="btn gold" data-act="authRetry" style="width:100%">تلاش دوباره</button></div>`})}

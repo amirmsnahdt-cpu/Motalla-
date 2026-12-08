@@ -106,10 +106,27 @@ test('عکس‌ها: مجوز تغییر و نگهداری نسخه قبلی', a
   assert.equal((await api('/api/img/r1', { method: 'DELETE', token: viewer })).status, 403);
   assert.equal((await api('/api/img/r1', { method: 'PUT', token: staff, body: { data: IMG2 } })).status, 200);
   assert.equal((await api('/api/img/r1', { method: 'DELETE', token: staff })).status, 200);
-  assert.equal((await api('/api/img/r1', { token: staff })).status, 404);
+  // v126.0: عکس حذف‌شده‌ای که هنوز خواسته می‌شود (سندی به آن اشاره دارد) از نسخه نگه‌داشته‌شده دیده می‌شود
+  const gone = await api('/api/img/r1', { token: staff }); assert.equal(gone.status, 200); assert.equal(gone.j.old, 1); assert.equal(gone.j.data, IMG2);
+  assert.equal((await api('/api/img/nothere1', { token: staff })).status, 404);
   const { db } = require('../server/server.js');
   const old = db.prepare('SELECT data FROM imgs_old WHERE k=? ORDER BY n').all('r1').map(x => x.data);
   assert.deepEqual(old, [IMG, IMG2], 'هر دو نسخه قبلی نگه داشته شده');
+});
+
+test('عکس‌هایی که به سرور نرسیده‌اند: have، want و فهرست iw در همگام‌سازی', async () => {
+  assert.equal((await api('/api/img/xr:hv1aaaa', { method: 'PUT', token: staff, body: { data: IMG } })).status, 200);
+  const h = await api('/api/imgs/have', { method: 'POST', token: viewer, body: { keys: ['xr:hv1aaaa', 'xr:hv2bbbb', 'bad key!', 5] } });
+  assert.equal(h.status, 200); assert.deepEqual(h.j.miss, ['xr:hv2bbbb'], 'فقط کلید درست و نبوده');
+  // گوشی بیننده پیدا نکرد → همه گوشی‌ها در همگام‌سازی می‌بینند
+  assert.equal((await api('/api/imgs/want', { method: 'POST', token: viewer, body: { keys: ['xr:hv2bbbb', 'xr:hv1aaaa', 'xr:hv2bbbb.t'] } })).status, 200);
+  let s = await api('/api/sync', { method: 'POST', token: staff, body: { since: 0, changes: [] } });
+  assert.deepEqual(s.j.iw, ['xr:hv2bbbb'], 'عکسی که سرور دارد یا نسخه کوچک خواسته نمی‌شود');
+  // گوشی‌ای که عکس را دارد می‌فرستد → از فهرست بیرون می‌رود
+  assert.equal((await api('/api/img/xr:hv2bbbb', { method: 'PUT', token: staff, body: { data: IMG } })).status, 200);
+  s = await api('/api/sync', { method: 'POST', token: staff, body: { since: 0, changes: [] } });
+  assert.equal(s.j.iw, undefined);
+  assert.equal((await api('/api/imgs/have', { method: 'POST', body: { keys: ['x'] } })).status, 401);
 });
 
 test('پشتیبان: ساخت، فهرست و ثبت زمان دانلود', async () => {
