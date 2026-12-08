@@ -130,13 +130,13 @@ function fullEnterGhost(){const ap=$('app');if(!ap||RM()||!ap.animate||cupOff())
 let leaveTok=0;
 function pageLeave(to,o){o=o||{};const ap=$('app');
   const reset=()=>{['view','bar','act'].forEach(id=>{const e=$(id);if(e){e.style.transition='';e.style.transform='';e.style.opacity=''}});const v=$('view');if(v)v.classList.remove('edge','edgeback');if(ap)ap.classList.remove('entout')};
-  if(!ap||RM()||!ap.animate){reset();noAnim=true;navBack=true;go(to);return}
-  if(cupOff()){reset();++fullTok;ap.style.zIndex='';ap.classList.remove('layered');noAnim=true;navBack=true;go(to);const v=$('view');if(v&&v.animate)v.animate([{opacity:.35,transform:o.side?'translateX(-18px)':'translateY(-10px)'},{opacity:1,transform:'none'}],{duration:220,easing:'ease-out'});return}
+  if(!ap||RM()||!ap.animate){reset();noAnim=true;navBack=true;go(to,!!o.pop);return}
+  if(cupOff()){reset();++fullTok;ap.style.zIndex='';ap.classList.remove('layered');noAnim=true;navBack=true;go(to,!!o.pop);const v=$('view');if(v&&v.animate)v.animate([{opacity:.35,transform:o.side?'translateX(-18px)':'translateY(-10px)'},{opacity:1,transform:'none'}],{duration:220,easing:'ease-out'});return}
   const g=appGhost(3);g.querySelectorAll('#view,#bar,#act').forEach(e=>{e.style.transform='';e.style.opacity=''});
   const w=ap.offsetWidth||innerWidth,h=ap.offsetHeight||innerHeight,D=o.side?340:420,E='cubic-bezier(.32,.72,0,1)';
   const K=o.side?[{transform:`translateX(${-(o.dx||0)}px)`},{transform:`translateX(${-w}px)`}]:[{transform:`translateY(${o.dy||0}px)`},{transform:`translateY(${h}px)`}];
   g.style.transform=K[0].transform;/* کپی تا شروع حرکت دقیقاً همان‌جا که انگشت رها شد بماند */
-  reset();++fullTok;ap.style.zIndex='';ap.classList.remove('layered');noAnim=true;navBack=true;go(to);
+  reset();++fullTok;ap.style.zIndex='';ap.classList.remove('layered');noAnim=true;navBack=true;go(to,!!o.pop);
   /* v59: حرکت در فریم بعد شروع شود؛ ساختن صفحه مقصد (کار سنگین) قبل از آن تمام شده، پس زمان حرکت از صفر حساب می‌شود
      (قبلاً حرکت هم‌زمان با ساختن صفحه شروع می‌شد و چند فریم اولش جا می‌افتاد = پرش اول بسته شدن) */
   const tok=++leaveTok;requestAnimationFrame(()=>{if(tok!==leaveTok||!g.isConnected)return;

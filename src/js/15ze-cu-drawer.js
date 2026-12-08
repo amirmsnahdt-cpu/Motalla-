@@ -92,7 +92,7 @@ function cdGest(w,sc,z){let g=null;
   w.addEventListener('touchstart',e=>st(e,'drawer'),{passive:true});
   for(const el of [z,sc,w]){el.addEventListener('touchmove',mv,{passive:false});el.addEventListener('touchend',end,{passive:el!==z});el.addEventListener('touchcancel',end,{passive:true})}
   sc.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();cdClose()});
-  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&CD.open)cdClose()});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&CD.open&&!CD.sub)cdClose()});
   addEventListener('resize',()=>{if(CD.open&&!CD.sub){CD.W=cdW();cdPaint(1,0)}})}
 /* v116.5 (صاحب اپ، فیلم: «در صفحه تنظیمات از همین‌جا تغییر کند و از پایین بالا بیاید، نپرد بیرون و دوباره بیاید»):
    صفحه‌هایی که از کشوی تنظیمات باز می‌شوند (کاربران، پشتیبان‌ها، موجودی کالاها، تنظیمات فاکتور) دیگر کشو را نمی‌بندند:
@@ -104,12 +104,50 @@ const MEDOCK=new Set(['home','custs','banks','audit','reports']);
 function meSubGo(n){const h=document.documentElement,ap=$('app'),me=ap&&h.classList.contains('cdon')&&CD.open&&CD.k==='me'&&!CD.sub;
   if(me&&n&&!MEDOCK.has(n))MESUB.add(n);
   if(!(me&&MESUB.has(n))){go(n);return}
-  CD.sub=n;clearTimeout(CD.t);clearTimeout(CD.vT);h.classList.add('cdsub');ap.style.visibility='';ap.style.transition='none';ap.style.transform='none';
+  CD.sub=n;mssReset();MSS.re=null;clearTimeout(CD.t);clearTimeout(CD.vT);h.classList.add('cdsub');ap.style.visibility='';ap.style.transition='none';ap.style.transform='none';
   noAnim=true;navBack=true;go(n);
   if(!RM()&&ap.animate){const H=ap.offsetHeight||innerHeight;ap.animate([{transform:`translateY(${H}px)`},{transform:'none'}],{duration:460,easing:MSE})}}
 function meSubClose(o){o=o||{};const h=document.documentElement,ap=$('app'),r=meRet&&meRet!==cur?meRet:(CD.at||'home');meRet=null;
   ['view','bar','act'].forEach(id=>{const e=$(id);if(e){e.style.transition='';e.style.transform='';e.style.opacity=''}});const v=$('view');if(v)v.classList.remove('edge','edgeback');
-  let done=0;const fin=a=>{if(done)return;done=1;CD.sub=0;noAnim=true;navBack=true;go(r,!!o.pop);h.classList.remove('cdsub');cdPaint(1,0);if(a)a.cancel()};
+  const re=MSS.re;MSS.re=null;mssReset();let done=0;const fin=a=>{if(done)return;done=1;CD.sub=0;noAnim=true;navBack=true;go(r,!!o.pop);h.classList.remove('cdsub');cdPaint(1,0);if(a)a.cancel();
+    /* v124.9: پنجره‌ای که از آن به صفحه رفته بودیم (مثلاً «آبشده شرطی») دوباره روی تنظیمات باز شود */if(re&&ACT[re.a])setTimeout(()=>{if(CD.open&&CD.k==='me'&&!CD.sub&&cur===r&&$('ov').classList.contains('hide'))try{ACT[re.a](re.d)}catch(e){}},90)};
   if(!ap||RM()||!ap.animate){fin();return}
   const H=ap.offsetHeight||innerHeight,Wd=ap.offsetWidth||innerWidth,K=o.side?[{transform:`translateX(${-(o.dx||0)}px)`},{transform:`translateX(${-Wd}px)`}]:[{transform:`translateY(${o.dy||0}px)`},{transform:`translateY(${H}px)`}];
   const a=ap.animate(K,{duration:o.side?340:420,easing:MSE,fill:'forwards'});a.onfinish=()=>fin(a);setTimeout(()=>fin(a),(o.side?340:420)+300)}
+/* v124.9 (صاحب اپ، دو فیلم: «یک بار وارد موجودی کالا می‌روم و سندی از یک کالا را می‌بینم، دوباره بخواهم بروم نمی‌رود؛ اکثر بخش‌های تنظیمات قفل شده»؛
+   «از هر جای تنظیمات که به سند یا جزئیات واریزی یا سند مشتری می‌روم، با برگشت به همان صفحه تنظیماتی که باز کرده بودم برگردم»).
+   علت: صفحه زیرمجموعه تنظیمات (CD.sub) فقط وقتی تمام می‌شد که از خود همان صفحه برگردیم؛ رفتن از آن به سند/واریزی/حساب و برگشت از آن‌جا
+   (برگشت معمول سند = حساب مشتری یا خانه) CD.sub را روشن جا می‌گذاشت — از آن به بعد هر ردیف تنظیمات فقط زیر کشو صفحه عوض می‌کرد و چیزی دیده نمی‌شد.
+   حالا «جلسه تنظیمات» یک پشته دارد (MSS): هر رفتن به جلو از صفحه‌ای که از تنظیمات باز شده، حالت همان صفحه (مشتری، سند، واریزی، پدرها) را نگه می‌دارد
+   و برگشت (دکمه، هر دو کشیدن، دکمه برگشت گوشی/مرورگر) قدم‌به‌قدم همان صفحه‌ها را برمی‌گرداند تا خود صفحه تنظیمات؛ جست‌وجو و جای اسکرول هم می‌ماند.
+   رفتن از یک پنجره روی تنظیمات (مثلاً «آبشده شرطی» → سند) هم همین جلسه را شروع می‌کند و با برگشت، تنظیمات با همان پنجره دوباره باز می‌شود.
+   رفتن به یک زبانه نوار پایین، بسته شدن کشو یا هر حالت ناجور دیگر جلسه را تمیز تمام می‌کند (دیگر هیچ‌وقت گیر نمی‌کند). */
+let MSS=[];MSS.at=null;MSS.re=null;
+/* صفحه‌های فرم (سند در حال نوشتن، سند بانکی، خرید دستی…) جای برگشت نیستند: بعد از ثبت، برگشت به صفحه پیش از آن‌هاست */
+const MSSNP=new Set(['sell','bdoc','buy','bulk','entry']);
+function mssKey(n){try{return n+'|'+(n==='inv'&&invV?invV.cu+':'+invV.tx:n==='cust'?String(custId):n==='ent'?String(entId):n==='bank'?String(bkId):n==='lday'?ldKey:n==='chat'&&typeof CHT!=='undefined'?CHT.open:'')}catch(e){return n}}
+function mssSnap(){return {pg:cur,k:mssKey(cur),cu:custId,iv:invV?{...invV,fresh:false}:invV,e:entId,b:bkId,l:ldKey,P:{...PARENT},I:IVR.slice(),D:DST.slice(),ch:typeof CHT!=='undefined'?CHT.open:0}}
+function mssReset(){MSS.length=0;MSS.at=null}
+/* پایان جلسه بدون برگشت به تنظیمات (رفتن به زبانه نوار پایین یا حالت ناجور): کشو بی‌انیمیشن بسته می‌شود */
+function mssEnd(){CD.sub=0;mssReset();MSS.re=null;document.documentElement.classList.remove('cdsub');if(CD.open)cdClose(1);else{const ap=$('app');if(ap){ap.style.transition='';ap.style.transform='';ap.style.visibility=''}}}
+/* آخرین ردیف کشوی تنظیمات که زده شد و پنجره‌ای که باز کرد (برای باز کردن دوباره همان پنجره بعد از برگشت) */
+document.addEventListener('click',e=>{const b=e.target&&e.target.closest&&e.target.closest('[data-act]');if(b&&b.closest('.cdw')){const d={...b.dataset};CD.ra={a:d.act,d,t:Date.now()}}},true);
+{const _sh=sheet;sheet=function(){const r=_sh.apply(this,arguments);try{if(CD.open&&CD.k==='me'&&!CD.sub&&CD.ra&&Date.now()-CD.ra.t<2500)CD.shA=CD.ra}catch(e){}return r}}
+{const _cs=closeSheet;closeSheet=function(){try{if(CD.open&&CD.k==='me'&&!CD.sub&&!$('ov').classList.contains('hide'))CD.shC=Date.now()}catch(e){}return _cs.apply(this,arguments)}}
+/* از go() پیش از عوض شدن صفحه صدا زده می‌شود */
+function mssNav(n){const h=document.documentElement;
+  if(!CD.sub){/* شروع جلسه از خود تنظیمات (ردیف یا پنجره‌ای روی آن) به صفحه‌ای که زبانه نیست */
+    if(n===cur||MEDOCK.has(n)||!CD.open||CD.k!=='me'||!h.classList.contains('cdon')||cur!==CD.at)return;
+    const fromSh=!$('ov').classList.contains('hide')||(CD.shC&&Date.now()-CD.shC<900);MSS.re=fromSh&&CD.shA?CD.shA:null;mssReset();
+    CD.sub=n;clearTimeout(CD.t);clearTimeout(CD.vT);h.classList.add('cdsub');const ap=$('app');if(ap){ap.style.visibility='';ap.style.transition='none';ap.style.transform='none'}
+    noAnim=true;navBack=true;
+    queueMicrotask(()=>{if(!ap||RM()||!ap.animate||CD.sub!==n)return;const H=ap.offsetHeight||innerHeight;ap.animate([{transform:`translateY(${H}px)`},{transform:'none'}],{duration:460,easing:MSE})});return}
+  if(MEDOCK.has(n)){mssEnd();return}
+  if(navBack)return;const at=MSS.at;if(!at||at.pg!==cur||MSSNP.has(cur))return;
+  if(n===cur&&mssKey(n)===at.k)return;MSS.push(at);MSS.at=null}
+/* برگشت یک قدم در جلسه تنظیمات */
+function mssBack(o){o=o||{};const f=MSS.pop();MSS.at=null;
+  custId=f.cu;invV=f.iv;entId=f.e;entEdit=false;eD=null;bkId=f.b;ldKey=f.l;Object.assign(PARENT,f.P);IVR=f.I;DST=f.D;if(f.ch&&typeof CHT!=='undefined')CHT.open=f.ch;
+  if(FULLP.has(cur))pageLeave(f.pg,o);else{navBack=true;go(f.pg,!!o.pop)}}
+/* بعد از هر رسم صفحه: حالت صفحه فعلی برای برگشت؛ جلسه‌ای که دیگر به تنظیمات راه ندارد تمام می‌شود */
+{const _r=render;render=function(){const r=_r.apply(this,arguments);try{if(CD.sub){if(!CD.open||(cur!==CD.sub&&!MSS.length))mssEnd();else MSS.at=mssSnap()}}catch(e){}return r}}
