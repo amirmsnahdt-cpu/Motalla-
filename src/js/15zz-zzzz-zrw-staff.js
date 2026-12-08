@@ -51,65 +51,89 @@ ACT.whRe=async()=>{const j=await whPull();if(j&&!j.off)toast('برنامه با�
    «باز کردن موقت» یک همکار تا باز شدن همان بازه. ذخیره: POST /api/hours {on,w}. */
 const WHD=[[6,'ش'],[0,'ی'],[1,'د'],[2,'س'],[3,'چ'],[4,'پ'],[5,'ج']];
 const whWn=w=>{const f=whM(w.f),t=whM(w.t);return f>t?'شبانه':f>=11*60&&t<=18*60?'ظهر':f<12*60?'صبح':'عصر'};
-ACT.whSet=async()=>{if(!can('hrs'))return;sheet(`<div class="sh-h"><div><b>ساعت کاری برنامه</b></div></div><div class="empty"><span class="spin"></span></div>`);const j=await whPull();if(!j||!j.users){toast('اتصال به سرور برقرار نشد',true);closeSheet();return}
-  const W=(j.h.w||[{f:j.h.f,t:j.h.t,d:j.h.d,no:j.h.ex||[],ad:j.h.adm||[]}]).map(w=>({f:w.f,t:w.t,d:(w.d||[]).slice(),no:(w.no||[]).slice(),ad:(w.ad||[]).slice()}));
-  WH.set={h:{on:!!j.h.on,w:W,tmp:{...(j.h.tmp||{})}},users:j.users,closed:j.closed,pk:''};sheet(whSetHTML())};
 const whIn=(w,u)=>u.role==='admin'?w.ad.includes(u.id):!w.no.includes(u.id);
-function whSetHTML(){const S=WH.set,h=S.h,shut=h.on&&whShut({on:1,w:h.w},whNow()),U=S.users.filter(u=>!ME||u.id!==ME.id).sort((a,b)=>(a.role==='admin')-(b.role==='admin'));
-  const tile=(k,key,lab,icn)=>{const w=h.w[k],v=w[key],ov=whM(w.f)>whM(w.t),pk=S.pk===k+':'+key;return `<button type="button" class="whs-tm${pk?' on':''}" data-act="whPk" data-k="${k}:${key}"><span class="i0">${ic(icn)}</span><small>${lab}</small><b>${whT(v)}</b><em>${whEm(w,key)}</em></button>`};
-  const pick=k=>{if(!S.pk||+S.pk.split(':')[0]!==k)return '';const key=S.pk.split(':')[1],v=whM(h.w[k][key]);return whalHTML(key,v/60|0,v%60)};
-  const card=(w,k)=>{const n=U.filter(u=>whIn(w,u)).length;return `<div class="whw"><div class="whw-h"><span class="whw-n">${toFa(String(k+1))}</span><b>بازه بسته ${whWn(w)}</b><small>${whT(w.f)} تا ${whT(w.t)}</small>${h.w.length>1?`<button type="button" class="whw-x" data-act="whDel" data-k="${k}" aria-label="حذف این بازه">${ic('trash')}</button>`:''}</div>
-    <div class="whs-tms">${tile(k,'f','بسته شدن','moon')}<span class="whs-ar">${ic('back')}</span>${tile(k,'t','باز شدن','sun')}</div>${pick(k)}
-    <div class="whs-l">روزها</div><div class="whs-d">${WHD.map(([v,l])=>`<button type="button" class="${w.d.includes(v)?'on':''}" data-act="whD" data-k="${k}" data-v="${v}">${l}</button>`).join('')}</div>
-    <div class="whs-l whw-ul"><span>چه کسانی قفل شوند</span><em>${toFa(String(n))} از ${toFa(String(U.length))}</em><button type="button" class="whw-al" data-act="whUA" data-k="${k}" data-v="${n<U.filter(u=>u.role!=='admin').length?1:0}">${n<U.filter(u=>u.role!=='admin').length?'همه کارمندان':'هیچ‌کس'}</button></div>
-    <div class="whw-us">${U.length?U.map(u=>{const on=whIn(w,u),ad=u.role==='admin',lk=ad&&!isAdmin();return `<button type="button" class="whw-u${on?' on':''}${lk?' lk':''}" data-act="whU" data-k="${k}" data-id="${u.id}"${lk?' disabled':''}><span class="whs-av">${u.av?`<img data-ik="${esc(u.av)}" alt="">`:''}${esc(userInit(u.name))}</span><span class="tx"><b>${esc(u.name)}</b><small>${ad?'مدیر · ':''}${on?'قفل می‌شود':'آزاد'}</small></span><i class="whw-ck">${on?ic('padlock'):ic('check')}</i></button>`}).join(''):`<div class="whs-e">هنوز کاربر دیگری نیست<button type="button" class="whs-add" data-act="go" data-n="users">${ic('plus')}<span>افزودن کاربر</span></button></div>`}</div></div>`};
-  const tmpU=h.on?U.filter(u=>h.w.some(w=>whIn(w,u))):[];
-  const tmp=tmpU.length?`<div class="whs-l">باز کردن موقت</div><div class="whs-us">${tmpU.map(u=>{const tp=+(h.tmp[u.id]||0)>whNow();return `<div class="whs-u"><span class="whs-av">${u.av?`<img data-ik="${esc(u.av)}" alt="">`:''}${esc(userInit(u.name))}</span><span class="tx"><b><span>${esc(u.name)}</span></b><small>${tp?'باز تا '+hm(new Date(+h.tmp[u.id]).toISOString()):'طبق بازه‌ها'}</small></span><button type="button" class="whs-tp${tp?' on':''}" data-act="whTmp" data-id="${u.id}">${tp?'لغو باز بودن':'باز کردن تا پایان بازه'}</button></div>`}).join('')}</div>`:'';
-  return `<div class="sh-h"><div><b>ساعت کاری برنامه</b><small class="shsub">در بازه‌های بسته، همکارانِ انتخاب‌شده وارد برنامه نمی‌شوند</small></div></div>
-  <div class="whs"><div class="whs-hero${h.on?' on':''}"><div class="whs-ic">${ic(h.on?'moon':'sun')}</div><div class="tx"><b>${h.on?toFa(String(h.w.length))+' بازه بسته · '+h.w.map(w=>whT(w.f)+' تا '+whT(w.t)).join('، '):'قفل ساعت کاری خاموش است'}</b><small>${h.on?(shut?'الان بسته است تا ساعت '+whT(shut.to):'الان باز است'):'همه همکاران همیشه وارد می‌شوند'}</small></div>
-    <label class="sw whs-sw"><input type="checkbox" ${h.on?'checked':''} data-whon><span class="tr"></span></label></div>
-   ${h.w.map(card).join('')}
-   ${h.w.length<6?`<button type="button" class="whw-add" data-act="whAdd">${ic('plus')}<span>بازه بسته تازه</span><small>مثلاً ناهار ۱۳:۳۰ تا ۱۶:۰۰</small></button>`:''}
-   ${tmp}
-   <div class="whs-n">${ic('info')}<span>خود شما همیشه وارد می‌شوید؛ مدیرهای دیگر فقط اگر تیکشان را بزنید. کسی که هنگام بسته شدن «ورود» زده، همان لحظه خودکار «خروج» می‌خورد و بعد از باز شدن، برنامه دوباره ثبت ورود می‌خواهد. ساعت از سرور خوانده می‌شود.</span></div>
-   <button type="button" class="xgo" data-act="whSave">${ic('check')}<span>ذخیره</span></button></div>`}
-function whRe(){const y=($('sheet')||{}).scrollTop||0;sheet(whSetHTML());const s=$('sheet');if(s)s.scrollTop=y;phPaint(s);whalInit()}
-document.addEventListener('change',e=>{const t=e.target;if(t&&t.matches&&t.matches('input[data-whon]')&&WH.set){WH.set.h.on=t.checked;whRe()}});
-/* v123.5 (صاحب اپ: «بازه ساعت را شبیه آلارم آیفون می‌خواهم»): به جای شبکه دکمه‌های ساعت/دقیقه، دو چرخ مثل آلارم آیفون —
-   ساعت ۰۰–۲۳ و دقیقه ۰۰–۵۹، چرخشی (چند نسخه پشت هم؛ بعد از ایستادن بی‌صدا به نسخه وسط برمی‌گردد)، نوار انتخاب وسط، ردیف‌های بالا و پایین
-   مثل استوانه می‌خوابند و کم‌رنگ می‌شوند. با چرخاندن همان لحظه مقدار بازه، کارت‌ها و سربرگ عوض می‌شوند (پنجره از نو ساخته نمی‌شود تا چرخش
-   قطع نشود)؛ زدن روی یک عدد = همان عدد؛ هر تغییر یک لرزش کوتاه (اندروید). */
-const WHR=40,WHC={h:[24,7],m:[60,5]};
 const whEm=(w,key)=>{const v=whM(w[key]);return key==='t'&&whM(w.f)>whM(w.t)?'صبح روز بعد':v<12*60?'صبح':v<17*60?'بعدازظهر':'شب'};
-function whalHTML(key,H,M){const col=u=>{const [n,c]=WHC[u],sel=u==='h'?H:M;let o='';for(let r=0;r<c;r++)for(let i=0;i<n;i++)o+=`<i${i===sel&&r===(c>>1)?' class="on"':''} data-v="${i}">${toFa(p2(i))}</i>`;return `<div class="whal-c" data-u="${u}" aria-label="${u==='h'?'ساعت':'دقیقه'}">${o}</div>`};
-  return `<div class="whs-pk whal"><div class="whal-hd"><span>${ic(key==='f'?'moon':'sun')}</span><b>${key==='f'?'ساعت بسته شدن':'ساعت باز شدن'}</b><button type="button" class="whal-ok" data-act="whPk" data-k="${WH.set.pk}">تمام</button></div>
-   <div class="whal-w">${col('h')}<span class="whal-col">:</span>${col('m')}<span class="whal-lb h">ساعت</span><span class="whal-lb m">دقیقه</span></div></div>`}
-function whalPaint(el){const t=el.scrollTop,i0=Math.round(t/WHR),it=el.children,L=el._lt||[];for(const x of L)x.style.transform=x.style.opacity='';const N=[];
-  for(let i=Math.max(0,i0-4);i<=Math.min(it.length-1,i0+4);i++){const d=(i*WHR-t)/WHR,x=it[i],a=Math.max(-1,Math.min(1,d/3.2));x.style.transform=`rotateX(${(-a*72).toFixed(1)}deg) scale(${(1-Math.abs(a)*.12).toFixed(3)})`;x.style.opacity=(1-Math.abs(a)*.7).toFixed(2);N.push(x)}el._lt=N}
-function whalSet(){const S=WH.set;if(!S||!S.pk)return;const [k,key]=S.pk.split(':'),w=S.h.w[+k],pk=document.querySelector('#sheet .whal');if(!w||!pk)return;
-  const g=u=>{const el=pk.querySelector(`.whal-c[data-u="${u}"]`),n=WHC[u][0];return el?((Math.round(el.scrollTop/WHR)%n)+n)%n:0};const v=p2(g('h'))+':'+p2(g('m'));if(w[key]===v)return;w[key]=v;try{navigator.vibrate&&navigator.vibrate(4)}catch(_){}
-  const c=document.querySelectorAll('#sheet .whw')[+k];if(c){const hb=c.querySelector('.whw-h b'),hs=c.querySelector('.whw-h small');if(hb)hb.textContent='بازه بسته '+whWn(w);if(hs)hs.textContent=whT(w.f)+' تا '+whT(w.t);
-    c.querySelectorAll('.whs-tm').forEach(b=>{const kk=b.dataset.k.split(':')[1],bb=b.querySelector('b'),em=b.querySelector('em');if(bb)bb.textContent=whT(w[kk]);if(em)em.textContent=whEm(w,kk)})}
-  const hb=document.querySelector('#sheet .whs-hero.on .tx b');if(hb)hb.textContent=toFa(String(S.h.w.length))+' بازه بسته · '+S.h.w.map(x=>whT(x.f)+' تا '+whT(x.t)).join('، ')}
-function whalInit(){const S=WH.set;if(!S||!S.pk)return;const [k,key]=S.pk.split(':'),w=S.h.w[+k];if(!w)return;const v=whM(w[key]);
-  document.querySelectorAll('#sheet .whal-c').forEach(el=>{const u=el.dataset.u,[n,c]=WHC[u],sel=u==='h'?v/60|0:v%60;el.scrollTop=((c>>1)*n+sel)*WHR;whalPaint(el);let raf=0,tm=0,last=Math.round(el.scrollTop/WHR);
-    const fin=()=>{if(el._dn)return;const i=Math.round(el.scrollTop/WHR),r=Math.floor(i/n),mid=c>>1;if(r!==mid){el.scrollTop+=(mid-r)*n*WHR}last=Math.round(el.scrollTop/WHR);
-      [...el.children].forEach((x,j)=>x.classList.toggle('on',j===last));whalPaint(el);whalSet()},arm=()=>{clearTimeout(tm);tm=setTimeout(fin,150)};
-    el.addEventListener('scroll',()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;whalPaint(el);const i=Math.round(el.scrollTop/WHR);if(i!==last){last=i;whalSet()}});arm()},{passive:true});
+/* v124.6 (صاحب اپ، ویدیو اندروید: «لگ دارد و روان نیست؛ طراحی ساعت کاری شلوغ است، مینیمال و درست»): پنجره از نو طراحی شد —
+   یک کلید «قفل ساعت کاری» با یک خط وضعیت، فهرست بازه‌ها مثل آلارم گوشی (ساعت بزرگ «۲۲:۰۰ تا ۰۹:۰۰» + یک خط «شبانه · هر روز · همه همکاران»)،
+   زدن روی یک بازه همان ردیف را باز می‌کند (دو دکمه بسته شدن/باز شدن، یک چرخ ساعت، روزها، تراشه‌های همکاران، «حذف این بازه»)؛
+   «باز کردن موقت» جمع‌شده است. هیچ لمسی کل پنجره را از نو نمی‌سازد: روزها/همکاران فقط کلاس و متن همان ردیف را عوض می‌کنند، باز و بسته
+   کردن بازه فقط فهرست را؛ چرخ بدون چرخش سه‌بعدی (فقط محو شدن لبه‌ها با mask) و بدون کار در هر فریم جز پیدا کردن ردیف وسط.
+   پنجره از آخرین داده ذخیره‌شده همان لحظه باز می‌شود (m_whs) و جواب سرور بعداً جایگزین می‌شود اگر هنوز چیزی عوض نشده. */
+const WHR=40,WHC={h:[24,7],m:[60,5]};
+const whUs=()=>{const S=WH.set;return S.users.filter(u=>!ME||u.id!==ME.id).sort((a,b)=>(a.role==='admin')-(b.role==='admin'))};
+const WHDN={6:'شنبه',0:'یکشنبه',1:'دوشنبه',2:'سه‌شنبه',3:'چهارشنبه',4:'پنجشنبه',5:'جمعه'};
+function whDayTx(D){const s=new Set(D),L=WHD.filter(([v])=>s.has(v)).map(x=>x[0]);if(s.size===7)return 'هر روز';if(s.size===6)return 'به‌جز '+WHDN[WHD.find(([v])=>!s.has(v))[0]];if(s.size===5&&!s.has(5)&&!s.has(4))return 'شنبه تا چهارشنبه';if(s.size===5&&!s.has(5)&&!s.has(6))return 'یکشنبه تا پنجشنبه';
+  if(s.size<=2)return L.map(v=>WHDN[v]).join(' و ');return L.map(v=>WHD.find(x=>x[0]===v)[1]).join(' ')}
+function whWhoTx(w){const U=whUs(),L=U.filter(u=>whIn(w,u)),st=U.filter(u=>u.role!=='admin');if(!U.length)return 'همکاری نیست';if(!L.length)return 'هیچ‌کس قفل نمی‌شود';
+  if(st.length&&L.length===st.length&&L.every(u=>u.role!=='admin'))return 'همه همکاران';if(L.length<=2)return L.map(u=>String(u.name||'').split(/\s+/)[0]).join(' و ');return toFa(String(L.length))+' همکار'}
+const whSumTx=w=>whWn(w)+' · '+whDayTx(w.d)+' · '+whWhoTx(w);
+function whStTx(){const h=WH.set.h;if(!h.on)return 'خاموش · همه همکاران همیشه وارد می‌شوند';const s=whShut({on:1,w:h.w},whNow());return s?'الان بسته است تا ساعت '+whT(s.to):'روشن · الان باز است'}
+function whvH(H,M){const col=u=>{const [n,c]=WHC[u],sel=u==='h'?H:M;let o='';for(let r=0;r<c;r++)for(let i=0;i<n;i++)o+=`<i${i===sel&&r===(c>>1)?' class="on"':''}>${toFa(p2(i))}</i>`;return `<div class="whv-c" data-u="${u}">${o}</div>`};
+  return `<div class="whv"><span class="whv-b"></span>${col('h')}<span class="whv-s">:</span>${col('m')}</div>`}
+function whRowH(w,k){const S=WH.set,op=S.op===k,U=whUs(),n=U.filter(u=>whIn(w,u)).length,stN=U.filter(u=>u.role!=='admin').length,sd=S.side||'f',v=whM(w[sd]);
+  const sb=key=>`<button type="button" class="whe-s${sd===key?' on':''}" data-act="whSd" data-k="${k}" data-v="${key}"><small>${key==='f'?'بسته شدن':'باز شدن'}</small><b>${whT(w[key])}</b><em>${whEm(w,key)}</em></button>`;
+  const ed=op?`<div class="whe"><div class="whe-sg">${sb('f')}${sb('t')}</div>${whvH(v/60|0,v%60)}
+    <div class="whe-l"><span>روزها</span><button type="button" class="whe-a" data-act="whDA" data-k="${k}">هر روز</button></div>
+    <div class="whe-d">${WHD.map(([d,l])=>`<button type="button" class="${w.d.includes(d)?'on':''}" data-act="whD" data-k="${k}" data-v="${d}">${l}</button>`).join('')}</div>
+    <div class="whe-l"><span>قفل برای</span>${U.length?`<button type="button" class="whe-a" data-act="whUA" data-k="${k}" data-v="${n<stN?1:0}">${n<stN?'همه همکاران':'هیچ‌کس'}</button>`:''}</div>
+    <div class="whe-u">${U.length?U.map(u=>{const on=whIn(w,u),lk=u.role==='admin'&&!isAdmin();return `<button type="button" class="${on?'on':''}" data-act="whU" data-k="${k}" data-id="${u.id}"${lk?' disabled':''}><i>${esc(userInit(u.name))}</i><span>${esc(u.name)}</span>${u.role==='admin'?'<em>مدیر</em>':''}</button>`}).join(''):`<button type="button" class="whe-nu" data-act="go" data-n="users">${ic('plus')}<span>افزودن همکار</span></button>`}</div>
+    ${S.h.w.length>1?`<button type="button" class="whe-x" data-act="whDel" data-k="${k}">${ic('trash')}<span>حذف این بازه</span></button>`:''}</div>`:'';
+  return `<div class="whr${op?' op':''}" data-k="${k}"><button type="button" class="whr-h" data-act="whOp" data-k="${k}"><span class="whr-t"><b>${whT(w.f)}</b><i>تا</i><b>${whT(w.t)}</b></span><small>${esc(whSumTx(w))}</small><span class="whr-c">${ic('back')}</span></button>${ed}</div>`}
+function whListH(){const h=WH.set.h;return h.w.map(whRowH).join('')+(h.w.length<6?`<button type="button" class="whr-add" data-act="whAdd">${ic('plus')}<span>افزودن بازه</span></button>`:'')}
+function whTmpH(){const S=WH.set,h=S.h,U=h.on?whUs().filter(u=>h.w.some(w=>whIn(w,u))):[];if(!U.length)return '';const nOn=U.filter(u=>+(h.tmp[u.id]||0)>whNow()).length;
+  return `<button type="button" class="whx-tb${S.to?' op':''}" data-act="whTo"><span class="tx"><b>باز کردن موقت</b><small>${nOn?toFa(String(nOn))+' نفر الان باز است':'یک همکار تا پایان همان بازه وارد شود'}</small></span><span class="whr-c">${ic('back')}</span></button>
+  ${S.to?`<div class="whx-tl">${U.map(u=>{const tp=+(h.tmp[u.id]||0)>whNow();return `<div class="whx-tr"><i>${esc(userInit(u.name))}</i><span class="tx"><b>${esc(u.name)}</b><small>${tp?'باز تا '+hm(new Date(+h.tmp[u.id]).toISOString()):'طبق بازه‌ها'}</small></span><button type="button" class="${tp?'on':''}" data-act="whTmp" data-id="${u.id}">${tp?'لغو':'باز کن'}</button></div>`}).join('')}</div>`:''}`}
+function whSetHTML(){const h=WH.set.h;return `<div class="sh-h"><div><b>ساعت کاری</b><small class="shsub">کی برنامه برای همکاران بسته شود</small></div></div>
+  <div class="whx${h.on?'':' off'}" id="whX"><label class="whx-m"><span class="tx"><b>قفل ساعت کاری</b><small id="whSt">${esc(whStTx())}</small></span><span class="sw"><input type="checkbox" ${h.on?'checked':''} data-whon><span class="tr"></span></span></label>
+   <div class="whx-h">بازه‌های بسته</div><div class="whx-l" id="whL">${whListH()}</div><div id="whT">${whTmpH()}</div>
+   <p class="whx-n">خود شما همیشه وارد می‌شوید · ساعت از سرور خوانده می‌شود</p>
+   <button type="button" class="xgo" data-act="whSave">${ic('check')}<span>ذخیره</span></button></div>`}
+function whLRe(){const L=$('whL');if(!L)return;L.innerHTML=whListH();whvInit()}
+function whTRe(){const T=$('whT');if(T)T.innerHTML=whTmpH()}
+function whRowTx(k){const S=WH.set,w=S.h.w[k],r=document.querySelector(`#whL .whr[data-k="${k}"]`);if(!w||!r)return;const b=r.querySelectorAll('.whr-t b');if(b[0])b[0].textContent=whT(w.f);if(b[1])b[1].textContent=whT(w.t);
+  const sm=r.querySelector('.whr-h small');if(sm)sm.textContent=whSumTx(w);r.querySelectorAll('.whe-s').forEach(x=>{const key=x.dataset.v,bb=x.querySelector('b'),em=x.querySelector('em');if(bb)bb.textContent=whT(w[key]);if(em)em.textContent=whEm(w,key)});
+  const st=$('whSt');if(st)st.textContent=whStTx()}
+function whDirty(){WH.set.dirty=1}
+/* چرخ: مقدار ردیف وسط هر ستون؛ عوض شدنش همان لحظه در بازه نوشته می‌شود */
+function whvVal(){const S=WH.set,R=document.querySelector('#whL .whr.op');if(!R)return;const k=+R.dataset.k,w=S.h.w[k],key=S.side||'f';if(!w)return;
+  const g=u=>{const el=R.querySelector(`.whv-c[data-u="${u}"]`),n=WHC[u][0];return el?((Math.round(el.scrollTop/WHR)%n)+n)%n:0};const v=p2(g('h'))+':'+p2(g('m'));if(w[key]===v)return;w[key]=v;whDirty();
+  try{navigator.vibrate&&navigator.vibrate(4)}catch(_){}whRowTx(k)}
+function whvPos(){const S=WH.set,R=document.querySelector('#whL .whr.op');if(!R)return;const w=S.h.w[+R.dataset.k],v=whM(w[S.side||'f']);
+  R.querySelectorAll('.whv-c').forEach(el=>{const u=el.dataset.u,[n,c]=WHC[u],sel=u==='h'?v/60|0:v%60,i=(c>>1)*n+sel;el._sk=1;el.scrollTop=i*WHR;el._last=i;[...el.children].forEach((x,j)=>x.classList.toggle('on',j===i));requestAnimationFrame(()=>{el._sk=0})})}
+function whvInit(){const R=document.querySelector('#whL .whr.op');if(!R)return;whvPos();
+  R.querySelectorAll('.whv-c').forEach(el=>{if(el._i)return;el._i=1;const u=el.dataset.u,[n,c]=WHC[u];let raf=0,tm=0;
+    const mark=i=>{if(i===el._last)return;const it=el.children;if(it[el._last])it[el._last].classList.remove('on');if(it[i])it[i].classList.add('on');el._last=i};
+    const fin=()=>{if(el._dn)return;const i=Math.round(el.scrollTop/WHR),r=Math.floor(i/n),mid=c>>1;if(r!==mid){el._sk=1;el.scrollTop+=(mid-r)*n*WHR;requestAnimationFrame(()=>{el._sk=0})}mark(Math.round(el.scrollTop/WHR));whvVal()},arm=()=>{clearTimeout(tm);tm=setTimeout(fin,140)};
+    el.addEventListener('scroll',()=>{if(el._sk)return;if(!raf)raf=requestAnimationFrame(()=>{raf=0;mark(Math.round(el.scrollTop/WHR));whvVal()});arm()},{passive:true});
     const dn=()=>{el._dn=1},up=()=>{el._dn=0;arm()};el.addEventListener('touchstart',dn,{passive:true});el.addEventListener('touchend',up,{passive:true});el.addEventListener('touchcancel',up,{passive:true});
     el.addEventListener('mousedown',dn,{passive:true});const mu=()=>{if(!el.isConnected){removeEventListener('mouseup',mu);return}if(el._dn)up()};addEventListener('mouseup',mu,{passive:true});
     el.addEventListener('click',e=>{const x=e.target.closest('i');if(!x)return;const j=[...el.children].indexOf(x);if(j>=0)el.scrollTo({top:j*WHR,behavior:'smooth'})})})}
-ACT.whPk=d=>{WH.set.pk=WH.set.pk===d.k?'':d.k;whRe();const p=WH.set.pk&&document.querySelector('#sheet .whal');if(p)setTimeout(()=>p.scrollIntoView({behavior:'smooth',block:'nearest'}),40)};
-const whPkW=()=>{const S=WH.set,[k,key]=S.pk.split(':');return {w:S.h.w[+k],key}};
-ACT.whD=d=>{const D=WH.set.h.w[+d.k].d,v=+d.v,i=D.indexOf(v);if(i>=0){if(D.length===1){toast('دست‌کم یک روز را انتخاب کنید',true);return}D.splice(i,1)}else D.push(v);whRe()};
-ACT.whU=d=>{const w=WH.set.h.w[+d.k],id=+d.id,u=WH.set.users.find(x=>x.id===id);if(!u)return;if(u.role==='admin'){if(!isAdmin())return;w.ad=w.ad.includes(id)?w.ad.filter(x=>x!==id):[...w.ad,id]}else w.no=w.no.includes(id)?w.no.filter(x=>x!==id):[...w.no,id];whRe()};
-ACT.whUA=d=>{const w=WH.set.h.w[+d.k];w.no=+d.v?[]:WH.set.users.filter(u=>u.role!=='admin').map(u=>u.id);if(!+d.v&&isAdmin())w.ad=[];whRe()};
-ACT.whAdd=()=>{const H=WH.set.h;if(H.w.length>=6)return;const has=H.w.some(w=>w.f==='13:30');H.w.push({f:has?'12:00':'13:30',t:has?'13:00':'16:00',d:[0,1,2,3,4,5,6],no:[],ad:[]});WH.set.pk='';whRe();
-  setTimeout(()=>{const c=document.querySelectorAll('#sheet .whw');const e=c[c.length-1];if(e)e.scrollIntoView({behavior:'smooth',block:'center'})},60)};
-ACT.whDel=d=>{const H=WH.set.h;if(H.w.length<2)return;H.w.splice(+d.k,1);WH.set.pk='';whRe()};
-ACT.whTmp=async d=>{const id=+d.id,S=WH.set,on=+(S.h.tmp[id]||0)>whNow();try{const j=await api('/api/hours',{tmp:on?{uid:id,off:1}:{uid:id}});S.h.tmp={...(j.h.tmp||{})};whRe();toast(on?'باز بودن لغو شد':'تا '+hm(new Date(+S.h.tmp[id]||Date.now()).toISOString())+' باز شد ✓')}catch(e){toast(e.message,true)}};
+function whOpenSet(j){const W=(j.h.w||[{f:j.h.f,t:j.h.t,d:j.h.d,no:j.h.ex||[],ad:j.h.adm||[]}]).map(w=>({f:w.f,t:w.t,d:(w.d||[]).slice(),no:(w.no||[]).slice(),ad:(w.ad||[]).slice()}));
+  WH.set={h:{on:!!j.h.on,w:W,tmp:{...(j.h.tmp||{})}},users:j.users||[],op:-1,side:'f',to:0,dirty:0}}
+ACT.whSet=async()=>{if(!can('hrs'))return;let c=null;try{c=JSON.parse(LS.getItem('m_whs')||'null')}catch(e){}
+  if(c&&c.h&&c.users){whOpenSet(c);sheet(whSetHTML())}else sheet(`<div class="sh-h"><div><b>ساعت کاری</b></div></div><div class="empty"><span class="spin"></span></div>`);
+  const j=await whPull();if(!j||!j.users){if(!c){toast('اتصال به سرور برقرار نشد',true);closeSheet()}return}
+  try{LS.setItem('m_whs',JSON.stringify({h:j.h,users:j.users}))}catch(e){}
+  const S=WH.set,open=$('whX');if(open&&S&&S.dirty)return;const op=S?S.op:-1,to=S?S.to:0;whOpenSet(j);WH.set.op=op<WH.set.h.w.length?op:-1;WH.set.to=to;
+  if(open){open.classList.toggle('off',!WH.set.h.on);const i=open.querySelector('input[data-whon]');if(i)i.checked=WH.set.h.on;const st=$('whSt');if(st)st.textContent=whStTx();whLRe();whTRe()}else if($('sheet')&&document.querySelector('#sheet .spin'))sheet(whSetHTML())};
+document.addEventListener('change',e=>{const t=e.target;if(t&&t.matches&&t.matches('input[data-whon]')&&WH.set){WH.set.h.on=t.checked;whDirty();const X=$('whX');if(X)X.classList.toggle('off',!t.checked);const st=$('whSt');if(st)st.textContent=whStTx();whTRe()}});
+ACT.whOp=d=>{const S=WH.set,k=+d.k;S.op=S.op===k?-1:k;S.side='f';whLRe();const r=S.op>=0&&document.querySelector('#whL .whr.op');if(r)setTimeout(()=>{try{r.scrollIntoView({behavior:'smooth',block:'nearest'})}catch(e){}},30)};
+ACT.whSd=d=>{const S=WH.set;S.side=d.v;const r=document.querySelector(`#whL .whr[data-k="${d.k}"]`);if(r)r.querySelectorAll('.whe-s').forEach(x=>x.classList.toggle('on',x.dataset.v===d.v));whvPos()};
+ACT.whD=d=>{const k=+d.k,D=WH.set.h.w[k].d,v=+d.v,i=D.indexOf(v);if(i>=0){if(D.length===1){toast('دست‌کم یک روز را انتخاب کنید',true);return}D.splice(i,1)}else D.push(v);whDirty();
+  const b=document.querySelector(`#whL .whr[data-k="${k}"] .whe-d button[data-v="${v}"]`);if(b)b.classList.toggle('on',i<0);whRowTx(k)};
+ACT.whDA=d=>{const k=+d.k,w=WH.set.h.w[k];w.d=[0,1,2,3,4,5,6];whDirty();document.querySelectorAll(`#whL .whr[data-k="${k}"] .whe-d button`).forEach(b=>b.classList.add('on'));whRowTx(k)};
+function whUPaint(k){const S=WH.set,w=S.h.w[k],r=document.querySelector(`#whL .whr[data-k="${k}"]`);if(!r)return;const U=whUs();
+  r.querySelectorAll('.whe-u button[data-id]').forEach(b=>{const u=U.find(x=>x.id===+b.dataset.id);if(u)b.classList.toggle('on',whIn(w,u))});
+  const n=U.filter(u=>whIn(w,u)).length,stN=U.filter(u=>u.role!=='admin').length,a=r.querySelector('.whe-a[data-act="whUA"]');if(a){a.dataset.v=n<stN?1:0;a.textContent=n<stN?'همه همکاران':'هیچ‌کس'}whRowTx(k);whTRe()}
+ACT.whU=d=>{const k=+d.k,w=WH.set.h.w[k],id=+d.id,u=WH.set.users.find(x=>x.id===id);if(!u)return;if(u.role==='admin'){if(!isAdmin())return;w.ad=w.ad.includes(id)?w.ad.filter(x=>x!==id):[...w.ad,id]}else w.no=w.no.includes(id)?w.no.filter(x=>x!==id):[...w.no,id];whDirty();whUPaint(k)};
+ACT.whUA=d=>{const k=+d.k,w=WH.set.h.w[k];w.no=+d.v?[]:WH.set.users.filter(u=>u.role!=='admin').map(u=>u.id);if(!+d.v&&isAdmin())w.ad=[];whDirty();whUPaint(k)};
+ACT.whAdd=()=>{const S=WH.set,H=S.h;if(H.w.length>=6)return;const has=H.w.some(w=>w.f==='13:30');H.w.push({f:has?'12:00':'13:30',t:has?'13:00':'16:00',d:[0,1,2,3,4,5,6],no:[],ad:[]});S.op=H.w.length-1;S.side='f';whDirty();whLRe();whTRe();
+  setTimeout(()=>{const e=document.querySelector('#whL .whr.op');if(e)try{e.scrollIntoView({behavior:'smooth',block:'nearest'})}catch(_){}},40)};
+ACT.whDel=d=>{const S=WH.set,H=S.h;if(H.w.length<2)return;H.w.splice(+d.k,1);S.op=-1;whDirty();whLRe();whTRe();const st=$('whSt');if(st)st.textContent=whStTx()};
+ACT.whTo=()=>{WH.set.to=!WH.set.to;whTRe()};
+ACT.whTmp=async d=>{const id=+d.id,S=WH.set,on=+(S.h.tmp[id]||0)>whNow();try{const j=await api('/api/hours',{tmp:on?{uid:id,off:1}:{uid:id}});S.h.tmp={...(j.h.tmp||{})};whTRe();toast(on?'باز بودن لغو شد':'تا '+hm(new Date(+S.h.tmp[id]||Date.now()).toISOString())+' باز شد ✓')}catch(e){toast(e.message,true)}};
 ACT.whSave=async()=>{const h=WH.set.h;for(const w of h.w)if(whM(w.f)===whM(w.t)){toast('در یکی از بازه‌ها ساعت بسته شدن و باز شدن یکی است',true);return}
-  try{const j=await api('/api/hours',{on:h.on,w:h.w.map(w=>({f:w.f,t:w.t,d:w.d,no:w.no,ad:w.ad}))});WH.h=j.h;try{LS.setItem('m_wh',JSON.stringify({h:j.h,ex:WH.ex,dt:WH.dt}))}catch(e){}
+  try{const j=await api('/api/hours',{on:h.on,w:h.w.map(w=>({f:w.f,t:w.t,d:w.d,no:w.no,ad:w.ad}))});WH.h=j.h;try{LS.setItem('m_wh',JSON.stringify({h:j.h,ex:WH.ex,dt:WH.dt}));LS.setItem('m_whs',JSON.stringify({h:j.h,users:WH.set.users}))}catch(e){}
     logA('edit','ساعت کاری برنامه',h.on?h.w.map(w=>'از '+whT(w.f)+' تا '+whT(w.t)).join('، '):'خاموش');closeSheet();toast(h.on?'ساعت کاری ذخیره شد ✓':'قفل ساعت کاری خاموش شد');whPull()}catch(e){toast(e.message,true)}};
 
 /* ================= حضور و غیاب ================= */
@@ -136,9 +160,13 @@ function atdFix(p){if(!p||!isFinite(p.lat)||!isFinite(p.lng))return;const n=Date
    بعد از ثبت ورود/خروج برنامه همه گوش دادن‌های موقعیت را می‌بندد (atdWatch(false)) و موقعیت ذخیره‌شده را پاک می‌کند؛ برای ثبت بعدی دوباره می‌پرسد.
    خود کلید مکان‌یاب گوشی را برنامه نمی‌تواند خاموش کند (اندروید و آیفون اجازه نمی‌دهند)؛ اگر برنامه روشنش کرده بود، یک دکمه صفحه تنظیمات را باز می‌کند. */
 const atdLocAsk=()=>!!(window.AndroidBridge&&typeof AndroidBridge.locAsk==='function');
+/* v124.6 (صاحب اپ: «قسمت جی‌پی‌اس نیست که فعال بشه، نمی‌توانم از اپ فعال کنم»): اپ اندروید قبلی پنجره «مکان‌یاب روشن شود؟» را ندارد؛
+   زیر کارت موقعیت یک ردیف روشن «برای روشن کردن مکان‌یاب از داخل برنامه، نسخه تازه اپ را نصب کنید» با دکمه نصب. */
+const atdOldApk=()=>/MotallaAndroid/.test(navigator.userAgent)&&!atdLocAsk();
+const atdUpH=()=>`<button type="button" class="atd-up" data-act="getApk"><span class="i0">${ic('down')}</span><span class="tx"><b>نسخه تازه اپ را نصب کنید</b><small>تا مکان‌یاب با یک لمس از داخل برنامه روشن شود · اطلاعات پاک نمی‌شود</small></span>${ic('back')}</button>`;
 function atdLocOn(){try{return !(window.AndroidBridge&&typeof AndroidBridge.locOn==='function')||!!AndroidBridge.locOn()}catch(e){return true}}
 window.__geoOn=ok=>{if(ok){if(ATD.wasOff)ATD.gpsOn=1;ATD.err='';if($('atdS'))atdWatch(true);else atdPaint()}else{ATD.err='off';atdPaint();if($('atdS'))toast('مکان‌یاب روشن نشد؛ برای ثبت حضور لازم است',true)}};
-ACT.atdLocOn=()=>{ATD.asked=1;if(atdLocAsk()){try{AndroidBridge.locAsk()}catch(e){}}};
+ACT.atdLocOn=()=>{ATD.asked=1;if(atdLocAsk()){try{AndroidBridge.locAsk()}catch(e){}}else if(atdOldApk())ACT.getApk()};
 ACT.atdLocOff=()=>{try{AndroidBridge.locPage()}catch(e){}};
 window.__geo=j=>{if(!j)return;if(j.err){if(!atdPosOk()||j.err==='deny')ATD.err=j.err;atdPaint();return}atdFix({lat:+j.lat,lng:+j.lng,acc:+j.acc,at:+j.t})};
 function atdWebGet(hi,ms,age,ok,er){try{navigator.geolocation.getCurrentPosition(p=>ok({lat:p.coords.latitude,lng:p.coords.longitude,acc:p.coords.accuracy,at:p.timestamp}),er||(()=>{}),{enableHighAccuracy:hi,maximumAge:age,timeout:ms})}catch(e){}}
@@ -147,7 +175,7 @@ function atdWatch(on){if(ATD.wid!=null){try{navigator.geolocation.clearWatch(ATD
   /* v124.5: مکان‌یاب خاموش = همان لحظه پنجره «روشن شود؟» داخل برنامه (اپ اندروید تازه)، نه انتظار ۹ ثانیه‌ای */
   if(!atdLocOn()){ATD.err='off';ATD.wasOff=1;atdPaint();if(!ATD.asked&&atdLocAsk()){ATD.asked=1;try{AndroidBridge.locAsk()}catch(e){}}return}
   if(!atdPosOk()){try{const c=JSON.parse(LS.getItem('m_atdp')||'null');if(c&&Date.now()-c.at<60e3)ATD.pos=c}catch(e){}}
-  ATD.err='';ATD.slowT=setTimeout(()=>{if(!atdPosOk()&&!ATD.err){ATD.err='slow';atdPaint()}},9000);
+  ATD.err='';ATD.slowT=setTimeout(()=>{if(!atdPosOk()&&!ATD.err){ATD.err='slow';atdPaint();if(!ATD.asked&&atdLocAsk()&&$('atdS')){ATD.asked=1;try{AndroidBridge.locAsk()}catch(e){}}}},7000);
   if(atdNat()){try{AndroidBridge.geoFix(60000,true);ATD.natOn=1;return}catch(e){}}
   const er=e=>{if(e&&e.code===1){ATD.err='deny';atdPaint()}};
   atdWebGet(false,10000,60000,atdFix,er);
@@ -159,34 +187,44 @@ function atdAuto(){const k=ATD.want;if(!k||ATD.busy||!atdPosOk())return;if(atdOk
   if((ATD.pos.acc||999)<=40){ATD.want='';clearTimeout(ATD.wantT);atdPaint();toast('بیرون از محدوده '+((ATD.cfg&&ATD.cfg.nm)||'مغازه')+' هستید',true)}}
 const atdHM=s=>s?hm(s):'—';
 function atdDur(a,b){const m=Math.max(0,Math.round((b-a)/60000)),h=Math.floor(m/60),r=m%60;return h?toFa(String(h))+' ساعت'+(r?' و '+toFa(String(r))+' دقیقه':''):toFa(String(r))+' دقیقه'}
-ACT.atdOpen=async()=>{if($('atg'))return;sheet(`<div class="sh-h"><div><b>حضور و غیاب</b></div></div><div class="empty"><span class="spin"></span></div>`);const j=await atdPull();if(!j){toast('اتصال به سرور برقرار نشد',true);closeSheet();return}
-  ATD.asked=0;sheet(atdHTML());atdWatch(!!(ATD.cfg&&ATD.cfg.on&&ATD.cfg.lat!=null));atdTicker()};
+/* v124.6 (صاحب اپ: «کند است»؛ عکس پنجره خالی): پنجره همان لحظه از آخرین داده ذخیره‌شده ساخته می‌شود و موقعیت‌یابی هم‌زمان شروع می‌شود؛
+   جواب سرور بعداً فقط محتوای پنجره را تازه می‌کند (قبلاً تا جواب سرور فقط چرخنده نشان داده می‌شد). */
+const atdGeoOn=()=>!!(ATD.cfg&&ATD.cfg.on&&ATD.cfg.lat!=null);
+ACT.atdOpen=async()=>{if($('atg'))return;ATD.asked=0;const c0=!!ATD.cfg;/* همان صفحه «ثبت ورود» اول برنامه لازم است؟ مستقیم همان (پنجره و بعد پرش به آن نه) */if(c0&&atgOk()){atgShow();atdPull();return}
+  if(c0){if(ATD.day&&ATD.day!==todayISO())ATD.today=[];sheet(atdHTML());atdWatch(atdGeoOn());atdTicker()}
+  else sheet(`<div class="sh-h"><div><b>حضور و غیاب</b></div></div><div class="empty"><span class="spin"></span></div>`);
+  const g0=atdGeoOn(),j=await atdPull();if(!j){if(!c0){toast('اتصال به سرور برقرار نشد',true);closeSheet()}return}
+  const S=$('atdS');if(S){S.innerHTML=atdBodyH();if(atdGeoOn()!==g0)atdWatch(atdGeoOn())}
+  else if(document.querySelector('#sheet .spin')&&!$('atg')){sheet(atdHTML());atdWatch(atdGeoOn());atdTicker()}};
 function atdTicker(){clearInterval(ATD.tk);ATD.tk=setInterval(()=>{if(!$('atdS')){clearInterval(ATD.tk);atdWatch(false);return}atdPaint()},15000)}
 function atdStatH(){const c=ATD.cfg||{};if(!c.on)return `<div class="atd-st off"><b>حضور و غیاب خاموش است</b><small>${can('att')?'از «تنظیم موقعیت و گزارش» روشنش کنید':'مدیر هنوز روشنش نکرده'}</small></div>`;
   if(c.lat==null)return `<div class="atd-st off"><b>موقعیت ${esc(c.nm||'مغازه')} تنظیم نشده</b><small>${can('att')?'داخل مغازه «همین‌جا = مغازه» را بزنید':'از مدیر بخواهید'}</small></div>`;
   const I=atdIn(),au=!I&&ATD.last&&ATD.last.by==='ساعت کاری'&&ATD.last.day===todayISO();return `<div class="atd-st ${I?'in':'out'}"><span class="atd-dot"></span><b>${I?'حاضر از ساعت '+atdHM(ATD.last.at):au?'دوباره ورود بزنید':'هنوز ورود نزده‌اید'}</b><small>${I?atdDur(Date.parse(ATD.last.at),Date.now())+' در '+esc(c.nm||'مغازه'):au?'ساعت '+atdHM(ATD.last.at)+' با بسته شدن برنامه خودکار خروج خورد':dates(todayISO()).wd+'، '+dates(todayISO()).fa}</small></div>`}
 function atdLocH(){const c=ATD.cfg||{};if(!c.on||c.lat==null)return '';if(!atdGeoOk())return `<div class="atd-loc bad"><div class="atd-rad"><i></i>${ic('pinL')}</div><div class="tx"><b>${/MotallaAndroid/.test(navigator.userAgent)?'برای حضور و غیاب نسخه تازه اپ اندروید لازم است':'این مرورگر مکان‌یاب ندارد'}</b>${/MotallaAndroid/.test(navigator.userAgent)?`<button type="button" class="atd-ln" data-act="getApk">دریافت نسخه تازه</button>`:''}</div></div>`;
-  if(ATD.err==='off'&&!atdPosOk()){const nw=atdLocAsk(),old=!nw&&/MotallaAndroid/.test(navigator.userAgent);return `<div class="atd-loc bad off"><div class="atd-rad"><i></i>${ic('pinL')}</div><div class="tx"><b>مکان‌یاب گوشی خاموش است</b><small>${nw?'یک لمس روشنش کنید؛ بعد از ثبت، برنامه دیگر از آن استفاده نمی‌کند':isIOS()?'تنظیمات آیفون › حریم خصوصی › خدمات مکان را روشن کنید و برگردید':'از بالای صفحه گوشی «موقعیت مکانی / GPS» را روشن کنید و برگردید'}</small>${nw?`<button type="button" class="atd-ln atd-on" data-act="atdLocOn">${ic('pinL')} روشن کردن مکان‌یاب</button>`:old?`<button type="button" class="atd-ln" data-act="getApk">نسخه تازه اپ: روشن کردن با یک لمس</button>`:''}</div></div>`}
+  if(ATD.err==='off'&&!atdPosOk()){const nw=atdLocAsk(),old=!nw&&/MotallaAndroid/.test(navigator.userAgent);return `<div class="atd-loc bad off"><div class="atd-rad"><i></i>${ic('pinL')}</div><div class="tx"><b>مکان‌یاب گوشی خاموش است</b><small>${nw?'یک لمس روشنش کنید؛ بعد از ثبت، برنامه دیگر از آن استفاده نمی‌کند':isIOS()?'تنظیمات آیفون › حریم خصوصی › خدمات مکان را روشن کنید و برگردید':'از بالای صفحه گوشی «موقعیت مکانی / GPS» را روشن کنید و برگردید'}</small>${nw?`<button type="button" class="atd-ln atd-on" data-act="atdLocOn">${ic('pinL')} روشن کردن مکان‌یاب</button>`:''}</div></div>${old?atdUpH():''}`}
   if(ATD.done&&!atdPosOk()&&ATD.wid==null&&!ATD.natOn&&!ATD.want)return `<div class="atd-loc idle"><div class="atd-rad">${ic('check')}</div><div class="tx"><b>مکان‌یاب کنار گذاشته شد</b><small>برنامه تا ثبت بعدی از موقعیت شما استفاده نمی‌کند؛ ثبت بعدی دوباره می‌پرسد</small>${ATD.gpsOn&&window.AndroidBridge&&typeof AndroidBridge.locPage==='function'?`<button type="button" class="atd-ln" data-act="atdLocOff">خاموش کردن مکان‌یاب گوشی</button>`:''}</div></div>`;
   if(ATD.err==='deny')return `<div class="atd-loc bad"><div class="atd-rad"><i></i>${ic('pinL')}</div><div class="tx"><b>اجازه مکان‌یاب داده نشده</b><small>از تنظیمات گوشی به برنامه اجازه «موقعیت مکانی» بدهید</small></div></div>`;
-  if(!atdPosOk())return `<div class="atd-loc wait"><div class="atd-rad run"><i></i><i></i>${ic('pinL')}</div><div class="tx"><b>در حال پیدا کردن موقعیت…</b><small>${ATD.err==='off'?'مکان‌یاب گوشی خاموش است؛ روشنش کنید':ATD.err==='slow'?'کمی طول کشید؛ مکان‌یاب (موقعیت مکانی) گوشی روشن است؟':ATD.want?'به محض پیدا شدن، خودش ثبت می‌شود':'چند ثانیه…'}</small></div></div>`;
-  const d=Math.round(atdDist()),ok=atdOkD(),a=Math.round(ATD.pos.acc||0);
+  if(!atdPosOk()){const sl=ATD.err==='slow',nw=atdLocAsk(),old=atdOldApk();
+    return `<div class="atd-loc wait${sl?' sl':''}"><div class="atd-rad run"><i></i><i></i>${ic('pinL')}</div><div class="tx"><b>${sl?'موقعیت هنوز پیدا نشده':'در حال پیدا کردن موقعیت…'}</b><small>${ATD.err==='off'?'مکان‌یاب گوشی خاموش است؛ روشنش کنید':sl?(nw?'مکان‌یاب و «دقت مکان» گوشی را روشن کنید':old?'مکان‌یاب گوشی را از بالای صفحه روشن کنید':isIOS()?'خدمات مکان آیفون روشن است؟':'مکان‌یاب (موقعیت مکانی) گوشی روشن است؟'):ATD.want?'به محض پیدا شدن، خودش ثبت می‌شود':'چند ثانیه…'}</small>${sl&&nw?`<button type="button" class="atd-ln atd-on" data-act="atdLocOn">${ic('pinL')} روشن کردن مکان‌یاب دقیق</button>`:''}</div></div>${old?atdUpH():''}`}
+  const d=Math.round(atdDist()),ok=atdOkD(),a=Math.round(ATD.pos.acc||0);if(!ok&&atdOldApk())return atdFarH(d,ok,a,c)+atdUpH();return atdFarH(d,ok,a,c)}
+function atdFarH(d,ok,a,c){
   return `<div class="atd-loc ${ok?'ok':'far'}"><div class="atd-rad run"><i></i><i></i>${ic(ok?'check':'pinL')}</div><div class="tx"><b>${ok?'داخل محدوده '+esc(c.nm||'مغازه'):toFa(fmt(d))+' متر تا '+esc(c.nm||'مغازه')}</b><small>${ok?'فاصله '+toFa(String(d))+' متر':'ثبت فقط داخل '+esc(c.nm||'مغازه')+' (تا '+toFa(String(c.r))+' متر)'}${a?' · دقت '+toFa(String(a))+' متر':''}</small></div></div>`}
 function atdBtnH(){const c=ATD.cfg||{};if(!c.on||c.lat==null)return '';const I=atdIn(),P=atdPosOk(),ok=P&&atdOkD(),w=!!ATD.want&&!P,bad=ATD.err==='deny'||!atdGeoOk();
   return `<button type="button" class="atd-go ${I?'out':'in'}${ok||(!P&&!bad)?'':' dis'}${w||ATD.busy?' wt':''}" data-act="atdGo" data-k="${I?'out':'in'}"${ATD.busy?' disabled':''}>${ATD.busy||w?'<i class="atd-sp"></i>':ic(I?'door':'check')}<span>${ATD.busy?'در حال ثبت…':I?'ثبت خروج':'ثبت ورود'}</span>${ok||ATD.busy?'':`<small>${P?'اول به '+esc(c.nm||'مغازه')+' بروید':w?'منتظر موقعیت؛ خودش ثبت می‌شود':bad?'اجازه مکان‌یاب لازم است':'بزنید؛ با پیدا شدن موقعیت ثبت می‌شود'}</small>`}</button>`}
 function atdLogH(){const L=ATD.today||[];if(!L.length)return '';let h='',open=null,tot=0;for(const r of L){if(r.kind==='in')open=Date.parse(r.at);else if(open!=null){tot+=Date.parse(r.at)-open;open=null}
     h+=`<div class="atd-r ${r.kind}"><i>${ic(r.kind==='in'?'check':'door')}</i><b>${r.kind==='in'?'ورود':'خروج'}</b><span>${atdHM(r.at)}</span><small>${r.by==='ساعت کاری'?'خودکار · شروع ساعت بسته':r.man?'ثبت دستی مدیر':r.dist!=null?toFa(String(r.dist))+' متر':''}</small></div>`}
   if(open!=null)tot+=Date.now()-open;return `<div class="atd-lg"><div class="atd-lh"><b>امروز</b><small>${tot?'جمع '+atdDur(0,tot):''}</small></div>${h}</div>`}
-function atdHTML(){return `<div class="sh-h"><div><b>حضور و غیاب</b><small class="shsub">${esc(dates(todayISO()).wd)}، ${esc(dates(todayISO()).fa)}</small></div></div><div class="atd" id="atdS">${atdStatH()}<div id="atdL">${atdLocH()}</div><div id="atdB">${atdBtnH()}</div>${atdLogH()}
+function atdHTML(){return `<div class="sh-h"><div><b>حضور و غیاب</b><small class="shsub">${esc(dates(todayISO()).wd)}، ${esc(dates(todayISO()).fa)}</small></div></div><div class="atd" id="atdS">${atdBodyH()}</div>`}
+function atdBodyH(){return `${atdStatH()}<div id="atdL">${atdLocH()}</div><div id="atdB">${atdBtnH()}</div>${atdLogH()}
   ${can('att')?`<button type="button" class="atd-adm" data-act="atdPage">${ic('gear')}<span>تنظیم موقعیت مغازه و گزارش حضور</span>${ic('back')}</button>`:''}
-  <div class="atd-n">${ic('info')}<span>ساعت ورود و خروج را سرور ثبت می‌کند (نه ساعت گوشی) و فقط داخل محدوده ${esc((ATD.cfg&&ATD.cfg.nm)||'مغازه')} ممکن است.</span></div></div>`}
+  <div class="atd-n">${ic('info')}<span>ساعت ورود و خروج را سرور ثبت می‌کند (نه ساعت گوشی) و فقط داخل محدوده ${esc((ATD.cfg&&ATD.cfg.nm)||'مغازه')} ممکن است.</span></div>`}
 function atdPaint(){const L=$('atdL'),B=$('atdB');if(L)L.innerHTML=atdLocH();if(B)B.innerHTML=atdBtnH();const S=document.querySelector('#atdS .atd-st');if(S)S.outerHTML=atdStatH()}
 ACT.atdGo=async d=>{if(ATD.busy)return;if(!atdPosOk()){if(ATD.err==='deny'||!atdGeoOk()){toast('اول اجازه موقعیت مکانی را بدهید',true);return}
     if(!atdLocOn()&&atdLocAsk()){ATD.want=d.k;ATD.err='off';ATD.wasOff=1;ATD.asked=1;atdPaint();try{AndroidBridge.locAsk()}catch(e){}return}
     ATD.want=d.k;clearTimeout(ATD.wantT);ATD.wantT=setTimeout(()=>{if(ATD.want){ATD.want='';atdPaint();toast('موقعیت پیدا نشد؛ مکان‌یاب گوشی روشن است؟',true)}},45000);if(ATD.wid==null&&!ATD.natOn)atdWatch(true);atdPaint();return}
   if(!atdOkD()){toast('بیرون از محدوده '+((ATD.cfg&&ATD.cfg.nm)||'مغازه')+' هستید',true);return}ATD.want='';clearTimeout(ATD.wantT);
   ATD.busy=1;atdPaint();try{const j=await api('/api/att',{kind:d.k,lat:ATD.pos.lat,lng:ATD.pos.lng,acc:ATD.pos.acc});ATD.last=j.rec;
-    /* v124.5: ثبت شد → همه موقعیت‌گیری‌ها بسته و موقعیت ذخیره‌شده پاک؛ ثبت بعدی دوباره می‌پرسد */atdWatch(false);ATD.pos=null;ATD.done=Date.now();ATD.asked=0;try{LS.removeItem('m_atdp')}catch(e){}const G=$('atg');await atdPull();if(G){atgClose(1)}else{const S=$('sheet');if(S&&$('atdS')){S.innerHTML=atdHTML()}}
+    /* v124.5: ثبت شد → همه موقعیت‌گیری‌ها بسته و موقعیت ذخیره‌شده پاک؛ ثبت بعدی دوباره می‌پرسد */atdWatch(false);ATD.pos=null;ATD.done=Date.now();ATD.asked=0;try{LS.removeItem('m_atdp')}catch(e){}const G=$('atg');await atdPull();if(G){atgClose(1)}else{const S=$('atdS');if(S){S.innerHTML=atdBodyH()}}
     try{if(navigator.vibrate)navigator.vibrate(20)}catch(e){}const off=ATD.gpsOn&&window.AndroidBridge&&typeof AndroidBridge.locPage==='function';toast((d.k==='in'?'ورود':'خروج')+' ساعت '+atdHM(j.rec.at)+' ثبت شد ✓ · مکان‌یاب کنار گذاشته شد','',off?'خاموش کردن مکان‌یاب':'',off?ACT.atdLocOff:null);try{homeAtdPaint()}catch(e){}}
   catch(e){toast(e.message,true)}finally{ATD.busy=0;atdPaint()}};
 /* کارت کوچک صفحه اصلی: «ثبت ورود» یا «حاضر از ۰۹:۰۵» */

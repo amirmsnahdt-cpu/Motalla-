@@ -33,3 +33,11 @@ ACT.apkMoveDl=async()=>{if(!apkSynced()){apkMoveSheet();return}const B=window.An
     toast('فایل در Download/Motalla ذخیره شد ✓ حالا مرحله ۳');apkMoveSheet()}
   catch(e){location.href=APK_URL;toast('دانلود به مرورگر سپرده شد')}};
 setTimeout(apkMoveCheck,3000);
+/* v124.6 (صاحب اپ: «جی‌پی‌اس از اپ فعال نمی‌شود» — گوشی هنوز اپ اندروید قبلی را داشت): اپ نصب‌شده قدیمی است وقتی
+   (۱) پل امکانات تازه را ندارد (locAsk = روشن کردن مکان‌یاب داخل برنامه) یا (۲) شماره نسخه‌اش از APK روی سرور (/api/status → apkV) کمتر است.
+   آن‌وقت تنظیمات ردیف «نسخه تازه اپ اندروید» نشان می‌دهد و حضور و غیاب دکمه نصب. */
+let apkSrvV=0;
+function apkStale(){if(!/MotallaAndroid/.test(navigator.userAgent))return false;const B=window.AndroidBridge;if(!B||!B.version||typeof B.locAsk!=='function')return true;
+  try{return apkSrvV>0&&+B.version()<apkSrvV}catch(e){return false}}
+async function apkVerCheck(){if(!/MotallaAndroid/.test(navigator.userAgent))return;try{const r=await fetch(API_BASE+'/api/status',{cache:'no-store'});const j=await r.json();const o=apkStale();apkSrvV=+j.apkV||0;if(apkStale()!==o){try{CD.ok=''}catch(_){}}}catch(e){}}
+setTimeout(apkVerCheck,4000);

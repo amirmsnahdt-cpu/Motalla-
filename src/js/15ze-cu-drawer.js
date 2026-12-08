@@ -24,7 +24,13 @@ const CDE='cubic-bezier(.22,.95,.3,1)';
 function cdPaint(p,dur){const [a,w,s]=cdN();if(!a||!w||!s)return;const W=CD.W,t=dur?`transform ${dur}ms ${CDE}`:'none';
   a.style.transition=t;a.style.transform=`translate3d(${(-p*W).toFixed(1)}px,0,0)`;
   w.style.transition=dur?`transform ${dur}ms ${CDE},opacity ${dur}ms ease-out`:'none';w.style.transform=`translate3d(${((1-p)*W*.28).toFixed(1)}px,0,0)`;w.style.opacity=(.3+.7*p).toFixed(3);
-  s.style.transition=dur?`opacity ${dur}ms ease-out`:'none';s.style.opacity=p.toFixed(3)}
+  s.style.transition=dur?`opacity ${dur}ms ease-out`:'none';s.style.opacity=p.toFixed(3);
+  /* v124.6 (صاحب اپ، ویدیو اندروید: باز و بسته شدن پنجره روی تنظیمات لگ دارد): وقتی تنظیمات تمام‌عرض کامل باز است، صفحه زیرش (#app) دیده
+     نمی‌شود؛ پنهانش می‌کنیم تا گوشی آن را نقاشی نکند — باز شدن پنجره (html.shopen سایه و گوشه #app را عوض می‌کرد) دیگر کل صفحه زیر را
+     دوباره نقاشی نمی‌کند. با هر کشیدن/بستن (p<1) یا صفحه زیرمجموعه تنظیمات (CD.sub) همان لحظه دیده می‌شود. */
+  clearTimeout(CD.vT);if(p>=1&&CD.k==='me'&&!CD.sub&&W>=innerWidth-2)CD.vT=setTimeout(()=>{if(CD.open&&CD.p!==0&&CD.k==='me'&&!CD.sub&&!CD.drag)a.style.visibility='hidden'},(dur||0)+60);else a.style.visibility=''}
+/* محتوای تنظیمات فقط اگر واقعاً عوض شده از نو ساخته شود (و بعد از بسته شدن پنجره، بعد از انیمیشن بستن) */
+function cdMeRe(ms){clearTimeout(CD.reT);const run=()=>{if(!(CD.open&&CD.k==='me'))return;const w=cdEl();if(!w)return;const h=cdHTML();if(h===CD.mh0)return;const S=w.querySelector('.cdsc2'),y=S?S.scrollTop:0;w.innerHTML=h;CD.mh0=h;const S2=w.querySelector('.cdsc2');if(S2)S2.scrollTop=y};if(ms)CD.reT=setTimeout(()=>{if(!$('ov')||$('ov').classList.contains('hide'))run()},ms);else run()}
 let cdRaf=0;
 /* p = پیشرفت (۰ بسته، ۱ باز)؛ anim = حرکت تا p (v = سرعت انگشت به پیکسل بر میلی‌ثانیه) */
 function cdSet(p,anim,v){p=Math.max(0,Math.min(1,p));const d=Math.abs(p-CD.p);CD.p=p;
@@ -35,10 +41,10 @@ function cdOpen(v,k){cdInit();const w=cdEl(),h=document.documentElement;if(!w)re
   if(!h.classList.contains('cdon')){cdPaint(0,0);h.classList.add('cdon');w.getBoundingClientRect()}w.setAttribute('aria-hidden','false');clearTimeout(CD.t);cdSet(1,true,v);
   const a=$(CD.k==='me'?'meB':'cuGb');if(a)a.setAttribute('aria-expanded','true')}
 function cdClose(fast,v){const h=document.documentElement;if(!h.classList.contains('cdon'))return;CD.open=false;const dur=fast?0:cdSet(0,true,v);const w=cdEl();if(w)w.setAttribute('aria-hidden','true');const a=$('cuGb');if(a)a.setAttribute('aria-expanded','false');
-  clearTimeout(CD.t);const done=()=>{if(CD.open)return;h.classList.remove('cdon');CD.p=0;const [ap]=cdN();if(ap){ap.style.transition='';ap.style.transform=''}cdPre()};if(fast){cdPaint(0,0);done()}else CD.t=setTimeout(done,(dur||0)+30)}
+  clearTimeout(CD.t);const done=()=>{if(CD.open)return;h.classList.remove('cdon');CD.p=0;const [ap]=cdN();if(ap){ap.style.transition='';ap.style.transform='';ap.style.visibility=''}cdPre()};if(fast){cdPaint(0,0);done()}else CD.t=setTimeout(done,(dur||0)+30)}
 ACT.cuGMenu=()=>{if(document.documentElement.classList.contains('cdon')&&CD.open)cdClose();else cdOpen(0,'cu')};
 ACT.cdClose=()=>cdClose();
-function cdHTML(){return CD.k==='me'?meHTML():cuDrHTML()}
+function cdHTML(){if(CD.k==='me'){const h=meHTML();CD.mh0=h;return h}return cuDrHTML()}
 /* کشوی «حساب کاربری»: پروفایل، همگام‌سازی و همه تنظیمات (همان vSettings) */
 function meHTML(){return `<div class="cdh cdhp"><button class="cdsb cdbk" data-act="cdClose" aria-label="برگشت">${ic('back')}</button><b>تنظیمات</b></div><div class="cdsc2 cdme2">${vSettings()}</div>`}
 function cuDrHTML(){const G=groupsList(),A=CU(),n=g=>A.filter(c=>cuGOk(g,c)).length,on=g=>(cuF.g||'')===g;
@@ -66,10 +72,10 @@ window.cdZ=()=>{const k=cdKind(),h=document.documentElement,on=h.classList.conta
   /* v114.9 (صاحب اپ: «صفحه تنظیمات وقتی پنجره‌ای از آن باز می‌شود باید سر جایش بماند و بعد از بستن پنجره به همین تنظیمات برگردیم»):
      کشوی تمام‌عرض تنظیمات ('me') با باز شدن پنجره بسته نمی‌شود؛ پنجره روی آن می‌آید (z-index پنجره بالاتر است) و بستنش همین‌جا برمی‌گرداند.
      فقط رفتن به صفحه دیگر آن را می‌بندد (صفحه‌های کاربران/پشتیبان/موجودی/تنظیمات فاکتور با meRet به تنظیمات برمی‌گردند) */
-  if(on&&CD.sub){}else if(on){if((sh&&CD.k!=='me')||cur!==CD.at)cdClose(1);else if(sh){}else if(CD.open&&CD.k==='me'){const w=cdEl(),S=w&&w.querySelector('.cdsc2'),y=S?S.scrollTop:0;if(w){w.innerHTML=cdHTML();const S2=w.querySelector('.cdsc2');if(S2)S2.scrollTop=y}}}
+  if(on&&CD.sub){}else if(on){if((sh&&CD.k!=='me')||cur!==CD.at)cdClose(1);else if(sh){}else if(CD.open&&CD.k==='me')cdMeRe(0)}
   if(k&&!h.classList.contains('cdon')){cdInit();cdPre()}const z=$('cdez');if(z)z.classList.toggle('on',!!k&&!sh);
   /* پنجره‌ای که از تنظیمات باز شده بود بسته شد: محتوای تنظیمات تازه شود (مثلاً وضعیت قفل) */
-  if(h.classList.contains('cdon')&&CD.open&&CD.k==='me'&&cur===CD.at){if(sh)CD.shw=1;else if(CD.shw){CD.shw=0;const w=cdEl(),S=w&&w.querySelector('.cdsc2'),y=S?S.scrollTop:0;if(w){w.innerHTML=cdHTML();const S2=w.querySelector('.cdsc2');if(S2)S2.scrollTop=y}}}};
+  if(h.classList.contains('cdon')&&CD.open&&CD.k==='me'&&cur===CD.at){if(sh)CD.shw=1;else if(CD.shw){CD.shw=0;cdMeRe(420)}}};
 function cdGest(w,sc,z){let g=null;
   const st=(e,mode)=>{if(e.touches.length!==1)return;const t=e.touches[0];CD.W=cdW();g={mode,x:t.clientX,y:t.clientY,p0:CD.p,lk:null,vx:0,lx:t.clientX,lt:e.timeStamp||performance.now()}};
   const mv=e=>{if(!g)return;const t=e.touches[0],dx=t.clientX-g.x,dy=t.clientY-g.y;
@@ -98,7 +104,7 @@ const MEDOCK=new Set(['home','custs','banks','audit','reports']);
 function meSubGo(n){const h=document.documentElement,ap=$('app'),me=ap&&h.classList.contains('cdon')&&CD.open&&CD.k==='me'&&!CD.sub;
   if(me&&n&&!MEDOCK.has(n))MESUB.add(n);
   if(!(me&&MESUB.has(n))){go(n);return}
-  CD.sub=n;clearTimeout(CD.t);h.classList.add('cdsub');ap.style.transition='none';ap.style.transform='none';
+  CD.sub=n;clearTimeout(CD.t);clearTimeout(CD.vT);h.classList.add('cdsub');ap.style.visibility='';ap.style.transition='none';ap.style.transform='none';
   noAnim=true;navBack=true;go(n);
   if(!RM()&&ap.animate){const H=ap.offsetHeight||innerHeight;ap.animate([{transform:`translateY(${H}px)`},{transform:'none'}],{duration:460,easing:MSE})}}
 function meSubClose(o){o=o||{};const h=document.documentElement,ap=$('app'),r=meRet&&meRet!==cur?meRet:(CD.at||'home');meRet=null;

@@ -316,6 +316,8 @@ function auth(req) {
 /* نشست‌های قدیمی (۱۸۰ روزه) به حداکثر ۳۰ روز از همین حالا کوتاه می‌شوند؛ کسی همین الان بیرون نمی‌افتد */
 try { const cap = new Date(Date.now() + SESSION_DAYS * 864e5).toISOString(); db.prepare('UPDATE sessions SET expires_at=? WHERE expires_at>?').run(cap, cap); } catch (e) { }
 /* نسل کلید امضای فایل نصب اندروید روی سرور (dist/apk-key.txt که workflow ساخت APK می‌نویسد) */
+/* v124.6: شماره نسخه آخرین APK (فایل dist/apk-ver.txt را workflow ساخت اندروید می‌نویسد = versionCode)؛ اپ نصب‌شده خودش را با آن مقایسه می‌کند */
+function apkVer() { try { return +fs.readFileSync(path.join(ROOT, 'dist', 'apk-ver.txt'), 'utf8').trim() || 0; } catch (e) { return 0; } }
 function apkKey() { try { return +fs.readFileSync(path.join(ROOT, 'dist', 'apk-key.txt'), 'utf8').trim() || 1; } catch (e) { return 1; } }
 /* لینک‌های پیش‌نمایش (githack) دامنه‌ای مشترک بین همه کاربران گیت‌هاب دارند؛ فقط مدیر می‌تواند از آنجا وارد شود */
 const PREVIEW_ORIGIN = 'https://raw.githack.com', fromPreview = req => req.headers.origin === PREVIEW_ORIGIN;
@@ -637,7 +639,7 @@ async function handle(req, res) {
   if (p === '/share-in' && req.method === 'POST') { req.resume(); res.writeHead(303, { Location: '/index.html' }); res.end(); return; }
   if (!p.startsWith('/api/')) { if (req.method === 'GET' && serveStatic(req, res, p)) return; res.writeHead(404, { 'Content-Type': 'text/plain' }); res.end('not found'); return; }
 
-  if (p === '/api/status' && req.method === 'GET') return send(res, 200, { ok: true, setup: q.userCount.get().n === 0, app: APP_VER, v: APP_V, apkKey: apkKey() });
+  if (p === '/api/status' && req.method === 'GET') return send(res, 200, { ok: true, setup: q.userCount.get().n === 0, app: APP_VER, v: APP_V, apkKey: apkKey(), apkV: apkVer() });
 
   if (p === '/api/setup' && req.method === 'POST') {
     const b = await readBody(req, 1e5);

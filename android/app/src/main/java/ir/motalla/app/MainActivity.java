@@ -269,9 +269,10 @@ public class MainActivity extends Activity {
         catch (Exception e) { locWait = false; if (wait) locSend(locEnabled()); }
     }
 
+    /* v124.6: پنجره گوگل همیشه اول پرسیده می‌شود؛ هم وقتی مکان‌یاب خاموش است و هم وقتی روشن است ولی فقط با GPS (بدون «دقت مکان»
+       وای‌فای/شبکه) کار می‌کند — داخل مغازه GPS تنها دیر یا هرگز موقعیت نمی‌دهد. اگر گوگل نبود: روشن = تمام، خاموش = صفحه تنظیمات. */
     private void locAskN() {
-        if (locEnabled()) { locSend(true); return; }
-        try { locGms(); } catch (Throwable t) { locPage(true); }
+        try { locGms(); } catch (Throwable t) { if (locEnabled()) locSend(true); else locPage(true); }
     }
 
     private void locGms() throws Exception {
@@ -320,7 +321,7 @@ public class MainActivity extends Activity {
                 return;
             }
         } catch (Throwable ignored) { }
-        locPage(true);
+        if (locEnabled()) locSend(true); else locPage(true);
     }
 
     @Override
