@@ -78,7 +78,10 @@ if('serviceWorker' in navigator&&(location.protocol==='https:'||/^(127\.0\.0\.1|
   setTimeout(()=>{s.classList.add('out');setTimeout(()=>{try{s.remove()}catch(e){}},450)},w)})();
 
 /* v86.9 (خواسته صاحب اپ: «هر جا مبلغ یا نامی در کادر نوشته شده، با زدن روی آن همه انتخاب شود»): انتخاب کامل محتوای هر کادر متنی/عددی با فوکوس */
-document.addEventListener('focusin',e=>{const t=e.target;if(!t||t.tagName!=='INPUT'||t.readOnly||!t.value)return;const ty=(t.type||'text').toLowerCase();if(!['text','search','tel','number','email','url',''].includes(ty))return;
+/* v125.3: «انتخاب همه» فقط برای آمدن تازه به یک فیلد است؛ فیلدی که کاربر همین الان در آن تایپ می‌کرد و صفحه دوباره ساخته شد (همان id، همان متن)
+   نشانگرش سر جایش می‌ماند — قبلاً حرف بعدی کل جستجو را پاک می‌کرد */
+const TYP={id:'',v:'',at:0};document.addEventListener('input',e=>{const t=e.target;if(t&&t.tagName==='INPUT'&&t.id){TYP.id=t.id;TYP.v=t.value;TYP.at=Date.now()}},true);
+document.addEventListener('focusin',e=>{const t=e.target;if(!t||t.tagName!=='INPUT'||t.readOnly||!t.value)return;if(t.id&&t.id===TYP.id&&t.value===TYP.v&&Date.now()-TYP.at<4000)return;const ty=(t.type||'text').toLowerCase();if(!['text','search','tel','number','email','url',''].includes(ty))return;
   const v0=t.value,all=()=>{try{if(document.activeElement!==t||t.value!==v0)return;t.select();if(t.selectionStart===t.selectionEnd)t.setSelectionRange(0,t.value.length)}catch(_){}};
   /* v99.0: آیفون گاهی انتخابِ همان لحظه را با جاگذاری نشانگرِ لمس پاک می‌کند (آن‌وقت رقم تازه به آخر مبلغ قبلی می‌چسبد)؛ یک بار دیگر، کمی بعد، اگر هنوز چیزی تایپ نشده */
   setTimeout(all,0);setTimeout(()=>{try{if(document.activeElement===t&&t.value===v0&&t.selectionStart===t.selectionEnd)all()}catch(_){}},120)},true);

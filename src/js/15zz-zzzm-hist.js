@@ -180,7 +180,11 @@ function hsPage(){hsInit();const all=hsRange(),base=hsFilt(all,1),C={all:base.le
   if(HS.ev==='todo'&&C.todo)h+=`<div class="hs9todo"><span>${fmt(C.todo)} کار هنوز وارد سیستم حسابداری نشده</span><button type="button" class="btn sm" data-act="tlChkAll">${ic('check')} تأیید همه</button></div>`;
   if(HS.er)h+=`<div class="hs9er">${ic('info')}<span>${esc(HS.er)}</span></div>`;
   if(HS.srv&&HS.srv.k===hsKey()&&HS.srv.more)h+=`<div class="hs9er">${ic('info')}<span>فقط ۳٬۰۰۰ کار آخر این بازه آمد؛ بازه را کوچک‌تر کنید</span></div>`;
-  if(!L.length)return h+`<div class="stmno hs9no">${ic('clock')}<b>${all.length?'کاری با این انتخاب پیدا نشد':'در این بازه کاری ثبت نشده'}</b><small>${all.length?'جستجو یا انتخاب را عوض کنید':'بازه را بزرگ‌تر کنید'}</small>${all.length&&(HS.q||hsFN()||HS.ev!=='all')?`<button type="button" class="lnk" data-act="hsAll">نمایش همه این بازه</button>`:''}</div></div>`;
+  /* v125.3: بازه پیش‌فرض «امروز» است؛ جستجوی یک نام که دیروز کار داشته هیچ نمی‌آورد و کاربر خیال می‌کرد جستجو خراب است → تعداد پیداشده‌ها در روزهای دیگر + یک لمس برای همه روزها */
+  const oth=HS.q&&(HS.f||HS.t)?hsOth():0,othH=oth?`<button type="button" class="hs9oth" data-act="hsQAll">${ic('search')}<span>${L.length?'در روزهای دیگر هم':'در روزهای دیگر'} <b>${fmt(oth)}</b> کار با «<bdi>${esc(clean(HS.q))}</bdi>» پیدا شد</span><em>جستجو در همه روزها</em></button>`:'';
+  if(!L.length&&oth)return h+othH+`<div class="stmno hs9no hs9no2">${ic('clock')}<b>${esc(hsPer())} کاری با این جستجو نیست</b></div></div>`;
+  if(!L.length)return h+othH+`<div class="stmno hs9no">${ic('clock')}<b>${all.length?'کاری با این انتخاب پیدا نشد':'در این بازه کاری ثبت نشده'}</b><small>${all.length?'جستجو یا انتخاب را عوض کنید':'بازه را بزرگ‌تر کنید'}</small>${all.length&&(HS.q||hsFN()||HS.ev!=='all')?`<button type="button" class="lnk" data-act="hsAll">نمایش همه این بازه</button>`:''}</div></div>`;
+  h+=othH;
   /* ردیف تازه (از همکار یا کار خود کاربر) وقتی همین صفحه با همین انتخاب باز است، یک بار روشن می‌شود */
   const sk=[hsKey(),HS.ev,HS.q,HS.us.join(','),HS.ks.join(','),HS.o].join('|');HS.seenOk=HS.seenK===sk;HS.seenK=sk;
   const NO=new Map();L.forEach((x,i)=>NO.set(x,i+1));const O=HS.o==='d'?L.slice().reverse():L,V=O.slice(0,HS.lim),DC=new Map();L.forEach(x=>{const d=isoOfTs(x.ts);DC.set(d,(DC.get(d)||0)+1)});
@@ -192,9 +196,24 @@ function hsPage(){hsInit();const all=hsRange(),base=hsFilt(all,1),C={all:base.le
   HS.seen=new Set(V.map(x=>String(x.id)));
   return h+`<div class="tlnt hs9nt">${tlNtBtn()}</div></div>`}
 /* بعد از رسم: جستجو در جا (کیبورد بسته نمی‌شود) */
-function hsBindQ(){hsMoreObs();const I=$('hsQ');if(!I||I._hs)return;I._hs=1;I.oninput=()=>{clearTimeout(I._t);I._t=setTimeout(()=>{HS.q=I.value;const v=$('view'),y=v?v.scrollTop:0,s=I.selectionStart;render();const J=$('hsQ');if(J){J.focus();try{J.setSelectionRange(s,s)}catch(e){}}if(v)v.scrollTop=y},220)};I.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();I.blur()}}}
-ACT.hsQClr=()=>{HS.q='';render()};
+/* v125.3 (صاحب اپ، عکس تاریخچه: «سرچ این قسمت درست کار نمی‌کند»): علت = بعد از هر مکث تایپ کل صفحه دوباره ساخته می‌شد و فیلد جستجو هم؛
+   فوکوس دوباره روی فیلد تازه، «انتخاب همه» سراسری (16-boot) را روشن می‌کرد، پس حرف بعدی کل متن را پاک می‌کرد و جستجو همیشه یک حرف بود
+   (یک حرف = تقریباً همه کارها)؛ در اندروید نوشتن نیمه‌کاره کیبورد هم با ساخته شدن دوباره فیلد از بین می‌رفت.
+   حالا فیلد دست نمی‌خورد: فقط شمارنده‌ها، دکمه ×، خط خلاصه و فهرست زیر نوار جستجو عوض می‌شوند (hsPaintQ). */
+function hsPaintQ(){const V=$('view'),w=V&&V.querySelector('.hs9w'),bar=w&&w.querySelector('.stmbar');if(!bar){render();return}
+  const T=document.createElement('div');T.innerHTML=hsPage();const n=T.querySelector('.hs9w');if(!n){render();return}
+  const k0=w.querySelector('.hs9k4'),k1=n.querySelector('.hs9k4');if(k0&&k1)k0.replaceWith(k1);
+  const b0=bar.querySelector('.x'),b1=n.querySelector('.stmbar .x'),I=$('hsQ');if(b0&&!b1)b0.remove();else if(!b0&&b1&&I)I.after(b1);
+  while(bar.nextSibling)bar.nextSibling.remove();const bar1=n.querySelector('.stmbar'),F=document.createDocumentFragment();let x=bar1?bar1.nextSibling:null;while(x){const nx=x.nextSibling;F.appendChild(x);x=nx}bar.after(F);
+  if(typeof phPaint==='function')try{phPaint(w)}catch(e){}hsMoreObs()}
+function hsBindQ(){hsMoreObs();const I=$('hsQ');if(!I||I._hs)return;I._hs=1;let comp=0;
+  const run=()=>{clearTimeout(I._t);I._t=setTimeout(()=>{if(comp)return;if(HS.q===I.value)return;HS.q=I.value;HS.lim=40;const v=$('view'),y=v?v.scrollTop:0;hsPaintQ();if(v)v.scrollTop=Math.min(y,v.scrollHeight)},200)};
+  I.addEventListener('compositionstart',()=>{comp=1});I.addEventListener('compositionend',()=>{comp=0;run()});
+  I.oninput=run;I.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();clearTimeout(I._t);comp=0;HS.q=I.value;hsPaintQ();I.blur()}}}
+ACT.hsQClr=()=>{HS.q='';HS.lim=40;const I=$('hsQ');if(I&&I.isConnected){I.value='';hsPaintQ();I.focus()}else render()};
 ACT.hsEv=d=>{HS.ev=HS.ev===d.v&&d.v!=='all'?'all':d.v;HS.lim=40;render()};
+function hsOth(){const f=HS.f,t=HS.t,a=hsUtc(f),b=hsUtc(t,1);let n=0;HS.f=HS.t='';try{n=hsFilt(hsRange()).filter(x=>{const v=Date.parse(x.ts);return !((a==null||v>=a)&&(b==null||v<b))}).length}finally{HS.f=f;HS.t=t}return n}
+ACT.hsQAll=()=>{HS.f=HS.t='';HS.d=null;HS.lim=40;render();const v=$('view');if(v)v.scrollTop=0};
 ACT.hsAll=()=>{HS.ev='all';HS.us=[];HS.ks=[];HS.q='';HS.lim=40;render()};
 ACT.hsOrd=()=>{HS.o=HS.o==='d'?'a':'d';try{LS.setItem('m_hso',HS.o)}catch(e){}render();const v=$('view');if(v)v.scrollTop=0};
 /* یک تکه از فهرست: سرتیتر روز (اگر روز عوض شد) + ردیف‌ها؛ last = روز آخرین ردیفِ قبلی */
