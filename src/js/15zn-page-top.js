@@ -7,7 +7,7 @@ function hdGo(){const P=(act,ico,t,o)=>{o=o||{};return `<button type="button" cl
   if(cur==='bdoc'&&typeof BD!=='undefined'&&BD)return P('bdSave','check',BD.ed?'ذخیره':'ثبت سند',{dis:!BD.rows.length&&!(BD.e&&+BD.e.a)});
   if(cur==='buy'&&typeof bz!=='undefined'&&bz)return P('bzNext','check',(bz.step||1)<3?'تأیید و ادامه':'ثبت واریزی');
   if(cur==='bulk')return P('resetBulk','trash','',{sec:1,al:'پاک کردن'})+P('bulkAdd','plus','افزودن به لیست');
-  if(cur==='backups'&&typeof bkBtn==='function')return bkBtn('bkFull','','ib0 hal hgo','down','دانلود کامل');
+  if(cur==='backups'&&typeof bkHdH==='function'&&can('bkp'))return bkHdH();
   if(cur==='users'&&isAdmin())return P('userNew','plus','همکار تازه');
   /* v112.6: جستجو با عکس کالا (15zz-zzzi) */
   if(cur==='chg'&&typeof chgNewN==='function'&&chgNewN())return P('chgSeen','check','دیدم',{al:'تغییرهای تازه دیده شد'});

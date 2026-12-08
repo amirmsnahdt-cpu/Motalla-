@@ -1,7 +1,7 @@
 /* ---------- پشتیبان‌ها (فقط مدیر) ---------- */
 let BK=null,bkErr='',bkOpen=new Set();
 const fsz=b=>b>=1073741824?toFa((b/1073741824).toFixed(2))+' گیگ':b>=1048576?toFa((b/1048576).toFixed(1))+' مگ':toFa(Math.max(1,Math.round(b/1024)))+' کیلو';
-async function loadBk(){bkErr='';try{BK=await api('/api/backups')}catch(e){if(e.status!==401)bkErr=e.message}if(cur==='backups')render()}
+async function loadBk(){bkErr='';try{BK=await api('/api/backups')}catch(e){if(e.status!==401)bkErr=e.message}if(cur==='backups'){const v=$('view'),y=v?v.scrollTop:0;render();if(v)v.scrollTop=y;bkPoll()}}
 /* آخرین دانلود پشتیبان: از هر گوشی که مدیر دانلود کرده باشد (سرور ثبت می‌کند) یا همین گوشی */
 const bkDlAgo=()=>{const t=Math.max(+ls.get('m_bk_dl',0)||0,BK&&BK.lastDl?Date.parse(BK.lastDl)||0:0);return t?Math.floor((Date.now()-t)/864e5):null};
 function vBackups(){if(!can('bkp'))return '<div class="card empty"><b>دسترسی «پشتیبان‌ها» برای حساب شما فعال نیست</b></div>';
@@ -10,10 +10,12 @@ function vBackups(){if(!can('bkp'))return '<div class="card empty"><b>دسترس
   const used=BK.total?BK.total-BK.free:BK.dbSize+BK.backupsSize,pct=BK.total?Math.round(used/BK.total*100):0,warn=pct>=80,ago=bkDlAgo();
   let h=`<div class="ingot"><div class="lb">فضای دیسک سرور</div><div class="v">${BK.total?toFa(pct)+'٪':'—'}<small>${BK.total?'پر از '+fsz(BK.total):''}</small></div>
     <div class="dbar"><i style="width:${Math.min(100,pct)}%" class="${warn?'w':''}"></i></div>
-    <div class="row3 r4"><div><small>اطلاعات</small><b>${fsz(Math.max(0,BK.dbSize-BK.imgBytes))}</b></div><div><small>عکس‌ها (${fmt(BK.imgCount)})</small><b>${fsz(BK.imgBytes)}</b></div><div><small>پشتیبان‌ها</small><b>${fsz(BK.backupsSize)}</b></div><div><small>خالی</small><b class="${warn?'r':''}">${BK.total?fsz(BK.free):'—'}</b></div></div></div>`;
+    <div class="row3 r4"><div><small>اطلاعات</small><b>${fsz(Math.max(0,BK.dbSize-BK.imgBytes-(BK.oldImgBytes||0)-(BK.dbFree||0)))}</b></div><div><small>عکس‌ها (${fmt(BK.imgCount)})</small><b>${fsz(BK.imgBytes)}</b></div><div><small>پشتیبان‌ها</small><b>${fsz(BK.backupsSize+(BK.fullSize||0))}</b></div><div><small>خالی</small><b class="${warn?'r':''}">${BK.total?fsz(BK.free):'—'}</b></div></div>
+    ${BK.oldImgBytes>1048576||BK.dbFree>1048576?`<div class="bk9k">${BK.oldImgBytes>1048576?`<span>نسخه قبلی عکس‌های عوض‌شده: <b>${fsz(BK.oldImgBytes)}</b></span>`:''}${BK.dbFree>1048576?`<span>جای خالی داخل پایگاه داده (برای عکس‌های تازه): <b>${fsz(BK.dbFree)}</b></span>`:''}</div>`:''}</div>`;
   if(warn)h+=`<div class="msg warn">دیسک سرور نزدیک به پر شدن است. از پنل لیارا حجم دیسک «data» را بیشتر کنید.</div>`;
-  h+=`<div class="msg ${ago===null||ago>=7?'warn':'ok'}">${ago===null?'هنوز پشتیبانی بیرون از سرور ذخیره نشده. هفته‌ای یک بار «دانلود کامل» (همه اطلاعات و عکس‌ها) را بزنید و فایل را جای امن نگه دارید، مثلاً تلگرام.':ago>=7?'آخرین دانلود پشتیبان '+toFa(ago)+' روز پیش بوده؛ یک نسخه تازه بگیرید.':'آخرین دانلود پشتیبان: '+(ago?toFa(ago)+' روز پیش':'امروز')+' ✓'}</div>`;
+  h+=bkFullH();h+=`<div class="msg ${ago===null||ago>=7?'warn':'ok'}">${ago===null?'هنوز پشتیبانی بیرون از سرور ذخیره نشده. هفته‌ای یک بار «دانلود کامل» (همه اطلاعات و عکس‌ها) را بزنید و فایل را جای امن نگه دارید، مثلاً تلگرام.':ago>=7?'آخرین دانلود پشتیبان '+toFa(ago)+' روز پیش بوده؛ یک نسخه تازه بگیرید.':'آخرین دانلود پشتیبان: '+(ago?toFa(ago)+' روز پیش':'امروز')+' ✓'}</div>`;
   /* v80.9: «دانلود کامل» در سرتیتر، بالا سمت چپ (hdGo در 15zn) */if(isAdmin())h+=`<div class="row" style="margin:0 0 6px">${bkBtn('bkUpPick','','btn sec','undo','بازگردانی از فایل')}</div>`;
+  h+=bkDiskH();
   h+=`<div class="sgh" style="margin:14px 6px 6px;font-size:12.5px;font-weight:800;color:var(--mut)">پشتیبان‌های روی سرور (خودکار هر شب ساعت ۳ بامداد، تا ۳۰ نسخه)</div>`;
   if(!BK.backups.length)return h+'<div class="card empty"><b>هنوز پشتیبانی ساخته نشده</b>اولین نسخه چند دقیقه بعد از راه‌اندازی سرور ساخته می‌شود.</div>';
   h+='<div class="hgrp">'+BK.backups.map(b=>{const op=bkOpen.has(b.name),man=b.name.length>26,D=b.day;return `<div class="hrow${op?' open':''}"><button class="hh" data-act="bkTog" data-n="${esc(b.name)}"><span class="hi" style="--c:var(--ok)">${ic('restore')}</span><span class="tx"><b>${relDay(D)}، ${dates(D).fa}</b><small>${man?'دستی':'خودکار'}، ساعت <bdi>${hm(b.at)}</bdi>، حجم <bdi>${fsz(b.size)}</bdi></small></span>${chevI()}</button>
@@ -49,9 +51,9 @@ function bkSaved(){ls.set('m_bk_dl',Date.now());api('/api/backup/saved',{}).catc
    سرور فایل را بررسی می‌کند و خلاصه‌اش را برمی‌گرداند؛ بازگردانی فقط بعد از تأیید مدیر انجام می‌شود */
 let bkUp=null;
 async function bkUpload(file){if(!/\.gz$/i.test(file.name)){toast('فایل پشتیبان باید با پسوند .json.gz باشد (همان فایل «دانلود کامل»)',true);return}
-  const id=[...crypto.getRandomValues(new Uint8Array(8))].map(b=>b.toString(16).padStart(2,'0')).join(''),buf=new Uint8Array(await file.arrayBuffer()),CH=1048576,N=Math.max(1,Math.ceil(buf.length/CH));
+  const id=[...crypto.getRandomValues(new Uint8Array(8))].map(b=>b.toString(16).padStart(2,'0')).join(''),buf={length:file.size},CH=1048576,N=Math.max(1,Math.ceil(file.size/CH));/* v124.5: فایل تکه‌تکه از روی گوشی خوانده می‌شود، نه یک‌جا در حافظه */
   const post=async(q,body)=>{const r=await fetch(API_BASE+'/api/backup/upload?id='+id+q,{method:'POST',headers:{Authorization:'Bearer '+TOKEN,'Content-Type':'application/octet-stream'},body,cache:'no-store'});let j=null;try{j=await r.json()}catch(e){}if(!r.ok)throw new Error((j&&j.error)||('خطای سرور ('+r.status+')'));return j};
-  try{for(let i=0;i<N;i++){bkSet('bkUpPick','',i/N,'در حال بارگذاری… '+toFa(Math.round(i/N*100))+'٪');await post('&i='+i+'&off='+i*CH,buf.subarray(i*CH,(i+1)*CH))}
+  try{for(let i=0;i<N;i++){bkSet('bkUpPick','',i/N,'در حال بارگذاری… '+toFa(Math.round(i/N*100))+'٪');await post('&i='+i+'&off='+i*CH,new Uint8Array(await file.slice(i*CH,(i+1)*CH).arrayBuffer()))}
     bkSet('bkUpPick','',null,'در حال بررسی فایل…');const s=await post('&done=1');bkUp={id,name:file.name,...s};bkIdle();
     const D=s.created_at?new Date(s.created_at):null,ds=D&&!isNaN(D)?dates(new Date(D.getTime()+3.5*3600e3).toISOString().slice(0,10)).fa+'، ساعت '+hm(s.created_at):'نامشخص';
     sheet(`<div class="sh-h"><b>بازگردانی از فایل</b><button class="x" data-act="close">×</button></div>

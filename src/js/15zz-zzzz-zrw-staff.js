@@ -131,17 +131,28 @@ const atdPosOk=()=>!!(ATD.pos&&Date.now()-ATD.pos.at<ATDMAX);
 function atdFix(p){if(!p||!isFinite(p.lat)||!isFinite(p.lng))return;const n=Date.now();p.at=Math.min(n,+p.at||n);p.acc=+p.acc||999;if(n-p.at>ATDMAX)return;
   const c=atdPosOk()?ATD.pos:null;if(c&&p.at<c.at-1000)return;if(c&&!(p.acc<=c.acc*1.15||p.acc<=25||p.at-c.at>15000))return;
   ATD.pos={lat:p.lat,lng:p.lng,acc:p.acc,at:p.at};ATD.err='';try{LS.setItem('m_atdp',JSON.stringify(ATD.pos))}catch(e){}atdPaint();atdAuto()}
+/* v124.5 (صاحب اپ: «تأیید GPS از همین‌جا بخورد و بعد از تأیید تا زمان بعدی GPS خاموش شود و دوباره پیام بیاید»):
+   اپ اندروید تازه: locOn = مکان‌یاب روشن است؟، locAsk = پنجره گوگل «مکان‌یاب روشن شود؟» داخل خود برنامه (وگرنه صفحه تنظیمات)، نتیجه __geoOn.
+   بعد از ثبت ورود/خروج برنامه همه گوش دادن‌های موقعیت را می‌بندد (atdWatch(false)) و موقعیت ذخیره‌شده را پاک می‌کند؛ برای ثبت بعدی دوباره می‌پرسد.
+   خود کلید مکان‌یاب گوشی را برنامه نمی‌تواند خاموش کند (اندروید و آیفون اجازه نمی‌دهند)؛ اگر برنامه روشنش کرده بود، یک دکمه صفحه تنظیمات را باز می‌کند. */
+const atdLocAsk=()=>!!(window.AndroidBridge&&typeof AndroidBridge.locAsk==='function');
+function atdLocOn(){try{return !(window.AndroidBridge&&typeof AndroidBridge.locOn==='function')||!!AndroidBridge.locOn()}catch(e){return true}}
+window.__geoOn=ok=>{if(ok){if(ATD.wasOff)ATD.gpsOn=1;ATD.err='';if($('atdS'))atdWatch(true);else atdPaint()}else{ATD.err='off';atdPaint();if($('atdS'))toast('مکان‌یاب روشن نشد؛ برای ثبت حضور لازم است',true)}};
+ACT.atdLocOn=()=>{ATD.asked=1;if(atdLocAsk()){try{AndroidBridge.locAsk()}catch(e){}}};
+ACT.atdLocOff=()=>{try{AndroidBridge.locPage()}catch(e){}};
 window.__geo=j=>{if(!j)return;if(j.err){if(!atdPosOk()||j.err==='deny')ATD.err=j.err;atdPaint();return}atdFix({lat:+j.lat,lng:+j.lng,acc:+j.acc,at:+j.t})};
 function atdWebGet(hi,ms,age,ok,er){try{navigator.geolocation.getCurrentPosition(p=>ok({lat:p.coords.latitude,lng:p.coords.longitude,acc:p.coords.accuracy,at:p.timestamp}),er||(()=>{}),{enableHighAccuracy:hi,maximumAge:age,timeout:ms})}catch(e){}}
 function atdWatch(on){if(ATD.wid!=null){try{navigator.geolocation.clearWatch(ATD.wid)}catch(e){}ATD.wid=null}clearTimeout(ATD.slowT);if(atdNat()&&ATD.natOn){try{AndroidBridge.geoStop()}catch(e){}ATD.natOn=0}
-  if(!on){ATD.want='';return}if(!atdGeoOk())return;
+  if(!on){ATD.want='';return}if(!atdGeoOk())return;ATD.done=0;
+  /* v124.5: مکان‌یاب خاموش = همان لحظه پنجره «روشن شود؟» داخل برنامه (اپ اندروید تازه)، نه انتظار ۹ ثانیه‌ای */
+  if(!atdLocOn()){ATD.err='off';ATD.wasOff=1;atdPaint();if(!ATD.asked&&atdLocAsk()){ATD.asked=1;try{AndroidBridge.locAsk()}catch(e){}}return}
   if(!atdPosOk()){try{const c=JSON.parse(LS.getItem('m_atdp')||'null');if(c&&Date.now()-c.at<60e3)ATD.pos=c}catch(e){}}
   ATD.err='';ATD.slowT=setTimeout(()=>{if(!atdPosOk()&&!ATD.err){ATD.err='slow';atdPaint()}},9000);
   if(atdNat()){try{AndroidBridge.geoFix(60000,true);ATD.natOn=1;return}catch(e){}}
   const er=e=>{if(e&&e.code===1){ATD.err='deny';atdPaint()}};
   atdWebGet(false,10000,60000,atdFix,er);
   try{ATD.wid=navigator.geolocation.watchPosition(p=>atdFix({lat:p.coords.latitude,lng:p.coords.longitude,acc:p.coords.accuracy,at:p.timestamp}),e=>{if(e&&e.code===1)ATD.err='deny';else if(!atdPosOk())ATD.err=e&&e.code===3?'slow':'off';atdPaint()},{enableHighAccuracy:true,maximumAge:10000,timeout:25000})}catch(e){ATD.err='off'}}
-function atdPre(){const c=ATD.cfg;if(!c||!c.on||c.lat==null||!atdGeoOk()||document.hidden||ATD.wid!=null||ATD.natOn)return;if(Date.now()-(ATD.preAt||0)<180e3||atdPosOk())return;ATD.preAt=Date.now();
+function atdPre(){const c=ATD.cfg;if(!c||!c.on||c.lat==null||!atdGeoOk()||document.hidden||ATD.wid!=null||ATD.natOn||atdIn()||!ATD.need||(ATD.done&&Date.now()-ATD.done<600e3)||!atdLocOn())return;if(Date.now()-(ATD.preAt||0)<180e3||atdPosOk())return;ATD.preAt=Date.now();
   if(atdNat()){try{if(AndroidBridge.geoHas&&AndroidBridge.geoHas())AndroidBridge.geoFix(12000,false)}catch(e){}return}
   try{navigator.permissions&&navigator.permissions.query({name:'geolocation'}).then(q=>{if(q&&q.state==='granted')atdWebGet(false,12000,60000,atdFix)}).catch(()=>{})}catch(e){}}
 function atdAuto(){const k=ATD.want;if(!k||ATD.busy||!atdPosOk())return;if(atdOkD()){ATD.want='';ACT.atdGo({k});return}
@@ -149,12 +160,14 @@ function atdAuto(){const k=ATD.want;if(!k||ATD.busy||!atdPosOk())return;if(atdOk
 const atdHM=s=>s?hm(s):'—';
 function atdDur(a,b){const m=Math.max(0,Math.round((b-a)/60000)),h=Math.floor(m/60),r=m%60;return h?toFa(String(h))+' ساعت'+(r?' و '+toFa(String(r))+' دقیقه':''):toFa(String(r))+' دقیقه'}
 ACT.atdOpen=async()=>{if($('atg'))return;sheet(`<div class="sh-h"><div><b>حضور و غیاب</b></div></div><div class="empty"><span class="spin"></span></div>`);const j=await atdPull();if(!j){toast('اتصال به سرور برقرار نشد',true);closeSheet();return}
-  sheet(atdHTML());atdWatch(!!(ATD.cfg&&ATD.cfg.on&&ATD.cfg.lat!=null));atdTicker()};
+  ATD.asked=0;sheet(atdHTML());atdWatch(!!(ATD.cfg&&ATD.cfg.on&&ATD.cfg.lat!=null));atdTicker()};
 function atdTicker(){clearInterval(ATD.tk);ATD.tk=setInterval(()=>{if(!$('atdS')){clearInterval(ATD.tk);atdWatch(false);return}atdPaint()},15000)}
 function atdStatH(){const c=ATD.cfg||{};if(!c.on)return `<div class="atd-st off"><b>حضور و غیاب خاموش است</b><small>${can('att')?'از «تنظیم موقعیت و گزارش» روشنش کنید':'مدیر هنوز روشنش نکرده'}</small></div>`;
   if(c.lat==null)return `<div class="atd-st off"><b>موقعیت ${esc(c.nm||'مغازه')} تنظیم نشده</b><small>${can('att')?'داخل مغازه «همین‌جا = مغازه» را بزنید':'از مدیر بخواهید'}</small></div>`;
   const I=atdIn(),au=!I&&ATD.last&&ATD.last.by==='ساعت کاری'&&ATD.last.day===todayISO();return `<div class="atd-st ${I?'in':'out'}"><span class="atd-dot"></span><b>${I?'حاضر از ساعت '+atdHM(ATD.last.at):au?'دوباره ورود بزنید':'هنوز ورود نزده‌اید'}</b><small>${I?atdDur(Date.parse(ATD.last.at),Date.now())+' در '+esc(c.nm||'مغازه'):au?'ساعت '+atdHM(ATD.last.at)+' با بسته شدن برنامه خودکار خروج خورد':dates(todayISO()).wd+'، '+dates(todayISO()).fa}</small></div>`}
 function atdLocH(){const c=ATD.cfg||{};if(!c.on||c.lat==null)return '';if(!atdGeoOk())return `<div class="atd-loc bad"><div class="atd-rad"><i></i>${ic('pinL')}</div><div class="tx"><b>${/MotallaAndroid/.test(navigator.userAgent)?'برای حضور و غیاب نسخه تازه اپ اندروید لازم است':'این مرورگر مکان‌یاب ندارد'}</b>${/MotallaAndroid/.test(navigator.userAgent)?`<button type="button" class="atd-ln" data-act="getApk">دریافت نسخه تازه</button>`:''}</div></div>`;
+  if(ATD.err==='off'&&!atdPosOk()){const nw=atdLocAsk(),old=!nw&&/MotallaAndroid/.test(navigator.userAgent);return `<div class="atd-loc bad off"><div class="atd-rad"><i></i>${ic('pinL')}</div><div class="tx"><b>مکان‌یاب گوشی خاموش است</b><small>${nw?'یک لمس روشنش کنید؛ بعد از ثبت، برنامه دیگر از آن استفاده نمی‌کند':isIOS()?'تنظیمات آیفون › حریم خصوصی › خدمات مکان را روشن کنید و برگردید':'از بالای صفحه گوشی «موقعیت مکانی / GPS» را روشن کنید و برگردید'}</small>${nw?`<button type="button" class="atd-ln atd-on" data-act="atdLocOn">${ic('pinL')} روشن کردن مکان‌یاب</button>`:old?`<button type="button" class="atd-ln" data-act="getApk">نسخه تازه اپ: روشن کردن با یک لمس</button>`:''}</div></div>`}
+  if(ATD.done&&!atdPosOk()&&ATD.wid==null&&!ATD.natOn&&!ATD.want)return `<div class="atd-loc idle"><div class="atd-rad">${ic('check')}</div><div class="tx"><b>مکان‌یاب کنار گذاشته شد</b><small>برنامه تا ثبت بعدی از موقعیت شما استفاده نمی‌کند؛ ثبت بعدی دوباره می‌پرسد</small>${ATD.gpsOn&&window.AndroidBridge&&typeof AndroidBridge.locPage==='function'?`<button type="button" class="atd-ln" data-act="atdLocOff">خاموش کردن مکان‌یاب گوشی</button>`:''}</div></div>`;
   if(ATD.err==='deny')return `<div class="atd-loc bad"><div class="atd-rad"><i></i>${ic('pinL')}</div><div class="tx"><b>اجازه مکان‌یاب داده نشده</b><small>از تنظیمات گوشی به برنامه اجازه «موقعیت مکانی» بدهید</small></div></div>`;
   if(!atdPosOk())return `<div class="atd-loc wait"><div class="atd-rad run"><i></i><i></i>${ic('pinL')}</div><div class="tx"><b>در حال پیدا کردن موقعیت…</b><small>${ATD.err==='off'?'مکان‌یاب گوشی خاموش است؛ روشنش کنید':ATD.err==='slow'?'کمی طول کشید؛ مکان‌یاب (موقعیت مکانی) گوشی روشن است؟':ATD.want?'به محض پیدا شدن، خودش ثبت می‌شود':'چند ثانیه…'}</small></div></div>`;
   const d=Math.round(atdDist()),ok=atdOkD(),a=Math.round(ATD.pos.acc||0);
@@ -169,10 +182,12 @@ function atdHTML(){return `<div class="sh-h"><div><b>حضور و غیاب</b><sm
   <div class="atd-n">${ic('info')}<span>ساعت ورود و خروج را سرور ثبت می‌کند (نه ساعت گوشی) و فقط داخل محدوده ${esc((ATD.cfg&&ATD.cfg.nm)||'مغازه')} ممکن است.</span></div></div>`}
 function atdPaint(){const L=$('atdL'),B=$('atdB');if(L)L.innerHTML=atdLocH();if(B)B.innerHTML=atdBtnH();const S=document.querySelector('#atdS .atd-st');if(S)S.outerHTML=atdStatH()}
 ACT.atdGo=async d=>{if(ATD.busy)return;if(!atdPosOk()){if(ATD.err==='deny'||!atdGeoOk()){toast('اول اجازه موقعیت مکانی را بدهید',true);return}
+    if(!atdLocOn()&&atdLocAsk()){ATD.want=d.k;ATD.err='off';ATD.wasOff=1;ATD.asked=1;atdPaint();try{AndroidBridge.locAsk()}catch(e){}return}
     ATD.want=d.k;clearTimeout(ATD.wantT);ATD.wantT=setTimeout(()=>{if(ATD.want){ATD.want='';atdPaint();toast('موقعیت پیدا نشد؛ مکان‌یاب گوشی روشن است؟',true)}},45000);if(ATD.wid==null&&!ATD.natOn)atdWatch(true);atdPaint();return}
   if(!atdOkD()){toast('بیرون از محدوده '+((ATD.cfg&&ATD.cfg.nm)||'مغازه')+' هستید',true);return}ATD.want='';clearTimeout(ATD.wantT);
-  ATD.busy=1;atdPaint();try{const j=await api('/api/att',{kind:d.k,lat:ATD.pos.lat,lng:ATD.pos.lng,acc:ATD.pos.acc});ATD.last=j.rec;const G=$('atg');await atdPull();if(G){atgClose(1)}else{const S=$('sheet');if(S&&$('atdS')){S.innerHTML=atdHTML()}}
-    try{if(navigator.vibrate)navigator.vibrate(20)}catch(e){}toast((d.k==='in'?'ورود':'خروج')+' ساعت '+atdHM(j.rec.at)+' ثبت شد ✓');try{homeAtdPaint()}catch(e){}}
+  ATD.busy=1;atdPaint();try{const j=await api('/api/att',{kind:d.k,lat:ATD.pos.lat,lng:ATD.pos.lng,acc:ATD.pos.acc});ATD.last=j.rec;
+    /* v124.5: ثبت شد → همه موقعیت‌گیری‌ها بسته و موقعیت ذخیره‌شده پاک؛ ثبت بعدی دوباره می‌پرسد */atdWatch(false);ATD.pos=null;ATD.done=Date.now();ATD.asked=0;try{LS.removeItem('m_atdp')}catch(e){}const G=$('atg');await atdPull();if(G){atgClose(1)}else{const S=$('sheet');if(S&&$('atdS')){S.innerHTML=atdHTML()}}
+    try{if(navigator.vibrate)navigator.vibrate(20)}catch(e){}const off=ATD.gpsOn&&window.AndroidBridge&&typeof AndroidBridge.locPage==='function';toast((d.k==='in'?'ورود':'خروج')+' ساعت '+atdHM(j.rec.at)+' ثبت شد ✓ · مکان‌یاب کنار گذاشته شد','',off?'خاموش کردن مکان‌یاب':'',off?ACT.atdLocOff:null);try{homeAtdPaint()}catch(e){}}
   catch(e){toast(e.message,true)}finally{ATD.busy=0;atdPaint()}};
 /* کارت کوچک صفحه اصلی: «ثبت ورود» یا «حاضر از ۰۹:۰۵» */
 function homeAtdH(){const c=ATD.cfg;if(!c||!c.on||c.lat==null)return '';const I=atdIn();return `<button type="button" class="bhatd ${I?'in':'out'}" data-act="atdOpen" id="bhatd">${ic(I?'check':'pinL')}<span>${I?'حاضر از '+atdHM(ATD.last.at):'ثبت ورود به مغازه'}</span></button>`}
@@ -190,7 +205,7 @@ function atgHTML(){const c=ATD.cfg||{},must=c.must&&atdGeoOk(),fn=String((ME&&ME
    <div class="atd atg-b" id="atdS">${atdStatH()}<div id="atdL">${atdLocH()}</div><div id="atdB">${atdBtnH()}</div></div>
    <div class="atg-f">${must?`<p>تا ورود ثبت نشود، برنامه باز نمی‌شود. اگر مکان‌یاب کار نمی‌کند به مدیر بگویید تا دستی ثبت کند.</p><button type="button" class="atg-l" data-act="atgRe">${ic('refresh')}<span>دوباره بررسی</span></button>`:`<button type="button" class="atg-l" data-act="atgLater"><span>بعداً</span></button>`}</div></div>`}
 function atgShow(){let G=$('atg');if(G)return;try{closeSheet()}catch(e){}G=document.createElement('div');G.id='atg';G.className='atg';G.setAttribute('role','dialog');G.setAttribute('aria-modal','true');G.innerHTML=atgHTML();document.body.appendChild(G);
-  document.documentElement.classList.add('atgon');atdWatch(true);atdTicker()}
+  document.documentElement.classList.add('atgon');ATD.asked=0;atdWatch(true);atdTicker()}
 function atgClose(ok){const G=$('atg');if(!G)return;document.documentElement.classList.remove('atgon');atdWatch(false);clearInterval(ATD.tk);
   if(ok&&!RM()&&G.animate){G.classList.add('ok');G.animate([{opacity:1},{opacity:0,transform:'scale(1.04)'}],{duration:380,delay:250,easing:'ease-in',fill:'forwards'}).onfinish=()=>G.remove()}else G.remove()}
 ACT.atgLater=()=>{ATD.skip=true;atgClose()};

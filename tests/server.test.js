@@ -519,3 +519,30 @@ test('بخش‌های داخل زبانه‌ها: کلیدهای پنهان x: �
   for (const k of ['x:bad key', 'x:r.toolongkey', 'junk']) assert.ok(!p.includes(k), 'drops ' + k);
   const a = (await api('/api/me', { token: admin })).j.user.perms; assert.ok(!a.some(k => k.startsWith('x:')), 'admin sees everything');
 });
+
+test('پشتیبان کامل روی سرور ساخته و با لینک موقت (با ادامه دانلود) گرفته می‌شود؛ کوچک کردن عکس‌ها', async () => {
+  const zlib = require('node:zlib');
+  const big = 'data:image/jpeg;base64,' + 'A'.repeat(4000);
+  assert.equal((await api('/api/img/bkfull1', { method: 'PUT', token: admin, body: { data: big } })).status, 200);
+  const mk = await api('/api/backup/make', { method: 'POST', token: admin, body: {} }); assert.equal(mk.status, 200); assert.ok(mk.j.full);
+  let f = mk.j.full; for (let i = 0; i < 100 && f.state === 'build'; i++) { await new Promise(r => setTimeout(r, 50)); f = (await api('/api/backup/make', { token: admin })).j.full; }
+  assert.equal(f.state, 'ready'); assert.ok(f.url && /^\/api\/backup\/dl\/[a-f0-9]{36}$/.test(f.url));
+  const r = await fetch(base + f.url); assert.equal(r.status, 200); assert.equal(r.headers.get('accept-ranges'), 'bytes');
+  const buf = Buffer.from(await r.arrayBuffer()); assert.equal(+r.headers.get('content-length'), buf.length);
+  const j = JSON.parse(zlib.gunzipSync(buf).toString('utf8')); assert.equal(j.kind, 'full'); assert.ok(j.imgs.some(x => x.k === 'bkfull1' && x.data === big));
+  const pr = await fetch(base + f.url, { headers: { Range: 'bytes=10-29' } }); assert.equal(pr.status, 206); assert.ok(Buffer.from(await pr.arrayBuffer()).equals(buf.subarray(10, 30)));
+  assert.ok((await api('/api/backups', { token: admin })).j.lastDl, 'دانلود کامل ثبت شد');
+  assert.equal((await fetch(base + '/api/backup/dl/' + 'a'.repeat(36))).status, 410);
+  assert.equal((await api('/api/backup/make', { method: 'POST', token: staff, body: {} })).status, 403);
+  assert.equal((await api('/api/backup/drop', { method: 'POST', token: admin, body: {} })).status, 200);
+  assert.equal((await fetch(base + f.url)).status, 410, 'بعد از پاک کردن، لینک کار نمی‌کند');
+  // کوچک کردن: فقط مدیر، فقط کوچک‌تر، فقط اگر عکس از لحظه خواندن عوض نشده باشد
+  const sc = await api('/api/imgs/scan?n=60', { token: admin }); assert.equal(sc.status, 200); const row = sc.j.rows.find(x => x.k === 'bkfull1'); assert.ok(row && row.n === big.length);
+  assert.equal((await api('/api/imgs/scan', { token: staff })).status, 403);
+  const small = 'data:image/jpeg;base64,' + 'B'.repeat(1000);
+  assert.equal((await api('/api/imgs/compact', { method: 'POST', token: admin, body: { k: 'bkfull1', data: small, at: '2000-01-01' } })).j.why, 'changed');
+  assert.equal((await api('/api/imgs/compact', { method: 'POST', token: admin, body: { k: 'bkfull1', data: big + 'AA', at: row.at } })).j.why, 'big');
+  const ok = await api('/api/imgs/compact', { method: 'POST', token: admin, body: { k: 'bkfull1', data: small, at: row.at } }); assert.equal(ok.j.ok, true);
+  assert.equal((await api('/api/img/bkfull1', { token: admin })).j.data, small);
+  assert.equal((await api('/api/imgs/scan?n=60', { token: admin })).j.rows.find(x => x.k === 'bkfull1').at, row.at, 'زمان عکس عوض نمی‌شود');
+});

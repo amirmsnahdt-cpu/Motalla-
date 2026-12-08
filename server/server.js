@@ -680,6 +680,7 @@ async function handle(req, res) {
     return send(res, 200, { token: newSession(u, req), user: pubUser(u) });
   }
 
+  { const dm = p.match(/^\/api\/backup\/dl\/([a-f0-9]{36})$/); if (dm && (req.method === 'GET' || req.method === 'HEAD')) return fullDl(req, res, dm[1]); }
   const a = auth(req);
   if (!a) return bad(res, 401, 'دوباره وارد شوید');
   const me = a.user;
@@ -716,6 +717,27 @@ async function handle(req, res) {
   }
   if (p === '/api/sync' && req.method === 'POST') { const b = await readBody(req, 30e6); return send(res, 200, { ...doSync(me, b), cv: ST.cv() }); }
 
+  /* v124.5 «کوچک کردن عکس‌های قبلی» (فقط مدیر): گوشی مدیر عکس‌ها را صفحه‌به‌صفحه می‌گیرد، با همان کیفیت خوانا دوباره فشرده می‌کند و
+     نسخه کوچک‌تر را می‌فرستد. فقط وقتی جایگزین می‌شود که عکس از لحظه خواندن عوض نشده باشد و واقعاً کوچک‌تر باشد؛ نسخه قبلی نگه داشته
+     نمی‌شود (هدف آزاد شدن جاست) و زمان عکس عوض نمی‌شود. جای آزادشده داخل پایگاه داده برای عکس‌های تازه دوباره استفاده می‌شود. */
+  if (p === '/api/imgs/scan' && req.method === 'GET') {
+    if (me.role !== 'admin') return bad(res, 403, 'فقط مدیر دسترسی دارد');
+    const after = String(url.searchParams.get('after') || ''), lim = Math.max(1, Math.min(60, +url.searchParams.get('n') || 30));
+    const rows = db.prepare('SELECT k, LENGTH(data) n, updated_at at FROM imgs WHERE k > ? ORDER BY k LIMIT ?').all(after, lim);
+    const left = db.prepare('SELECT COUNT(*) c FROM imgs WHERE k > ?').get(after).c;
+    return send(res, 200, { rows, left });
+  }
+  if (p === '/api/imgs/compact' && req.method === 'POST') {
+    if (me.role !== 'admin') return bad(res, 403, 'فقط مدیر دسترسی دارد');
+    const b = await readBody(req, 8e6), k = String(b.k || ''), d = b.data;
+    if (!/^[A-Za-z0-9:_\-.]{1,120}$/.test(k) || typeof d !== 'string' || !d.startsWith('data:image/jpeg;base64,')) return bad(res, 400, 'درخواست نامعتبر');
+    const old = q.getImg.get(k); if (!old) return send(res, 200, { ok: false, why: 'gone' });
+    const at = db.prepare('SELECT updated_at FROM imgs WHERE k=?').get(k).updated_at;
+    if (at !== b.at) return send(res, 200, { ok: false, why: 'changed' });
+    if (d.length > old.data.length * 0.9) return send(res, 200, { ok: false, why: 'big' });
+    db.prepare('UPDATE imgs SET data=? WHERE k=? AND updated_at=?').run(d, k, at);
+    return send(res, 200, { ok: true, saved: old.data.length - d.length });
+  }
   const im = p.match(/^\/api\/img\/(.{1,200})$/);
   let imk = null; if (im) { try { imk = decodeURIComponent(im[1]); } catch (e) { } }
   if (imk && /^[A-Za-z0-9:_\-.]{1,120}$/.test(imk)) {
@@ -771,9 +793,12 @@ async function handle(req, res) {
   }
   if (p.startsWith('/api/users') || p.startsWith('/api/backup')) {
     /* v123.2: پشتیبان (دیدن، ساختن، دانلود) با دسترسی bkp؛ کاربران، بارگذاری فایل و بازگردانی فقط مدیر */
-    const bkRead = p === '/api/backups' || p === '/api/backup' || p === '/api/backup/full' || p === '/api/backup/saved' || (/^\/api\/backups\/[^/]+$/.test(p) && req.method === 'GET');
+    const bkRead = p === '/api/backups' || p === '/api/backup' || p === '/api/backup/full' || p === '/api/backup/saved' || p === '/api/backup/make' || p === '/api/backup/drop' || (/^\/api\/backups\/[^/]+$/.test(p) && req.method === 'GET');
     if (me.role !== 'admin' && !(bkRead && hasPerm(me, 'bkp'))) return bad(res, 403, bkRead ? 'دسترسی «پشتیبان‌ها» برای حساب شما فعال نیست' : 'فقط مدیر دسترسی دارد');
-    if (p === '/api/backups' && req.method === 'GET') return send(res, 200, { ...diskInfo(), last: (q.getMeta.get('last_backup') || {}).v || null, lastDl: (q.getMeta.get('last_download') || {}).v || null });
+    if (p === '/api/backups' && req.method === 'GET') return send(res, 200, { ...diskInfo(), last: (q.getMeta.get('last_backup') || {}).v || null, lastDl: (q.getMeta.get('last_download') || {}).v || null, full: fullPub() });
+    if (p === '/api/backup/make' && req.method === 'POST') return send(res, 200, { full: fullStart(me.name) });
+    if (p === '/api/backup/make' && req.method === 'GET') return send(res, 200, { full: fullPub() });
+    if (p === '/api/backup/drop' && req.method === 'POST') { fullDrop(); return send(res, 200, { ok: true }); }
     if (p === '/api/backup/upload' && req.method === 'POST') {
       const id = String(url.searchParams.get('id') || ''); if (!UP_RE.test(id)) return bad(res, 400, 'درخواست نامعتبر');
       const part = upPath(id, '.part');
@@ -860,26 +885,93 @@ function backupData() {
     users: db.prepare('SELECT id,username,name,pass,role,perms,active,created_at,last_login FROM users').all(),
     docs: db.prepare('SELECT coll,id,data,updated_at,updated_by FROM docs WHERE deleted=0').all().map(r => ({ ...r, data: JSON.parse(r.data) })) };
 }
+/* v124.5: سر فایل کامل + عکس‌ها یکی‌یکی در یک gzip (هم برای فرستادن مستقیم و هم برای ساختن فایل روی دیسک) */
+async function fullWrite(gz, st, onImg) {
+  const put = t => new Promise(ok => { if (st.gone) return ok(); if (gz.write(t)) ok(); else gz.once('drain', ok); });
+  const d = backupData(); d.kind = 'full';
+  const head = JSON.stringify(d); await put(head.slice(0, -1) + ',"imgs":[');
+  d.docs = null;
+  const sel = db.prepare('SELECT k,data,updated_at FROM imgs WHERE k > ? ORDER BY k LIMIT 25');
+  let last = '', first = true;
+  for (;;) {
+    if (st.gone) return false;
+    const rows = sel.all(last); if (!rows.length) break;
+    for (const r of rows) { await put((first ? '' : ',') + JSON.stringify({ k: r.k, data: r.data, updated_at: r.updated_at })); first = false; if (onImg) onImg(); if (st.gone) return false; }
+    last = rows[rows.length - 1].k;
+    await new Promise(r => setImmediate(r));
+  }
+  await put(']}'); return !st.gone;
+}
 async function backupFullStream(res) {
-  const gz = zlib.createGzip({ level: 6 }); let gone = false;
-  res.on('close', () => { if (!res.writableFinished) { gone = true; gz.destroy(); } });
+  const gz = zlib.createGzip({ level: 6 }), st = { gone: false };
+  res.on('close', () => { if (!res.writableFinished) { st.gone = true; gz.destroy(); } });
   res.writeHead(200, { 'Content-Type': 'application/gzip', 'Content-Disposition': 'attachment; filename="motalla-full-' + tehranDay() + '.json.gz"', 'Cache-Control': 'no-store', 'X-Accel-Buffering': 'no' });
   gz.pipe(res);
-  const put = t => new Promise(ok => { if (gone) return ok(); if (gz.write(t)) ok(); else gz.once('drain', ok); });
-  try {
-    const d = backupData(); d.kind = 'full';
-    const head = JSON.stringify(d); await put(head.slice(0, -1) + ',"imgs":[');
-    d.docs = null;
-    const st = db.prepare('SELECT k,data,updated_at FROM imgs WHERE k > ? ORDER BY k LIMIT 25');
-    let last = '', first = true;
-    for (;;) {
-      if (gone) return;
-      const rows = st.all(last); if (!rows.length) break;
-      for (const r of rows) { await put((first ? '' : ',') + JSON.stringify({ k: r.k, data: r.data, updated_at: r.updated_at })); first = false; if (gone) return; }
-      last = rows[rows.length - 1].k;
+  try { if (await fullWrite(gz, st)) gz.end(); }
+  catch (e) { console.error('full backup failed', e); st.gone = true; gz.destroy(); res.destroy(); }
+}
+/* v124.5 (صاحب اپ: «پشتیبان‌گیری هنوز انجام نمی‌شود» — دکمه روی «در حال آماده‌سازی» می‌ماند): فرستادن ۲۸۴ مگ در یک درخواست
+   طولانی که همزمان ساخته می‌شود، از مسیر لیارا تا گوشی نمی‌رسید و گوشی هم کل فایل را در حافظه نگه می‌داشت.
+   حالا فایل کامل اول روی دیسک سرور ساخته می‌شود (پیشرفتش در برنامه دیده می‌شود و با بستن برنامه هم ادامه دارد)، بعد مثل یک فایل عادی
+   با حجم معلوم و امکان ادامه دانلود (Range) با یک لینک موقت دانلود می‌شود؛ خود Safari / مرورگر اندروید آن را مستقیم روی گوشی ذخیره می‌کند.
+   فقط یک فایل در کار است؛ ۶ ساعت بعد یا با ساختن فایل تازه پاک می‌شود. */
+let FULL = null;
+const FULL_RE = /^full-[a-f0-9]{16}\.json\.gz(\.tmp)?$/;
+function fullClean(keepId) { try { for (const f of fs.readdirSync(BK_DIR)) if (FULL_RE.test(f) && !(keepId && f.startsWith('full-' + keepId))) fs.unlinkSync(path.join(BK_DIR, f)); } catch (e) { } }
+fullClean();
+function fullEst() {
+  const im = db.prepare('SELECT COUNT(*) n, COALESCE(SUM(LENGTH(data)),0) b FROM imgs').get(), dc = db.prepare('SELECT COALESCE(SUM(LENGTH(data)),0) b FROM docs WHERE deleted=0').get().b;
+  return { n: im.n, est: Math.round(im.b * 0.78 + dc * 0.3) + 2e6 };
+}
+function fullPub() {
+  const F = FULL; if (!F) return null;
+  if (F.state === 'ready' && Date.now() > F.texp) { fullClean(); FULL = null; return null; }
+  return { state: F.state, done: F.done, total: F.total, size: F.size, at: F.at, end: F.end || null, name: F.name, err: F.err || null, by: F.by, url: F.state === 'ready' ? '/api/backup/dl/' + F.tok : null, exp: F.texp ? new Date(F.texp).toISOString() : null, dl: F.dl || null };
+}
+function fullStart(byName) {
+  if (FULL && FULL.state === 'build') return fullPub();
+  fullClean(); FULL = null;
+  const E = fullEst(); let free = 0; try { const s = fs.statfsSync(DATA_DIR); free = s.bavail * s.bsize; } catch (e) { }
+  if (free && free - E.est < 60 * 1048576) throw Object.assign(new Error('فضای خالی دیسک سرور برای ساختن فایل کامل کافی نیست (حدود ' + Math.ceil(E.est / 1048576) + ' مگ لازم است). اول عکس‌ها را کوچک کنید یا دیسک را بزرگ‌تر کنید'), { code: 507 });
+  const id = crypto.randomBytes(8).toString('hex'), file = path.join(BK_DIR, 'full-' + id + '.json.gz');
+  const F = FULL = { id, state: 'build', done: 0, total: E.n, size: 0, at: now(), name: 'motalla-full-' + tehranDay() + '.json.gz', file, by: byName, st: { gone: false } };
+  (async () => {
+    const gz = zlib.createGzip({ level: 6 }), ws = fs.createWriteStream(file + '.tmp');
+    const fin = new Promise((ok, no) => { ws.on('finish', ok); ws.on('error', no); gz.on('error', no); });
+    gz.pipe(ws);
+    try {
+      const ok = await Promise.race([fullWrite(gz, F.st, () => { F.done++; }), fin.then(() => false)]);
+      if (!ok) throw new Error('stopped');
+      gz.end(); await fin;
+      fs.renameSync(file + '.tmp', file); F.size = fs.statSync(file).size;
+      F.tok = crypto.randomBytes(18).toString('hex'); F.texp = Date.now() + 6 * 3600e3; F.end = now(); F.state = 'ready';
+      console.log('full backup ready', F.size, 'bytes', F.done, 'imgs');
+    } catch (e) {
+      F.st.gone = true; F.state = 'err'; F.err = /ENOSPC/.test(String((e && e.code) || e)) ? 'دیسک سرور پر شد؛ فایل ساخته نشد' : 'ساخت فایل کامل انجام نشد';
+      try { gz.destroy(); ws.destroy(); } catch (_) { } try { fs.unlinkSync(file + '.tmp'); } catch (_) { }
+      console.error('full backup build failed', e);
     }
-    await put(']}'); gz.end();
-  } catch (e) { console.error('full backup failed', e); gone = true; gz.destroy(); res.destroy(); }
+  })();
+  return fullPub();
+}
+function fullDrop() { if (FULL && FULL.st) FULL.st.gone = true; FULL = null; setTimeout(() => fullClean(), 300); }
+/* دانلود فایل ساخته‌شده با لینک موقت (بدون سرتیتر ورود: Safari و مرورگر اندروید خودشان دانلود می‌کنند)؛ Range = ادامه دانلود قطع‌شده */
+function fullDl(req, res, tok) {
+  const F = FULL, gone = () => { res.writeHead(410, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' }); res.end('این لینک دیگر معتبر نیست؛ در برنامه، صفحه «پشتیبان‌ها»، دوباره «دانلود کامل» را بزنید.'); };
+  if (!F || F.state !== 'ready' || !F.tok || F.tok.length !== tok.length || !crypto.timingSafeEqual(Buffer.from(F.tok), Buffer.from(tok)) || Date.now() > F.texp) return gone();
+  let st = null; try { st = fs.statSync(F.file); } catch (e) { } if (!st) return gone();
+  const size = st.size; let a = 0, b = size - 1, code = 200;
+  const rg = /^bytes=(\d*)-(\d*)$/.exec(String(req.headers.range || ''));
+  if (rg && (rg[1] !== '' || rg[2] !== '')) {
+    if (rg[1] === '') a = Math.max(0, size - +rg[2]); else { a = +rg[1]; if (rg[2] !== '') b = Math.min(size - 1, +rg[2]); }
+    if (a > b || a >= size) { res.writeHead(416, { 'Content-Range': 'bytes */' + size }); res.end(); return; }
+    code = 206;
+  }
+  const h = { 'Content-Type': 'application/gzip', 'Content-Disposition': 'attachment; filename="' + F.name + '"', 'Content-Length': b - a + 1, 'Accept-Ranges': 'bytes', 'Cache-Control': 'no-store', 'X-Accel-Buffering': 'no' };
+  if (code === 206) h['Content-Range'] = 'bytes ' + a + '-' + b + '/' + size;
+  res.writeHead(code, h); if (req.method === 'HEAD') { res.end(); return; }
+  const rs = fs.createReadStream(F.file, { start: a, end: b }); rs.on('error', () => res.destroy()); rs.pipe(res);
+  res.on('finish', () => { if (b === size - 1) { F.dl = now(); q.setMeta.run('last_download', F.dl); } });
 }
 function listBackups() {
   try { return fs.readdirSync(BK_DIR).filter(f => /^motalla-\d{4}-\d{2}-\d{2}(?:-\d{4})?\.json\.gz$/.test(f)).sort().reverse().map(f => { const st = fs.statSync(path.join(BK_DIR, f)); return { name: f, day: f.slice(8, 18), size: st.size, at: st.mtime.toISOString() }; }); } catch (e) { return []; }
@@ -900,7 +992,11 @@ function diskInfo() {
   const sz = f => { try { return fs.statSync(f).size; } catch (e) { return 0; } };
   const dbSize = sz(path.join(DATA_DIR, 'motalla.db')) + sz(path.join(DATA_DIR, 'motalla.db-wal'));
   const imgs = db.prepare('SELECT COUNT(*) n, COALESCE(SUM(LENGTH(data)),0) b FROM imgs').get();
-  const bks = listBackups(); return { total, free, dbSize, imgCount: imgs.n, imgBytes: imgs.b, backups: bks, backupsSize: bks.reduce((a, b) => a + b.size, 0) };
+  const bks = listBackups(), old = db.prepare('SELECT COUNT(*) n, COALESCE(SUM(LENGTH(data)),0) b FROM imgs_old').get();
+  /* v124.5: جای فضا دقیق‌تر: نسخه‌های قبلی عکس‌های عوض‌شده (۹۰ روز)، فضای خالی داخل پایگاه داده (بعد از پاک شدن/کوچک شدن عکس‌ها دوباره برای عکس تازه استفاده می‌شود)، فایل کامل آماده دانلود */
+  let fp = 0; try { fp = db.prepare('PRAGMA freelist_count').get().freelist_count * db.prepare('PRAGMA page_size').get().page_size; } catch (e) { }
+  let fullSize = 0; try { if (FULL && FULL.file) fullSize = sz(FULL.file) || sz(FULL.file + '.tmp'); } catch (e) { }
+  return { total, free, dbSize, imgCount: imgs.n, imgBytes: imgs.b, oldImgCount: old.n, oldImgBytes: old.b, dbFree: fp, fullSize, backups: bks, backupsSize: bks.reduce((a, b) => a + b.size, 0) };
 }
 // هر ۳۰ دقیقه: اگر ساعت تهران از ۳ گذشته و نسخه امروز ساخته نشده، بساز (بعد از هر راه‌اندازی هم بررسی می‌شود)
 function backupTick() { cleanUploads(); try { const h = new Date(Date.now() + 3.5 * 3600e3).getUTCHours(); if (h >= 3 || !listBackups().length) makeBackup(false); } catch (e) { console.error('backup failed', e); } }

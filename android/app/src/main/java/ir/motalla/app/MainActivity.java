@@ -51,6 +51,7 @@ import javax.crypto.spec.GCMParameterSpec;
 public class MainActivity extends Activity {
     private static final int FILE_REQ = 1001;
     private static final int GEO_REQ = 1002;
+    private static final int LOC_REQ = 1003;
     /* v122.3: موقعیت برای «حضور و غیاب» (فقط سایت خود مغازه، با اجازه گوشی) */
     private android.webkit.GeolocationPermissions.Callback geoCb;
     private String geoOrigin;
@@ -242,6 +243,90 @@ public class MainActivity extends Activity {
             fileCb.onReceiveValue(pickedUris(res, data));
             fileCb = null;
         }
+        if (req == LOC_REQ) { locWait = false; locSend(res == RESULT_OK || locEnabled()); }
+    }
+
+    /* v124.5 (صاحب اپ: «تأیید GPS از همین‌جا توی نرم‌افزار بخورد»): مکان‌یاب خاموش = پنجره کوچک گوگل «مکان‌یاب روشن شود؟» داخل خود برنامه
+       (یک لمس، از Google Play Services با reflection تا بدون آن هم ساخته و اجرا شود)؛ اگر نبود، صفحه تنظیمات موقعیت باز می‌شود و
+       با برگشت به برنامه نتیجه به صفحه می‌رود (window.__geoOn). خاموش کردن خود مکان‌یاب گوشی فقط با کاربر است (اندروید به برنامه‌ها اجازه نمی‌دهد). */
+    private boolean locWait = false;
+
+    private boolean locEnabled() {
+        try {
+            android.location.LocationManager lm = (android.location.LocationManager) getSystemService(LOCATION_SERVICE);
+            if (lm == null) return false;
+            if (Build.VERSION.SDK_INT >= 28) return lm.isLocationEnabled();
+            return lm.isProviderEnabled(android.location.LocationManager.GPS_PROVIDER) || lm.isProviderEnabled(android.location.LocationManager.NETWORK_PROVIDER);
+        } catch (Exception e) { return false; }
+    }
+
+    private void locSend(boolean ok) {
+        ui.post(() -> { if (web != null) web.evaluateJavascript("window.__geoOn&&window.__geoOn(" + (ok ? 1 : 0) + ")", null); });
+    }
+
+    private void locPage(boolean wait) {
+        try { locWait = wait; startActivity(new Intent(android.provider.Settings.ACTION_LOCATION_SOURCE_SETTINGS)); }
+        catch (Exception e) { locWait = false; if (wait) locSend(locEnabled()); }
+    }
+
+    private void locAskN() {
+        if (locEnabled()) { locSend(true); return; }
+        try { locGms(); } catch (Throwable t) { locPage(true); }
+    }
+
+    private void locGms() throws Exception {
+        Class<?> lrC = Class.forName("com.google.android.gms.location.LocationRequest");
+        Object lr;
+        try {
+            Class<?> lrB = Class.forName("com.google.android.gms.location.LocationRequest$Builder");
+            Object b = lrB.getConstructor(int.class, long.class).newInstance(100, 10000L);
+            lr = lrB.getMethod("build").invoke(b);
+        } catch (Throwable t) {
+            lr = lrC.getMethod("create").invoke(null);
+            lrC.getMethod("setPriority", int.class).invoke(lr, 100);
+        }
+        Class<?> sbC = Class.forName("com.google.android.gms.location.LocationSettingsRequest$Builder");
+        Object sb = sbC.getConstructor().newInstance();
+        sbC.getMethod("addLocationRequest", lrC).invoke(sb, lr);
+        sbC.getMethod("setAlwaysShow", boolean.class).invoke(sb, true);
+        Object req = sbC.getMethod("build").invoke(sb);
+        Class<?> lsC = Class.forName("com.google.android.gms.location.LocationServices");
+        Object client = lsC.getMethod("getSettingsClient", Activity.class).invoke(null, this);
+        Class<?> scC = Class.forName("com.google.android.gms.location.SettingsClient");
+        Class<?> lsrC = Class.forName("com.google.android.gms.location.LocationSettingsRequest");
+        Object task = scC.getMethod("checkLocationSettings", lsrC).invoke(client, req);
+        Class<?> tC = Class.forName("com.google.android.gms.tasks.Task");
+        Class<?> oclC = Class.forName("com.google.android.gms.tasks.OnCompleteListener");
+        Object l = java.lang.reflect.Proxy.newProxyInstance(oclC.getClassLoader(), new Class<?>[]{oclC}, (px, m, a) -> {
+            String n = m.getName();
+            if ("onComplete".equals(n)) { locDone(a == null ? null : a[0]); return null; }
+            if ("hashCode".equals(n)) return System.identityHashCode(px);
+            if ("equals".equals(n)) return a != null && px == a[0];
+            if ("toString".equals(n)) return "motalla-loc";
+            return null;
+        });
+        tC.getMethod("addOnCompleteListener", Activity.class, oclC).invoke(task, this, l);
+    }
+
+    private void locDone(Object task) {
+        try {
+            Class<?> tC = Class.forName("com.google.android.gms.tasks.Task");
+            if (task != null && (Boolean) tC.getMethod("isSuccessful").invoke(task)) { locSend(true); return; }
+            Object ex = task == null ? null : tC.getMethod("getException").invoke(task);
+            Class<?> raC = Class.forName("com.google.android.gms.common.api.ResolvableApiException");
+            if (ex != null && raC.isInstance(ex)) {
+                locWait = true;
+                raC.getMethod("startResolutionForResult", Activity.class, int.class).invoke(ex, this, LOC_REQ);
+                return;
+            }
+        } catch (Throwable ignored) { }
+        locPage(true);
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (locWait) { locWait = false; ui.postDelayed(() -> locSend(locEnabled()), 300); }
     }
 
     /** پنجره کوچک «دوربین / گالری»؛ بستن پنجره = لغو (صفحه دوباره قابل انتخاب می‌ماند) */
@@ -566,6 +651,18 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void geoStop() { ui.post(() -> geoStopN()); }
+
+        /** v124.5: مکان‌یاب (موقعیت مکانی) گوشی روشن است؟ */
+        @JavascriptInterface
+        public boolean locOn() { return locEnabled(); }
+
+        /** v124.5: روشن کردن مکان‌یاب از داخل برنامه (پنجره گوگل، وگرنه صفحه تنظیمات)؛ نتیجه با window.__geoOn(1|0) */
+        @JavascriptInterface
+        public void locAsk() { ui.post(() -> locAskN()); }
+
+        /** v124.5: صفحه تنظیمات موقعیت (برای خاموش کردن مکان‌یاب بعد از ثبت حضور؛ خاموش کردنش فقط با کاربر است) */
+        @JavascriptInterface
+        public void locPage() { ui.post(() -> MainActivity.this.locPage(false)); }
 
         @JavascriptInterface
         public boolean camera() { return getPackageManager().hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY); }
