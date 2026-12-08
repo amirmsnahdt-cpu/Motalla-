@@ -8071,3 +8071,21 @@ a.btn.bk9dl svg{width:20px;height:20px}
 #qa .abn0f{background:linear-gradient(145deg,#ecd08a,#c9992e);color:#3b2a06;box-shadow:0 8px 18px -10px #c9992e}
 #qa .abn0n{background:var(--card);color:var(--blu);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--blu) 40%,transparent)}
 html[data-theme=dark] #qa .abn0 .abn0m em.ng{color:#ff8a8f}
+/* v125.1: فهرست آزمایشگاه‌های ری‌گیری زیر پله «آزمایشگاه» (جست‌وجو با همان فیلد پله) */
+#qa .stas{margin:2px 0 8px}
+#qa .asyl{max-height:min(216px,34dvh);overflow-y:auto;overscroll-behavior:contain;border-radius:16px;background:var(--card);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--blu) 22%,transparent);padding:2px 0}
+#qa .asyh{position:sticky;top:0;z-index:1;padding:7px 14px 5px;font-size:11.5px;font-weight:800;color:var(--blu);background:color-mix(in srgb,var(--blu) 7%,var(--card));border-bottom:1px solid color-mix(in srgb,var(--blu) 12%,transparent)}
+#qa .asyr{display:flex;align-items:center;gap:9px;width:100%;min-height:44px;padding:6px 12px;text-align:start;background:none;border:0;border-bottom:1px solid color-mix(in srgb,var(--ink) 7%,transparent);color:var(--ink)}
+#qa .asyr:last-child{border-bottom:0}
+#qa .asyi{flex:none;width:26px;height:26px;border-radius:9px;display:grid;place-items:center;background:color-mix(in srgb,var(--blu) 9%,transparent);color:var(--blu)}
+#qa .asyi svg{width:15px;height:15px}
+#qa .asyr b{font-size:14.5px;font-weight:800;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#qa .asyr b u,#qa .asyr b u.srhl{text-decoration:none;color:var(--blu);background:none;padding:0;border-radius:0}
+#qa .asyr small{flex:none;font-size:11.5px;color:var(--mut);white-space:nowrap}
+#qa .asyr em{margin-inline-start:auto;flex:none;font-style:normal;font-size:11px;font-weight:800;color:var(--blu);background:color-mix(in srgb,var(--blu) 10%,transparent);padding:2px 8px;border-radius:99px}
+#qa .asyr.on{background:color-mix(in srgb,var(--blu) 8%,transparent)}
+#qa .asyr.on .asyi{background:var(--blu);color:#fff}
+#qa .asyr.nw b{color:var(--blu)}
+#qa .asye{padding:10px 14px;font-size:12.5px;color:var(--mut)}
+/* v125.1: رنگ زمینه/فاصله دور بخش پیداشده، حروف فارسی را از هم جدا می‌کرد («زرس نج»)؛ فقط رنگ */
+#qa .dkl u.srhl{background:none;padding:0;border-radius:0;color:var(--blu);font-weight:900}

@@ -39,7 +39,7 @@ ACT.stLbAdd=d=>{const s=labCur();if(!s||!s.lbo)return;const n=clean(d.v||'');if(
   /* متن پیش از افزودن خوانده شد (T0)؛ بعد از افزودن همان تکه نام شناخته می‌شد و دو بار می‌آمد */
   const T=T0;while(T.length&&T[T.length-1].f)T.pop();T.push({s:1},{n,w:n.split(' ')});labSet(labJoin(T)+' ');toast('«'+n+'» به فهرست اضافه شد')};
 /* هنگام ثبت ردیف: آزمایشگاه تازه و تکه‌های تازه شرح سکه پارسیان (جداشده با « و ») به فهرست می‌روند */
-function labLearn(o){if(!o)return;try{let nw=0;if(o.lab&&labAdd(o.lab))nw=1;
+function labLearn(o){if(!o)return;try{let nw=0;/* v125.1: آزمایشگاه آبشده به فهرست ری‌گیری (cfg.asy)، نه فهرست پارسیان */if(o.lab&&(o.ab||o.cat==='آبشده')&&typeof asyAdd==='function'){if(asyAdd(o.lab))nw=1}else if(o.lab&&labAdd(o.lab))nw=1;
   if(o.pz&&dsOf(o)){const P=labParse(dsOf(o)),G=[];let cur=[];P.T.forEach(t=>{if(t.s){if(cur.length)G.push(cur);cur=[]}else cur.push(t)});if(cur.length)G.push(cur);
     G.forEach(g=>{if(g.every(t=>t.f)){const n=g.map(t=>t.f).join(' ');if(n.split(' ').length<=3&&labAdd(n))nw=1}})}
   return nw}catch(e){}}
