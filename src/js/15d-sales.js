@@ -153,7 +153,7 @@ const XT={sell:'فروش',buy:'خرید',in:'دریافت',out:'تحویل'};
 /* v92.5 (خواسته صاحب اپ): تحویل (پرداخت/خروج) طلای متفرقه پیش‌فرض عیار ۷۴۰ */const xrAy=(t,pul,cat)=>pul?750:cat==='تعویض'?740:cat==='مرجوعی'?750:t==='buy'?735:t==='out'&&cat==='متفرقه'&&!xrMelt()?740:750;
 /* v115.5 (صاحب اپ: «در حساب ذوب وزنی که کامل خارج شده باید باشد؛ ۱٫۵۶۰ خارج شده و بعد آبشده شرطی وارد مغازه می‌شود»): خروج متفرقه به حساب نوع «ذوب» با عیار ۷۵۰ = همان وزن کامل در حساب ذوب؛ عیار واقعی با برگشت «آبشده شرطی» معلوم می‌شود */
 const xrMelt=()=>{try{const c=typeof sv!=='undefined'&&sv&&svCu();return !!(c&&c.grp==='ذوب')}catch(_){return false}};
-function xrNew(t,a,o){const g=a==='gold',x={t,a,pul:false,w:'',q:'',ay:g?xrAy(t,o&&o.pul,o&&o.cat):0,pg:0,pgM:false,cat:g?(t==='in'||t==='out'?'آبشده':'متفرقه'):'',...(o||{})};if(!g&&!x.pg)x.pg=+ls.get('m_px_'+a,0)||0;return x}
+function xrNew(t,a,o){const g=a==='gold',x={t,a,pul:false,w:'',q:'',ay:g?xrAy(t,o&&o.pul,o&&o.cat):0,pg:0,pgM:false,cat:g?(t==='in'||t==='out'?'آبشده':'متفرقه'):'',...(o||{})};if(!g&&!x.pg){x.pg=xrPg0(a,t);if(x.pg)x.pgA=1}return x}
 /* خرید متفرقه = نرخ روز با عیار ۷۳۵، فروش متفرقه = عیار ۷۴۰؛ نرخ هر گرم با تغییر مظنه خودکار عوض می‌شود مگر دستی زده شده باشد */
 const fcs=id=>{const e=$(id);if(e)e.focus()};
 function xrCalc(x,rate){const g=x.a==='gold',money=x.t==='sell'||x.t==='buy';

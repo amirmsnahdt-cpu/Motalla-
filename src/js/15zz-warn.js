@@ -65,6 +65,8 @@ function xrWarn(x){{const D=xrDupOf(x);if(D){const g=x.a==='gold',q=g?wFmt(D.n)+
   const u=esc((XA[x.a]||{}).u||'واحد'),nm='«'+esc((XA[x.a]||{t:x.a}).t)+'»',pg=C.pg,f=gdFee(x.a);
   if(x.t==='sell'&&f&&+f.b>100&&pg<+f.b)return {t:'زیر فی خرید می‌فروشید',h:'فی خرید '+nm+' هر '+u+' <b>'+fmt(Math.round(+f.b))+'</b> است، ولی این فروش هر '+u+' <b class="rd">'+fmt(pg)+'</b> زده شده.'};
   if(x.t==='buy'&&f&&+f.s>100&&pg>+f.s)return {t:'خیلی بالا می‌خرید',h:'فی فروش '+nm+' هر '+u+' <b>'+fmt(Math.round(+f.s))+'</b> است، ولی این خرید هر '+u+' <b class="rd">'+fmt(pg)+'</b> زده شده — بالاتر از قیمتی که می‌فروشیم.'};
+  /* v126.5: وقتی نرخ زنده (تابان گوهر) هست، مقایسه با همان؛ وگرنه با آخرین نرخ همین گوشی */
+  const mk=typeof xrMk==='function'?xrMk(x.a,x.t):0,sN=GL&&GL.src==='tgn'?'تابان گوهر':'بازار';if(mk>0&&pg>0){const d=(pg-mk)/mk*100;if(Math.abs(d)>3)return {kind:'warn',t:'نرخ با نرخ '+sN+' فرق دارد',h:'نرخ '+sN+' برای '+nm+' هر '+u+' <b>'+fmt(mk)+'</b> است؛ این ردیف <b class="rd">'+fmt(pg)+'</b> زده شده (<b>'+wPct(d)+'</b> '+(d<0?'کمتر':'بیشتر')+').<small>اگر رقمی جا افتاده یا نرخ قدیمی مانده اصلاح کنید.</small>'};return null}
   const last=+ls.get('m_px_'+x.a,0)||0;if(last>0&&pg>0){const d=(pg-last)/last*100;if(Math.abs(d)>15)return {kind:'warn',t:'نرخ با دفعه قبل فرق زیادی دارد',h:'آخرین نرخ '+nm+' هر '+u+' <b>'+fmt(last)+'</b> بود؛ الان <b>'+fmt(pg)+'</b> زده شده (<b>'+wPct(d)+'</b> '+(d<0?'کمتر':'بیشتر')+').<small>اگر رقمی جا افتاده اصلاح کنید.</small>'}}
   return null}
 /* نرخ بالای سند در برابر بازار (فقط وقتی قیمت لحظه‌ای تازه است) */
