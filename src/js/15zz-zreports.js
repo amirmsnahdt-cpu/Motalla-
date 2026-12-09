@@ -18,7 +18,7 @@ const rpInit=()=>{if(RPT.i)return;const m=stmQk().find(o=>o[0]==='m');RPT.f=m[2]
 function rpRange(){rpInit();return [RPT.f||'',RPT.t||'9999-12-31']}
 const rpPerTx=()=>{rpInit();if(!RPT.f&&!RPT.t)return 'همه تاریخ‌ها';const q=rpQkL().find(o=>o[2]===RPT.f&&o[3]===RPT.t&&o[0]!=='all');return q?q[1]:stmPer({f:RPT.f,t:RPT.t})};
 /* همه سندهای زنده حساب‌ها در بازه (حساب‌های بانکی فقط وقتی bk) */
-function rpDocs(bk){const[f,t]=rpRange(),L=[];for(const c of CU()){if(!bk&&c.grp==='بانک')continue;for(const x of (c.txs||[])){if(!x||x.del||x.draft||!x.date)continue;if(x.date<f||x.date>t)continue;L.push({c,t:x})}}return L}
+function rpDocs(bk){const[f,t]=rpRange(),L=[];for(const c of CU()){if(!bk&&c.grp==='بانک')continue;if(!cuSeen(c))continue;for(const x of (c.txs||[])){if(!x||x.del||x.draft||!x.date)continue;if(x.date<f||x.date>t)continue;L.push({c,t:x})}}return L}
 /* ---- بازبینی گزارش‌ها بازبینی درستی گزارش‌ها (صاحب اپ: «گزارش‌گیری بدون هیچ عیب و نقصی؛ فیلترها درست عمل کند») ----
    rpPrim: سند اصلی = نه طرف دومِ خودکار (lk حواله/کارتخوان در حساب مقابل، pd «کارتخوان روز» بانک، bl «لیست واریز» بانک، bd آینه سند بانکی قدیم).
      دفتر روزنامه، «N سند» پنجره بازه و داشبورد همین را می‌شمارند تا هر سند یک بار بیاید و شمارش‌ها با هم بخواند.
@@ -88,7 +88,7 @@ ACT.rpAll=()=>{RPT.f='';RPT.t='';RPT.q='';RPT.s='all';render()};
 /* فیلتر — همان پنجره فیلتر حساب‌ها (ردیف‌های cufr با تعداد و تیک) */
 const RPFL={bal:[['s','نمایش',[['all','همه حساب‌های باز','list'],['r','طلبکاریم','debt'],['b','بدهکاریم','debt']]],['o','مرتب‌سازی',[['a','بیشترین مبلغ','sort'],['d','قدیمی‌ترین مانده','clock']]]]};
 function rpFiltHTML(){const F=RPFL[RPT.k]||[],C=rpFCnt();return `<div class="sh-h"><div><b>فیلتر</b><small class="shsub">${esc((rpDef(RPT.k)||[])[1]||'')}</small></div><button class="x" data-act="close" aria-label="بستن">×</button></div><div class="srw">${F.map(([f,t,L])=>`<div class="f6h">${t}</div><div class="cufg2">${L.map(([v,l,i])=>`<button type="button" class="cufr${RPT[f]===v?' on':''}" data-act="rpFS" data-f="${f}" data-v="${v}"><span class="cufi">${ic(i)}</span><span class="tx"><b>${l}</b></span>${f==='s'?`<em>${fmt(C[v]||0)}</em>`:''}<span class="cufc">${ic('check')}</span></button>`).join('')}</div>`).join('')}</div>`}
-const rpFCnt=()=>{const o={all:0,r:0,b:0};if(RPT.k!=='bal')return o;for(const c of CU()){if(c.grp==='بانک')continue;const b=cuBal(c);if(Math.abs(b.R)<1&&Math.abs(b.G)<0.0005)continue;o.all++;if(b.R<0)o.r++;else if(b.R>0)o.b++}return o};
+const rpFCnt=()=>{const o={all:0,r:0,b:0};if(RPT.k!=='bal')return o;for(const c of CU()){if(c.grp==='بانک'||!cuSeen(c))continue;const b=cuBal(c);if(Math.abs(b.R)<1&&Math.abs(b.G)<0.0005)continue;o.all++;if(b.R<0)o.r++;else if(b.R>0)o.b++}return o};
 ACT.rpFilt=()=>sheet(rpFiltHTML());
 ACT.rpFS=d=>{RPT[d.f]=d.v;render();if($('sheet')&&!$('ov').classList.contains('hide'))sheetKeep(rpFiltHTML())};
 const rpFN=()=>(RPT.s!=='all'?1:0);
@@ -193,7 +193,7 @@ ACT.rpCus=()=>{if(!RPC[RPT.k])return ACT.rpFilt&&ACT.rpFilt();sheet(rpCusHTML())
 const rpTabH=(v,L,f)=>`<div class="seg rpseg3">${L.map(([k,t,n])=>`<button type="button" class="${v===k?'on':''}" data-act="rpSet" data-f="${f||'tab'}" data-v="${k}">${t}${n?`<i>${toFa(n)}</i>`:''}</button>`).join('')}</div>`;
 /* فهرست حساب‌ها با جستجو (دفتر معین، مانده حساب، دفتر فردایی) — همیشه آخرین بخش پنجره */
 let RPMF=null;
-const rpPickL=C=>{const Q=srQ((RPT.mq||'').trim()),q0=toEn((RPT.mq||'').trim());return CU().filter(c=>(!RPMF||RPMF(c))&&(!Q||srHit(cuName(c),Q)||String(c.cno||'')===q0)).sort((a,b)=>(C.ids.includes(b.id)-C.ids.includes(a.id))||((+a.cno||0)-(+b.cno||0))).slice(0,80)};
+const rpPickL=C=>{const Q=srQ((RPT.mq||'').trim()),q0=toEn((RPT.mq||'').trim());return CU().filter(c=>cuSeen(c)&&(!RPMF||RPMF(c))&&(!Q||srHit(cuName(c),Q)||String(c.cno||'')===q0)).sort((a,b)=>(C.ids.includes(b.id)-C.ids.includes(a.id))||((+a.cno||0)-(+b.cno||0))).slice(0,80)};
 const rpPickR=(C,L)=>L.map(c=>rpCk(C.ids.includes(c.id),'rpMul',`data-f="ids" data-v="${c.id}"`,`${c.cno?`<i class="rpno2">${toFa(c.cno)}</i>`:''}${esc(cuName(c))}`,esc(c.grp||''),null,ic('user'))).join('')||'<div class="rpem"><b>حسابی پیدا نشد</b></div>';
 function rpPickH(C,t,f){RPMF=f||null;return `<div class="f6h">${t}${C.ids.length?' · '+toFa(C.ids.length)+' انتخاب':''}</div><div class="fsearch rpmq">${ic('search')}<input id="rpMq" type="search" placeholder="نام یا شماره حساب…" value="${esc(RPT.mq||'')}" autocomplete="off"></div><div class="cufg2" id="rpMl">${rpPickR(C,rpPickL(C))}</div>`}
 const rpCusRe=()=>{if($('sheet')&&!$('ov').classList.contains('hide')){sheetKeep(rpCusHTML());rpMqBind()}};
@@ -214,7 +214,7 @@ function rpAge(c,k,at){const Q=rpOpenQ(c,k,at);
   if(!Q.length)return null;const ref=at||todayISO(),days=iso=>Math.max(0,Math.round((new Date(ref+'T12:00:00')-new Date(iso+'T12:00:00'))/864e5)),tot=Q.reduce((x,q)=>x+q.a,0);return {od:Q[0].d,d:days(Q[0].d),r:Math.round(Q.reduce((x,q)=>x+q.a*days(q.d),0)/tot)}}function rpBalOk(side,b,kd,tol){const has=k=>!kd.length||kd.includes(k),eR=tol?100000:1,eG=tol?0.01:0.0005,xs=Object.keys(b.X||{}).filter(k=>has(k)&&Math.abs(b.X[k])>=(tol?1:0.01));
   const r=has('r')&&Math.abs(b.R)>=eR?b.R:0,g=has('g')&&Math.abs(b.G)>=eG?b.G:0,neg=r<0||g<0||xs.some(k=>b.X[k]<0),pos=r>0||g>0||xs.some(k=>b.X[k]>0);
   return side==='all'?true:side==='bal'?(neg||pos):side==='d'?neg:side==='c'?pos:side==='dg'?g<0:side==='cg'?g>0:side==='dr'?r<0:side==='cr'?r>0:true}
-function rpBalCnt(){const C=RPC.bal,o={},ids=C.tab==='p'&&C.ids.length?new Set(C.ids.map(String)):null;const L=CU().filter(c=>c.grp!=='بانک'&&(ids?ids.has(String(c.id)):(!C.grp.length||C.grp.includes(c.grp||''))));const B=L.map(c=>rpBalAt(c,C.at));RPSIDE.forEach(([v])=>{o[v]=B.filter(b=>rpBalOk(v,b,C.kd,C.tol)).length});return o}
+function rpBalCnt(){const C=RPC.bal,o={},ids=C.tab==='p'&&C.ids.length?new Set(C.ids.map(String)):null;const L=CU().filter(c=>c.grp!=='بانک'&&cuSeen(c)&&(ids?ids.has(String(c.id)):(!C.grp.length||C.grp.includes(c.grp||''))));const B=L.map(c=>rpBalAt(c,C.at));RPSIDE.forEach(([v])=>{o[v]=B.filter(b=>rpBalOk(v,b,C.kd,C.tol)).length});return o}
 
 /* نوار بالای گزارش‌های تنظیم‌دار: جستجو + «به انتخاب خودم» (+ «تا تاریخ» یا «بازه») — همان کادر جستجوی برنامه */
 /* v122.0: دکمه «انتخاب» روشن = تنظیمی غیر از پیش‌فرض داده شده (گزارش‌های بدون حالت آماده) */
@@ -225,7 +225,7 @@ RPF.bal=function(){xaSync();const C=RPC.bal,at=C.at,pr=C.pr,side=pr==='bad'?'dr'
   /* بازبینی گزارش‌ها: (۱) مانده سکه و ارز هم در ردیف می‌آید (حسابی که فقط دلار یا سکه مانده داشت «تسویه» دیده می‌شد)؛ (۲) «ارز ردیف» همان چیزی است که نشان داده، مرتب و جمع زده می‌شود (فقط طلا → تومان نمی‌آید)؛
      (۳) «بدحساب‌ها» فقط حساب‌های معامله: هزینه، سرمایه، ذوب و حساب داخلی بدحساب نیستند (همان تعریف داشبورد، RDX)؛ (۴) «خلاصه» = ردیف یک‌خطی بدون مدت (این کلید کاری نمی‌کرد)؛ (۵) فهرست بیش از ۴۰۰ حساب با پیام کوتاه می‌شود */
   const ids=pr==='c'&&C.tab==='p'&&C.ids.length?new Set(C.ids.map(String)):null;
-  let A=[];for(const c of CU()){if(c.grp==='بانک')continue;if(ids){if(!ids.has(String(c.id)))continue}else if(pr==='c'&&C.grp.length&&!C.grp.includes(c.grp||''))continue;if(pr==='bad'&&RDX.has(c.grp||''))continue;const b=rpBalAt(c,at);if(!rpBalOk(side,b,kd,tol))continue;
+  let A=[];for(const c of CU()){if(c.grp==='بانک'||!cuSeen(c))continue;if(ids){if(!ids.has(String(c.id)))continue}else if(pr==='c'&&C.grp.length&&!C.grp.includes(c.grp||''))continue;if(pr==='bad'&&RDX.has(c.grp||''))continue;const b=rpBalAt(c,at);if(!rpBalOk(side,b,kd,tol))continue;
     const ag=has('r')&&Math.abs(b.R)>=1?rpAge(c,'r',at):null,gg=(pr==='c'&&C.gage&&has('g')&&Math.abs(b.G)>=0.0005)?rpAge(c,'g',at):null,d=ag?(pr==='c'&&C.age==='r'?ag.r:ag.d):0;
     if(pr==='bad'&&!(b.R<0&&d>=C.bd))continue;A.push({c,b,R:has('r')?b.R:0,G:has('g')?b.G:0,ag,gg,d})}
   const tr=A.filter(a=>a.R<0),tb=A.filter(a=>a.R>0),sR=tr.reduce((s,a)=>s+a.R,0),sB=tb.reduce((s,a)=>s+a.R,0),sG=A.reduce((s,a)=>s+a.G,0);

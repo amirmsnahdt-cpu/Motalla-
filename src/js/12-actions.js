@@ -145,10 +145,10 @@ const ACT={
   uGrp:d=>{const L=[...document.querySelectorAll('#uperms input[data-g="'+d.g+'"]')].filter(i=>!i.disabled),on=!L.every(i=>i.checked);L.forEach(i=>i.checked=on);usPaint()},
   userCreate:async()=>{const n=($('unm').value||'').trim(),u=($('uun').value||'').trim(),p=($('upw').value||'').trim();
     if(!n){toast('نام کامل را بنویسید',true);$('unm').focus();return}if(!u){toast('نام کاربری را بنویسید',true);$('uun').focus();return}
-    try{const j=await api('/api/users',{name:n,username:u,password:p,role:uTmp.role,perms:readPerms(),...usOtpRead(0)});USERS=null;loadUsers();credCard(j.user,p)}catch(e){toast(e.message,true)}},
+    try{const j=await api('/api/users',{name:n,username:u,password:p,role:uTmp.role,perms:readPerms(),...usOtpRead(0)});if(uTmp.role!=='admin')gacFromSheet(j.user.id);USERS=null;loadUsers();credCard(j.user,p)}catch(e){toast(e.message,true)}},
   userSave:async()=>{const un=($('uun').value||'').trim(),b={name:($('unm').value||'').trim(),role:uTmp.role,...(uTmp.role==='admin'?{}:{perms:readPerms()})},p=($('upw').value||'').trim(),ac=$('uact');if(p)b.password=p;Object.assign(b,usOtpRead(1,(USERS||[]).find(x=>x.id===uTmp.id)));if(ac)b.active=ac.checked;if(un&&un!==uTmp.un)b.username=un;
     if(!b.name){toast('نام کامل خالی است',true);$('unm').focus();return}
-    try{const j=await api('/api/users/'+uTmp.id,b,'PATCH');if(j.user.id===ME.id){ME={...ME,...j.user};rawSet('m_me',ME);user=ME.name;applyPerms()}
+    try{const j=await api('/api/users/'+uTmp.id,b,'PATCH');if(uTmp.role!=='admin')gacFromSheet(j.user.id);if(j.user.id===ME.id){ME={...ME,...j.user};rawSet('m_me',ME);user=ME.name;applyPerms()}
       USERS=(USERS||[]).map(x=>x.id===j.user.id?j.user:x);if(p){render();credCard(j.user,p,1)}else{closeSheet();render();toast('ذخیره شد')}}catch(e){toast(e.message,true)}},
   userDel:()=>{const u=(USERS||[]).find(x=>x.id===uTmp.id);if(!u)return;askConfirm('حساب «'+u.name+'» حذف شود؟ ثبت‌های قبلی او باقی می‌ماند.','حذف حساب',async()=>{try{await api('/api/users/'+u.id,undefined,'DELETE');USERS=USERS.filter(x=>x.id!==u.id);render();toast('حساب حذف شد')}catch(e){toast(e.message,true)}})},
   credCopyU:async d=>{const t=credTxt(d.n,d.u,d.p);(await copyText(t))?toast('کپی شد؛ برای همکارتان بفرستید'):(txtGen=()=>t,txtName='motalla-login',openText())},

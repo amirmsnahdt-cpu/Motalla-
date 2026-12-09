@@ -121,7 +121,17 @@ let cuWP=new Map(),cuWA=new Map(),cuWF=new Map();const cuWPRe=()=>{cuWP=wdMap();
 const cuFOk=(k,b,c)=>!k?true:k==='wp'?!!(c&&cuWP.get(String(c.id))):k==='bal'?!!(b.R||b.G||Object.keys(b.X||{}).length):k==='z'?!(b.R||b.G||Object.keys(b.X||{}).length):k==='rd'?b.R<0:k==='rc'?b.R>0:k==='gd'?b.G<0:k==='gc'?b.G>0:true;
 /* v111.9 (صاحب اپ: «فیلترها همه حساب‌های مخصوص را درست انتخاب نمی‌کند» — بدهکار تومانی ۱۸ ولی فهرست ۳): حساب‌های نوع بانک از v84.3 در فهرست مشتری‌ها پنهان‌اند
    ولی شمارش‌های پنجره فیلتر، ستون گروه‌ها و کشو آن‌ها را هم می‌شمرد. حالا همین قاعده یک‌جا: بانک فقط وقتی گروه «بانک» انتخاب شده */
-const cuGOk=(g,c)=>c.grp==='بانک'&&g!=='بانک'?false:!g?true:g==='-'?!c.grp:c.grp===g;
+const cuGOk=(g,c)=>!cuSeen(c)?false:c.grp==='بانک'&&g!=='بانک'?false:!g?true:g==='-'?!c.grp:c.grp===g;
+/* v126.4 (صاحب اپ، عکس «نوع حساب تازه» و کشوی گروه‌ها: «دسترسی‌های این قسمت برای پرسنل خودم؛ خودم بدهم کی به کی دسترسی داشته باشد»):
+   cfg.gac = {گروه: [شناسه کاربرهایی که این گروه را نمی‌بینند]}؛ «-» = بدون گروه. مدیر همه را می‌بیند. حساب گروه پنهان از فهرست‌ها، جستجوها،
+   انتخاب مشتری سند، فهرست حواله، پنجره پرداخت، گزارش‌ها و پنجره «نوع حساب تازه» حذف می‌شود و صفحه‌اش باز نمی‌شود.
+   داده روی گوشی همکار هست (مثل دسترسی بخش‌های زبانه‌ها)؛ فقط نشان داده نمی‌شود. محاسبه‌های پس‌زمینه از CU() کامل استفاده می‌کنند. */
+function gacR(){const r=cfgRec();return r&&r.gac&&typeof r.gac==='object'?r.gac:{}}
+const gacK=c=>(c&&c.grp)||'-';
+let GACM=null;
+function gacMe(){const u=ME&&ME.id,v=DVN.m_custs||0;if(GACM&&GACM.u===u&&GACM.v===v&&GACM.n===custs.length)return GACM.s;const s=new Set();
+  if(ME&&ME.role!=='admin'){const R=gacR();for(const g in R)if(Array.isArray(R[g])&&R[g].map(Number).includes(+u))s.add(g)}GACM={u,v,n:custs.length,s};return s}
+function cuSeen(c){const s=gacMe();return !s.size||!c||!s.has(gacK(c))}
 function cuFiltHTML(){const G=groupsList();if(cuF.g&&(!G.length||cuF.g!=='-'&&!G.includes(cuF.g)))cuF.g='';if(!cuF.b)return '';const B=CUFB.find(x=>x[0]===cuF.b);
   return `<div class="cufa">${B&&cuF.b?`<button class="cufp ${B[2]||''}" data-act="cuFB" data-k="${cuF.b}">${B[2]?'<i class="fdot"></i>':''}${B[1]}<span class="cufx">×</span></button>`:''}${cuFN()>1?`<button class="cufclr" data-act="cuFClr">پاک کردن همه</button>`:''}</div>`}
 /* پنجره فیلتر: مانده (یکی) و گروه (یکی)؛ کنار هر گزینه تعداد حساب و برای مانده‌ها جمع همان مانده */
@@ -207,7 +217,7 @@ ACT.cuQClr=()=>{cuQ='';const q=$('cuq');if(q){q.value='';const x=q.parentNode.qu
 Object.assign(IC,{hold:'<circle cx="12" cy="12" r="3.2"/><circle cx="12" cy="12" r="8" stroke-dasharray="2.5 3"/>',more:'<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>',tel:'<path d="M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2z"/>'});
 /* v61.54 (خواسته صاحب اپ، انتخاب از بین مدل‌ها): صفحه حساب مشتری = مدل v61.47 (کارت پروفایل، کاشی‌های مانده)، گردش حساب مدل v61.46؛
    «سند جدید» فقط دکمه + در سرتیتر */
-function vCust(){xaSync();const c=curCu();if(c){lnkUpgrade(c);if(c.grp==='بانک'){bkLogoFix();const al=bkAutoLink(c);bkDepSync(c);if(al+lnkOrph()+posDaySync(c))audBg(()=>saveCu())}}if(!c){setTimeout(()=>{if(cur==='cust')go('custs',true)},0);return ''}const b=cuBal(c),T=(c.txs||[]).filter(t=>!t.del).slice().sort((x,y)=>String(y.date+y.at).localeCompare(String(x.date+x.at)));
+function vCust(){xaSync();const c=curCu();if(c&&!cuSeen(c))return `<div class="card empty gacno">${ic('user')}<b>این حساب برای شما باز نیست</b><small>مدیر دسترسی گروه «${esc(c.grp||'بدون گروه')}» را برای شما بسته است</small></div>`;if(c){lnkUpgrade(c);if(c.grp==='بانک'){bkLogoFix();const al=bkAutoLink(c);bkDepSync(c);if(al+lnkOrph()+posDaySync(c))audBg(()=>saveCu())}}if(!c){setTimeout(()=>{if(cur==='cust')go('custs',true)},0);return ''}const b=cuBal(c),T=(c.txs||[]).filter(t=>!t.del).slice().sort((x,y)=>String(y.date+y.at).localeCompare(String(x.date+x.at)));
   /* v60.5: کارت مشخصات مشتری برجسته؛ زدن روی کارت = ویرایش مشخصات */
   let h=`${cuBalCard(b,cuCntId!==custId,null,c)}${c.grp==='بانک'?bkFixBtn(c):bxConvHTML(c)}${wdCuHTML(c)}${cuIbBtn(c)/* v120.8 */}
   ${can('debt')?`${svDraftHTML(c)}
@@ -316,7 +326,7 @@ ACT.cuSave=d=>{const name=clean($('cuN').value),phone=toEn($('cuP').value).repla
 ACT.cuDel=d=>{const c=custs.find(x=>String(x.id)===String(d.id));if(!c)return;{const n=wdRoots().filter(e=>String(e.wd.cu)===String(c.id)).length;if(n){toast('این حساب '+toFa(n)+' واریزی در لیست واریز دارد؛ اول واریزی‌ها را حذف کنید',true);return}}if(!remCan()&&(c.txs||[]).some(t=>!t.del&&t.type==='inv'&&(t.pays||[]).some(p=>p.m==='dep'&&depBkFix(entries.find(z=>String(z.id)===String(p.entId)))))){toast(REMNO,true);return}const b=cuBal(c);askConfirm('حساب «'+cuName(c)+'» حذف شود؟'+(b.R||b.G||Object.keys(b.X).length?' (ته حساب صفر نیست)':''),'حذف',()=>{c.del=true;c.delAt=new Date().toISOString();/* v84.9: واریزی‌هایی که سندهای این حساب پرداخت کرده بودند (m:'dep') آزاد می‌شوند؛ آینه‌ها و کارتخوان روز در بانک‌ها حذف می‌شوند */const DU=(c.txs||[]).filter(t=>!t.del).map(t=>invDepOff(t));posDaySyncAll(1);saveCu();logA('cust','حذف حساب مشتری',cuName(c));if(cur==='cust')go('custs');else render();closeSheet();toast('حساب حذف شد','', 'بازگردانی',()=>{c.del=false;DU.forEach(f=>{try{f()}catch(_){}});posDaySyncAll(1);saveCu();render()})})};
 ACT.cuWpFlip=(d,e)=>{const el=e&&e.target.closest('.cbk');if(!el||el._fl)return;const sw=()=>el.classList.toggle('fl');if(RM()||!el.animate){sw();return}el._fl=1;
   el.animate([{transform:'perspective(600px) rotateX(0)'},{transform:'perspective(600px) rotateX(90deg)'}],{duration:150,easing:'cubic-bezier(.5,0,1,.6)'}).onfinish=()=>{sw();el.animate([{transform:'perspective(600px) rotateX(-90deg)'},{transform:'perspective(600px) rotateX(0)'}],{duration:240,easing:'cubic-bezier(.2,.9,.3,1.15)'}).onfinish=()=>{el._fl=0}}};
-ACT.cuOpen=d=>{const c=custs.find(x=>String(x.id)===String(d.id));/* v91.9: ترمیم سند خریدی که با جدا شدن «مانده» کوچک شده بود */if(c&&typeof depDocHeal==='function')try{entries.filter(e=>!e.del&&e.wd&&e.splitOf==null&&String(e.wd.cu)===String(c.id)).forEach(e=>depDocHeal(e))}catch(_){}if(cur==='banks'||cur==='custs')PARENT.cust=cur;if(isPy(c)){toast('«'+cuName(c)+'» پرداخت‌کننده تسویه است، حساب مشتری ندارد'+(c.src!=null?'؛ مانده‌اش در صفحه بانک است':''));return}custId=d.id;go('cust')};
+ACT.cuOpen=d=>{const c=custs.find(x=>String(x.id)===String(d.id));if(c&&!cuSeen(c)){toast('این حساب برای شما باز نیست',true);return}/* v91.9: ترمیم سند خریدی که با جدا شدن «مانده» کوچک شده بود */if(c&&typeof depDocHeal==='function')try{entries.filter(e=>!e.del&&e.wd&&e.splitOf==null&&String(e.wd.cu)===String(c.id)).forEach(e=>depDocHeal(e))}catch(_){}if(cur==='banks'||cur==='custs')PARENT.cust=cur;if(isPy(c)){toast('«'+cuName(c)+'» پرداخت‌کننده تسویه است، حساب مشتری ندارد'+(c.src!=null?'؛ مانده‌اش در صفحه بانک است':''));return}custId=d.id;go('cust')};
 let CUP=[];
 ACT.cuNewP=d=>{const p=CUP[+d.i];if(!p||!can('debt'))return;cuRet='';sheet(cuFormHTML({name:p.name,phone:p.phone,nid:p.nid}));cuBind()};
 /* v122.9 (صاحب اپ، عکس تبلت: «اضافه کردن حساب بالا کنار کادر جستجو خیلی بهتره»): ساختن حساب از کنار جستجو — نام نوشته‌شده همان نام حساب تازه است */
@@ -335,7 +345,7 @@ function cuTypeOpen(o,fid){const G=groupsList();if(!G.length){sheet(cuFormHTML(o
   const A=CU(),n=g=>A.filter(c=>cuGOk(g,c)).length,anc=(cur==='sell'?$('svQ'):$('cuq'));const box=anc&&anc.closest('.fsearch');
   const chip=(g,lab,ico,sub,cl)=>`<button type="button" class="cntc${cl?' '+cl:''}" data-act="cuNT" data-g="${esc(g)}"><span class="cnti">${ic(ico)}</span><span class="tx"><b>${lab}</b><small>${sub}</small></span></button>`;
   const h=`<div class="cnth"><span class="cnthi">${ic('plus')}</span><span class="tx"><b>نوع حساب تازه</b><small>${o.name?'«'+esc(o.name)+'»':'گروه را انتخاب کنید'}</small></span><button type="button" class="cntx" data-act="cuTypeX" aria-label="بستن">${ic('x')}</button></div>
-  <div class="cntg">${CUTY.map(([g,i])=>chip(g,esc(g),i,n(g)?fmt(n(g))+' حساب':'هنوز حسابی نیست')).join('')}</div>`;
+  <div class="cntg">${CUTY.filter(([g])=>!gacMe().has(g)).map(([g,i])=>chip(g,esc(g),i,n(g)?fmt(n(g))+' حساب':'هنوز حسابی نیست')).join('')}</div>`;
   if(!box){sheet(`<div class="cntsh">${h}</div>`);return}
   const bd=document.createElement('div');bd.className='cntbd';bd.id='cntbd';bd.onclick=()=>cuTypeClose();document.body.appendChild(bd);
   const P=document.createElement('div');P.className='cntp';P.id='cntp';P.setAttribute('role','dialog');P.innerHTML=h;document.body.appendChild(P);
@@ -597,7 +607,7 @@ function sxGet(){const X=SXC;if(X&&X.c===custs&&X.cn===custs.length&&X.cv===(DVN
 /* v109.8 (خواسته صاحب اپ: «بانک‌ها را بتوانم سرچ کنم»): متن جستجوی حساب = خود حساب + بانک، صاحب حساب و رقم‌های شبای همه حساب‌های بانکی‌اش (cuIbL)؛ رقم‌های شبا جدا (ib) و از ۴ رقم به بالا */
 const cuIbHay=c=>{if(typeof cuIbL!=='function'||c.grp==='بانک')return {t:'',d:''};const L=cuIbL(c);return {t:L.map(o=>[ibBk(o),'بانک '+ibBk(o),o.h,o.nm].filter(Boolean).join(' ')).join(' '),d:L.map(o=>o.d+(o.cd?' '+String(o.cd).replace(/\D/g,''):'')).join(' ')}};
 const cuHayC=c=>{const X=sxGet();let h=X.cu.get(c);if(!h){const s=cuHay(c),I=cuIbHay(c);h={s:nzName(s+' '+I.t),d:toEn(s).replace(/\D/g,''),ib:I.d};X.cu.set(c,h)}return h};
-/* v118.7: نوشتار یکسان، هم‌صداها، ترتیب کلمه‌ها و فاصله هم (smHit، 15zz-zzzo) */const cuHit=(c,q,dOk)=>{const h=cuHayC(c),qd=dOk?dOk.qd:null;return h.s.includes(q)||smHit(c,q)||(qd!=null?(qd.length>=3&&h.d.includes(qd))||(qd.length>=4&&!!h.ib&&h.ib.includes(qd)):!!dOk&&(dOk(cuHay(c))||(!!h.ib&&dOk(h.ib))))};
+/* v118.7: نوشتار یکسان، هم‌صداها، ترتیب کلمه‌ها و فاصله هم (smHit، 15zz-zzzo) */const cuHit=(c,q,dOk)=>{if(!cuSeen(c))return false;const h=cuHayC(c),qd=dOk?dOk.qd:null;return h.s.includes(q)||smHit(c,q)||(qd!=null?(qd.length>=3&&h.d.includes(qd))||(qd.length>=4&&!!h.ib&&h.ib.includes(qd)):!!dOk&&(dOk(cuHay(c))||(!!h.ib&&dOk(h.ib))))};
 /* ساختن نمایه در تکه‌های چند میلی‌ثانیه‌ای، بیرون از کار کاربر */
 /* sxWarm(cb): cb یک بار، وقتی نمایه آماده شد (اگر همین حالا آماده است، هیچ) — جستجویی که وسط ساخت نمایه شروع شده بعدش کامل می‌شود */
 let SXCB=[];

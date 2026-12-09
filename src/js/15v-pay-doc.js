@@ -269,7 +269,7 @@ let PXM=[];
    جستجو: همه کلمه‌ها (به هر ترتیب) در نام، تلفن، گروه یا عنوان؛ یا ۳ رقم به بالا از تلفن/کد ملی؛ ی/ک عربی و فاصله‌ها یکسان. */
 const pxMe=()=>PX.bz?String(bz.d.cuId||''):(e=>e&&e.wd?String(e.wd.cu):'')(entries.find(z=>String(z.id)===String(entId)));
 /* v93.3 (خواسته صاحب اپ: «حساب‌های بانکی در مشتری نباید باشد»): حساب‌های نوع «بانک» در بخش «حساب مشتری» نمی‌آیند؛ جایشان بخش «بانک‌های مغازه» است */
-const pxCuAll=()=>CU().filter(c=>c.grp!=='بانک');
+const pxCuAll=()=>CU().filter(c=>c.grp!=='بانک'&&cuSeen(c));
 const pxOwe=()=>{const me=pxMe();return pxCuAll().filter(c=>String(c.id)!==me).map(c=>({c,b:cuBal(c)})).filter(o=>o.b.R<0||o.b.G<0).sort((a,b)=>a.b.R-b.b.R||a.b.G-b.b.G)}/* v69.9: طلب طلا هم طلب است */;
 const pxCuOk=()=>PX.bz||pyAddOk(entRow());
 const pxSegOn=()=>!(PX.only==='bk'||PX.bz||!can('split')||!pxCuOk());

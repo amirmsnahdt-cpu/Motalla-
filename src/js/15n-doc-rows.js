@@ -148,7 +148,7 @@ function oweIx(){const A=depAllocSet(),byId=new Map(),FP=new Map();entries.forEa
   entries.forEach(e=>{if(e.del||!e.wd)return;if(e.splitOf!=null){const r=byId.get(e.splitOf);if(r&&r.wd)return}const k=String(e.wd.cu);pend.set(k,(pend.get(k)||0)+wdState(e).pend)});
   return {A,ok,byCu,pend}}
 function oweAccts(q,skip){const dOk=pDig(q||''),nq=nzName(toEn(q||'')),me=String(sv&&sv.cuId),I=oweIx();
-  return CU().filter(c=>String(c.id)!==me&&c.grp!=='بانک'&&(!nq||cuHit(c,nq,dOk))).map(c=>{const f=cuFree(c,skip,I),D=cuDeps(c,skip,I);return {c,f,D,a:f+D.reduce((s,z)=>s+z[1],0)}}).filter(o=>o.a>0).sort((x,y)=>y.a-x.a)}
+  return CU().filter(c=>String(c.id)!==me&&c.grp!=='بانک'&&cuSeen(c)&&(!nq||cuHit(c,nq,dOk))).map(c=>{const f=cuFree(c,skip,I),D=cuDeps(c,skip,I);return {c,f,D,a:f+D.reduce((s,z)=>s+z[1],0)}}).filter(o=>o.a>0).sort((x,y)=>y.a-x.a)}
 const oweDeps=(q,skip)=>{const dOk=pDig(q||''),nq=nzName(toEn(q||'')),me=String(sv&&sv.cuId),I=oweIx(),CS=new Set(CU().map(c=>String(c.id)));return validated().filter(x=>x.splitOf==null&&I.ok(x)&&!(x.wd&&CS.has(String(x.wd.cu)))&&!(x.wd&&String(x.wd.cu)===me)).map(x=>[x,depLeft(x,skip)]).filter(([x,r])=>r>0&&(!nq||nzName(fullName(x)+' '+(x.holder||'')).includes(nq)||dOk([x.phone,x.iban,x.code,x.card].join(' ')))).sort((a,b)=>String(PD(b[0])).localeCompare(String(PD(a[0]))))};
 const oweSub=o=>[o.c.grp?esc(o.c.grp):'',o.D.length?(o.f?'آزاد '+fmt(o.f)+' · ':'')+'واریزی '+ddTx(o.D):'',o.c.phone?'<bdi dir="ltr">'+esc(toFa(o.c.phone))+'</bdi>':''].filter(Boolean).join('، ')||'حساب مشتری';
 /* مبلغ a از حساب c: ردیف‌های پرداخت (اول طلب آزاد، بعد هر واریزی ارسال‌نشده) */

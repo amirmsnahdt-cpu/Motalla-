@@ -118,7 +118,7 @@ RPF.exp=function(){const C=RPC.exp,{A,J}=expFilt(expRows());A.sort((a,b)=>String
 const CDD=[['b','خرید'],['i','دریافت'],['s','فروش'],['o','تحویل']];
 const cdTy=o=>o.ab||o.t==='sell'?'s':o.t==='out'?'o':o.t==='buy'?'b':'i';
 function cdRows(v){const C=RPC.cond,R=[],[f,tt]=rpRange(),ids=C.tab==='p'&&C.ids.length?new Set(C.ids.map(String)):null,gp=C.tab!=='p'&&C.grp.length?new Set(C.grp):null;
-  for(const c of CU()){if(ids&&!ids.has(String(c.id)))continue;if(gp&&!gp.has(c.grp||''))continue;for(const t of (c.txs||[])){if(!t||t.del||t.type!=='inv')continue;
+  for(const c of CU()){if(!cuSeen(c))continue;if(ids&&!ids.has(String(c.id)))continue;if(gp&&!gp.has(c.grp||''))continue;for(const t of (c.txs||[])){if(!t||t.del||t.type!=='inv')continue;
     [...(t.items||[]),...(t.xr||[])].forEach(o=>{if(!o||!(v==='o'?o.sh===1:o.sh===2))return;const ty=cdTy(o);if(C.d.length&&!C.d.includes(ty))return;let d=t.date||'';if(v==='r'){d=o.sht?rpIso(new Date(o.sht)):t.date||'';if(d<f||d>tt)return}R.push({c,t,o,ty,d})})}}
   return R}
 const cdWt=o=>o.a?xrWt(o):(+o.w||0);

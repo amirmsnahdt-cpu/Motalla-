@@ -41,7 +41,7 @@ function hsCu(o,n,out){const c=n||o;if(!c)return;const nm=cuName(c)||c.name||'',
   if(o&&n){const a=cuBal(o),b=cuBal(n);if(Math.round(a.R)!==Math.round(b.R))L('e','مانده حساب · تومان',hsM(a.R),hsM(b.R));if(Math.abs(a.G-b.G)>=.0005)L('e','مانده حساب · طلا',hsG(a.G),hsG(b.G));
     for(const k of new Set([...Object.keys(a.X||{}),...Object.keys(b.X||{})]))if((+a.X[k]||0)!==(+b.X[k]||0))L('e','مانده '+((XA[k]||{}).s||k),qFmt(Math.abs(+a.X[k]||0)),qFmt(Math.abs(+b.X[k]||0)))}}
 /* ---- رکورد تنظیمات، اتیکت‌ها، کارتخوان‌ها (custs با sys) ---- */
-const HSCFG={goods:'فهرست کالا',groups:'گروه‌ها',inv:'تنظیمات فاکتور',stm:'تنظیمات صورت‌حساب',gfee:'فی کالا',gstk:'موجودی کالا',gstkL:'',gcnt:'کالای شمارشی',labs:'آزمایشگاه‌ها',cmg:'قیمت فروش سکه',shop:'مشخصات مغازه',adj:'علت‌های اصلاح',accChk:'',gsh:'',cuT:'نوع حساب'};
+const HSCFG={goods:'فهرست کالا',groups:'گروه‌ها',inv:'تنظیمات فاکتور',stm:'تنظیمات صورت‌حساب',gfee:'فی کالا',gstk:'موجودی کالا',gstkL:'',gcnt:'کالای شمارشی',labs:'آزمایشگاه‌ها',cmg:'قیمت فروش سکه',shop:'مشخصات مغازه',adj:'علت‌های اصلاح',accChk:'',gsh:'',cuT:'نوع حساب',gac:''};
 function hsSys(o,n,out){const c=n||o;if(!c)return;
   if(c.sys==='bc'){const s=r=>r?[r.code,r.k,r.w?wFmt(r.w)+' گرم':'',r.ay?'عیار '+toFa(r.ay):''].filter(Boolean).join(' · '):'';hsP(out,!o?'n':!n||n.del?'d':'e','tag',c.k||'اتیکت',c.code||'','اتیکت',o?s(o):'',n&&!n.del?s(n):'',0);return}
   if(c.sys==='ch'){hsP(out,!o?'n':!n?'d':'e','bank',c.name||'کارتخوان','','کارتخوان',o?o.name:'',n?n.name:'',0);return}

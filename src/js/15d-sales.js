@@ -16,7 +16,7 @@ const GOODS0=['انگشتر','النگو','دستبند','گردنبند','زن�
 const goodsList=()=>{const r=cfgRec(),H=(r&&r.ghide)||[];return [...new Set([...((r&&r.goods)||[]),...GOODS0])].filter(k=>!H.includes(k))};
 /* v80.1 (خواسته صاحب اپ، مثل کیمیا): نوع‌های ثابت حساب — همیشه هستند و اول می‌آیند؛ گروه‌های قدیمی حساب‌ها بعد از آن‌ها می‌مانند */
 const CUTY=[['مشتری','user'],['همکار','users'],['بانک','bank'],['هزینه','tag'],['سرمایه','coin'],['ذوب','ring'],['حساب داخلی','swap']];
-const groupsList=()=>{const r=cfgRec();return [...new Set([...CUTY.map(x=>x[0]),...((r&&r.groups)||[]),...CU().map(c=>c.grp).filter(Boolean)])]};
+const groupsList=a=>{const r=cfgRec(),H=a?null:gacMe();return [...new Set([...CUTY.map(x=>x[0]),...((r&&r.groups)||[]),...CU().map(c=>c.grp).filter(Boolean)])].filter(g=>!H||!H.has(g))};
 function addGroup(g){g=clean(g||'');if(!g)return;const r=cfgRec(1);r.groups=r.groups||[];if(!r.groups.includes(g)){r.groups.push(g);saveCu()}}
 function addGoods(k){k=clean(k||'');if(!k)return;const r0=cfgRec();if(r0&&(r0.ghide||[]).includes(k)){r0.ghide=r0.ghide.filter(x=>x!==k);saveCu()}if(GOODS0.includes(k))return;const r=cfgRec(1);r.goods=r.goods||[];if(!r.goods.includes(k)){r.goods.unshift(k);saveCu()}}
 /* ---------- کارتخوان‌ها (و حساب‌های بانکی قدیمی خودمان) ---------- */
@@ -230,7 +230,7 @@ function svCuHTML(){const c=svCu();/* v80.2 (خواسته صاحب اپ): بعد
    هر قاب = تسویه همان مانده (مثل نوار پایین) */
 function svCuBHTML(){return ''}/* v69.0 (خواسته صاحب اپ): مانده قبلی فقط در کارت پایین سند (قاب‌های نوع‌دار) */
 function svCuBSync(){const B=$('svCuB'),h=svCuBHTML();if(B&&B.innerHTML!==h){B.innerHTML=h;const w=B.parentNode;if(w)w.classList.toggle('wb',!!h)}const a=$('act'),g=$('svFt');if(a&&g&&cur==='sell')a.classList.toggle('sv0',!g.innerHTML.trim())}
-function svCrHTML(){const q0=clean(sv.q||''),q=nzName(toEn(q0)),A=CU();
+function svCrHTML(){const q0=clean(sv.q||''),q=nzName(toEn(q0)),A=CU().filter(cuSeen);
   /* v61.93: زدن اول روی جستجو = فهرست آخرین مشتری‌ها با مانده (بدون کیبورد)؛ زدن دوم = تایپ */
   if(!q){if(!svQO)return '';/* v74.1 (خواسته صاحب اپ): همه حساب‌ها (نه فقط ۸ تای آخر)، با شماره مشتری. v75.3: مثل فهرست حساب مشتریان — مانده‌دارها (و در انتظار) بالا، تسویه‌شده‌ها پایین؛ داخل هر دسته تازه‌کارشده‌ها اول */const PW=pendMap();cuWPRe();const zOf=c=>cuZero(cuBal(c))&&!PW.get(String(c.id))&&!(cuWP.get(String(c.id))||0)?1:0;/* v91.3 (خواسته صاحب اپ): حساب‌های بانک در فهرست مشتری‌های سند نمی‌آیند — از زبانه «بانک» باز می‌شوند (با جستجوی نامشان، آخر فهرست) */const R=A.filter(c=>c.grp!=='بانک').map(c=>[c,zOf(c)]).sort((a,b)=>(a[1]-b[1])||String(b[0].lastAt||b[0].createdAt||'').localeCompare(String(a[0].lastAt||a[0].createdAt||''))).map(x=>x[0]);
     return `<div class="bzsug cbl" role="listbox"><div class="cblh">همه حساب‌ها · ${fmt(R.length)}<small>برای جستجو دوباره بزنید</small></div>${svCuRows(R.slice(0,svCuLim),PW)}${R.length>svCuLim?`<button type="button" class="cumore" data-act="svCuMore">${ic('chev')}<span>${fmt(R.length-svCuLim)} حساب دیگر</span></button>`:''}${cbRow('svCuNew',{},ic('plus'),'افتتاح حساب تازه','اول مشخصات، بعد روی همین سند می‌نشیند','','nw')}</div>`}

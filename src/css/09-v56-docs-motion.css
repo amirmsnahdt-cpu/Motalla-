@@ -8228,3 +8228,22 @@ i.atrp0{display:none}
 @keyframes cuAddRot{from{transform:rotate(-90deg) scale(.4)}to{transform:none}}
 @media (max-width:359px){.fsearch.hadd .cuadd span{display:none}.fsearch.hadd .cuadd{padding:0 8px}}
 @media (prefers-reduced-motion:reduce){.fsearch.hadd .cuadd,.fsearch.hadd .cuadd svg{animation:none}}
+/* v126.4 دسترسی همکاران به گروه‌های حساب */
+.cdga{color:#0f8a5f}.cdlk{display:inline-flex;align-items:center;gap:2px;flex:none;margin-inline-start:auto;margin-inline-end:6px;padding:2px 7px 2px 6px;border-radius:10px;background:var(--warn2);color:var(--warn);font-style:normal;font-size:11.5px;font-weight:900}.cdlk svg{width:12px;height:12px}
+.cdi .cdlk+em{margin-inline-start:0}
+.gacsg{margin:2px 0 12px}
+.gac{display:flex;flex-direction:column;gap:10px}
+.gacg{padding:12px 13px;border-radius:20px;background:var(--card);box-shadow:0 0 0 1px var(--hair),var(--sh);transition:box-shadow .2s}
+.gacg.gaclk{box-shadow:0 0 0 1.5px color-mix(in srgb,var(--warn) 55%,transparent),var(--sh)}
+.gach{display:flex;align-items:center;gap:10px}.gach .tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}.gach b{font-size:14.5px;font-weight:900;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.gach small{font-size:12px;font-weight:700;color:var(--mut)}
+.gaci{flex:none;display:grid;place-items:center;width:38px;height:38px;border-radius:13px;background:var(--blu2);color:var(--blu)}.gaci svg{width:20px;height:20px}.gaci.av{border-radius:50%;font-size:15px;font-weight:900}
+.gach em{flex:none;font-style:normal;padding:4px 9px;border-radius:11px;font-size:11.5px;font-weight:900;background:var(--ok2);color:var(--ok)}.gacg.gaclk .gach em{background:var(--warn2);color:var(--warn)}
+.gacl{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.gacc{display:inline-flex;align-items:center;gap:5px;min-height:34px;max-width:100%;padding:0 11px 0 12px;border:0;border-radius:17px;font:inherit;font-size:13px;font-weight:850;cursor:pointer;color:var(--mut);background:var(--seg);text-decoration:line-through;text-decoration-color:color-mix(in srgb,var(--mut) 55%,transparent);transition:background .18s,color .18s,transform .15s}
+.gacc span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.gacc i{display:grid;place-items:center;width:18px;height:18px;flex:none;border-radius:50%;background:color-mix(in srgb,var(--red) 16%,transparent);color:var(--red);font-style:normal}.gacc i svg{width:12px;height:12px;stroke-width:3}
+.gacc.on{color:#fff;background:linear-gradient(135deg,#1fb866,#0f8446);text-decoration:none;box-shadow:0 6px 14px -9px #0f8446}.gacc.on i{background:#ffffff38;color:#fff}
+.gacn{display:flex;gap:8px;align-items:flex-start;margin:4px 2px 0;font-size:12px;font-weight:700;line-height:1.8;color:var(--mut)}.gacn svg{width:15px;height:15px;flex:none;margin-top:4px}
+.gace{display:flex;flex-direction:column;align-items:center;gap:6px;padding:22px 12px;text-align:center}.gace>svg{width:40px;height:40px;padding:9px;border-radius:50%;background:var(--blu2);color:var(--blu)}.gace b{font-size:15px;font-weight:900}.gace small{font-size:12.5px;font-weight:700;color:var(--mut);line-height:1.7}
+.gacnu{display:flex;align-items:center;gap:6px;margin-top:6px;padding:10px 16px;border:0;border-radius:16px;background:var(--blu);color:#fff;font:inherit;font-weight:850;cursor:pointer}.gacnu svg{width:17px;height:17px}
+.usgac .usxc span small{font-size:11px;opacity:.75}
+.gacno{display:flex;flex-direction:column;align-items:center;gap:6px;margin:30px 16px;padding:26px 16px;text-align:center}.gacno>svg{width:40px;height:40px;padding:9px;border-radius:50%;background:var(--warn2);color:var(--warn)}.gacno b{font-size:15px}.gacno small{color:var(--mut);font-weight:700}
