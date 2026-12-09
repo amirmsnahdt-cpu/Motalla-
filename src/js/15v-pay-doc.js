@@ -164,15 +164,16 @@ function entPay(x){const F=famOf(x),e=entries.find(z=>z.id===x.id)||x,S=e.settle
     const row=`<div class="py7r b py9 ${st[0]}${remP?' rm':''}${pyFlash!=null&&String(pyFlash)===String(r.id)?' nw':''}"><${act?'button':'div'} class="py7b" ${act}><span class="py7a bk">${remP?ic('plus'):bkAv(s)}</span><span class="tx"><b>${ttl}</b><small>${sub}</small></span><span class="py7v"><em class="py9t ${remP?'r':'b'}">${tag}</em><b>${fmt(q&&q.it.amount!=null?+q.it.amount:r.amount)}<i>تومان</i></b></span></${act?'button':'div'}>${cam}</div>`;
     let R=[],L=[];
     if(q){if(tk&&!cl)R=q.it.st==='ok'?[['entTkQ','لغو تأیید','undo','#6b7385']]:[['entTkQ','تأیید','check','#178049']];
-      if(edB&&!cl){const xr=validated().find(z=>z.id===rootId);if(xr&&ssCan(xr)&&!lk)L.push(['sentSplit','ویرایش','edit','#3b6fd6']);if(tk&&q.it.st!=='fail'&&q.it.st!=='ok')L.push(['entTkF','ناموفق','x','#d23c48']);if(xr)L.push(['entUnalloc','حذف تخصیص','x','#d23c48'])/* v69.13: همیشه دیده می‌شود؛ اگر قفل است، دلیلش گفته می‌شود · v98.2: روی هر بخش، فقط همان بخش */}}
+      if(edB&&!cl){const xr=validated().find(z=>z.id===rootId);if(xr&&ssCan(xr)&&!lk)L.push(['sentSplit','منابع','split','#7a4fd6']);if(tk&&q.it.st!=='fail'&&q.it.st!=='ok')L.push(['entTkF','ناموفق','x','#d23c48']);if(xr)L.push(['entUnalloc','حذف تخصیص','x','#d23c48'])/* v69.13: همیشه دیده می‌شود؛ اگر قفل است، دلیلش گفته می‌شود · v98.2: روی هر بخش، فقط همان بخش */}}
     else{if(s&&tk)R=[['bkGo','ثبت واریز','check','#178049']];
       /* بخشی ارسال شده باشد: مبلغ بخش‌های ارسال‌نشده از بانک اصلی ارسال‌شده کم/زیاد نمی‌شود؛ اول این بخش هم ثبت شود، بعد «ویرایش» همه بخش‌ها */
       if(rootFree)L=[['entMove',s?'تغییر بانک':'انتخاب بانک','swap','#3b6fd6'],...(s?[['entUnalloc','حذف تخصیص','x','#d23c48']]:[])];
-      if(edB&&!F.some(z=>z.sentBid))L=root||!s?[['entMove',s?'تغییر بانک':'انتخاب بانک','swap','#3b6fd6'],...(s?[['entUnalloc','حذف تخصیص','x','#d23c48']]:[])]:[['pkEdit','ویرایش','edit','#3b6fd6'],['entUnalloc','حذف تخصیص','x','#d23c48']]}
+      if(edB&&!F.some(z=>z.sentBid))L=root||!s?[['entMove',s?'تغییر بانک':'انتخاب بانک','swap','#3b6fd6'],...(s?[['entUnalloc','حذف تخصیص','x','#d23c48']]:[])]:[['pkEdit','تغییر بانک','swap','#3b6fd6'],['entUnalloc','حذف تخصیص','x','#d23c48']]}
     if(!q&&can('split')&&!x.full)L=[...L,['pkDate','تاریخ واریز','cal','#7a4fd6']];/* v78.0 */
+    if((q||s)&&!cl&&pceOk(r.id))L=[['pceOpen','ویرایش مبلغ','edit','#3b6fd6'],...L];/* v126.1: مبلغ همین بانک، بدون حذف و تخصیص دوباره */
     R=[...R,!q&&s&&tk?['pyCpSend','کپی و ارسال','copy','#b8862b']:['pyCp','کپی','copy','#b8862b']];/* v77.2: کپی با کشیدن به چپ؛ v77.8: بخش آماده ارسال = کپی و ارسال همان‌جا */
     return swW(row,{r:R,l:L,data:{id:r.id,st:'ok',b:q?q.b.id:'',i:q?q.i:'',k:'b',e:x.id}})};
-  const bkS=bk.slice().sort((p,q)=>(p.r.id===rootId)-(q.r.id===rootId)||p.r.id-q.r.id);
+  const bkS=bk.filter(o=>bk.length<2||o.r.sentBid||o.s||(+o.r.amount||0)>0).sort((p,q)=>(p.r.id===rootId)-(q.r.id===rootId)||p.r.id-q.r.id);
   const bFree=bk.some(o=>o.r.sentBid||o.s)?bk.filter(o=>!o.r.sentBid&&!o.s).reduce((a,o)=>a+(+o.r.amount||0),0):0,bBank=Math.max(0,bAll-bFree);
   const head=x.full?'<em class="py7st ok">تسویه کامل</em>':cW?`<em class="py7st w">${toFa(S.filter(z=>z.st==='wait').length)} در انتظار</em>`:'';
   const xr=validated().find(z=>z.id===rootId)||x,addOk=pyAddOk(x),rc=rcOfEnt(x);
@@ -182,7 +183,7 @@ function entPay(x){const F=famOf(x),e=entries.find(z=>z.id===x.id)||x,S=e.settle
   <div class="py7k">${dp?`<span class="d">در سند ${fmt(dp)}</span>`:''}<span class="k${cW&&!cOk?' w':''}">از مشتری ${fmt(cOk+cW)}</span><span class="b">از بانک ${fmt(bBank)}</span>${bFree?`<span class="r">مانده ${fmt(bFree)}</span>`:''}</div>
   <div class="py7l">${DP?depDocPayRows(DP):''}${S.map(cuRow).join('')}${bAll||!S.length?bkS.map(bkRow).join(''):''}</div>
   ${addOk?`<button class="py7add" data-act="pyAdd"><span class="py7s">${ic('search')}</span><span class="tx"><b>افزودن پرداخت</b><small>از حساب مشتری یا از بانک‌های مغازه · همه یا بخشی از مبلغ</small></span><span class="py7p">${ic('plus')}</span></button>`:''}
-  ${(ed||tk)&&(bAll||!S.length)?`<div class="py9h">${ic('back').replace('class="i"','class="i flip"')}<span>ردیف را بکشید: به چپ ${x.sentBid?'تأیید':'ثبت واریز'} و کپی · به راست ${x.sentBid?'ویرایش، ناموفق، حذف تخصیص':'تغییر بانک، حذف تخصیص'}</span></div>`:''}
+  ${(ed||tk)&&(bAll||!S.length)?`<div class="py9h">${ic('back').replace('class="i"','class="i flip"')}<span>ردیف را بکشید: به چپ ${sent?'تأیید':'ثبت واریز'} و کپی · به راست ${sent?'ویرایش مبلغ، ناموفق، حذف تخصیص':'ویرایش مبلغ، تغییر بانک، حذف تخصیص'}</span></div>`:''}
   ${multi&&can('split')&&!F.some(r=>r.sentBid)&&!x.full?`<button class="link" data-act="paySplitUndo" data-id="${x.id}">یکی کردن بخش‌های بانکی</button>`:''}</div>`}
 /* v68.8: ردیف پیگیری یک واریزی؛ اگر هنوز ارسال نشده، فقط همین واریزی (جدا از بقیه همان منبع) به پیگیری می‌رود */
 function bkItem(e){const b=e&&e.sentBid&&batches.find(z=>z.id===e.sentBid),i=b?b.items.findIndex(x=>x.id===e.id):-1;return i<0?null:{b,i,it:b.items[i]}}

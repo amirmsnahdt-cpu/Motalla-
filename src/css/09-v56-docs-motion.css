@@ -8170,3 +8170,19 @@ html[data-theme=dark] #qa .abn0 .abn0m em.ng{color:#ff8a8f}
 .otpenv{display:inline-block;font-family:ui-monospace,Menlo,monospace;font-size:11.5px;font-weight:700;padding:0 5px;border-radius:6px;background:color-mix(in srgb,var(--ink) 7%,transparent)}
 .otpn{display:block;font-size:11.5px;color:#b45309;margin-top:4px}
 .us2o .us2uh:empty{display:none}
+/* v126.1 ویرایش مبلغ یک بانک از صفحه واریزی (pceHTML در 15zz-zzzz-zse-pcedit) */
+.pce{display:flex;flex-direction:column;gap:10px}
+.pceb{display:flex;align-items:center;gap:11px;padding:11px 13px;border-radius:20px;background:var(--card);box-shadow:inset 0 0 0 1px var(--hair);animation:bf3Up .32s cubic-bezier(.2,.9,.3,1.15) both}
+.pceb .bkb,.pceb .pcei{flex:0 0 40px;width:40px;height:40px;border-radius:50%}
+.pcei{display:grid;place-items:center;background:var(--blu2);color:var(--blu)}.pcei svg{width:20px;height:20px}
+.pceb .tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.pceb .tx b{font-size:14.5px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pceb .tx small{font-size:12px;color:var(--mut)}
+.pcev{display:flex;flex-direction:column;align-items:flex-end;gap:1px;flex:none}.pcev small{font-size:11px;color:var(--mut);font-weight:700}.pcev b{font-size:16px;font-weight:900;direction:ltr;unicode-bidi:isolate}
+.pcea{margin-bottom:0}.pcea .px8i input{font-size:28px;font-weight:900}
+.pcecs{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
+.pcec{border:0;font:inherit;font-size:12.5px;font-weight:800;padding:7px 12px;border-radius:999px;background:color-mix(in srgb,var(--blu) 9%,var(--card));color:var(--blu);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--blu) 22%,transparent)}
+.pcec.on{background:var(--blu);color:#fff;box-shadow:none}
+.pcem,.pcew{display:flex;align-items:flex-start;gap:8px;padding:9px 12px;border-radius:14px;font-size:12.5px;line-height:1.75;color:var(--mut);background:color-mix(in srgb,var(--mut) 7%,transparent)}
+.pcem svg,.pcew svg{flex:none;width:16px;height:16px;margin-top:3px}.pcem b{color:var(--ink);font-weight:900}
+.pcew{color:#92400e;background:color-mix(in srgb,#f59e0b 13%,var(--card));box-shadow:inset 0 0 0 1px color-mix(in srgb,#f59e0b 30%,transparent)}
+[data-theme=dark] .pcew{color:#fcd34d}
+.pcen{font-style:normal;color:var(--red);font-weight:800}
