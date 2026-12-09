@@ -34,8 +34,8 @@ function amnBarH(o,K,i,w,cu,tx){if(!amnOk(o,K))return '';const on=amnOn(o),dn=am
   return `<span class="amnb${on?' on':''}" role="button" ${at} aria-pressed="${on}"><i class="amnk">${ic('amn')}</i><span class="tx"><b>امانت نزد مغازه</b><small>${on?'فروخته شد و تا تسویه نزد مغازه می‌ماند، '+esc(amnWhen(o.amn)):'مشتری کالا را نبرد و تا تسویه حساب نزد مغازه می‌ماند؟'}</small></span><i class="amns" aria-hidden="true"></i></span>`}
 /* چیپ‌های نمای کلی تسویه: هر ردیف فروش سند باز */
 function amnCkH(r){if(!sv)return '';const L=[];(sv.items||[]).forEach((o,i)=>L.push({o,K:'it',i}));(sv.xr||[]).forEach((o,i)=>{if(amnOk(o,'xr'))L.push({o,K:'xr',i})});
-  if(!L.length||!(r>0||L.some(z=>amnOn(z.o))))return '';const n=L.filter(z=>amnOn(z.o)).length;
-  return `<div class="amnks"><div class="amnkh">${ic('amn')}<b>امانت نزد مغازه تا تسویه</b><small id="amnKn">${n?toFa(n)+' قلم امانت':'کالایی که مشتری نبرد را بزنید'}</small></div><div class="amnkl">${L.map(z=>`<button type="button" class="amnck${amnOn(z.o)?' on':''}" data-act="amnT" data-w="s" data-k="${z.K}" data-i="${z.i}" data-c="1" aria-pressed="${amnOn(z.o)}"><i>${ic('check')}</i><span><span>${esc(amnSh(z.o,z.K))}</span><b>${amnQ(z.o,z.K)}</b></span></button>`).join('')}</div></div>`}
+  if(!L.length||!(r>0||L.some(z=>amnOn(z.o))||amnPhK(sv).length))return '';const n=L.filter(z=>amnOn(z.o)).length;
+  return `<div class="amnks"><div class="amnkh">${ic('amn')}<b>امانت نزد مغازه تا تسویه</b><small id="amnKn">${n?toFa(n)+' قلم امانت':'کالایی که مشتری نبرد را بزنید'}</small></div><div class="amnkl">${L.map(z=>`<button type="button" class="amnck${amnOn(z.o)?' on':''}" data-act="amnT" data-w="s" data-k="${z.K}" data-i="${z.i}" data-c="1" aria-pressed="${amnOn(z.o)}"><i>${ic('check')}</i><span><span>${esc(amnSh(z.o,z.K))}</span><b>${amnQ(z.o,z.K)}</b></span></button>`).join('')}</div>${amnPhH(amnPhK(sv),{k:'amn',w:'s',ck:1},true)}</div>`}
 ACT.amnT=(d,e)=>{const K=d.k==='xr'?'xr':'it',i=+d.i;let o=null,c=null,t=null;
   if(d.w==='s'){o=sv&&(K==='it'?sv.items:sv.xr||[])[i]}
   else{if(!(isAdmin()||can('docEd'))){toast('اجازه ویرایش سند برای حساب شما فعال نیست',true);return}c=custs.find(z=>String(z.id)===String(d.cu));t=c&&(c.txs||[]).find(z=>String(z.id)===String(d.tx)&&!z.del);o=t&&(K==='it'?t.items:t.xr||[])[i]}
@@ -56,7 +56,7 @@ ACT.amnGive=d=>{if(!amnCan()){toast('اجازه ویرایش سند برای ح�
 function amnCuH(c){if(!c||c.grp==='بانک')return '';const L=amnL(c);if(!L.length)return '';const S=amnSum(L),R=Math.round(+cuBal(c).R||0),ok=amnCan();
   const st=R<0?`<span class="amnst r">مشتری ${fmt(-R)} تومان بدهکار است</span>`:`<span class="amnst z">${ic('check')}حساب تومانی تسویه است؛ امانت را تحویل دهید</span>`;
   return `<div class="amnc"><div class="amnh"><i class="amnhi">${ic('amn')}</i><span class="tx"><b>امانت مشتری نزد مغازه</b><small>طلبکار امانی از ما، ${toFa(S.n)} قلم، ${esc(amnSumTx(S))}</small></span></div>${st}
-    <div class="amnl">${L.map(z=>{const D=dates(z.t.date);return `<div class="amnr"><button type="button" class="amnrb" data-act="invOpenA" data-cu="${c.id}" data-tx="${z.t.id}"><span class="tx"><b>${esc(amnNm(z.o,z.K))}</b><small>سند ${toFa(z.t.no||'')}، ${esc(D.fa)}، ${rpDaysTx(z.t.date)}</small></span><em>${amnQ(z.o,z.K)}</em></button>${ok?`<button type="button" class="amng" data-act="amnGive" data-cu="${c.id}" data-tx="${z.t.id}" data-k="${z.K}" data-i="${z.i}">تحویل شد</button>`:''}</div>`}).join('')}</div>
+    <div class="amnl">${L.map((z,j)=>{const D=dates(z.t.date),P=xrPh(z.o),T=[...new Set(L.map(y=>y.t))],last=!L[j+1]||L[j+1].t!==z.t;return `${T.length>1&&(!j||L[j-1].t!==z.t)?`<div class="amndn">سند ${toFa(z.t.no||'')}</div>`:''}<div class="amnr">${P.length?`<span class="amnri txph" data-gks="${esc(P.join(','))}" data-gn="${esc(amnNm(z.o,z.K))}"><img data-ik="${esc(P[0])}" alt="">${P.length>1?`<em>${toFa(P.length)}</em>`:''}</span>`:''}<button type="button" class="amnrb" data-act="invOpenA" data-cu="${c.id}" data-tx="${z.t.id}"><span class="tx"><b>${esc(amnNm(z.o,z.K))}</b><small>سند ${toFa(z.t.no||'')}، ${esc(D.fa)}، ${rpDaysTx(z.t.date)}</small></span><em>${amnQ(z.o,z.K)}</em></button>${ok?`<button type="button" class="amng" data-act="amnGive" data-cu="${c.id}" data-tx="${z.t.id}" data-k="${z.K}" data-i="${z.i}">تحویل شد</button>`:''}</div>${last?amnPhH(amnPhK(z.t),{k:'amn',cu:c.id,tx:z.t.id},ok):''}`}).join('')}</div>
     ${ok&&L.length>1?`<button type="button" class="amna" data-act="amnGive" data-cu="${c.id}" data-all="1">${ic('check')}همه را تحویل دادم</button>`:''}</div>`}
 const rpDaysTx=d=>{const n=Math.max(0,Math.round((new Date(todayISO())-new Date(d))/864e5));return n?toFa(n)+' روز':'امروز'};
 /* برچسب فهرست مشتریان */
@@ -70,3 +70,20 @@ RPF.amn=function(){const C=RPC.amn,v=C.v||'o',s=v==='d'?2:1,R=[];CU().filter(c=>
    +(R.length?`<div class="rpls">${R.map(({c,t,o,K})=>{const r=Math.round(+cuBal(c).R||0),dd=v==='d'?'تحویل '+amnWhen({at:o.amn.d,by:o.amn.db}):rpDaysTx(t.date)+' امانت';
        return rpRow({av:rpAv(c),t:esc(cuName(c))+' · '+esc(amnNm(o,K)),s:`سند ${toFa(t.no||'')}، ${esc(dates(t.date).fa)}، ${esc(dd)}${r<0?'، بدهکار '+fmt(-r)+' تومان':'، حساب تسویه'}`,v:`<em class="a"><b>${amnQ(o,K).replace(/ .*/,'')}</b><small>${esc(amnQ(o,K).replace(/^\S+ /,''))}</small></em>`,at:` data-act="rpTx" data-cu="${c.id}" data-tx="${t.id}"`})}).join('')}</div>`
      :rpEmpty(v==='o'?'هیچ کالایی امانت نزد مغازه نیست':'امانت تحویل‌شده‌ای نیست'))};
+/* v126.8 عکس‌های امانت — صاحب اپ: «قسمت عکس هم که از طلا گرفته می‌شود می‌خواهم؛ بتوانم چند تا عکس اضافه کنم».
+   عکس‌های امانت مال کل سند است (مثل عکس زنجیر و پلاک کنار هم روی فاکتور): t.amnI / sv.amnI = کلید عکس‌ها. همان مسیر عکس‌های برنامه:
+   دکمه‌های دوربین و گالری (phPair، چندتایی)، پیش‌نمایش و تأیید (picOk)، ذخیره در galCtx با نوع GAL.k='amn'، نمایشگر بزرگ با حذف/چرخش/برش (zvOpen).
+   جاها: کارت امانت در تسویه، کارت بالای ردیف‌های سند (باز و ثبت‌شده)، کارت حساب مشتری (هر سند جدا) و نوار عکس فاکتور. */
+const amnPhK=t=>Array.isArray(t&&t.amnI)?t.amnI.filter(Boolean):[];
+function amnGalCtx(){const G=GAL||{};
+  if(G.w==='s'){if(!sv)return null;const c=svCu();return{keys:amnPhK(sv),ed:true,pre:'amn',set:K=>{sv.amnI=K;svKeep();if(!G.ck&&cur==='sell')setTimeout(()=>{try{svRe()}catch(_){}},0)},meta:{name:'امانت نزد مغازه'+(c?'، '+cuName(c):''),holder:'',amount:0,tn:'',src:'',date:sv.date,kind:'row'}}}
+  const c=custs.find(z=>String(z.id)===String(G.cu)),t=c&&(c.txs||[]).find(z=>String(z.id)===String(G.tx)&&!z.del);if(!t)return null;
+  return{keys:amnPhK(t),ed:amnCan(),pre:'amn',set:K=>{t.amnI=K;saveCu();memoClear();setTimeout(render,0)},meta:{name:'امانت نزد مغازه، '+cuName(c)+'، سند '+toFa(t.no||''),holder:'',amount:0,tn:'',src:'',date:t.date,kind:'row'}}}
+/* نوار عکس: کاشی هر عکس (زدن = نمایشگر بزرگ از همان عکس) + دوربین و گالری */
+function amnPhH(K,ref,ed){const R=esc(JSON.stringify(ref));if(!K.length&&!ed)return '';
+  return `<div class="amnps">${K.map((k,i)=>`<button type="button" class="amnt" data-act="amnPhV" data-i="${i}" data-ref="${R}" aria-label="عکس امانت ${toFa(i+1)}"><img data-ik="${esc(k)}" alt=""></button>`).join('')}${ed?phPair(ref,{cls:'amnpp'}):''}${!K.length?'<small class="amnpn">عکس طلای امانتی؛ چند عکس هم می‌شود</small>':''}</div>`}
+ACT.amnPhV=d=>{let r=null;try{r=JSON.parse(d.ref)}catch(_){}if(!r)return;GAL=r;zvOpen(+d.i||0)};
+/* کارت بالای ردیف‌های سند: w = s (سند باز) | v (سند ثبت‌شده) */
+function amnDocH(w,c,t){const src=w==='s'?sv:t;if(!src)return '';const L=[];(src.items||[]).forEach(o=>{if(amnOn(o))L.push({o,K:'it'})});(src.xr||[]).forEach(o=>{if(amnOn(o)&&amnOk(o,'xr'))L.push({o,K:'xr'})});const K=amnPhK(src);
+  if(!L.length&&!K.length)return '';const S=amnSum(L),ref=w==='s'?{k:'amn',w:'s'}:{k:'amn',cu:c.id,tx:t.id},ed=w==='s'||(!t.del&&amnCan());
+  return `<div class="amnd"><div class="amndh"><i class="amnhi">${ic('amn')}</i><span class="tx"><b>امانت نزد مغازه</b><small>${L.length?toFa(S.n)+' قلم، '+esc(amnSumTx(S))+'؛ تا تسویه حساب':'هیچ ردیفی تیک امانت ندارد'}${K.length?'، '+toFa(K.length)+' عکس':''}</small></span></div>${amnPhH(K,ref,ed)}</div>`}

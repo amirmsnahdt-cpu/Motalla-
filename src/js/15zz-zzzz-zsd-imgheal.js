@@ -11,7 +11,7 @@ const IMGKR=/^[A-Za-z0-9:_\-.]{1,120}$/;
 const imgTm=v=>{const t=Date.parse(v||'');return isNaN(t)?0:t};
 function imgRefs(days){const cut=Date.now()-(days||45)*864e5,S=new Set(),add=k=>{if(typeof k==='string'&&IMGKR.test(k)&&!/\.t$/.test(k))S.add(k)},ph=o=>{if(o)xrPh(o).forEach(add)};
   for(const c of custs||[]){if(!c||c.del)continue;if(c.sys==='cfg'){const g=c.gimg||{};for(const k in g)add(g[k]);continue}if(c.sys)continue;add(c.av);(c.idImgs||[]).forEach(add);
-    for(const t of c.txs||[]){if(!t||Math.max(imgTm(t.at),imgTm(t.at0))<cut)continue;for(const it of t.items||[])ph(it);for(const x of t.xr||[])ph(x);for(const p of t.pays||[])ph(p)}}
+    for(const t of c.txs||[]){if(!t||Math.max(imgTm(t.at),imgTm(t.at0))<cut)continue;for(const it of t.items||[])ph(it);for(const x of t.xr||[])ph(x);for(const p of t.pays||[])ph(p);(t.amnI||[]).forEach(add)}}
   for(const e of entries||[])for(const z of (e&&e.settles)||[])if(!z.date||imgTm(z.date)>=cut)stImgs(z).forEach(add);
   for(const b of batches||[]){if(!b||imgTm(b.date)&&imgTm(b.date)<cut)continue;for(const it of b.items||[])itImgs(b,it).forEach(add)}
   return S}

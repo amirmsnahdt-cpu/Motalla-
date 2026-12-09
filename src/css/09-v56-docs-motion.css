@@ -8319,3 +8319,26 @@ i.atrp0{display:none}
 /* فهرست مشتریان */
 .amnrp{display:inline-flex;align-items:center;gap:3px;padding:0 6px;border-radius:99px;background:var(--goldbg);color:var(--gold);font-style:normal;font-weight:900;font-size:.95em;white-space:nowrap}
 .amnrp svg{width:12px;height:12px;flex:none}
+/* v126.8 عکس‌های امانت: نوار کاشی‌های مربع + دوربین و گالری هم‌اندازه */
+.amnps{display:flex;align-items:center;gap:7px;margin-top:9px;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain;padding-bottom:1px}
+.amnps::-webkit-scrollbar{display:none}
+.amnt{flex:none;width:52px;height:52px;padding:0;border:0;border-radius:13px;overflow:hidden;background:var(--seg);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--gold) 45%,transparent);cursor:zoom-in}
+.amnt img{width:100%;height:100%;object-fit:cover;display:block}
+.amnps .php2.amnpp{gap:7px}
+.amnps .php2.amnpp .php2b{flex-direction:column;gap:2px;width:52px;height:52px;padding:0;border-radius:13px;font-size:10.5px}
+.amnps .php2.amnpp .php2b svg{width:19px;height:19px}
+.amnps .php2.amnpp .php2b span{display:inline}
+.amnpn{flex:1;min-width:0;font-size:11.5px;color:var(--mut);line-height:1.5}
+.amnd{margin:0 0 10px;padding:11px 12px;border-radius:18px;background:var(--goldbg);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--gold) 35%,transparent)}
+.amndh{display:flex;align-items:center;gap:9px}
+.amndh .amnhi{width:34px;height:34px;border-radius:11px}
+.amndh .amnhi svg{width:19px;height:19px}
+.amndh .tx{min-width:0;display:flex;flex-direction:column;gap:1px}
+.amndh .tx b{font-size:13.5px;font-weight:900;color:var(--ink)}
+.amndh .tx small{font-size:11.5px;color:var(--mut)}
+.amnri{flex:none;position:relative;width:42px;height:42px;border-radius:11px;overflow:hidden;background:var(--seg);cursor:zoom-in}
+.amnri img{width:100%;height:100%;object-fit:cover;display:block}
+.amnri em{position:absolute;bottom:2px;left:2px;min-width:15px;height:15px;padding:0 3px;border-radius:8px;background:#000a;color:#fff;font-style:normal;font-size:9.5px;font-weight:900;line-height:15px;text-align:center}
+.amndn{margin:8px 0 0;font-size:11.5px;font-weight:900;color:var(--gold)}
+.amnc .amnps{margin:2px 0 4px;padding-top:8px;border-top:1px dashed color-mix(in srgb,var(--gold) 28%,transparent)}
+.amnks .amnps{margin-top:8px}

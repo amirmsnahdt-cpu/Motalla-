@@ -175,6 +175,7 @@ function invDoc(c,t,o){o=o||{};const PF=o.prof||invProf(t),S=o.S?invClean({...IN
       sd:m||jam?xsd:0,c:{w:[(g?wFmt(q):qFmt(q))+' <u>'+esc(u)+'</u>'],ay:[g?toFa(ay):''],w7:[g?wFmt(gq?wA:w7)+(S.rsd&&xgs?' '+sdH(xgs):''):''],rt:[rv?fmt(rv):''],gv:[''],aj:[aj?[+x.ajP?toFa(String(+x.ajP))+'٪':'',jam?fmt(jam):''].filter(Boolean).join(' + '):''],pp:[(aj||x.pul&&x.t==='sell')&&+x.pp?ppT(+x.pp):''],tx:['']},am:m||jam?nm(x.amount):gq?'—':acc,av:m||jam?+x.amount||0:0,dl:!m&&!jam});
     /* v112.4 (صاحب اپ: «عکس طلاهایی که از مشتری خریده می‌شود در فاکتور چاپ شود»): عکس ردیف‌های خرید و دریافت طلا (پیش‌بارگذاری‌شده در INVIMG) */
     if(S.bph&&!pv&&(x.t==='buy'||x.t==='sell'||(x.t!=='sell'&&g)))xrPh(x).forEach(k=>{const im=INVIMG.get(k);if(im)PHL.push({im,f:x.t==='buy'?'b':x.t==='in'?'r':x.t==='sell'?'s':'o',n:esc(nl(xrLab(x))+dsP(x)),w:(g?wFmt(q):qFmt(q))+' '+esc(u)})})});
+  /* v126.8 عکس‌های امانت نزد مغازه در همان نوار عکس فاکتور */if(S.bph)amnPhK(t).forEach(k=>{const im=INVIMG.get(k);if(im)PHL.push({im,f:'a',n:'امانت نزد مغازه',w:''})});
   let inS=0,outS=0,pvS=0,offR=0;const PY={i:[],o:[]};
   pays.forEach((p,pi)=>{const a=pAmt(p);if(!a){/* v121.6: چک امانی — ردیف با «امانی» بدون مبلغ در جمع */if(p.m==='chk'&&chkV(p)){const o=chkOut(p),bx=[p.cbr?'شعبه '+esc(p.cbr):'',p.cac?'حساب '+esc(toFa(p.cac)):''].filter(Boolean).join('، ');PY[o?'o':'i'].push({sd:0,n:esc(nl(pyLab(p,1)).replace(/^(دریافت|پرداخت)\s*/,'')),py:o?'پرداخت':'دریافت',off:0,e:['مبلغ چک '+fmt(chkV(p))+' تومان',bx],am:'امانی',av:0})}return}if(PG.sp.has(pi)){pvS+=a;GR.p.push({n:esc(nl(pyLab(p,1))),sdw:a,e:[],am:nm(a)});return}
     const k=a>0?'دریافت':'پرداخت',off=p.m==='adj'&&p.why==='تخفیف'||p.m==='off',ds=off?'تخفیف':(esc(nl(pyLab(p,1)).replace(/^(دریافت|پرداخت)\s*/,''))||k)+invHold(p);if(a>0){inS+=a;if(off)offR=1}else outS-=a;
@@ -465,8 +466,9 @@ function pvCpBtn(html){const T=document.querySelector('#pv .pvt');if(!T)return;l
 ACT.pvCp=d=>{PVCP=Math.max(1,Math.min(PVCPM,PVCP+(+(d&&d.d)||0)));pvCpBtn(window.__pv||'x');try{navigator.vibrate&&navigator.vibrate(6)}catch(_){}};
 /* v113.4 عنوان نوار عکس‌ها از روی آن‌چه در آن هست: فروخته/تحویل‌داده، خریده/دریافتی */
 function phTtl(L){const h=f=>L.some(r=>r.f===f),A=[h('s')&&'فروخته‌شده',h('o')&&'تحویل‌داده‌شده'].filter(Boolean),B=[h('b')&&'خریداری‌شده',h('r')&&'دریافتی'].filter(Boolean),j=a=>a.join(' و ');
-  return !B.length?'عکس کالاهای '+j(A)+' به مشتری':!A.length?'عکس طلاهای '+j(B)+' از مشتری':'عکس کالاهای '+j(A)+' به مشتری و '+j(B)+' از مشتری'}
-async function invImgLoad(t){if(!t)return;const K=[];[...(t.xr||[]),...(t.items||[])].forEach(x=>{if(x)xrPh(x).forEach(k=>{if(k&&!INVIMG.has(k)&&!K.includes(k))K.push(k)})});
+  /* v126.8 عکس‌های امانت (f:'a') */if(!A.length&&!B.length)return 'عکس طلای امانت نزد مغازه';const am=h('a')?' و امانت نزد مغازه':'';
+  return (!B.length?'عکس کالاهای '+j(A)+' به مشتری':!A.length?'عکس طلاهای '+j(B)+' از مشتری':'عکس کالاهای '+j(A)+' به مشتری و '+j(B)+' از مشتری')+am}
+async function invImgLoad(t){if(!t)return;const K=[];[...(t.xr||[]),...(t.items||[])].forEach(x=>{if(x)xrPh(x).forEach(k=>{if(k&&!INVIMG.has(k)&&!K.includes(k))K.push(k)})});/* v126.8 عکس‌های امانت */amnPhK(t).forEach(k=>{if(!INVIMG.has(k)&&!K.includes(k))K.push(k)});
   await Promise.all(K.map(async k=>{try{const d=await imgGet(k);if(!d)return;const im=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=d});
     const sc=Math.min(1,700/Math.max(im.naturalWidth||1,im.naturalHeight||1)),cv=document.createElement('canvas');cv.width=Math.max(1,Math.round(im.naturalWidth*sc));cv.height=Math.max(1,Math.round(im.naturalHeight*sc));
     cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);INVIMG.set(k,cv.toDataURL('image/jpeg',.82))}catch(e){}}))}
