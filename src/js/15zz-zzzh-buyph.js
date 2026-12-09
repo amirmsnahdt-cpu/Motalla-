@@ -40,7 +40,7 @@ const bphW=k=>{k=String(k||'');const g=k[0],A=k.slice(1),z=BPHK.find(r=>r[0]===k
   if(k==='mQ')return {ph:'عکس چک',ok:'تأیید و ثبت چک',w:'چک'};if(g==='m')return {ph:'عکس رسید',ok:'تأیید و ثبت',w:z[1]||'این ردیف'};return {ph:'عکس',ok:'تأیید و ثبت',w:'این ردیف'}};
 /* ردیفی که الان در پنل باز است */
 const bphCur=()=>{const a=sv&&sv.qa;if(!a)return null;const K=stKind();return K==='xr'?a.x:K==='it'||K==='ab'?a:K==='py'?a.p:null};
-function bphBtn(ed,o,K){K=K||bphKO(o);const fin=bphFin(o,K),ref=fin?{k:'row',fin:bphKey(o,K)}:{k:'row',rc:1},t=fin?'عکس و '+(ed?'ذخیره':'ثبت'):'عکس رسید';
+function bphBtn(ed,o,K){K=K||bphKO(o);const fin=bphFin(o,K);/* v127.0: کالای تازه با عکس (15zz-zzzz-zsh) → همان عکس برای تأیید */if(fin&&typeof gnphFor==='function'){const gp=gnphFor(o);if(gp)return gnphBtn(ed,gp)}const ref=fin?{k:'row',fin:bphKey(o,K)}:{k:'row',rc:1},t=fin?'عکس و '+(ed?'ذخیره':'ثبت'):'عکس رسید';
   return `<label class="stnx go stcam" data-gref="${esc(JSON.stringify(ref))}" aria-label="${t}">${ic('cam')}<span>${t}</span><input type="file" accept="image/*" capture="environment" data-galadd="1" hidden></label>`}
 /* بی‌عکس: اگر دکمه «عکس و ثبت» روی صفحه است همان دوربین باز می‌شود (همان لمس کاربر)، وگرنه پیام */
 function bphOpen(L,fs){const I=L&&L.querySelector('input[type=file]');if(!I)return false;/* شنونده data-gref (15b) با همین کلیک GAL را از نو می‌سازد؛ fs باید در خود برچسب باشد */try{const r=JSON.parse(L.dataset.gref);if(fs)r.fs=1;L.dataset.gref=JSON.stringify(r);GAL=r}catch(_){}try{I.click()}catch(_){}return true}

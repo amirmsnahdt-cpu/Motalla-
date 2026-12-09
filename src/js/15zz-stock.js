@@ -58,7 +58,11 @@ function gdEx(k){if(!k)return '';const st=gdStkTx(k),o=gdStockAll().get(k),f=gdF
 function gdFeeKeep(x){if(!gdNamed(x)||!(x.t==='buy'||x.t==='in'))return;const b=+x.fb||0,s=+x.fs||0;if(!b&&!s)return;const r=cfgRec(1),o=(r.gfee||{})[x.cat]||{},n={b:b||+o.b||0,s:s||+o.s||0};
   if(+o.b===n.b&&+o.s===n.s)return;r.gfee={...(r.gfee||{}),[x.cat]:n};window.__gsc=null}
 /* پله‌های اختیاری «فی خرید / فی فروش» برای دریافت و خرید کالای نام‌دار */
-const gdFeeSteps=x=>gdNamed(x)&&(x.t==='buy'||x.t==='in')?[stS('fb','فی خرید','','dec',()=>x.fb!=null&&x.fb!==''?x.fb:((gdFee(x.cat)||{}).b||''),v=>x.fb=v,{opt:1,fm:v=>+v?feeTx(v):null,ph:'فی خرید · تا ۱۰۰ = درصد، بیشتر = تومان'}),stS('fs','فی فروش','','dec',()=>x.fs!=null&&x.fs!==''?x.fs:((gdFee(x.cat)||{}).s||''),v=>x.fs=v,{opt:1,fm:v=>+v?feeTx(v):null,ph:'فی فروش · تا ۱۰۰ = درصد، بیشتر = تومان'})]:[];
+/* v127.0 (مالک: «اجرتی که در دریافت از همکار می‌خوره خودکار روی فی خرید بنشیند؛ فی خرید را دوباره نزنم، فقط فی فروش»):
+   فی خرید ردیف دریافت/پرداخت طلا = اجرت همان ردیف — درصد اجرت، یا اجرت تومانی ÷ وزن (تومان هر گرم). x.fb خالی = خودکار؛ عدد دیگری بزنند = دستی و دیگر دنبال اجرت نمی‌رود */
+const fbAj=x=>{if(!x||!xrAjOn(x))return 0;if(+x.ajP>0)return Math.round(+x.ajP*100)/100;const w=+x.w||0,t=+x.ajT||0;if(!(t>0&&w>0))return 0;const g=Math.round(t/w);return g>100?g:0};
+const fbAuto=x=>!(x.fb!=null&&x.fb!=='')&&fbAj(x)>0;
+const gdFeeSteps=x=>gdNamed(x)&&(x.t==='buy'||x.t==='in')?[stS('fb','فی خرید','','dec',()=>x.fb!=null&&x.fb!==''?x.fb:(fbAj(x)||(gdFee(x.cat)||{}).b||''),v=>{const a=fbAj(x);x.fb=a>0&&+v===a?'':v},{opt:1,fm:v=>+v?feeTx(v)+(fbAuto(x)?' · از اجرت':''):null,ph:fbAj(x)?'فی خرید · خودکار همان اجرت؛ اگر فرق دارد بزنید':'فی خرید · تا ۱۰۰ = درصد، بیشتر = تومان'}),stS('fs','فی فروش','','dec',()=>x.fs!=null&&x.fs!==''?x.fs:((gdFee(x.cat)||{}).s||''),v=>x.fs=v,{opt:1,fm:v=>+v?feeTx(v):null,ph:'فی فروش · تا ۱۰۰ = درصد، بیشتر = تومان'})]:[];
 
 /* ---------- پنجره «فی و موجودی» ---------- */
 let GI=null;

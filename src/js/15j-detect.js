@@ -134,7 +134,7 @@ ACT.gdnSave=()=>{const n=$('gdnN'),k=clean(n?n.value:GN.k);if(!k){toast('نام 
   const c=GN.c,fb=+decIn(toEn(($('gdnB')||{}).value||'').replace(/,/g,''))||0,fs=+decIn(toEn(($('gdnS')||{}).value||'').replace(/,/g,''))||0,cn=!!($('gdnC')||{}).checked;
   if(fb>0&&fs>0&&(fb<=100)===(fs<=100)&&fs<fb){askWarn({t:'فی فروش از فی خرید کمتر است',h:'فی خرید <b>'+feeTx(fb)+'</b> و فی فروش <b>'+feeTx(fs)+'</b>؛ با این فی، فروش این کالا ضرر است.',ok:'اصلاح می‌کنم'});return}
   if(fb||fs||cn){const r=cfgRec(1);if(fb||fs)r.gfee={...(r.gfee||{}),[k]:{b:fb,s:fs}};if(cn&&c!=='سکه'&&c!=='ارز')r.gcnt={...(r.gcnt||{}),[k]:1}}
-  /* v120.6: عکس کالا (15zz-zzzu) با همان ذخیره dkNew می‌نشیند */if(GN.img){const r=cfgRec(1);r.gimg={...(r.gimg||{}),[k]:GN.img}}
+  /* v120.6: عکس کالا (15zz-zzzu) با همان ذخیره dkNew می‌نشیند */if(GN.img){const r=cfgRec(1);r.gimg={...(r.gimg||{}),[k]:GN.img};/* v127.0: آخر ردیف همین عکس برای تأیید (15zz-zzzz-zsh) */GNPH={k,key:GN.img,at:Date.now()}}
   GN=null;gdnClose();ACT.dkNew({c,k})};
 ACT.dkNew=d=>{qaRead();const a=sv.qa,k=clean(d.k||a.q||''),c=d.c;if(d.k)a.q=k;if(!k)return;a.nc=0;const r=cfgRec(1);
   if(c==='سکه'||c==='ارز'){r.xa=(r.xa||[]).filter(o=>o.k!==k).concat([{k,t:k,s:k,u:c==='ارز'?'واحد':'عدد',c:c==='ارز'?'f':'c'}]);saveCu();xaSync();toast('«'+k+'» به '+c+'‌ها اضافه شد');ACT.dkF({id:'a:'+k});return}

@@ -8313,3 +8313,58 @@ i.atrp0{display:none}
 /* v126.9: روی گوشی باریک برچسب امانت فقط آیکن است (به کادر مبلغ نمی‌خورد) */
 .d6k.amtg>span{white-space:nowrap}
 @media (max-width:360px){.d6k.amtg>span{display:none}.d6k.amtg{padding-inline:6px}.d6k.amtg svg{width:13px;height:13px}}
+/* ===== v127.0 سند همکار: وزن خالص ۷۵۰، عکس فاکتور طرف حساب، خواندن ردیف‌ها از عکس فاکتور، عکس کالای تازه ===== */
+.d6r .d6t .pyat.n7{color:var(--ink);background:color-mix(in srgb,#c9992e 17%,transparent)}
+.n7s{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin:0 2px 10px}
+.n7c{display:flex;flex-direction:column;gap:2px;min-width:0;padding:10px 13px;border-radius:16px;background:var(--card);box-shadow:0 0 0 1px var(--line),0 8px 18px -16px rgba(19,40,79,.4)}
+.n7c small{font-size:11px;font-weight:750;color:var(--mut)}
+.n7c b{display:flex;align-items:baseline;gap:4px;font-size:19px;font-weight:900;color:var(--blu);font-variant-numeric:tabular-nums}.n7c.out b{color:#c0283a}
+.n7c b i{font-style:normal;font-size:11px;font-weight:750;color:var(--mut)}
+.n7c em{font-style:normal;font-size:11px;font-weight:650;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fvs{display:flex;align-items:center;gap:11px;width:calc(100% - 4px);margin:0 2px 10px;padding:9px 12px;border:0;border-radius:16px;background:var(--card);box-shadow:0 0 0 1px var(--line),0 8px 18px -16px rgba(19,40,79,.4);font:inherit;color:var(--ink);text-align:start;cursor:pointer}
+.fvs.e{background:transparent;box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--blu) 30%,var(--line));border-style:dashed}
+.fvs .fvth{display:flex;flex:none}.fvs .fvth img{width:38px;height:38px;border-radius:10px;object-fit:cover;background:var(--line);box-shadow:0 0 0 2px var(--card)}.fvs .fvth img+img{margin-inline-start:-14px}
+.fvs .fvth.e{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;color:var(--blu);background:color-mix(in srgb,var(--blu) 11%,var(--card))}.fvs .fvth.e svg{width:20px;height:20px}
+.fvs .tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}.fvs .tx b{font-size:13.5px;font-weight:850}.fvs .tx small{font-size:11px;font-weight:650;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fvs>svg{width:16px;height:16px;flex:none;color:var(--mut);transform:scaleX(-1)}
+#sheet .sct.f>i{color:var(--blu);background:color-mix(in srgb,var(--blu) 12%,var(--card))}
+#sheet .fvw{gap:12px}
+#sheet .fvk{display:flex;gap:10px;align-items:flex-start;padding:11px 13px;border-radius:16px}
+#sheet .fvk>i{width:30px;height:30px;flex:none;border-radius:10px;display:grid;place-items:center;color:#fff}#sheet .fvk>i svg{width:16px;height:16px}
+#sheet .fvk span{display:flex;flex-direction:column;gap:2px;min-width:0}#sheet .fvk b{font-size:13px;font-weight:850}#sheet .fvk small{font-size:11px;font-weight:650;line-height:1.7;color:var(--mut)}
+#sheet .fvk.ok{background:color-mix(in srgb,#15803d 11%,var(--card))}#sheet .fvk.ok>i{background:#15803d}#sheet .fvk.ok b{color:#15803d}
+#sheet .fvk.w{background:color-mix(in srgb,#d97706 13%,var(--card))}#sheet .fvk.w>i{background:#d97706}#sheet .fvk.w b{color:#a16207}
+#sheet .fvk.n{background:color-mix(in srgb,var(--mut) 10%,var(--card))}#sheet .fvk.n>i{background:var(--mut)}
+#sheet .fvl{display:flex;flex-direction:column;gap:9px}
+#sheet .fvr{display:flex;flex-direction:column;gap:7px;padding:10px;border-radius:16px;background:var(--card);box-shadow:0 0 0 1px var(--line);opacity:.55;transition:opacity .2s,box-shadow .2s;animation:bf3Up .34s cubic-bezier(.2,.9,.3,1) both;animation-delay:calc(var(--i,0)*28ms)}
+#sheet .fvr.on{opacity:1;box-shadow:0 0 0 1.5px color-mix(in srgb,var(--blu) 30%,var(--line)),0 8px 18px -16px rgba(19,40,79,.45)}
+#sheet .fvr.on.wr{box-shadow:0 0 0 1.5px #e0a030,0 8px 18px -16px rgba(120,80,10,.45)}
+#sheet .fvr1{display:flex;align-items:center;gap:8px;min-width:0}
+#sheet .fvck{flex:none;width:30px;height:30px;border-radius:10px;border:0;display:grid;place-items:center;background:color-mix(in srgb,var(--mut) 14%,var(--card));color:transparent;cursor:pointer}
+#sheet .fvck svg{width:16px;height:16px}#sheet .fvr.on .fvck{background:var(--blu);color:#fff}
+#sheet .fvn{flex:1;min-width:0;height:36px;border:0;border-radius:11px;padding:0 10px;background:var(--bg);color:var(--ink);font:inherit;font-size:13.5px;font-weight:800}
+#sheet .fvsd{flex:none;height:30px;padding:0 11px;border:0;border-radius:99px;font:inherit;font-size:12px;font-weight:850;cursor:pointer;color:var(--blu);background:color-mix(in srgb,var(--blu) 12%,var(--card))}
+#sheet .fvsd.out{color:#c0283a;background:color-mix(in srgb,#c0283a 11%,var(--card))}
+#sheet .fvim{display:block;width:100%;max-height:44px;object-fit:contain;object-position:right center;border-radius:9px;background:#fff;box-shadow:0 0 0 1px var(--line)}
+#sheet .fvr3{display:grid;grid-template-columns:1.25fr 1fr .9fr;gap:7px}
+#sheet .fvr3 label{display:flex;flex-direction:column;gap:2px;min-width:0;padding:5px 9px;border-radius:11px;background:var(--bg)}
+#sheet .fvr3 small{font-size:10.5px;font-weight:750;color:var(--mut)}
+#sheet .fvr3 input{width:100%;min-width:0;border:0;padding:0;background:transparent;color:var(--ink);font:inherit;font-size:15px;font-weight:900;text-align:right;font-variant-numeric:tabular-nums;box-shadow:none}
+#sheet .fvx{display:flex;flex-wrap:wrap;align-items:center;gap:6px}#sheet .fvx small{font-size:11px;font-weight:750;color:#a16207}
+#sheet .fvx button{height:28px;padding:0 10px;border:0;border-radius:99px;font:inherit;font-size:12px;font-weight:850;color:var(--ink);background:color-mix(in srgb,#d97706 12%,var(--card));cursor:pointer}#sheet .fvx button.on{color:#fff;background:#d97706}
+#sheet .fvg{font-size:11px;font-weight:700;color:var(--mut);padding-inline:4px}
+#qa .stnx.stgph .gpt{display:block;width:26px;height:26px;flex:none;border-radius:8px;overflow:hidden;box-shadow:0 0 0 2px rgba(255,255,255,.75)}#qa .stnx.stgph .gpt img{width:100%;height:100%;object-fit:cover;display:block}
+#sheet .gph{display:flex;flex-direction:column;gap:12px}
+#sheet .gphi{position:relative;min-height:220px;max-height:52dvh;border-radius:20px;overflow:hidden;background:#0b1220;display:grid;place-items:center}
+#sheet .gphi img{display:block;max-width:100%;max-height:52dvh;object-fit:contain;opacity:0;transition:opacity .25s}#sheet .gphi.on img{opacity:1}#sheet .gphi.on .scsp{display:none}
+#sheet .gphr{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}#sheet .gphr small{font-size:12px;font-weight:750;color:var(--mut)}
+#sheet .gphi .scsp{position:absolute}
+#sheet .fvg{display:flex;flex-wrap:wrap;align-items:center;gap:5px 8px}#sheet .fvg>svg{width:14px;height:14px;color:#15803d}
+#sheet .fvgn{display:flex;flex-wrap:wrap;align-items:center;gap:5px}#sheet .fvgn small{font-size:11px;font-weight:750;color:var(--mut)}
+#sheet .fvgn button{height:26px;padding:0 9px;border:0;border-radius:99px;font:inherit;font-size:11.5px;font-weight:800;color:var(--blu);background:color-mix(in srgb,var(--blu) 10%,var(--card));cursor:pointer;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#sheet .fvr .fvr1 input.fvn{height:36px;min-height:0;padding:0 10px;border:0;border-radius:11px;background:var(--bg);box-shadow:none;font-size:13.5px;font-weight:800;line-height:36px}
+#sheet .fvr .fvr3 input{height:22px;min-height:0;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;font-size:15px;line-height:22px}
+#sheet .fvr .fvr3 label{padding:5px 9px 4px;gap:0}
+#sheet .fvr input:focus{box-shadow:none;outline:none}#sheet .fvr .fvr3 label:focus-within,#sheet .fvr .fvr1 input.fvn:focus{box-shadow:var(--bfr2)}
+.d6r .d6t .pyat.n7{white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis;font-size:11px}
+@media (max-width:360px){.d6r .d6t .pyat.n7{font-size:10px;padding:1px 6px}}
