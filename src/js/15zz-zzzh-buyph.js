@@ -24,7 +24,7 @@ const bphOn=k=>!!k&&!!bphUsr(k,(typeof ME!=='undefined'&&ME&&ME.username)||'');
 const bphA=a=>a==='gold'?'G':(XA[a]||{}).k==='f'?'F':'C';
 const bphKO=o=>o.t!=null?'xr':o.m!=null&&('dir' in o||'amount' in o)?'py':'it';
 /* بخشِ هر ردیف: K = it (کالا/آبشده)، xr (طلا/سکه/ارز)، py (وجه) */
-function bphKey(o,K){if(!o)return '';K=K||bphKO(o);
+function bphKey(o,K){if(!o)return '';if(o.hv||o.hm)return '';K=K||bphKO(o);
   if(typeof dkBk==='function'&&dkBk())return K==='py'&&!['adj','off','disc','prev','wd','lnk'].includes(o.m)?'mB':'';
   if(K==='py'){const m=o.m,out=o.dir?o.dir==='out':pAmt(o)<0;return m==='cash'?(out?'mCo':'mCi'):m==='pos'?'mP':m==='hav'?(out?'mHo':'mHi'):m==='cust'||m==='dep'||m==='nm'?'mU':m==='chk'?'mQ':m==='bkx'?'mB':''}
   if(K==='xr'){if(o.pv||o.cat==='مانده قبلی')return '';const A=bphA(o.a);if(o.t==='in'||o.t==='out')return (o.t==='in'?'i':'o')+A;if(o.t!=='sell'&&o.t!=='buy')return '';const p=o.t==='sell'?'s':'b';

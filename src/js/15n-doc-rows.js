@@ -208,7 +208,7 @@ function itDet(it,rate,tax,saved){const c=saved&&it.tot!=null?{gold:+it.gold||0,
     r?'مظنه: '+fmt(Math.round(r*MZK))+' تومان':'',c.gold?'بهای طلا: '+dtT(c.gold):'',c.tax?'مالیات: '+dtT(c.tax):'',shEff(it),
     it.lab?'آزمایشگاه '+esc(it.lab):'',it.ang?'انگ '+esc(it.ang):''].filter(Boolean).join(' · ')}
 function xrDet(x,C,rate){const g=x.a==='gold',m=x.t==='sell'||x.t==='buy',u=g?'گرم':((XA[x.a]||{}).u||'واحد'),ay=+x.ay||750,q=C.q!=null?C.q:x.q750!=null?+x.q750:(g?Math.round((+C.n||0)*ay/750*1000)/1000:C.n),r=+x.mz?(+x.mz)/MZK:(+rate||0),aj=C.q0!=null;
-  const nm={sell:'فروش',buy:'خرید',in:'دریافت',out:'پرداخت (تحویل)'}[x.t]||x.t,kn=g?(x.cat||'متفرقه'):((XA[x.a]||{t:x.a}).t);
+  const nm={sell:'فروش',buy:'خرید',in:'دریافت',out:'پرداخت (تحویل)'}[x.t]||x.t,kn=g?(x.hv?(x.t==='in'?'حواله طلا به «':'حواله طلا از «')+(x.cuName||'')+'»':x.cat||'متفرقه'):((XA[x.a]||{t:x.a}).t);
   /* قیمت طلا: با مظنه = هر گرم ۱۸ و عیار قیمت ۷۵۰؛ نرخ دستی هر گرم = همان نرخ با عیار خود ردیف */
   const pM=g&&(x.pgM||!r),pr=pM?+C.pg||0:r;
   return ['تشخیص: '+nm+(x.pul?' پولی':''),'شرح: '+esc(kn)+esc(dsP(x)),

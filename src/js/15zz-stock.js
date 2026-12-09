@@ -34,7 +34,7 @@ function gdStockAll(cut,F){if(!cut&&!F&&window.__gsc)return window.__gsc;const M
     /* v115.7: آبشده شرطی که فروخته/تحویل شده از موجودی شرطی کم می‌شود (نه آبشده)؛ وقتی عیارش ثبت شد همان‌جا به آبشده منتقل می‌شود (مثل ورودی‌اش) */
     const shOut=(o,w)=>{if(!(o.sh===1||(o.sh===2&&o.sht)))return false;mv(STK_SH,-w,0,at,0,dt);if(o.sh===2){mv(STK_SH,w,0,o.sht,0);mv('آبشده',-w,0,o.sht,0)}return true};
     (t.items||[]).forEach((it,i)=>{cx={c,t,o:it,i:'i'+i};if(it.ab&&shOut(it,+it.w||0))return;mv(it.k,-(+it.w||0),-(+it.cnt||0),at,0,dt)});
-    for(const [xi,x] of (t.xr||[]).entries()){if(!x||x.pul||x.cat==='مانده قبلی')continue;cx={c,t,o:x,i:'x'+xi};const s=x.t==='buy'||x.t==='in'?1:-1;
+    for(const [xi,x] of (t.xr||[]).entries()){if(!x||x.pul||x.hv||x.cat==='مانده قبلی')continue;cx={c,t,o:x,i:'x'+xi};const s=x.t==='buy'||x.t==='in'?1:-1;
       if(x.a==='gold'){if(x.cat==='مانده قبلی')continue;
         if(x.cat==='آبشده'&&s<0&&!x.pz&&shOut(x,xrWt(x)))continue;
         if(x.cat==='آبشده'&&s>0&&!x.pz&&(x.sh===1||(x.sh===2&&x.sht))){const w=xrWt(x);mv(STK_SH,w,0,at,1,dt);if(x.sh===2){mv(STK_SH,-w,0,x.sht,0);mv('آبشده',w,0,x.sht,1)}continue}

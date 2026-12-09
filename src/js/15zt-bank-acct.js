@@ -149,7 +149,7 @@ function lnkOrph(){const now=new Date().toISOString(),CI=new Map(custs.map(c=>[S
 /* v117.0 (صاحب اپ، سند طرف مقابل با پیام «ویرایش از سند اصلی»: «می‌خواهم از هر دو طرف بشود حذف کرد تخصیص را»):
    حذف سند طرف مقابل (t.lk) = همان حواله از سند اصلی برداشته می‌شود (ویرایش عادی سند اصلی بدون آن ردیف، پس این طرف هم با آن می‌رود).
    اگر سند اصلی جز همین حواله ردیفی نداشت، کل سند اصلی (و همه طرف‌های مقابلش) حذف می‌شود. «بازگردانی» هم دارد. */
-function lkDelBoth(t,mc){if(!t||!t.lk||t.bl||t.pd||t.del)return false;
+function lkDelBoth(t,mc){if(!t||!t.lk||t.bl||t.pd||t.del)return false;if((t.xr||[]).some(x=>x&&x.hm))return ghvDelBoth(t,mc);/* v127.1 حواله طلا */
   const C=custs.find(z=>String(z.id)===String(t.lk.cu)),T=C&&(C.txs||[]).find(z=>String(z.id)===String(t.lk.tx)&&!z.del);
   const one=()=>{t.del=true;t.delAt=new Date().toISOString();t.delBy=who();saveCu();logA('cust','حذف حواله',(mc?cuName(mc):'')+' | سند '+toFa(t.no||''));const v=$('view'),y=v.scrollTop;render();if(v)v.scrollTop=y;toast('حذف شد')};
   if(!C||!T){askConfirm('سند اصلی این حواله پیدا نشد؛ همین طرف حذف شود؟','حذف',one);return true}

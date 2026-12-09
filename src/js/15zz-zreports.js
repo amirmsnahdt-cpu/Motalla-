@@ -26,7 +26,7 @@ function rpDocs(bk){const[f,t]=rpRange(),L=[];for(const c of CU()){if(!bk&&c.grp
    rpDocSum: جمع‌های یک سند برای دفتر روزنامه و کارکرد اشخاص — فروش، خرید، دریافت، پرداخت (تومان)، دریافت/تحویل طلا (گرم، همان وزن سند xrWt) و مانده قبلی جدا.
      سندهای قدیمی غیر از inv (دریافت وجه تسویه واریزی pin، پرداخت pout، خرید/فروش و دریافت/تحویل طلای قدیم) هم با همان معنا شمرده می‌شوند. */
 const rpPrim=t=>!!t&&!(t.lk||t.bd||t.pd||t.bl);
-const rpPv=o=>!!o&&(o.m==='prev'||o.cat==='مانده قبلی');
+const rpPv=o=>!!o&&(o.m==='prev'||o.cat==='مانده قبلی'||!!o.hv);
 function rpDocSum(t){const o={s:0,b:0,i:0,o:0,gi:0,go:0,pi:0,po:0};
   if(t.type!=='inv'){const a=+t.amount||0,w=+t.weight||0;if(t.type==='sell')o.s=a;else if(t.type==='buy')o.b=a;else if(t.type==='pin')o.i=a;else if(t.type==='pout')o.o=a;else if(t.type==='gin')o.gi=w;else if(t.type==='gout')o.go=w;return o}
   (t.items||[]).forEach(it=>{o.s+=+it.tot||0});
