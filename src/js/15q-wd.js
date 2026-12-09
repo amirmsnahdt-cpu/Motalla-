@@ -47,6 +47,21 @@ function wdParts(e,S,A){S=S||wdState(e);if(!S.pend)return [];A=A||allocMap();let
 /* ردیف تأییدشده «تسویه از مشتری» در سند فروشنده: عنوان سند دریافت پرداخت‌کننده (wk = wds<واریزی>.<تسویه>) */
 function wdSetDoc(p){const m=/^wds(.+)\.([^.]+)$/.exec(String(p.wk||''));if(!m)return '';const e=entries.find(x=>String(x.id)===m[1]),z=e&&(e.settles||[]).find(q=>String(q.id)===m[2]);if(!z||!z.byInv)return '';
   const c=custs.find(q=>String(q.id)===String(z.byInv.cu)),t=c&&(c.txs||[]).find(q=>String(q.id)===String(z.byInv.tx)&&!q.del);return t?invTitle(t):''}
+/* v126.2 (خواسته صاحب اپ: «عکس رسیدهایی که اضافه می‌شود در خود سند باید نشان داده شود»): ردیف‌های واریزی سند — «حواله از «بانک»»
+   (m:'wd'، تأییدشده) و «رفته برای واریز» — عکس رسیدشان را از همان‌جایی می‌گیرند که رسید ثبت شده: بخش بانکی = رسیدهای ردیف لیست پیگیری
+   (همه لیست‌هایی که آن بخش در آن‌هاست)، تسویه از مشتری = رسید خود تسویه + رسید ردیف «حواله به واریزی» در سند پرداخت‌کننده.
+   فقط نمایش است، چیزی ذخیره نمی‌شود؛ زدن روی عکس = همان نمایشگر عکس‌های ردیف (rowPhS) */
+let WDIM=null,WDIMB=null,WDIMV=-1;
+function wdItIx(){const v=DVN.m_batches||0;if(WDIM&&WDIMB===batches&&WDIMV===v)return WDIM;const M=new Map();
+  batches.forEach(b=>(b.items||[]).forEach(it=>{if(!it)return;const k=String(it.id);(M.get(k)||M.set(k,[]).get(k)).push({b,it})}));WDIM=M;WDIMB=batches;WDIMV=v;return M}
+function wdBkPh(id){const L=wdItIx().get(String(id));if(!L)return [];const K=[];L.forEach(({b,it})=>K.push(...itImgs(b,it)));return [...new Set(K.filter(Boolean))]}
+function wdStPh(z){if(!z)return [];const K=stImgs(z);if(z.byInv){const c=custs.find(q=>String(q.id)===String(z.byInv.cu)),t=c&&(c.txs||[]).find(x=>String(x.id)===String(z.byInv.tx)&&!x.del);
+  if(t)(t.pays||[]).forEach(p=>{if(p&&p.m==='dep'&&z.id!=null&&String(p.stlId)===String(z.id))K.push(...xrPh(p))})}return [...new Set(K.filter(Boolean))]}
+function wdStOf(eid,sk){const e=entries.find(x=>String(x.id)===String(eid)),S=(e&&e.settles)||[];return S.find(q=>q&&q.id!=null&&String(q.id)===String(sk))||S[+sk]||null}
+function wdPh(p){if(!p||p.m!=='wd')return [];const k=String(p.wk||'');let m=/^wds(.+)\.([^.]+)$/.exec(k);if(m)return wdStPh(wdStOf(m[1],m[2]));
+  m=/^wd(.+)$/.exec(k);return m?wdBkPh(m[1]):[]}
+/* عکس‌های یک ردیف پرداخت سند (ردیف واریز = رسیدهای واریزی) */
+const pyPhs=p=>p&&p.m==='wd'?wdPh(p):xrPh(p);
 /* مانده در انتظار واریز همه مشتری‌ها یک‌جا (فهرست مشتری‌ها و فیلتر): خانواده‌ها و ردیف‌های ارسال‌شده یک بار ساخته می‌شوند */
 let wdAL=new Map(),wdFR=new Map();/* v78.5: تخصیص‌شده / تخصیص‌نخورده هر مشتری (همراه wdMap ساخته می‌شود) */
 function wdMap(){const M=new Map(),R=wdRoots();wdAL=new Map();wdFR=new Map();if(!R.length)return M;const AM=allocMap();const V=validated(),FM=new Map(),IM=new Map();
@@ -89,9 +104,9 @@ function wdRowsHTML(c,no,txId){if(no==null||!c)return [];const A=allocMap(),view
   wdPendL(c,no).forEach(({e,S})=>{const D=dates(PD(e)),dl=esc(payLab(PD(e))||D.fa),depL=`<span class="d8eb d8lk" role="button" data-act="depGo" data-e="${e.id}">${ic('open')}<span>واریزی</span><small>${dl}</small></span>`;
     wdParts(e,S,A).forEach(o=>{const v=`<span class="d6e wdv"><small>${o.t==='s'?'در انتظار تأیید':'رفته برای واریز'}</small><span class="fz"><b${fitS(fmt(o.a))}>${fmt(o.a)}</b></span><i>تومان</i></span>`;
       if(o.t==='s'){const sub=[o.doc?'تسویه با '+esc(o.doc)+' در حساب «'+esc(o.nm)+'»':'تسویه از مشتری · بدون سند دریافت','وضعیت: پرداخت مستقیم به فروشنده · منتظر تأیید',o.tn?'پیگیری '+esc(toFa(o.tn)):'','تاریخ واریز: '+esc(D.fa)].filter(Boolean).join(' · ');
-        R.push(d6Row({ico:'swap',tag:'<em class="d6k k-wd">در انتظار تأیید</em>',b:esc(o.nm),sub,v,ex:view&&o.tx!=null?`<span class="d8eb d8lk" role="button" data-act="cuInv" data-cu="${esc(o.cu)}" data-tx="${esc(o.tx)}">${ic('inv')}<span>${esc(o.doc)}</span><small>${esc(o.nm)}</small></span>`:depL,key:'w'+e.id+o.k}));return}
+        R.push(d6Row({ico:'swap',phs:wdStPh(wdStOf(e.id,String(o.k).slice(1))),tag:'<em class="d6k k-wd">در انتظار تأیید</em>',b:esc(o.nm),sub,v,ex:view&&o.tx!=null?`<span class="d8eb d8lk" role="button" data-act="cuInv" data-cu="${esc(o.cu)}" data-tx="${esc(o.tx)}">${ic('inv')}<span>${esc(o.doc)}</span><small>${esc(o.nm)}</small></span>`:depL,key:'w'+e.id+o.k}));return}
       const sub=['وضعیت: '+String(o.st||'').replace(/ · /g,'، '),'تاریخ واریز: '+esc(D.fa),o.src?'منبع: '+esc(o.src):'',e.iban?'بانک: '+esc((ibanBank(e.iban)||'')+' '+String(e.iban).slice(-4)):'شبا ندارد',e.holder?'صاحب حساب: '+esc(e.holder):''].filter(Boolean).join(' · ');
-      R.push(wdSw(e,d6Row({ico:o.fr?'cal':'clock',tag:o.fr?'<em class="d6k k-wf">در لیست واریز</em>':'<em class="d6k k-wd">در انتظار تأیید</em>',b:'واریز به «'+esc(holdOf(e)||clean(e.name||'')||'مشتری')+'» · '+dl+(o.src?' · '+esc(o.src):''),sub,v:o.fr?v.replace('d6e wdv','d6e wdv wf').replace('رفته برای واریز','تخصیص نخورده · آزاد'):v.replace('رفته برای واریز','تخصیص‌شده'),ex:`<span class="wdab"><span class="d8eb" role="button" data-act="depGo" data-e="${e.id}">${ic('open')}<span>واریزی</span></span>${wdActs(e,o)}</span>`,key:'w'+e.id+o.k})))})});return R}
+      R.push(wdSw(e,d6Row({ico:o.fr?'cal':'clock',phs:o.k!=='r'&&o.ent!=null?wdBkPh(o.ent):[],tag:o.fr?'<em class="d6k k-wf">در لیست واریز</em>':'<em class="d6k k-wd">در انتظار تأیید</em>',b:'واریز به «'+esc(holdOf(e)||clean(e.name||'')||'مشتری')+'» · '+dl+(o.src?' · '+esc(o.src):''),sub,v:o.fr?v.replace('d6e wdv','d6e wdv wf').replace('رفته برای واریز','تخصیص نخورده · آزاد'):v.replace('رفته برای واریز','تخصیص‌شده'),ex:`<span class="wdab"><span class="d8eb" role="button" data-act="depGo" data-e="${e.id}">${ic('open')}<span>واریزی</span></span>${wdActs(e,o)}</span>`,key:'w'+e.id+o.k})))})});return R}
 /* v106.2: ردیف واریزی سند کشیده می‌شود — «حذف» (مبلغ به روز دیگر همان سند) و «مبلغ و روز» */
 const wdSw=(e,h)=>swW(h,{r:remCan()?[['wdAmt','مبلغ و روز','cal','#3b6fd6']]:[],l:[['wdDel','حذف','trash','#d23c48']],data:{e:e.id}});
 /* v98.6 (خواسته صاحب اپ: «مانده مستقیم ادیت و تخصیص داده شود»): زیر ردیف واریزی سند دو دکمه — «مبلغ واریزی» (wdAmt) و «انتخاب بانک» (همان پنجره پرداخت، pxUni) */

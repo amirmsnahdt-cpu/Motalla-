@@ -85,7 +85,7 @@ const txDay=ts=>{const d=new Date(ts);return isNaN(d)?'':d.getFullYear()+'-'+p2(
 const txByH=(c,t)=>{const B=txBy(c,t),A=txAt(t),h=A.a?txHm(A.a):'';return B.a||h?`<i class="txby${B.e?' ed':''}">${ic('user')}<span>${esc(B.a||'')}${B.a&&h?' · ':''}${h?`<b class="ltr">${h}</b>`:''}</span></i>`:''};/* ویرایش‌کننده در صفحه خود سند (ivMeta) *//* v103.1 (خواسته صاحب اپ): نام ثبت‌کننده کم‌رنگ و ریز، زیر خلاصه سند؛ خودِ خلاصه (نوع کالا و مضمون) رنگی */
 /* v124.7 (صاحب اپ: «عکس‌ها را در هر قسمت بتوانم ببینم»): سندی که عکس دارد (کالای خرید/فروش، رسید پرداخت) در صورت‌حساب به‌جای نماد،
    عکس کوچک خودش را نشان می‌دهد با تعداد؛ لمس عکس = همه عکس‌های همان سند بزرگ (بدون باز کردن سند)، لمس بقیه ردیف = خود سند */
-const txPhK=t=>{const K=[];for(const it of t.items||[])K.push(...xrPh(it));for(const x of t.xr||[])K.push(...xrPh(x));for(const p of t.pays||[])if(p)K.push(...xrPh(p));return [...new Set(K.filter(Boolean))]};
+const txPhK=t=>{const K=[];for(const it of t.items||[])K.push(...xrPh(it));for(const x of t.xr||[])K.push(...xrPh(x));for(const p of t.pays||[])if(p)K.push(...pyPhs(p));return [...new Set(K.filter(Boolean))]};
 const txIcoH=(t,ico,n)=>{const K=t.type==='inv'&&typeof gimImg==='function'?txPhK(t):[];return K.length?`<span class="bri t-${t.type} txph gdph" data-gi="${ico}" data-gks="${esc(K.join(','))}" data-gn="${esc(String(n||'').replace(/<[^>]*>/g,''))}">${gimImg(K[0])}${K.length>1?`<em>${toFa(K.length)}</em>`:''}</span>`:`<span class="bri t-${t.type}">${ic(ico)}</span>`};
 function txRow2(c,t){const d=txD(t),OP=c&&c.grp!=='بانک'&&!cuWait(c).L.some(o=>o.t===t)/* v104.1: سند در انتظار تأیید «تسویه شد» نمی‌خورد */?cuOpenMap(c).get(String(t.id)):null;let opN=0,opC=0;
   const v=(x,k)=>{const o=OP&&OP[k];opN++;
@@ -546,7 +546,7 @@ function svRowsHTML(){const R=[],eff=d6Eff;
   sv.items.forEach((it,i)=>{const c=itCalc(it,sv.rate,sv.tax);R.push(row('it',i,'svItEdit',d6Ico('sell'),dkTag('sell'),esc(it.k)+(it.sh===1?' شرطی':'')+dsH(it),itDet(it,sv.rate,sv.tax),sv.rate?eff(-c.tot):'<small class="d6nr">نرخ را بزنید</small>',xrPh(it)))});
   (sv.xr||[]).forEach((x,i)=>{if(PG.sx.has(i))return;const C=xrCalc(x,sv.rate),R0=xrR(x,C.amount),k=dkOfX(x);R.push(row('xr',i,'svXrEdit',d6Ico(k,'coin'),dkTag(k),esc(xrLab(x))+dsH(x),xrDet(x,C,sv.rate),eff(R0)+eff(C.e,x.a==='gold'?'g':x.a),xrPh(x)))});
   if(+sv.disc)R.push(row('dc',0,'svDisc','tag','','تخفیف','از جمع سند کم می‌شود',eff(+sv.disc)));
-  sv.pays.forEach((p,i)=>{if(PG.sp.has(i))return;const out=pAmt(p)<0,M=PM[p.m]||PM.cash;R.push(row('py',i,p.m==='wd'?'svWdRow':'svPayEdit',M.i,dkTag(pyTagK(p)),esc(pyLab(p))+pyAtH(p,sv.date)+pyOkP(p,'s'+i,svCu()),pyDet(p,sv.edit&&sv.edit.tx),p.m==='chk'&&!pAmt(p)?chkAmH(p):eff(pAmt(p)),xrPh(p),p.m==='dep'?depActs(p,'s'+i):pyActs(p,svCu(),sv.edit&&sv.edit.tx,sv.edit?sv.edit.no:'')))});
+  sv.pays.forEach((p,i)=>{if(PG.sp.has(i))return;const out=pAmt(p)<0,M=PM[p.m]||PM.cash;R.push(row('py',i,p.m==='wd'?'svWdRow':'svPayEdit',M.i,dkTag(pyTagK(p)),esc(pyLab(p))+pyAtH(p,sv.date)+pyOkP(p,'s'+i,svCu()),pyDet(p,sv.edit&&sv.edit.tx),p.m==='chk'&&!pAmt(p)?chkAmH(p):eff(pAmt(p)),pyPhs(p),p.m==='dep'?depActs(p,'s'+i):pyActs(p,svCu(),sv.edit&&sv.edit.tx,sv.edit?sv.edit.no:'')))});
   wdRowsHTML(svCu(),sv.edit?sv.edit.no:null).forEach(h=>R.push(h));
   PG.L.forEach(G=>R.push(row('pv',G.id,'svPvEdit','clock',dkTag(G.dir),'مانده قبلی',pvSub(G,sv.pays,sv.xr||[]),pvEffs(G,sv.pays,sv.xr||[],x=>xrCalc(x,sv.rate).e),pvPh(G,sv.pays,sv.xr||[]))));
   if(!R.length)return '';
@@ -774,7 +774,7 @@ function ivDet(c,t){const D=dates(t.date),eff=d6Eff,R=[];
   (t.items||[]).forEach(it=>R.push(row(d6Ico('sell'),'sell',esc(it.k)+(it.sh===1?' شرطی':'')+dsH(it),itDet(it,t.rate,t.tax,1),eff(-(+it.tot||0)),xrPh(it))));
   (t.xr||[]).forEach((x,xi)=>{if(PG.sx.has(xi))return;const C={n:x.n!=null?x.n:(x.a==='gold'?x.w:x.q),pg:x.pg,amount:+x.amount||0,e:+x.e||0,...(x.q0!=null?{q0:+x.q0,ajg:+x.ajg||0,prg:+x.prg||0}:{})},R0=xrR(x,C.amount),k=dkOfX(x);R.push(row(d6Ico(k,'coin'),k,esc(xrLab(x))+dsH(x),xrDet(x,C,t.rate),eff(R0)+eff(C.e,x.a==='gold'?'g':x.a),xrPh(x)))});
   if(+t.disc)R.push(row('tag','','تخفیف','از جمع سند کم شد',eff(+t.disc)));
-  (t.pays||[]).forEach((p,pi)=>{if(PG.sp.has(pi))return;const out=pAmt(p)<0,M=PM[p.m]||PM.cash;R.push(row(M.i,pyTagK(p),esc(pyLab(p))+pyAtH(p,t.date)+pyOkP(p,'v'+t.id+'.'+pi,c),pyDet(p,t.id),p.m==='chk'&&!pAmt(p)?chkAmH(p):eff(pAmt(p)),xrPh(p),p.m==='dep'?depActs(p,'v'+t.id+'.'+pi,c):pyActs(p,c,t.id,t.no)))});
+  (t.pays||[]).forEach((p,pi)=>{if(PG.sp.has(pi))return;const out=pAmt(p)<0,M=PM[p.m]||PM.cash;R.push(row(M.i,pyTagK(p),esc(pyLab(p))+pyAtH(p,t.date)+pyOkP(p,'v'+t.id+'.'+pi,c),pyDet(p,t.id),p.m==='chk'&&!pAmt(p)?chkAmH(p):eff(pAmt(p)),pyPhs(p),p.m==='dep'?depActs(p,'v'+t.id+'.'+pi,c):pyActs(p,c,t.id,t.no)))});
   wdRowsHTML(c,t.no,t.id).forEach(h=>R.push(h));/* v103.4: کارت «مبلغ خرید با مبلغ واریزی یکی نیست» بالای ردیف‌ها */const GP=t.del?'':entries.filter(e=>!e.del&&e.splitOf==null&&e.wd&&String(e.wd.cu)===String(c.id)&&String(e.wd.no)===String(t.no)).map(depGapHTML).join('');
   PG.L.forEach(G=>R.push(row('clock',G.dir,'مانده قبلی',pvSub(G,t.pays||[],t.xr||[]),pvEffs(G,t.pays||[],t.xr||[],x=>+x.e||0),pvPh(G,t.pays||[],t.xr||[]))));
   const E=txD(t),ef=[E.r?eff(E.r):'',E.g?eff(E.g,'g'):'',...Object.keys(E.x||{}).filter(k=>+E.x[k]).map(k=>eff(E.x[k],k))].filter(Boolean);
