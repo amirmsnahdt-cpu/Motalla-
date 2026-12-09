@@ -8256,89 +8256,60 @@ i.atrp0{display:none}
 .gacc.mk.on{background:linear-gradient(135deg,#3b6cf6,#1f46c9);box-shadow:0 6px 14px -9px #1f46c9}
 .gacc.mk.na{opacity:.5}
 .gacc:disabled{opacity:.6;cursor:progress}
-/* v126.7 «امانت نزد مغازه» (15zz-zzzz-zsg): کالای فروخته‌ای که تا تسویه نزد مغازه می‌ماند — رنگ کهربایی/طلایی، جدا از قرمز و آبی حساب */
-.amnp{display:inline-flex;align-items:center;gap:3px;margin-inline-start:6px;padding:2px 7px 2px 8px;border-radius:999px;background:linear-gradient(135deg,#f6dc96,#d9a83c);color:#3d2a05;font-size:11px;font-weight:900;font-style:normal;vertical-align:middle;white-space:nowrap;box-shadow:0 2px 6px -3px #b8862b}
-.amnp svg{width:12px;height:12px;flex:none}
-.amnp.d{background:var(--ok2);color:var(--ok);box-shadow:none}
-.amnb{display:flex;align-items:center;gap:10px;margin-top:10px;padding:10px 12px;border-radius:16px;background:var(--goldbg);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--gold) 38%,transparent);cursor:pointer;text-align:start;transition:background .2s,box-shadow .2s}
-.amnb .amnk{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:11px;background:color-mix(in srgb,var(--gold) 18%,var(--card));color:var(--gold)}
-.amnb .amnk svg{width:19px;height:19px}
-.amnb .tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
-.amnb .tx b{font-size:13.5px;font-weight:900;color:var(--ink)}
-.amnb .tx small{font-size:11.5px;color:var(--mut);line-height:1.5}
-.amnb .amns{flex:none;position:relative;width:44px;height:26px;border-radius:99px;background:color-mix(in srgb,var(--ink) 16%,transparent);transition:background .2s}
-.amnb .amns::after{content:'';position:absolute;top:3px;inset-inline-start:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0004;transition:inset-inline-start .22s cubic-bezier(.3,1.4,.5,1)}
-.amnb.on{background:linear-gradient(135deg,color-mix(in srgb,#f3d27f 55%,var(--card)),color-mix(in srgb,#d9a83c 28%,var(--card)));box-shadow:inset 0 0 0 1.5px var(--gold)}
-.amnb.on .amnk{background:var(--gold);color:#fff}
-.amnb.on .amns{background:var(--gold)}
-.amnb.on .amns::after{inset-inline-start:21px}
-.amnb.dn{background:var(--ok2);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--ok) 35%,transparent);cursor:default}
-.amnb.dn .amnk{background:var(--ok);color:#fff}
-.amnb .amnu{flex:none;padding:7px 11px;border-radius:99px;background:var(--card);color:var(--gold);font-size:12px;font-weight:900;box-shadow:inset 0 0 0 1.2px color-mix(in srgb,var(--gold) 45%,transparent);cursor:pointer}
-/* نمای کلی تسویه: چیپ هر ردیف فروش */
-.amnks{margin:8px 0 2px;padding:9px 10px 10px;border-radius:16px;background:var(--goldbg);box-shadow:inset 0 0 0 1.2px color-mix(in srgb,var(--gold) 30%,transparent)}
-.amnkh{display:flex;align-items:center;gap:6px;margin-bottom:7px;color:var(--gold)}
-.amnkh svg{width:16px;height:16px;flex:none}
-.amnkh b{font-size:12.5px;font-weight:900;color:var(--ink)}
-.amnkh small{margin-inline-start:auto;font-size:11.5px;color:var(--mut);white-space:nowrap}
-.amnkl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;max-height:118px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
-.amnkl>.amnck:only-child{grid-column:1/-1}
-.amnck{display:flex;align-items:center;gap:6px;min-width:0;border:0;padding:6px 8px 6px 9px;border-radius:12px;background:var(--card);box-shadow:inset 0 0 0 1.2px var(--line);font:inherit;font-size:12px;color:var(--ink);cursor:pointer;transition:background .18s,box-shadow .18s,transform .15s}
-.amnck i{flex:none;display:grid;place-items:center;width:18px;height:18px;border-radius:6px;box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--ink) 25%,transparent);color:transparent}
-.amnck i svg{width:13px;height:13px}
-.amnck>span{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:1px;text-align:start}
-.amnck>span>span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:850}
-.amnck b{font-weight:900;color:var(--gold);font-size:11px}
-.amnck.on{background:linear-gradient(135deg,#f6dc96,#d9a83c);box-shadow:0 4px 10px -6px #b8862b;color:#3d2a05}
-.amnck.on i{background:#3d2a05;color:#f6dc96;box-shadow:none}
-.amnck.on b{color:#3d2a05}
-.amnck:active{transform:scale(.97)}
+/* v126.9 امانت نزد مغازه — مینیمال، با قطعه‌های خود برنامه (برچسب ردیف، چیپ‌های depb، کاشی تسویه، کارت ساده) */
+.amtgw{display:inline-flex;align-items:center;gap:5px;flex-wrap:nowrap;max-width:100%}
+.d6k.amtg{display:inline-flex;align-items:center;gap:3px;background:color-mix(in srgb,var(--gold) 16%,var(--card));color:var(--gold)}
+.d6k.amtg svg{width:11px;height:11px;flex:none}
+.d6k.amtg.dn{background:var(--ok2);color:var(--ok)}
+.depb.amb{margin-top:8px}
+.depbb.amc{background:color-mix(in srgb,var(--ink) 6%,var(--card));color:var(--ink)}
+.depbb.amc svg{color:var(--gold)}
+.depbb.amc.on{background:var(--gold);color:#fff;box-shadow:0 5px 12px -8px var(--gold)}
+.depbb.amc.on svg{color:#fff}
+.depbb.amc.dn{background:var(--ok2);color:var(--ok);cursor:default}
+.depbb.amc.dn svg{color:var(--ok)}
+/* صفحه امانت در تسویه */
+.amni{margin:2px 2px 10px;font-size:12.5px;line-height:1.7;color:var(--mut)}
+.aml{display:flex;flex-direction:column;border-radius:16px;background:var(--card);box-shadow:inset 0 0 0 1px var(--line);overflow:hidden}
+.amr{display:flex;align-items:center;gap:10px;width:100%;min-height:58px;padding:8px 12px;border:0;border-top:1px solid var(--hair);background:none;font:inherit;color:inherit;text-align:start;cursor:pointer}
+.amr:first-child{border-top:0}
+.amr .tx,.amph .tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.amr .tx b,.amph .tx b{font-size:13.5px;font-weight:850;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.amr .tx small,.amph .tx small{font-size:11.5px;color:var(--mut)}
+.amsw{flex:none;position:relative;width:42px;height:25px;border-radius:99px;background:color-mix(in srgb,var(--ink) 15%,transparent);transition:background .2s}
+.amsw::after{content:'';position:absolute;top:3px;inset-inline-start:3px;width:19px;height:19px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0003;transition:inset-inline-start .22s cubic-bezier(.3,1.4,.5,1)}
+.amr.on .amsw{background:var(--gold)}
+.amr.on .amsw::after{inset-inline-start:20px}
+.amri{flex:none;position:relative;display:grid;place-items:center;width:40px;height:40px;border-radius:11px;overflow:hidden;background:var(--seg);color:var(--gold)}
+.amri img{width:100%;height:100%;object-fit:cover;display:block}
+.amri svg{width:19px;height:19px}
+.amri.txph{cursor:zoom-in}
+.amph{display:flex;align-items:center;gap:10px;width:100%;margin-top:10px;padding:9px 12px;border:0;border-radius:16px;background:var(--card);box-shadow:inset 0 0 0 1px var(--line);font:inherit;color:inherit;text-align:start;cursor:pointer}
+.amph>svg{flex:none;width:16px;height:16px;color:var(--mut)}
+.amphs{flex:none;display:flex}
+.amphs img{width:34px;height:34px;border-radius:9px;object-fit:cover;box-shadow:0 0 0 2px var(--card)}
+.amphs img+img{margin-inline-start:-12px}
 /* کارت حساب مشتری */
-.amnc{margin:12px 0 4px;padding:14px 14px 12px;border-radius:22px;background:linear-gradient(160deg,color-mix(in srgb,#f3d27f 40%,var(--card)),var(--card) 62%);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--gold) 40%,transparent),0 12px 26px -18px #b8862b;animation:bf3Up .4s both}
-.amnh{display:flex;align-items:center;gap:10px}
-.amnhi{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:13px;background:linear-gradient(135deg,#e9c46a,#b8862b);color:#fff;box-shadow:0 6px 14px -8px #b8862b}
-.amnhi svg{width:22px;height:22px}
-.amnh .tx{min-width:0;display:flex;flex-direction:column;gap:2px}
-.amnh .tx b{font-size:15px;font-weight:900;color:var(--ink)}
-.amnh .tx small{font-size:12px;color:var(--mut)}
-.amnst{display:flex;align-items:center;gap:5px;margin:10px 0 2px;padding:7px 11px;border-radius:12px;font-size:12.5px;font-weight:900}
-.amnst svg{width:15px;height:15px;flex:none}
-.amnst.r{background:var(--red2);color:var(--red)}
-.amnst.z{background:var(--ok2);color:var(--ok)}
-.amnl{display:flex;flex-direction:column;margin-top:6px}
-.amnr{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid color-mix(in srgb,var(--gold) 18%,transparent)}
-.amnr:first-child{border-top:0}
-.amnrb{flex:1;min-width:0;display:flex;align-items:center;gap:8px;padding:0;background:none;border:0;font:inherit;color:inherit;text-align:start;cursor:pointer}
-.amnrb .tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
-.amnrb .tx b{font-size:13.5px;font-weight:850;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.amnrb .tx small{font-size:11.5px;color:var(--mut)}
-.amnrb em{flex:none;font-style:normal;font-weight:900;font-size:14px;color:var(--gold);white-space:nowrap}
-.amng{flex:none;padding:7px 11px;border-radius:99px;border:0;background:var(--card);color:var(--ok);font:inherit;font-size:12px;font-weight:900;box-shadow:inset 0 0 0 1.3px color-mix(in srgb,var(--ok) 45%,transparent);cursor:pointer}
-.amna{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;margin-top:9px;padding:10px;border-radius:14px;border:0;background:var(--ok);color:#fff;font:inherit;font-size:13px;font-weight:900;cursor:pointer}
-.amna svg{width:16px;height:16px}
+.amz{margin:8px 0;padding:10px 12px 11px;border-radius:18px;background:var(--card);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--mut) 16%,transparent);animation:bf3Up .42s cubic-bezier(.2,.9,.3,1.1) both}
+.amzh{display:flex;align-items:center;gap:7px;margin-bottom:4px}
+.amzi{display:grid;place-items:center;width:24px;height:24px;border-radius:8px;background:color-mix(in srgb,var(--gold) 15%,var(--card));color:var(--gold)}
+.amzi svg{width:15px;height:15px}
+.amzh b{font-size:13px;font-weight:900}
+.amzh small{margin-inline-start:auto;font-size:11.5px;color:var(--mut);font-weight:800;white-space:nowrap}
+.amzr{display:flex;align-items:center;gap:10px;padding:7px 0;border-top:1px solid var(--hair)}
+.amzr:first-of-type{border-top:0}
+.amzb{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;padding:0;border:0;background:none;font:inherit;color:inherit;text-align:start;cursor:pointer}
+.amzb b{font-size:13px;font-weight:850;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.amzb small{font-size:11.5px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.amzg{flex:none;height:30px;padding:0 12px;border:0;border-radius:10px;background:var(--ok2);color:var(--ok);font:inherit;font-size:12px;font-weight:900;cursor:pointer}
+.amzf{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-top:4px;padding-top:8px;border-top:1px solid var(--hair)}
+.amzf>small{flex:1 1 auto;font-size:12px;font-weight:850}
+.amzf>small.r{color:var(--red)}
+.amzf>small.z{color:var(--ok)}
+.amzf .depb{margin:0}
 /* فهرست مشتریان */
 .amnrp{display:inline-flex;align-items:center;gap:3px;padding:0 6px;border-radius:99px;background:var(--goldbg);color:var(--gold);font-style:normal;font-weight:900;font-size:.95em;white-space:nowrap}
 .amnrp svg{width:12px;height:12px;flex:none}
-/* v126.8 عکس‌های امانت: نوار کاشی‌های مربع + دوربین و گالری هم‌اندازه */
-.amnps{display:flex;align-items:center;gap:7px;margin-top:9px;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain;padding-bottom:1px}
-.amnps::-webkit-scrollbar{display:none}
-.amnt{flex:none;width:52px;height:52px;padding:0;border:0;border-radius:13px;overflow:hidden;background:var(--seg);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--gold) 45%,transparent);cursor:zoom-in}
-.amnt img{width:100%;height:100%;object-fit:cover;display:block}
-.amnps .php2.amnpp{gap:7px}
-.amnps .php2.amnpp .php2b{flex-direction:column;gap:2px;width:52px;height:52px;padding:0;border-radius:13px;font-size:10.5px}
-.amnps .php2.amnpp .php2b svg{width:19px;height:19px}
-.amnps .php2.amnpp .php2b span{display:inline}
-.amnpn{flex:1;min-width:0;font-size:11.5px;color:var(--mut);line-height:1.5}
-.amnd{margin:0 0 10px;padding:11px 12px;border-radius:18px;background:var(--goldbg);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--gold) 35%,transparent)}
-.amndh{display:flex;align-items:center;gap:9px}
-.amndh .amnhi{width:34px;height:34px;border-radius:11px}
-.amndh .amnhi svg{width:19px;height:19px}
-.amndh .tx{min-width:0;display:flex;flex-direction:column;gap:1px}
-.amndh .tx b{font-size:13.5px;font-weight:900;color:var(--ink)}
-.amndh .tx small{font-size:11.5px;color:var(--mut)}
-.amnri{flex:none;position:relative;width:42px;height:42px;border-radius:11px;overflow:hidden;background:var(--seg);cursor:zoom-in}
-.amnri img{width:100%;height:100%;object-fit:cover;display:block}
-.amnri em{position:absolute;bottom:2px;left:2px;min-width:15px;height:15px;padding:0 3px;border-radius:8px;background:#000a;color:#fff;font-style:normal;font-size:9.5px;font-weight:900;line-height:15px;text-align:center}
-.amndn{margin:8px 0 0;font-size:11.5px;font-weight:900;color:var(--gold)}
-.amnc .amnps{margin:2px 0 4px;padding-top:8px;border-top:1px dashed color-mix(in srgb,var(--gold) 28%,transparent)}
-.amnks .amnps{margin-top:8px}
+/* v126.9: روی گوشی باریک برچسب امانت فقط آیکن است (به کادر مبلغ نمی‌خورد) */
+.d6k.amtg>span{white-space:nowrap}
+@media (max-width:360px){.d6k.amtg>span{display:none}.d6k.amtg{padding-inline:6px}.d6k.amtg svg{width:13px;height:13px}}
