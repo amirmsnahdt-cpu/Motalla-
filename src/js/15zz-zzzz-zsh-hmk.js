@@ -21,7 +21,11 @@ const n7H=(x,C)=>{const z=n7Of(x,C);if(!z||!(z.a>0))return '';return ` <i class=
 function n7SumH(L,cf){const S={in:{a:0,b:0,n:0,j:0},out:{a:0,b:0,n:0,j:0}};
   (L||[]).forEach(x=>{if(!x||x.a!=='gold'||x.pul||x.pv||x.cat==='مانده قبلی'||!S[x.t])return;const c=cf(x)||{},q=Math.abs(+c.q||0),q0=c.q0!=null?+c.q0:q,s=S[x.t];s.a+=q0;s.b+=q;s.n++;if(q-q0>.0005)s.j++});
   const K=['in','out'].filter(k=>S[k].j&&S[k].n>1);if(!K.length)return '';
-  return `<div class="n7s">${K.map(k=>{const s=S[k];return `<div class="n7c ${k}"><small>${k==='in'?'دریافت طلا':'تحویل طلا'}، خالص ۷۵۰</small><b>${wFmt(n7R(s.a))}<i>گرم</i></b><em>با اجرت و سود ${wFmt(n7R(s.b))} گرم، ${toFa(s.n)} ردیف</em></div>`}).join('')}</div>`}
+  /* v127.2 (صاحب اپ: «باید آیکون کوچک باشد که فضای زیادی نگیرد»): یک چیپ کوچک در نوار ابزار سند؛ زدن = جزئیات */
+  return K.map(k=>{const s=S[k],t=(k==='in'?'دریافت طلا':'تحویل طلا')+'، خالص ۷۵۰: '+wFmt(n7R(s.a))+' گرم؛ با اجرت و سود '+wFmt(n7R(s.b))+' گرم، '+toFa(s.n)+' ردیف';return `<button type="button" class="dtk n7 ${k}" data-act="n7Tip" data-t="${esc(t)}" aria-label="${esc(t)}"><i>${ic(k==='in'?'dIn':'coin')}</i><span>خالص <b>${wFmt(n7R(s.a))}</b> گ</span></button>`}).join('')}
+ACT.n7Tip=d=>toast(d.t||'');
+/* نوار ابزار سند: چیپ‌های کوچک کنار هم (خالص ۷۵۰، فاکتور طرف حساب) زیر «ردیف‌های سند» */
+const dtbH=(...P)=>{const h=P.filter(Boolean).join('');return h?`<div class="dtb">${h}</div>`:''};
 const n7Sv=()=>n7SumH(sv.xr,x=>{const C=xrCalc(x,sv.rate);return {q:C.e,q0:C.q0}});
 const n7Iv=t=>n7SumH(t.xr,x=>({q:+x.e||0,q0:x.q0!=null?+x.q0:null}));
 
@@ -33,7 +37,7 @@ function fvGalCtx(){const G=GAL||{};
   const c=custs.find(z=>String(z.id)===String(G.cu)),t=c&&(c.txs||[]).find(z=>String(z.id)===String(G.tx)&&!z.del);if(!t)return null;
   return{keys:fvPhK(t),ed:fvCan(),pre:'fv',set:K=>{t.fvI=K;saveCu();memoClear();setTimeout(render,0)},meta:{name:'فاکتور طرف حساب، '+cuName(c)+'، سند '+toFa(t.no||''),holder:'',amount:0,tn:'',src:'',date:t.date,kind:'row'}}}
 const fvRef=(w,cu,tx)=>esc(JSON.stringify(w==='s'?{k:'fv',w:'s'}:{k:'fv',cu,tx}));
-const fvStripH=(K,ref)=>`<button type="button" class="fvs${K.length?'':' e'}" data-act="fvGal" data-ref="${ref}">${K.length?`<span class="fvth">${K.slice(0,3).map(k=>`<img data-ik="${esc(k)}" alt="">`).join('')}</span>`:`<span class="fvth e">${ic('inv')}</span>`}<span class="tx"><b>فاکتور طرف حساب</b><small>${K.length?toFa(K.length)+' عکس، دیدن و افزودن':'عکس فاکتوری که همکار داده، روی همین سند'}</small></span>${ic('back')}</button>`;
+const fvStripH=(K,ref)=>`<button type="button" class="dtk fv${K.length?' has':''}" data-act="fvGal" data-ref="${ref}" aria-label="فاکتور طرف حساب${K.length?'، '+toFa(K.length)+' عکس':'؛ افزودن عکس'}">${K.length?`<span class="dtth"><img data-ik="${esc(K[0])}" alt=""></span>`:`<i>${ic('inv')}</i>`}<span>فاکتور همکار</span>${K.length?`<em>${toFa(K.length)}</em>`:`<em class="pl">+</em>`}</button>`;
 const fvSvH=()=>{const K=fvPhK(sv),c=svCu();return K.length||(c&&c.grp==='همکار')?fvStripH(K,fvRef('s')):''};
 const fvIvH=(c,t)=>{const K=fvPhK(t);return K.length||(c&&c.grp==='همکار'&&!t.del&&fvCan())?fvStripH(K,fvRef('v',c.id,t.id)):''};
 ACT.fvGal=d=>{let r=null;try{r=JSON.parse(d.ref)}catch(_){}if(r){if(r.w==='s')try{qaRead()}catch(_){}openGal(r)}};
@@ -41,7 +45,7 @@ ACT.fvGal=d=>{let r=null;try{r=JSON.parse(d.ref)}catch(_){}if(r){if(r.w==='s')tr
 /* ---- ۳) خواندن ردیف‌ها از عکس فاکتور ---- */
 const fvIn=()=>picCam()?`<label class="scbt">${ic('cam')}<span>دوربین</span><input type="file" accept="image/*" capture="environment" data-fv="1"></label><label class="scbt g">${ic('gal')}<span>گالری</span><input type="file" accept="image/*" data-fv="1"></label>`
   :`<label class="scbt">${ic('cam')}<span>گرفتن یا انتخاب عکس</span><input type="file" accept="image/*" data-fv="1"></label>`;
-const fvCardH=()=>`<div class="sct f"><i>${ic('inv')}</i><span><b>فاکتور طرف حساب</b><small>عکس فاکتور همکار روی همین سند می‌ماند و ردیف‌های دریافت و پرداخت (نام، درصد، وزن) از روی آن خوانده می‌شود؛ پیش از افزودن همه را می‌بینید</small></span><div class="scbs">${fvIn()}</div></div>`;
+const fvCardH=()=>`<div class="sct f"><i>${ic('inv')}</i><span><b>فاکتور همکار</b><small>عکس روی سند می‌ماند، ردیف‌ها خوانده می‌شود</small></span><div class="scbs">${fvIn()}</div></div>`;
 /* رقم: جفت هم‌ارزش عربی/فارسی پشت‌سرهم (٩۹) یک رقم است؛ بعد همه رقم‌ها لاتین */
 const fvDig=s=>toEn(String(s||'').replace(/[‎‏‪-‮]/g,'').replace(/([٠-٩])([۰-۹])|([۰-۹])([٠-٩])/g,(m,a,b,c,d)=>{const x=a||c,y=b||d,v=ch=>{const k=ch.charCodeAt(0);return k>=0x6F0?k-0x6F0:k-0x660};return v(x)===v(y)?y:m}));
 /* وزن «۵۲/۴۹۰»: ممیز «/»؛ سه رقم اعشار. رقم اضافه (۸۱۷۰، ۷۱۷۰) → اول بی «۱»، بعد بی هر رقم؛ دو رقم (جمع‌ها) → با صفر */

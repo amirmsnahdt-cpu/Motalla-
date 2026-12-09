@@ -12,7 +12,8 @@ const pzcO=()=>{if(typeof sv==='undefined'||!sv||!sv.qa)return null;const K=stKi
 const pzcC=o=>!!o&&tkPz(o),pzcU=o=>pzcC(o)?'سکه':'قطعه';
 const pzcN=L=>L.reduce((s,z)=>s+(+z.n||0),0),pzcW=L=>Math.round(L.reduce((s,z)=>s+(+z.n||0)*(+z.w||0),0)*1000)/1000;
 const pzcEnF=v=>toFa(String(v||''));
-const pzcBtnH=()=>{const o=pzcO();if(!o)return '';const L=o.pzT||[],c=pzcC(o);return `<button type="button" class="stpzc" data-act="pzcOpen"><span class="pzi">${ic('calc')}</span><span class="tx"><b>${c?'ماشین‌حساب پارسیان':'ماشین‌حساب وزن'}</b><small>${L.length?toFa(String(pzcN(L)))+' '+pzcU(o)+'، '+wFmt(pzcW(L))+' گرم':c?'جمع وزن سکه‌ها · تعداد و وزن کل خودش می‌نشیند':'جمع وزن قطعه‌ها از روی اتیکت'}</small></span>${ic('back')}</button>`};
+/* v127.2 (صاحب اپ: «ماشین‌حساب باید یک آیکون کوچک باشد که فضای زیادی نگیرد»): آیکون طلایی کوچک داخل نوار ورودی، کنار عدد؛ نشان = تعداد قطعه‌های جمع‌شده */
+const pzcBtnH=()=>{const o=pzcO();if(!o)return '';const L=o.pzT||[],c=pzcC(o),t=c?'ماشین‌حساب پارسیان':'ماشین‌حساب وزن',n=L.length?pzcN(L):0;return `<button type="button" class="stcalc" data-act="pzcOpen" aria-label="${t}${n?'، '+toFa(String(n))+' '+pzcU(o)+'، '+wFmt(pzcW(L))+' گرم':''}" title="${t}">${ic('calc')}${n?`<em>${toFa(String(n))}</em>`:''}</button>`};
 /* ورودی فعلی: a [× b] → {n,w} */
 function pzcEnt(){const Z=PZ;if(!Z||!Z.a)return null;const A=Z.a,B=Z.b;if(!Z.op){const w=+A;return w>0?{n:1,w}:null}if(!B)return null;
   const da=A.includes('.'),db=B.includes('.');if(da&&db)return {err:'یکی از دو عدد تعداد است (بی‌ممیز)؛ مثلاً ۵ × ۰٫۲'};const n=da?+B:+A,w=da?+A:+B;

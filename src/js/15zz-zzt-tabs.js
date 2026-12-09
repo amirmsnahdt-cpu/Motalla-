@@ -33,7 +33,10 @@ function svtHTML(){if(!sv)return '';const L=svtL().slice().sort((a,b)=>(a.pk||0)
     return on?`<div class="svtc on" aria-current="true">${av}<span class="svtt"><b>${esc(nm)}</b><small>${esc(sub)}</small></span></div>`
       :`<div class="svtc" data-fk="svt:${esc(o.tk)}"><button type="button" class="svtg" data-act="svtGo" data-k="${esc(o.tk)}">${av}<span class="svtt"><b>${esc(nm)}</b><small>${esc(sub)}</small></span></button><button type="button" class="svtx" data-act="svtX" data-k="${esc(o.tk)}" aria-label="ثبت و بستن این سند">${ic('x')}</button></div>`};
   const cur0={...sv,cuId:c0?c0.id:sv.cuId};
-  return `<div class="svtb${L.length?' many':''}" role="tablist" aria-label="سندهای باز"><button type="button" class="svtn" data-act="svtNew" aria-label="سند هم‌زمان برای مشتری بعدی">${ic('plus')}<span>مشتری بعدی</span></button>${chip(cur0,1)}${L.map(o=>chip(o,0)).join('')}</div>`}
+  /* v127.2 (صاحب اپ: «آیکون کوچک، فضای زیاد نگیرد»): «مشتری بعدی» یک آیکون کوچک در سرتیتر صفحه است (01-core)؛ این نوار فقط وقتی چند سند باز است، با چیپ‌های کوچک */
+  const nx=`<button type="button" class="svtn sm" data-act="svtNew" aria-label="سند هم‌زمان برای مشتری بعدی">${ic('plus')}<span>مشتری بعدی</span></button>`;/* فقط گوشی‌های خیلی باریک (آیکون سرتیتر آنجا پنهان است) */
+  if(!L.length)return `<div class="svtb one">${nx}</div>`;
+  return `<div class="svtb many" role="tablist" aria-label="سندهای باز">${nx}${chip(cur0,1)}${L.map(o=>chip(o,0)).join('')}</div>`}
 ACT.svtNew=()=>{if(!can('debt')){toast('دسترسی این بخش برای حساب شما فعال نیست',true);return}
   if(svtL().length>=SVT_MAX-1){toast('حداکثر '+toFa(SVT_MAX)+' سند باز؛ اول یکی را تمام کنید',true);return}
   if(sv&&!sv.cuId&&!svtRows(sv)){toast('اول مشتری همین سند را انتخاب کنید');const q=$('svQ');if(q)q.focus();return}

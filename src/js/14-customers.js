@@ -398,19 +398,15 @@ ACT.txDel=d=>{const c=curCu(),t=c&&(c.txs||[]).find(x=>String(x.id)===String(d.i
 /* v124.0: هر گزینه «ورود حساب» با دسترسی خودش (قبلاً همه پشت «ثبت واریزی جدید» بود) */
 const ENTP={doc:()=>can('doc'),bc:()=>can('goods')||can('doc'),sc:()=>can('doc'),buy:()=>can('add'),bulk:()=>can('add'),stk:()=>true};
 const entOk=()=>Object.keys(ENTP).some(k=>k!=='stk'&&ENTP[k]());
-ACT.entryMenu=()=>{if(!entOk()){toast('برای حساب شما ثبتی باز نیست؛ از مدیر بخواهید',true);return}sheet(`<div class="sh-h"><div><b>ورود حساب</b><small class="shsub">نوع ثبت را انتخاب کنید</small></div><button class="x" data-act="close" aria-label="بستن">×</button></div>
-  ${ENTP.doc()?`<div class="edoc" id="edoc"><button class="opt big" data-act="edocT" aria-expanded="false">${ic('inv')}<span><b>سند خرید و فروش</b><small>بزنید تا فروش، خرید، دریافت و پرداخت باز شود؛ تعویض، مرجوعی و بقیه کارها داخل سند هست</small></span></button>
-  <div class="edkw"><div class="edk edk4">${['sell','buy','out','in'].map(k=>DK.find(z=>z[0]===k)).map(([k,t,i])=>`<button type="button" class="edkb ${dkRed(k)?'r':'b'}" data-act="docDk" data-d="${k}"><i>${ic(i)}</i><span>${t}</span></button>`).join('')}</div></div></div>`:''}
-  ${ENTP.bc()?`<button class="opt big ecd escn" data-act="bcGo">${ic('bcd')}<span><b>اتیکت و بارکد</b><small>ثبت قطعه با بارکد · چاپ اتیکت · خواندن با بارکدخوان و قیمت فوری برای مشتری</small></span></button>`:''}
-  ${ENTP.sc()?`<button class="opt big ecd escn" data-act="scOpen">${ic('cam')}<span><b>ثبت با عکس</b><small>عکس ترازو → ردیف فروش یا خرید با قیمت لحظه · عکس رسید بانکی → دریافت یا تأیید واریز</small></span></button>`:''}
-  ${ENTP.buy()?`<button class="opt big ecd" data-act="buyNew">${ic('plus')}<span><b>خرید دستی</b><small>اطلاعات مشتری، اقلام و حساب در یک صفحه، کادر به کادر</small></span></button>`:''}
-  ${ENTP.bulk()?`<button class="opt big ecd" data-act="go" data-n="bulk">${ic('paste')}<span><b>چسباندن لیست</b><small>چند واریزی یکجا از متن تلگرام یا یادداشت</small></span></button>`:''}
-  ${ENTP.stk()?`<button class="opt big ecd" data-act="stkGo">${ic('list')}<span><b>موجودی کالاها</b><small>موجودی طلا، سکه و ارز · اصلاح موجودی</small></span></button>`:''}`)};
-/* v71.7 (خواسته صاحب اپ): «سند خرید» و «فروش» یکی شدند — «سند خرید و فروش» با کارهای سند (فروش، خرید، تعویض، دریافت، پرداخت، مرجوعی)؛
-   زدن هر کار = سند تازه با همان کار باز (مثل «سند جدید» حساب مشتری)، مشتری از جستجوی بالای سند انتخاب می‌شود */
-/* v73.8 (خواسته صاحب اپ): کارت «سند خرید و فروش» اول بسته است؛ زدن = کارت با انیمیشن پایین باز می‌شود و چهار کار دیده می‌شود */
-ACT.edocT=()=>{const E=$('edoc');if(!E)return;const o=!E.classList.contains('open');E.classList.toggle('open',o);const b=E.querySelector('[data-act=edocT]');if(b)b.setAttribute('aria-expanded',o);
-  if(o&&!RM())E.querySelectorAll('.edkb').forEach((x,i)=>x.animate&&x.animate([{opacity:0,transform:'translateY(-8px) scale(.96)'},{opacity:1,transform:'none'}],{duration:340,delay:60+i*45,easing:'cubic-bezier(.2,.9,.3,1.2)',fill:'backwards'}))};
+/* v127.2 (صاحب اپ: «این‌ها باید آیکون کوچک باشد، نه این‌قدر بزرگ؛ از سایت‌ها و جاهای دیگر ایده بگیر»):
+   «ورود حساب» = شبکه کارهای سریع مثل اپ‌های بانکی (آیکون گرد کوچک + نام کوتاه زیرش)، بدون توضیح بلند:
+   ردیف «سند تازه» = چهار کار سند (یک لمس، سند تازه با همان کار باز)، ردیف «ابزارها» = اتیکت، با عکس، خرید دستی، چسباندن، موجودی */
+const EQT=(act,ico,t,cls,x)=>`<button type="button" class="eqt ${cls||''}" data-act="${act}"${x||''}><i>${ic(ico)}</i><span>${t}</span></button>`;
+ACT.entryMenu=()=>{if(!entOk()){toast('برای حساب شما ثبتی باز نیست؛ از مدیر بخواهید',true);return}
+  const J=ENTP.doc()?['sell','buy','out','in'].map(k=>DK.find(z=>z[0]===k)).map(([k,t,i])=>EQT('docDk',i,t,dkRed(k)?'r':'b',` data-d="${k}"`)):[];
+  const T=[ENTP.bc()?EQT('bcGo','bcd','اتیکت','g'):'',ENTP.sc()?EQT('scOpen','cam','با عکس','a'):'',ENTP.buy()?EQT('buyNew','plus','خرید دستی','b'):'',ENTP.bulk()?EQT('go','paste','چسباندن','e',' data-n="bulk"'):'',ENTP.stk()?EQT('stkGo','list','موجودی','v'):''].filter(Boolean);
+  const S=(h,L)=>L.length?`<div class="eqs"><span class="eqh">${h}</span><div class="eqg" style="--n:${Math.min(5,Math.max(4,L.length))}">${L.join('')}</div></div>`:'';
+  sheet(`<div class="sh-h"><div><b>ورود حساب</b><small class="shsub">یک کار را بزنید</small></div><button class="x" data-act="close" aria-label="بستن">×</button></div><div class="eqw">${S('سند تازه',J)}${S('ابزارها',T)}</div>`)};
 ACT.docDk=d=>{closeSheet();const k=d.d||'';ACT.svNew({fresh:1,...(k==='buy'?{dk:'buy'}:{})});if(!k)return;setTimeout(()=>{if(cur==='sell'&&sv&&!sv.qa.d&&typeof ACT.dkD==='function')ACT.dkD({d:k})},120)};
 let bz={step:1,d:{},msg:''};
 const ppgOf=(amt,w)=>{w=parseFloat(toEn(String(w||'')))||0;return w>0&&amt>0?Math.round(amt/w):0};

@@ -6891,12 +6891,6 @@ html[data-theme=dark] .phqo,html[data-theme=dark] .phqub .phqr{color:#f3c35b}
 @media (prefers-reduced-motion:no-preference){#sheet label.ptm-k.ckcam i{animation:ckcamP 2.2s ease-in-out infinite}}
 @keyframes ckcamP{0%,70%,100%{transform:none}35%{transform:scale(1.12)}}
 #qa .sthok.cam{background:var(--ok);box-shadow:0 6px 14px -8px var(--ok)}#qa .sthok.cam svg{width:19px;height:19px;stroke-width:2}
-/* v120.5 ماشین‌حساب پارسیان: دکمه زیر فیلد پله تعداد/وزن + پنجره با صفحه‌کلید خود برنامه */
-#qa .stpzc{display:flex;align-items:center;gap:10px;width:100%;margin:8px 0 2px;padding:8px 12px 8px 10px;border:0;border-radius:16px;background:color-mix(in srgb,var(--blu) 6%,var(--card));color:var(--ink);font:inherit;text-align:start;cursor:pointer;outline:1.4px dashed color-mix(in srgb,var(--blu) 50%,transparent);outline-offset:-1.4px;touch-action:manipulation}
-#qa .stpzc .pzi{flex:none;width:34px;height:34px;border-radius:11px;display:grid;place-items:center;background:linear-gradient(160deg,#e9c766,#b8862a);color:#3b2600;box-shadow:0 3px 8px -4px #8a6410}
-#qa .stpzc .pzi .i{width:20px;height:20px;stroke-width:2}
-#qa .stpzc .tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}#qa .stpzc .tx b{font-size:14px;font-weight:900;color:var(--blu)}#qa .stpzc .tx small{font-size:12px;color:var(--mut);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#qa .stpzc>.i{flex:none;width:16px;height:16px;color:var(--blu);transform:scaleX(-1)}
 .pzc{display:flex;flex-direction:column;gap:10px}
 .pzcd{position:relative;overflow:hidden;padding:13px 15px 12px;border-radius:22px;color:#fff;background:linear-gradient(150deg,#d9ad45 0%,#a8791d 55%,#7d5612 100%);box-shadow:0 12px 26px -16px #7d5612,inset 0 1px 0 rgb(255 255 255/.3);animation:bf3Up .34s cubic-bezier(.2,.9,.3,1.15)}
 .pzcd::after{content:"";position:absolute;inset:-40% -20% auto auto;width:180px;height:180px;border-radius:50%;background:radial-gradient(circle,rgb(255 255 255/.22),transparent 65%);pointer-events:none}
@@ -8315,18 +8309,6 @@ i.atrp0{display:none}
 @media (max-width:360px){.d6k.amtg>span{display:none}.d6k.amtg{padding-inline:6px}.d6k.amtg svg{width:13px;height:13px}}
 /* ===== v127.0 سند همکار: وزن خالص ۷۵۰، عکس فاکتور طرف حساب، خواندن ردیف‌ها از عکس فاکتور، عکس کالای تازه ===== */
 .d6r .d6t .pyat.n7{color:var(--ink);background:color-mix(in srgb,#c9992e 17%,transparent)}
-.n7s{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin:0 2px 10px}
-.n7c{display:flex;flex-direction:column;gap:2px;min-width:0;padding:10px 13px;border-radius:16px;background:var(--card);box-shadow:0 0 0 1px var(--line),0 8px 18px -16px rgba(19,40,79,.4)}
-.n7c small{font-size:11px;font-weight:750;color:var(--mut)}
-.n7c b{display:flex;align-items:baseline;gap:4px;font-size:19px;font-weight:900;color:var(--blu);font-variant-numeric:tabular-nums}.n7c.out b{color:#c0283a}
-.n7c b i{font-style:normal;font-size:11px;font-weight:750;color:var(--mut)}
-.n7c em{font-style:normal;font-size:11px;font-weight:650;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.fvs{display:flex;align-items:center;gap:11px;width:calc(100% - 4px);margin:0 2px 10px;padding:9px 12px;border:0;border-radius:16px;background:var(--card);box-shadow:0 0 0 1px var(--line),0 8px 18px -16px rgba(19,40,79,.4);font:inherit;color:var(--ink);text-align:start;cursor:pointer}
-.fvs.e{background:transparent;box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--blu) 30%,var(--line));border-style:dashed}
-.fvs .fvth{display:flex;flex:none}.fvs .fvth img{width:38px;height:38px;border-radius:10px;object-fit:cover;background:var(--line);box-shadow:0 0 0 2px var(--card)}.fvs .fvth img+img{margin-inline-start:-14px}
-.fvs .fvth.e{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;color:var(--blu);background:color-mix(in srgb,var(--blu) 11%,var(--card))}.fvs .fvth.e svg{width:20px;height:20px}
-.fvs .tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}.fvs .tx b{font-size:13.5px;font-weight:850}.fvs .tx small{font-size:11px;font-weight:650;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.fvs>svg{width:16px;height:16px;flex:none;color:var(--mut);transform:scaleX(-1)}
 #sheet .sct.f>i{color:var(--blu);background:color-mix(in srgb,var(--blu) 12%,var(--card))}
 #sheet .fvw{gap:12px}
 #sheet .fvk{display:flex;gap:10px;align-items:flex-start;padding:11px 13px;border-radius:16px}
@@ -8368,3 +8350,80 @@ i.atrp0{display:none}
 #sheet .fvr input:focus{box-shadow:none;outline:none}#sheet .fvr .fvr3 label:focus-within,#sheet .fvr .fvr1 input.fvn:focus{box-shadow:var(--bfr2)}
 .d6r .d6t .pyat.n7{white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis;font-size:11px}
 @media (max-width:360px){.d6r .d6t .pyat.n7{font-size:10px;padding:1px 6px}}
+/* v127.2 «ورود حساب» = کارهای سریع (آیکون کوچک + نام کوتاه)، مثل اپ‌های بانکی */
+#sheet .eqw{padding:2px 2px 8px}
+#sheet .eqs+.eqs{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+#sheet .eqh{display:block;font-size:12px;font-weight:800;color:var(--mut);margin:0 6px 8px}
+#sheet .eqg{display:grid;grid-template-columns:repeat(var(--n,4),minmax(0,1fr));gap:6px 4px}
+#sheet .eqt{--c:var(--blu);display:flex;flex-direction:column;align-items:center;gap:7px;min-width:0;padding:6px 2px 4px;border:0;background:none;border-radius:16px;color:var(--ink);font:inherit;cursor:pointer;animation:eqIn .38s cubic-bezier(.2,.9,.3,1.2) backwards}
+#sheet .eqt i{display:grid;place-items:center;width:50px;height:50px;border-radius:17px;background:color-mix(in srgb,var(--c) 12%,var(--card));color:var(--c);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 18%,transparent);transition:transform .18s}
+#sheet .eqt svg{width:23px;height:23px}
+#sheet .eqt span{font-size:12.5px;font-weight:700;line-height:1.25;text-align:center;max-width:100%;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+#sheet .eqt:active i{transform:scale(.92)}
+#sheet .eqt.r{--c:var(--red)}#sheet .eqt.g{--c:var(--gold)}#sheet .eqt.a{--c:#d97706}#sheet .eqt.e{--c:#0f9f6e}#sheet .eqt.v{--c:#7c3aed}
+#sheet .eqs:first-child .eqt.r i,#sheet .eqs:first-child .eqt.b i{background:var(--c);color:#fff;box-shadow:0 6px 14px -6px color-mix(in srgb,var(--c) 70%,transparent)}
+#sheet .eqg .eqt:nth-child(2){animation-delay:.04s}#sheet .eqg .eqt:nth-child(3){animation-delay:.08s}#sheet .eqg .eqt:nth-child(4){animation-delay:.12s}#sheet .eqg .eqt:nth-child(5){animation-delay:.16s}
+@keyframes eqIn{from{opacity:0;transform:translateY(8px) scale(.94)}}
+@media (prefers-reduced-motion:reduce){#sheet .eqt{animation:none}}
+@media (max-width:360px){#sheet .eqt i{width:44px;height:44px;border-radius:15px}#sheet .eqt span{font-size:11.5px}}
+/* v127.2 نوار ابزار سند: چیپ‌های کوچک (خالص ۷۵۰، فاکتور همکار) به جای کارت‌های بزرگ */
+.dtb{display:flex;flex-wrap:wrap;gap:6px;margin:-2px 2px 10px}
+.dtk{display:inline-flex;align-items:center;gap:6px;height:32px;max-width:100%;padding:0 11px 0 5px;border:0;border-radius:999px;background:var(--card);box-shadow:inset 0 0 0 1px var(--line);color:var(--ink);font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;white-space:nowrap}
+.dtk>i{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;flex:none;background:color-mix(in srgb,var(--blu) 12%,var(--card));color:var(--blu)}
+.dtk>i svg{width:14px;height:14px}
+.dtk>span{overflow:hidden;text-overflow:ellipsis}
+.dtk b{font-weight:900;font-variant-numeric:tabular-nums}
+.dtk em{font-style:normal;min-width:20px;height:20px;padding:0 5px;border-radius:99px;display:grid;place-items:center;font-size:11.5px;font-weight:800;background:var(--blu);color:#fff;margin-inline-start:2px}
+.dtk em.pl{background:color-mix(in srgb,var(--blu) 12%,var(--card));color:var(--blu);font-size:15px}
+.dtk.n7>i{background:color-mix(in srgb,#c9992e 20%,var(--card));color:#a9781c}
+.dtk.n7.out>i{background:color-mix(in srgb,var(--red) 12%,var(--card));color:var(--red)}
+.dtk .dtth{width:24px;height:24px;border-radius:7px;overflow:hidden;flex:none;background:var(--line)}
+.dtk .dtth img{width:100%;height:100%;object-fit:cover;display:block}
+.dtk:active{transform:scale(.96)}
+/* v127.2 سندهای باز: چیپ‌های کوچک‌تر؛ «مشتری بعدی» آیکون سرتیتر */
+.svtb.many{gap:6px;margin-bottom:10px;padding-bottom:4px}
+.svtc{height:40px;border-radius:13px}
+.svtc.on{padding:0 10px 0 8px;gap:7px}
+.svtg{gap:7px;padding:0 6px 0 8px}
+.svta{width:26px;height:26px;font-size:12px}
+.svtt b{font-size:12.5px}.svtt small{font-size:10.5px}
+.svtx{width:26px;height:26px;margin-inline-end:6px}
+#bar .hbtns .ib0.hsvt{position:relative}
+#bar .hbtns .ib0.hsvt::after{content:'+';position:absolute;top:3px;inset-inline-end:3px;width:13px;height:13px;border-radius:50%;background:var(--blu);color:#fff;font-size:11px;font-weight:900;line-height:13px;text-align:center;box-shadow:0 0 0 2px var(--card)}
+/* v127.2: با آیکون «مشتری بعدی» در سرتیتر سند، روی گوشی‌های باریک دکمه «ثبت» فقط تیک است تا نام مشتری جا داشته باشد */
+@media (max-width:399px){#bar .hbtns:has(.hsvt) .hgo>span{display:none}#bar .hbtns:has(.hsvt) .hgo{padding-inline:11px}}
+.svtb.one{display:none}
+.svtb .svtn.sm{display:none}
+@media (max-width:360px){
+  #bar .hbtns .ib0.hsvt{display:none!important}
+  .svtb.one{display:flex;margin:0 0 8px;padding:0}
+  .svtb .svtn.sm{display:inline-flex;flex-direction:row;align-items:center;gap:5px;width:auto;height:32px;padding:0 12px 0 10px;border-radius:999px;background:color-mix(in srgb,var(--blu) 10%,var(--card));color:var(--blu);font-weight:800}
+  .svtb.many .svtn.sm{height:40px;border-radius:13px}
+  .svtb .svtn.sm .i{width:15px;height:15px}.svtb .svtn.sm span{font-size:12px}
+}
+/* v127.2 ماشین‌حساب وزن = آیکون طلایی کوچک داخل نوار ورودی (به جای کارت بزرگ زیر فیلد) */
+#qa .fsearch.st3 .stcalc{flex:none;position:relative;width:38px;height:38px;padding:0;border:0;border-radius:11px;display:grid;place-items:center;background:linear-gradient(145deg,#f1d68a,#c9992e);color:#3d2a06;box-shadow:0 4px 10px -6px #a9781c,inset 0 1px 0 rgba(255,255,255,.45);cursor:pointer}
+#qa .fsearch.st3 .stcalc svg{width:19px;height:19px}
+#qa .fsearch.st3 .stcalc em{position:absolute;top:-5px;inset-inline-start:-5px;min-width:17px;height:17px;padding:0 4px;border-radius:99px;background:var(--blu);color:#fff;font-style:normal;font-size:10.5px;font-weight:800;line-height:17px;text-align:center;box-shadow:0 0 0 2px var(--card)}
+#qa .fsearch.st3 .stcalc:active{transform:scale(.93)}
+@media (max-width:360px){#qa .fsearch.st3 .stcalc{width:34px;height:34px}}
+@media (max-width:360px){#qa .st3:has(.stcalc) .stnx:not(.go)>span{display:none}#qa .st3:has(.stcalc) .stnx:not(.go){padding-inline:12px}}
+/* v127.2 فهرست کارهای داخل سند (حواله، نقد، آبشده، کالاها…): آیکون کوچک‌تر و ردیف کوتاه‌تر، توضیح یک خط */
+#qa .dkbox.open #qKs .bzsr.dkrw:not(.top){min-height:0!important;padding-top:7px!important;padding-bottom:7px!important;gap:10px}
+#qa .dkbox.open #qKs .bzsr.dkrw:not(.top) .av{width:32px!important;height:32px!important;border-radius:10px!important;flex:none}
+#qa .dkbox.open #qKs .bzsr.dkrw:not(.top) .av svg{width:17px!important;height:17px!important}
+#qa .dkbox.open #qKs .bzsr.dkrw:not(.top) .tx b{font-size:15px;line-height:1.35}
+#qa .dkbox.open #qKs .bzsr.dkrw:not(.top) .tx small{font-size:11.5px;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+/* v127.2 «ثبت با عکس»: هر کار یک ردیف کوتاه با دو آیکون کوچک دوربین و گالری (به جای کارت بلند و دکمه‌های بزرگ) */
+#sheet .scw:has(>.sct){gap:8px}
+#sheet .sct{grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:0 11px;padding:10px 10px 10px 12px;border-radius:18px}
+#sheet .sct>i{width:40px;height:40px;border-radius:13px}
+#sheet .sct>i svg{width:20px;height:20px}
+#sheet .sct>span{gap:1px}
+#sheet .sct>span b{font-size:14.5px}
+#sheet .sct>span small{font-size:11px;line-height:1.45;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#sheet .sct .scbs{grid-column:auto;margin:0;gap:6px}
+#sheet .sct .scbt{flex:none;width:42px;min-height:42px;padding:0;border-radius:13px}
+#sheet .sct .scbt span{display:none}
+#sheet .sct .scbt svg{width:19px;height:19px}
+@media (max-width:360px){#sheet .sct .scbt{width:38px;min-height:38px}#sheet .sct>i{width:34px;height:34px}}
