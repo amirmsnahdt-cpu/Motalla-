@@ -167,7 +167,7 @@ ACT.smPr0=()=>{RPC.sum.P=0;RPC.sum.xp={};closeSheet();render()};
 /* عدد کارت از حافظه؛ اگر داده تازه است، کارت اول بدون عدد رسم می‌شود و بعد از باز شدن صفحه پر می‌شود (زبانه گزارش کند نشود) */
 const smHubV=()=>{const K=smCalc(smData(''),1);return K.bt==null?'—':`<bdi dir="ltr">${K.bt<0?'−':''}${wFmt(Math.abs(K.bt))}</bdi>`};
 function smHubHTML(){let v='…';if(SMDC.has(smSig()+'|'))try{v=smHubV()}catch(e){console.error(e)}else setTimeout(()=>{const b=document.querySelector('#view .ss9hv b');if(!b)return;try{b.innerHTML=smHubV()}catch(e){console.error(e)}},380);
-  return `<button type="button" class="ss9hub" data-act="rpGo" data-k="sum"><span class="ss9hi">${ic('rep')}</span><span class="tx"><b>خلاصه وضعیت</b><small>موجودی، طلب و بدهی · کل وضعیت و مانده سود</small></span><span class="ss9hv"><small>کل وضعیت</small><b>${v}</b><u>گرم ۷۵۰</u></span></button>`}
+  return `<button type="button" class="ss9hub" data-act="rpGo" data-k="sum"><span class="ss9hi">${ic('gauge')}</span><span class="tx"><b>خلاصه وضعیت</b><small>موجودی، طلب و بدهی · کل وضعیت و مانده سود</small></span><span class="ss9hv"><small>کل وضعیت</small><b>${v}</b><u>گرم ۷۵۰</u></span></button>`}
 /* ---- PDF و Excel با ستون‌های کیمیا ---- */
 function smRowsX(){const D=smData(RPC.sum.at),K=smCalc(D),secT={s:'موجودی مغازه',k:'صندوق و چک',a:'بدهکار و بستانکار حساب‌ها',cap:'سرمایه و برداشت'},R=[];let last='';
   const xT=(o,m)=>Object.keys(o[m]).map(k=>qFmt(o[m][k])+' '+((XA[k]||{}).s||k)).join('، ');

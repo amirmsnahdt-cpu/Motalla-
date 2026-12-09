@@ -182,9 +182,12 @@ function entPay(x){const F=famOf(x),e=entries.find(z=>z.id===x.id)||x,S=e.settle
   <div class="py7bar" role="img" aria-label="${esc((dp?'در سند '+fmt(dp)+' تومان، ':'')+'از مشتری '+fmt(cOk+cW)+' تومان، از بانک '+fmt(bBank)+' تومان'+(bFree?'، مانده '+fmt(bFree)+' تومان':''))}">${dp>0?`<i class="d" style="--w:${pc(dp)}"></i>`:''}<i class="k" style="--w:${pc(cOk)}"></i><i class="w" style="--w:${pc(cW)}"></i><i class="b${bOk>=bBank&&bBank?' ok':''}" style="--w:${pc(bBank)}"></i>${bFree?`<i class="r" style="--w:${pc(bFree)}"></i>`:''}</div>
   <div class="py7k">${dp?`<span class="d">در سند ${fmt(dp)}</span>`:''}<span class="k${cW&&!cOk?' w':''}">از مشتری ${fmt(cOk+cW)}</span><span class="b">از بانک ${fmt(bBank)}</span>${bFree?`<span class="r">مانده ${fmt(bFree)}</span>`:''}</div>
   <div class="py7l">${DP?depDocPayRows(DP):''}${S.map(cuRow).join('')}${bAll||!S.length?bkS.map(bkRow).join(''):''}</div>
-  ${addOk?`<button class="py7add" data-act="pyAdd"><span class="py7s">${ic('search')}</span><span class="tx"><b>افزودن پرداخت</b><small>از حساب مشتری یا از بانک‌های مغازه · همه یا بخشی از مبلغ</small></span><span class="py7p">${ic('plus')}</span></button>`:''}
+  ${(()=>{/* v127.4 قانون صاحب اپ: کارت بزرگ «افزودن پرداخت» → آیکون‌های کوچک (از حساب مشتری · از بانک مغازه · یکی کردن بخش‌ها) */
+    const T=[addOk&&EQT('pyAdd','users','از حساب مشتری','b',' data-t="cu"'),addOk&&can('split')&&EQT('pyAdd','bank','از بانک مغازه','v',' data-t="bk"'),
+      multi&&can('split')&&!F.some(r=>r.sentBid)&&!x.full&&EQT('paySplitUndo','split','یکی کردن بخش‌ها','a',` data-id="${x.id}"`)].filter(Boolean);
+    return T.length?`<div class="py7q"><span class="py7qh">${ic('plus')}افزودن پرداخت · همه یا بخشی از مبلغ</span>${EQG(T)}</div>`:''})()}
   ${(ed||tk)&&(bAll||!S.length)?`<div class="py9h">${ic('back').replace('class="i"','class="i flip"')}<span>ردیف را بکشید: به چپ ${sent?'تأیید':'ثبت واریز'} و کپی · به راست ${sent?'ویرایش مبلغ، ناموفق، حذف تخصیص':'ویرایش مبلغ، تغییر بانک، حذف تخصیص'}</span></div>`:''}
-  ${multi&&can('split')&&!F.some(r=>r.sentBid)&&!x.full?`<button class="link" data-act="paySplitUndo" data-id="${x.id}">یکی کردن بخش‌های بانکی</button>`:''}</div>`}
+</div>`}
 /* v68.8: ردیف پیگیری یک واریزی؛ اگر هنوز ارسال نشده، فقط همین واریزی (جدا از بقیه همان منبع) به پیگیری می‌رود */
 function bkItem(e){const b=e&&e.sentBid&&batches.find(z=>z.id===e.sentBid),i=b?b.items.findIndex(x=>x.id===e.id):-1;return i<0?null:{b,i,it:b.items[i]}}
 function bkSend(e){let p=null;for(const d in drafts){p=(drafts[d]||[]).find(z=>z&&!z.sent&&(z.ids||[]).includes(e.id));if(p)break}if(!p)return null;
@@ -260,8 +263,8 @@ ACT.pkEdit=d=>{const x=entRow();if(!x)return;const L=pkL(x),l=L.find(z=>String(z
 /* از صفحه لیست/تخصیص: همان پنل، فقط بانک‌ها */
 ACT.pkFrom=d=>{closeSheet();entId=d.id;setTimeout(()=>{PX={step:1,q:'',sel:null,amount:0,tn:'',note:'',imgD:'',bz:false,dir:1,only:'bk',more:{}};sheet(pxHTML());pxBind()},60)};
 const pxWho=()=>PX.bz?clean(bz.d.name||''):fullName(entRow()||{});
-function pxOpen(bzMode){PX={step:1,q:'',sel:null,amount:0,tn:'',note:'',imgD:'',bz:!!bzMode,dir:1,more:{}};sheet(pxHTML());pxBind()}
-ACT.pyAdd=()=>pxOpen(false);
+function pxOpen(bzMode,tab){PX={step:1,q:'',sel:null,amount:0,tn:'',note:'',imgD:'',bz:!!bzMode,dir:1,more:{}};if(tab)PX.tab=tab;sheet(pxHTML());pxBind()}
+ACT.pyAdd=d=>pxOpen(false,d&&(d.t==='bk'||d.t==='cu')?d.t:'');
 const cuSub=c=>[c.grp?esc(c.grp):'',c.phone?'<bdi dir="ltr">'+esc(toFa(c.phone))+'</bdi>':''].filter(Boolean).join(' · ')||'حساب مشتری';
 let PXM=[];
 /* v69.7 (خواسته صاحب اپ): پنل «پرداخت از کجا؟» دو بخش جدا با دکمه بالا سمت چپ — «مشتری»: فقط حساب‌هایی که از آن‌ها طلبکاریم

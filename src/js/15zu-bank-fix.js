@@ -34,7 +34,9 @@ ACT.bfxAdd=()=>{bfxApply()};
 let BFX=null;
 function bfxZ(cur,bt,bp,neg){const t=+bt||0,p=+bp||0,T=neg?-t:t;return {cur,p,T,d:T-cur,F:T+p,ok:bt!==''&&bt!=null}}
 /* v85.9 (خواسته صاحب اپ: «سند کارتخوان هم مجزا کنار اصلاح موجودی»): دو کاشی کنار هم زیر کارت مانده — اصلاح موجودی (آبی) و کارتخوان (سبز) */
-const bkFixBtn=c=>c&&c.grp==='بانک'&&can('debt')?`<div class="bkfx2"><button type="button" class="bkq b" data-act="bkFix" data-cu="${c.id}"><span class="bkqi">${ic('tag')}</span><span class="bkqt"><strong>اصلاح موجودی</strong><em>با موجودی واقعی بانک</em></span></button><button type="button" class="bkq g" data-act="bkPos" data-cu="${c.id}"><span class="bkqi">${ic('card')}</span><span class="bkqt"><strong>کارتخوان</strong><em>سند کارتخوان این بانک</em></span></button></div>`:'';
+/* v127.4 قانون صاحب اپ: کارهای حساب بانکی = آیکون کوچک (واریز، برداشت، اصلاح موجودی، کارتخوان) به‌جای دو کاشی پهن */
+const bkFixBtn=c=>{if(!c||c.grp!=='بانک'||!can('debt'))return '';const T=[can('doc')&&EQT('cuDk','dIn','واریز','r',` data-d="out" data-cu="${c.id}"`),can('doc')&&EQT('cuDk','dOut','برداشت','b',` data-d="in" data-cu="${c.id}"`),
+  EQT('bkFix','tag','اصلاح موجودی','v',` data-cu="${c.id}"`),EQT('bkPos','card','کارتخوان','e',` data-cu="${c.id}"`)];return `<div class="cuqk">${EQG(T,'cuq')}</div>`};
 const bfxMv=v=>`${v<0?'−':''}${fmt(Math.abs(v))}`,bfxCl=v=>v>0?'r':v<0?'b':'z';
 /* v85.6 (خواسته صاحب اپ: «پنجره اصلاح موجودی جالب نیست — راحت، کاربردی، ساده و شکیل»): یک کادر بزرگ وسط برای موجودی واقعی بانک
    (دکمه کوچک «−» برای منفی)، مانده برنامه زیرش برای مقایسه، یک خط نتیجه رنگی (کسر/اضافه یا «برابر است»)، کارتخوان امروز فقط با

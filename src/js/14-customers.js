@@ -230,7 +230,7 @@ Object.assign(IC,{hold:'<circle cx="12" cy="12" r="3.2"/><circle cx="12" cy="12"
    «سند جدید» فقط دکمه + در سرتیتر */
 function vCust(){xaSync();const c=curCu();if(c&&!cuSeen(c))return `<div class="card empty gacno">${ic('user')}<b>این حساب برای شما باز نیست</b><small>مدیر دسترسی گروه «${esc(c.grp||'بدون گروه')}» را برای شما بسته است</small></div>`;if(c){lnkUpgrade(c);if(c.grp==='بانک'){bkLogoFix();const al=bkAutoLink(c);bkDepSync(c);if(al+lnkOrph()+posDaySync(c))audBg(()=>saveCu())}}if(!c){setTimeout(()=>{if(cur==='cust')go('custs',true)},0);return ''}const b=cuBal(c),T=(c.txs||[]).filter(t=>!t.del).slice().sort((x,y)=>String(y.date+y.at).localeCompare(String(x.date+x.at)));
   /* v60.5: کارت مشخصات مشتری برجسته؛ زدن روی کارت = ویرایش مشخصات */
-  let h=`${cuBalCard(b,cuCntId!==custId,null,c)}${c.grp==='بانک'?bkFixBtn(c):bxConvHTML(c)}${wdCuHTML(c)}${amnCuH(c)/* v126.7 */}${cuIbBtn(c)/* v120.8 */}
+  let h=`${cuBalCard(b,cuCntId!==custId,null,c)}${c.grp==='بانک'?bkFixBtn(c):bxConvHTML(c)}${wdCuHTML(c)}${amnCuH(c)/* v126.7 */}${cuIbBtn(c)/* v120.8 */}${cuQkH(c)/* v127.4 */}
   ${can('debt')?`${svDraftHTML(c)}
   `:''}
   ${shBanner(c.id)}
@@ -401,12 +401,19 @@ const entOk=()=>Object.keys(ENTP).some(k=>k!=='stk'&&ENTP[k]());
 /* v127.2 (صاحب اپ: «این‌ها باید آیکون کوچک باشد، نه این‌قدر بزرگ؛ از سایت‌ها و جاهای دیگر ایده بگیر»):
    «ورود حساب» = شبکه کارهای سریع مثل اپ‌های بانکی (آیکون گرد کوچک + نام کوتاه زیرش)، بدون توضیح بلند:
    ردیف «سند تازه» = چهار کار سند (یک لمس، سند تازه با همان کار باز)، ردیف «ابزارها» = اتیکت، با عکس، خرید دستی، چسباندن، موجودی */
-const EQT=(act,ico,t,cls,x)=>`<button type="button" class="eqt ${cls||''}" data-act="${act}"${x||''}><i>${ic(ico)}</i><span>${t}</span></button>`;
+/* کاشی آیکون = EQT در 01-core */
 ACT.entryMenu=()=>{if(!entOk()){toast('برای حساب شما ثبتی باز نیست؛ از مدیر بخواهید',true);return}
   const J=ENTP.doc()?['sell','buy','out','in'].map(k=>DK.find(z=>z[0]===k)).map(([k,t,i])=>EQT('docDk',i,t,dkRed(k)?'r':'b',` data-d="${k}"`)):[];
   const T=[ENTP.bc()?EQT('bcGo','bcd','اتیکت','g'):'',ENTP.sc()?EQT('scOpen','cam','با عکس','a'):'',ENTP.buy()?EQT('buyNew','plus','خرید دستی','b'):'',ENTP.bulk()?EQT('go','paste','چسباندن','e',' data-n="bulk"'):'',ENTP.stk()?EQT('stkGo','list','موجودی','v'):''].filter(Boolean);
   const S=(h,L)=>L.length?`<div class="eqs"><span class="eqh">${h}</span><div class="eqg" style="--n:${Math.min(5,Math.max(4,L.length))}">${L.join('')}</div></div>`:'';
   sheet(`<div class="sh-h"><div><b>ورود حساب</b><small class="shsub">یک کار را بزنید</small></div><button class="x" data-act="close" aria-label="بستن">×</button></div><div class="eqw">${S('سند تازه',J)}${S('ابزارها',T)}</div>`)};
+/* v127.4 قانون صاحب اپ (کارها = آیکون کوچک): صفحه حساب مشتری یک ردیف آیکون دارد — فروش، خرید، دریافت، پرداخت (هزینه/ذوب: ورود، خروج)
+   یک لمس = سند تازه همین مشتری با همان کار باز؛ «تماس» وقتی شماره دارد. حساب بانکی ردیف خودش را دارد (اصلاح موجودی، کارتخوان) */
+function cuQkH(c){if(!c||c.sys||c.grp==='بانک'||!can('doc'))return '';const io=IOG.includes(c.grp),J=io?[['in','ورود','dIn'],['out','خروج','dOut']]:['sell','buy','in','out'].map(k=>{const z=DK.find(y=>y[0]===k);return z?[k,z[1],z[2]]:null}).filter(Boolean);
+  const T=J.map(([k,t,i])=>EQT('cuDk',i,t,dkRed(k)?'r':'b',` data-d="${k}" data-cu="${c.id}"`));if(c.phone)T.push(EQT('cuCall','tel','تماس','e',` data-p="${esc(String(c.phone))}"`));
+  return `<div class="cuqk">${EQG(T,'cuq')}</div>`}
+ACT.cuDk=d=>{const k=d.d||'',c=custs.find(z=>String(z.id)===String(d.cu));if(!c)return;ACT.svNew({cu:c.id,...(k==='buy'?{dk:'buy'}:{})});if(!k)return;setTimeout(()=>{if(cur==='sell'&&sv&&!sv.qa.d&&typeof ACT.dkD==='function')ACT.dkD({d:k})},120)};
+ACT.cuCall=d=>{const n=toEn(String(d.p||'')).replace(/[^\d+]/g,'');if(n)location.href='tel:'+n};
 ACT.docDk=d=>{closeSheet();const k=d.d||'';ACT.svNew({fresh:1,...(k==='buy'?{dk:'buy'}:{})});if(!k)return;setTimeout(()=>{if(cur==='sell'&&sv&&!sv.qa.d&&typeof ACT.dkD==='function')ACT.dkD({d:k})},120)};
 let bz={step:1,d:{},msg:''};
 const ppgOf=(amt,w)=>{w=parseFloat(toEn(String(w||'')))||0;return w>0&&amt>0?Math.round(amt/w):0};
