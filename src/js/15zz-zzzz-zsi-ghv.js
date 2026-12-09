@@ -11,7 +11,7 @@ const ghvCu=x=>x&&x.cuId!=null&&x.cuId!==''?custs.find(z=>String(z.id)===String(
 function ghvOpts(q,x){const IN=x.t==='in',dOk=pDig(q),nq=nzName(toEn(q||'')),c0=String(sv&&sv.cuId);
   const L=CU().filter(c=>String(c.id)!==c0&&c.grp!=='بانک'&&(typeof cuSeen!=='function'||cuSeen(c))&&(!nq||cuHit(c,nq,dOk))).map(c=>[c,Math.round((cuBal(c).G||0)*1000)/1000]);
   const fit=z=>IN?z[1]>0:z[1]<0,P=L.filter(fit).sort((a,b)=>IN?b[1]-a[1]:a[1]-b[1]),O=L.filter(z=>!fit(z)).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1]));
-  return [...P,...O].slice(0,nq?30:40).map(([c,g])=>({v:c.id,t:cuName(c),sub:[c.grp||'',c.phone?toFa(c.phone):''].filter(Boolean).join('، ')||'حساب مشتری',amt:g?wFmt(Math.abs(g))+' گرم':'۰',lab:g?'طلا · '+ourLab(g):'طلا · تسویه',ico:'user',cls:g<0?'d':g>0?'c':'z'}))}
+  return [...P,...O].slice(0,nq?30:40).map(([c,g])=>({v:c.id,t:cuName(c),sub:[c.grp||'',c.phone?toFa(c.phone):''].filter(Boolean).join('، ')||'حساب مشتری',ico:'user',...balPv(c,'g')}))}
 function ghvSteps(x){return [stS('cuId',x.t==='in'?'حواله به':'حواله از','','pick',()=>x.cuId,v=>{x.cuId=v;const c=CU().find(z=>String(z.id)===String(v));x.cuName=c?cuName(c):''},
     {search:1,ph:x.t==='in'?'طلا به حساب چه کسی؟ نام، شماره…':'طلا از حساب چه کسی؟ نام، شماره…',opts:q=>ghvOpts(q,x),lab0:v=>((CU().find(c=>String(c.id)===String(v))||{}).name),add:{t:'مشتری',form:1}}),
   stS('w','وزن','گرم','dec',()=>x.w,v=>x.w=v,{pzc:1}),stDsS(x),stS('ay','عیار','','int',()=>x.ay||750,stAyX(x))]}

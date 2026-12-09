@@ -8427,3 +8427,14 @@ i.atrp0{display:none}
 #sheet .sct .scbt span{display:none}
 #sheet .sct .scbt svg{width:19px;height:19px}
 @media (max-width:360px){#sheet .sct .scbt{width:38px;min-height:38px}#sheet .sct>i{width:34px;height:34px}}
+/* v127.3 مانده طلا و تومان هر دو در ردیف حساب فهرست‌های انتخاب */
+.stpv2{margin-inline-start:auto;display:flex;flex-direction:column;align-items:flex-end;gap:5px;flex:none}
+.stpv2>.stpv{margin:0;flex-direction:row;align-items:baseline;gap:5px}
+.stpv2>.stpv b{font-size:13px}
+.stpv2>.stpv small{font-size:10px;white-space:nowrap}
+.stpv2>.stpv+.stpv{padding-top:4px;border-top:1px dashed var(--line)}
+@media (max-width:360px){.stpv2>.stpv{flex-direction:column;align-items:flex-end;gap:0}.stpv2>.stpv b{font-size:12.5px}}
+/* رنگ مانده‌ها ثابت است (در پنل قرمز فروش/پرداخت، --blu قرمز می‌شود): قرمز = طلبکاریم، آبی = بدهکاریم */
+.stpv2>.stpv.c b,.stpv2>.stpv.c small{color:#2152d9}
+html[data-theme=dark] .stpv2>.stpv.c b,html[data-theme=dark] .stpv2>.stpv.c small{color:#5b8cff}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .stpv2>.stpv.c b,:root:not([data-theme="light"]) .stpv2>.stpv.c small{color:#5b8cff}}
