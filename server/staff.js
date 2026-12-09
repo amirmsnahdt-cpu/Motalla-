@@ -20,6 +20,10 @@ CREATE TABLE IF NOT EXISTS att(n INTEGER PRIMARY KEY AUTOINCREMENT, uid INTEGER 
   lat REAL, lng REAL, acc REAL, dist REAL, man INTEGER NOT NULL DEFAULT 0, by TEXT, note TEXT, del INTEGER NOT NULL DEFAULT 0, dev TEXT);
 CREATE INDEX IF NOT EXISTS att_day ON att(day);
 CREATE INDEX IF NOT EXISTS att_uid ON att(uid, n);
+CREATE TABLE IF NOT EXISTS att_req(n INTEGER PRIMARY KEY AUTOINCREMENT, uid INTEGER NOT NULL, name TEXT, kind TEXT NOT NULL, at TEXT NOT NULL,
+  lat REAL, lng REAL, acc REAL, dist REAL, note TEXT, st TEXT NOT NULL DEFAULT 'w', by TEXT, done TEXT, rec INTEGER);
+CREATE INDEX IF NOT EXISTS att_req_st ON att_req(st, n);
+CREATE INDEX IF NOT EXISTS att_req_uid ON att_req(uid, n);
 CREATE TABLE IF NOT EXISTS chats(id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL, title TEXT, about TEXT, av TEXT, owner INTEGER,
   members TEXT NOT NULL, admins TEXT NOT NULL DEFAULT '[]', dmk TEXT UNIQUE, created_at TEXT NOT NULL, upd TEXT NOT NULL, del INTEGER NOT NULL DEFAULT 0, v INTEGER NOT NULL DEFAULT 0);
 CREATE TABLE IF NOT EXISTS msgs(n INTEGER PRIMARY KEY AUTOINCREMENT, chat INTEGER NOT NULL, uid INTEGER NOT NULL, at TEXT NOT NULL, text TEXT, img TEXT,
@@ -83,9 +87,30 @@ CREATE TABLE IF NOT EXISTS chat_reads(chat INTEGER NOT NULL, uid INTEGER NOT NUL
     range: db.prepare('SELECT * FROM att WHERE day>=? AND day<=? AND del=0 ORDER BY at, n'),
     one: db.prepare('SELECT * FROM att WHERE n=?'),
     del: db.prepare('UPDATE att SET del=1, note=COALESCE(note,\'\')||? WHERE n=?'),
+    rqAdd: db.prepare('INSERT INTO att_req(uid,name,kind,at,lat,lng,acc,dist,note) VALUES(?,?,?,?,?,?,?,?,?)'),
+    rqOne: db.prepare('SELECT * FROM att_req WHERE n=?'),
+    rqMine: db.prepare('SELECT * FROM att_req WHERE uid=? ORDER BY n DESC LIMIT 1'),
+    rqWait: db.prepare("SELECT * FROM att_req WHERE st='w' ORDER BY n"),
+    rqRecent: db.prepare("SELECT * FROM att_req WHERE st<>'w' AND at>=? ORDER BY n DESC LIMIT 40"),
+    rqCnt: db.prepare("SELECT COUNT(*) c FROM att_req WHERE uid=? AND at>=?"),
+    rqSet: db.prepare('UPDATE att_req SET st=?, by=?, done=?, rec=? WHERE n=?'),
+    rqDrop: db.prepare("UPDATE att_req SET st='x', done=?, by=? WHERE uid=? AND st='w'"),
   };
   const aOut = r => r && { n: r.n, uid: r.uid, name: r.name, kind: r.kind, at: r.at, day: r.day, dist: r.dist == null ? null : Math.round(r.dist), acc: r.acc == null ? null : Math.round(r.acc), man: !!r.man, by: r.by || '', note: r.note || '' };
   const dayOk = s => /^\d{4}-\d{2}-\d{2}$/.test(String(s || ''));
+  /* v126.3 (صاحب اپ: «حضور فقط در همین لوکیشن بخورد؛ اگر در لوکیشن نیست حضور نخورد تا من اجازه‌اش را صادر کنم»):
+     ثبت بیرون از محدوده همچنان رد می‌شود؛ همکار به جایش «درخواست اجازه» می‌فرستد (موقعیت و فاصله‌اش همراهش)، مدیر (دسترسی att)
+     «اجازه و ثبت» (ثبت با زمان همان درخواست، دستی، با نام مدیر) یا «رد» می‌زند. st: w منتظر · ok ثبت شد · no رد شد · x لغو/بی‌اثر.
+     ARV = نسخه درخواست‌ها؛ با هر همگام‌سازی به برنامه می‌رود تا مدیر همان لحظه خبردار شود و همکار نتیجه را ببیند. */
+  let ARV = +meta('attrv', 0) || 0;
+  const arNext = () => { ARV += 1; setMeta('attrv', ARV); return ARV; };
+  const rqOut = r => r && { n: r.n, uid: r.uid, name: r.name, kind: r.kind, at: r.at, dist: r.dist == null ? null : Math.round(r.dist), acc: r.acc == null ? null : Math.round(r.acc),
+    lat: r.lat, lng: r.lng, note: r.note || '', st: r.st, by: r.by || '', done: r.done || null, rec: r.rec || null };
+  /* آیا ثبت kind برای کاربر الان با آخرین ثبتش جور است؟ (همان قاعده ثبت عادی) */
+  function attFit(u, kind, ms) { const last = qa.last.get(u.id), T = teh(ms), today = qa.day.all(u.id, T.d), lt = today[today.length - 1];
+    if (kind === 'in' && lt && lt.kind === 'in') return 'ورود امروز ساعت ' + fa(String(teh(Date.parse(lt.at)).m / 60 | 0).padStart(2, '0')) + ':' + fa(String(teh(Date.parse(lt.at)).m % 60).padStart(2, '0')) + ' ثبت شده';
+    if (kind === 'out' && !(last && last.kind === 'in' && ms - Date.parse(last.at) < 20 * 3600e3)) return 'ورودی باز ندارد؛ خروج لازم نیست';
+    return ''; }
   /* v123.3: «ورود» بازی که بازه بسته شروع شده → خروج خودکار در همان لحظه شروع (ثبت با by «ساعت کاری»)؛
      بعد از باز شدن دوباره (مثلاً ساعت ۱۶) کاربر باید دوباره ورود بزند */
   function autoOut(u, ms = Date.now(), h = hGet()) { if (!u || !h.on) return; const last = qa.last.get(u.id); if (!last || last.kind !== 'in') return;
@@ -183,7 +208,8 @@ CREATE TABLE IF NOT EXISTS chat_reads(chat INTEGER NOT NULL, uid INTEGER NOT NUL
     /* ---- حضور و غیاب ---- */
     if (p === '/api/att' && req.method === 'GET') {
       autoOut(me); const a = aGet(), T = teh(Date.now());
-      return send(res, 200, { t: now(), day: T.d, cfg: aCfg(a), last: aOut(qa.last.get(me.id)), today: qa.day.all(me.id, T.d).map(aOut), need: attNeed(me) });
+      const rq = qa.rqMine.get(me.id), rqOk = rq && (rq.st === 'w' || Date.now() - Date.parse(rq.done || rq.at) < 12 * 3600e3);
+      return send(res, 200, { t: now(), day: T.d, cfg: aCfg(a), last: aOut(qa.last.get(me.id)), today: qa.day.all(me.id, T.d).map(aOut), need: attNeed(me), req: rqOk ? rqOut(rq) : null, arv: ARV });
     }
     if (p === '/api/att' && req.method === 'POST') {
       const b = await readBody(req, 1e4), a = aGet(), kind = b.kind === 'out' ? 'out' : b.kind === 'in' ? 'in' : '';
@@ -200,7 +226,47 @@ CREATE TABLE IF NOT EXISTS chat_reads(chat INTEGER NOT NULL, uid INTEGER NOT NUL
       if (kind === 'in' && lt && lt.kind === 'in') return bad(res, 409, 'ورود امروز ساعت ' + fa(teh(Date.parse(lt.at)).m / 60 | 0) + ':' + fa(String(teh(Date.parse(lt.at)).m % 60).padStart(2, '0')) + ' ثبت شده؛ اول خروج را بزنید');
       if (kind === 'out' && !(last && last.kind === 'in' && ms - Date.parse(last.at) < 20 * 3600e3)) return bad(res, 409, 'ورودی باز ندارید؛ اول «ثبت ورود» را بزنید');
       const r = qa.add.run(me.id, me.name, kind, new Date(ms).toISOString(), kind === 'out' && last ? last.day : T.d, lat, lng, isNum(acc) ? acc : null, d, 0, null, null, String(req.headers['user-agent'] || '').slice(0, 160));
+      if (qa.rqDrop.run(now(), 'ثبت داخل ' + (a.nm || 'مغازه'), me.id).changes) arNext();
       return send(res, 200, { ok: true, rec: aOut(qa.one.get(r.lastInsertRowid)) });
+    }
+    /* ---- درخواست اجازه ثبت بیرون از محدوده ---- */
+    if (p === '/api/att/req' && req.method === 'POST') {
+      const b = await readBody(req, 1e4), a = aGet(), kind = b.kind === 'out' ? 'out' : b.kind === 'in' ? 'in' : '';
+      if (!kind) return bad(res, 400, 'نوع ثبت نادرست است'); autoOut(me);
+      if (!a.on) return bad(res, 400, 'حضور و غیاب خاموش است');
+      if (!isNum(a.lat) || !isNum(a.lng)) return bad(res, 400, 'موقعیت مغازه هنوز تنظیم نشده؛ از مدیر بخواهید');
+      const ms = Date.now(), why = attFit(me, kind, ms); if (why) return bad(res, 409, why.replace('ندارد؛ خروج لازم نیست', 'ندارید؛ اول ورود لازم است'));
+      const lat = Number(b.lat), lng = Number(b.lng), acc = Number(b.acc), has = isNum(lat) && isNum(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180;
+      const d = has ? dist(a.lat, a.lng, lat, lng) : null;
+      if (has && isNum(acc) && acc <= 150 && d - Math.min(Math.max(acc, 0), 40) <= a.r) return bad(res, 409, 'داخل محدوده ' + (a.nm || 'مغازه') + ' هستید؛ خود دکمه «ثبت ' + (kind === 'in' ? 'ورود' : 'خروج') + '» را بزنید');
+      if (qa.rqCnt.get(me.id, new Date(ms - 864e5).toISOString()).c >= 12) return bad(res, 429, 'امروز درخواست زیادی فرستاده‌اید؛ به مدیر بگویید');
+      qa.rqDrop.run(now(), 'درخواست تازه', me.id);
+      const r = qa.rqAdd.run(me.id, me.name, kind, new Date(ms).toISOString(), has ? lat : null, has ? lng : null, has && isNum(acc) ? acc : null, d, clean(b.note, 120) || null);
+      arNext(); return send(res, 200, { ok: true, req: rqOut(qa.rqOne.get(r.lastInsertRowid)), arv: ARV });
+    }
+    if (p === '/api/att/req/cancel' && req.method === 'POST') {
+      const b = await readBody(req, 1e4), r = qa.rqOne.get(toInt(b.n));
+      if (!r || r.uid !== me.id) return bad(res, 404, 'درخواست پیدا نشد'); if (r.st !== 'w') return send(res, 200, { ok: true, req: rqOut(r) });
+      qa.rqSet.run('x', me.name, now(), null, r.n); arNext(); return send(res, 200, { ok: true, req: rqOut(qa.rqOne.get(r.n)), arv: ARV });
+    }
+    if (p === '/api/att/reqs' && req.method === 'GET') {
+      if (!attA) return bad(res, 403, 'دسترسی «حضور و غیاب همه» برای حساب شما فعال نیست');
+      return send(res, 200, { reqs: qa.rqWait.all().map(rqOut), done: qa.rqRecent.all(new Date(Date.now() - 864e5).toISOString()).map(rqOut), arv: ARV, cfg: aCfg(aGet()) });
+    }
+    if ((p === '/api/att/req/ok' || p === '/api/att/req/no') && req.method === 'POST') {
+      if (!attA) return bad(res, 403, 'دسترسی «حضور و غیاب همه» برای حساب شما فعال نیست');
+      const b = await readBody(req, 1e4), r = qa.rqOne.get(toInt(b.n)); if (!r) return bad(res, 404, 'درخواست پیدا نشد');
+      if (r.st !== 'w') return bad(res, 409, r.st === 'ok' ? 'این درخواست قبلاً ثبت شده' : r.st === 'no' ? 'این درخواست قبلاً رد شده' : 'این درخواست لغو شده');
+      if (p.endsWith('/no')) { qa.rqSet.run('no', me.name, now(), null, r.n); arNext(); return send(res, 200, { ok: true, req: rqOut(qa.rqOne.get(r.n)), arv: ARV }); }
+      const u = userOne.get(r.uid); if (!u) return bad(res, 404, 'کاربر پیدا نشد'); autoOut(u);
+      const ms = Date.now(), why = attFit(u, r.kind, ms);
+      if (why) { qa.rqSet.run('x', me.name, now(), null, r.n); arNext(); return bad(res, 409, 'لازم نیست: ' + why); }
+      const last = qa.last.get(u.id), at = Math.min(Date.now(), Math.max(Date.parse(r.at), last ? Date.parse(last.at) + 1 : 0)), a = aGet();
+      const nt = 'با اجازه ' + me.name + ' · ' + (r.dist == null ? 'بدون موقعیت' : (r.dist >= 1000 ? fa((r.dist / 1000).toFixed(1)).replace('.', '٫') + ' کیلومتر' : fa(Math.round(r.dist)) + ' متر') + ' بیرون از ' + (a.nm || 'مغازه')) + (r.note ? ' · ' + r.note : '');
+      const day = r.kind === 'out' && last ? last.day : teh(at).d;
+      const w = qa.add.run(u.id, u.name || r.name, r.kind, new Date(at).toISOString(), day, r.lat, r.lng, r.acc, r.dist, 1, me.name, nt.slice(0, 200), null);
+      qa.rqSet.run('ok', me.name, now(), Number(w.lastInsertRowid), r.n); arNext();
+      return send(res, 200, { ok: true, req: rqOut(qa.rqOne.get(r.n)), rec: aOut(qa.one.get(w.lastInsertRowid)), arv: ARV });
     }
     if (p === '/api/att/cfg' && req.method === 'POST') {
       if (!attA) return bad(res, 403, 'دسترسی «حضور و غیاب همه» برای حساب شما فعال نیست');
@@ -339,5 +405,7 @@ CREATE TABLE IF NOT EXISTS chat_reads(chat INTEGER NOT NULL, uid INTEGER NOT NUL
     }
     return bad(res, 404, 'not found');
   }
-  return { offFor, offMsg, OPEN, handle, seen: id => SEEN.set(id, Date.now()), cv: () => CV, teh, closedAt };
+  /* برای پاسخ همگام‌سازی: نسخه درخواست‌ها، و برای کسی که دسترسی «حضور و غیاب همه» دارد تعداد درخواست‌های منتظر */
+  const ar = u => { const o = { v: ARV }; if (may(u, 'att')) o.n = qa.rqWait.all().length; return o; };
+  return { offFor, offMsg, OPEN, handle, seen: id => SEEN.set(id, Date.now()), cv: () => CV, ar, teh, closedAt };
 };

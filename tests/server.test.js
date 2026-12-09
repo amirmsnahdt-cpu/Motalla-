@@ -484,6 +484,31 @@ test('حضور و غیاب: فقط داخل محدوده مغازه، ساعت �
   assert.equal((await api('/api/att/man', { method: 'POST', token: admin, body: { uid: me.id, kind: 'in', at: new Date(Date.now() - 3600e3).toISOString(), note: 'فراموش کرد' } })).status, 200);
   assert.equal((await api('/api/att/list?from=' + d + '&to=' + d, { token: admin })).j.rows.filter(r => r.man).length, 1);
 });
+test('حضور بیرون از مغازه: درخواست همکار، اجازه یا رد مدیر', async () => {
+  const far = { lat: 35.71, lng: 51.4, acc: 15 };
+  const r1 = await api('/api/att/req', { method: 'POST', token: staff, body: { kind: 'in', ...far, note: 'خرید برای مغازه' } }); assert.equal(r1.status, 200); assert.equal(r1.j.req.st, 'w'); assert.ok(r1.j.req.dist > 1000);
+  assert.equal((await api('/api/att/req', { method: 'POST', token: staff, body: { kind: 'in', lat: 35.7001, lng: 51.4, acc: 10 } })).status, 409, 'inside = normal check-in');
+  assert.equal((await api('/api/att', { token: staff })).j.req.st, 'w');
+  const sy = await api('/api/sync', { method: 'POST', token: staff, body: { since: 0, changes: [] } }); assert.ok(sy.j.ar && sy.j.ar.v > 0); assert.equal(sy.j.ar.n, undefined, 'staff gets no count');
+  assert.equal((await api('/api/sync', { method: 'POST', token: admin, body: { since: 0, changes: [] } })).j.ar.n, 1);
+  assert.equal((await api('/api/att/reqs', { token: staff })).status, 403);
+  assert.equal((await api('/api/att/req/ok', { method: 'POST', token: staff, body: { n: r1.j.req.n } })).status, 403);
+  const L = await api('/api/att/reqs', { token: admin }); assert.equal(L.j.reqs.length, 1); assert.equal(L.j.reqs[0].note, 'خرید برای مغازه');
+  const ok = await api('/api/att/req/ok', { method: 'POST', token: admin, body: { n: r1.j.req.n } }); assert.equal(ok.status, 200); assert.equal(ok.j.rec.kind, 'in'); assert.ok(ok.j.rec.man); assert.ok(/^با اجازه/.test(ok.j.rec.note));
+  assert.equal((await api('/api/att/req/ok', { method: 'POST', token: admin, body: { n: r1.j.req.n } })).status, 409, 'once');
+  let g = await api('/api/att', { token: staff }); assert.equal(g.j.last.kind, 'in'); assert.equal(g.j.req.st, 'ok');
+  assert.equal((await api('/api/att/req', { method: 'POST', token: staff, body: { kind: 'in', ...far } })).status, 409, 'already in');
+  const r2 = await api('/api/att/req', { method: 'POST', token: staff, body: { kind: 'out', ...far } }); assert.equal(r2.status, 200);
+  assert.equal((await api('/api/att/req/no', { method: 'POST', token: admin, body: { n: r2.j.req.n } })).status, 200);
+  g = await api('/api/att', { token: staff }); assert.equal(g.j.req.st, 'no'); assert.equal(g.j.last.kind, 'in', 'refused = nothing recorded');
+  const r3 = await api('/api/att/req', { method: 'POST', token: staff, body: { kind: 'out', ...far } }); assert.equal(r3.status, 200);
+  assert.equal((await api('/api/att', { method: 'POST', token: staff, body: { kind: 'out', lat: 35.7, lng: 51.4, acc: 10 } })).status, 200);
+  g = await api('/api/att', { token: staff }); assert.equal(g.j.req.st, 'x', 'normal check-out cancels the request');
+  const r4 = await api('/api/att/req', { method: 'POST', token: staff, body: { kind: 'in' } }); assert.equal(r4.status, 200, JSON.stringify(r4.j)); assert.equal(r4.j.req.dist, null, 'no position');
+  const c4 = await api('/api/att/req/cancel', { method: 'POST', token: staff, body: { n: r4.j.req.n } }); assert.equal(c4.j.req.st, 'x');
+  assert.equal((await api('/api/att/req/ok', { method: 'POST', token: admin, body: { n: r4.j.req.n } })).status, 409, 'cancelled');
+  assert.equal((await api('/api/att/reqs', { token: admin })).j.reqs.length, 0);
+});
 test('پیام‌رسان: گفتگوی دونفره خصوصی، گروه، کانال فقط مدیر می‌نویسد، عکس، ویرایش و حذف', async () => {
   const s0 = await api('/api/chat/sync?v=0', { token: staff }); assert.equal(s0.status, 200);
   const U = s0.j.users, ad = U.find(u => u.username !== 'clerk' && u.role === 'admin'), cl = U.find(u => u.username === 'clerk'), vw = U.find(u => u.username === 'viewer');

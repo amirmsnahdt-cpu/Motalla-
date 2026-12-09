@@ -842,7 +842,7 @@ async function handle(req, res) {
     db.prepare('UPDATE users SET pass=? WHERE id=?').run(hashPass(b.password), me.id); q.delOtherSessions.run(me.id, a.tokenHash);
     return send(res, 200, { ok: true });
   }
-  if (p === '/api/sync' && req.method === 'POST') { const b = await readBody(req, 30e6), iw = imgWantL(); return send(res, 200, { ...doSync(me, b), cv: ST.cv(), ...(iw ? { iw } : {}) }); }
+  if (p === '/api/sync' && req.method === 'POST') { const b = await readBody(req, 30e6), iw = imgWantL(); return send(res, 200, { ...doSync(me, b), cv: ST.cv(), ar: ST.ar(me), ...(iw ? { iw } : {}) }); }
 
   /* v124.5 «کوچک کردن عکس‌های قبلی» (فقط مدیر): گوشی مدیر عکس‌ها را صفحه‌به‌صفحه می‌گیرد، با همان کیفیت خوانا دوباره فشرده می‌کند و
      نسخه کوچک‌تر را می‌فرستد. فقط وقتی جایگزین می‌شود که عکس از لحظه خواندن عوض نشده باشد و واقعاً کوچک‌تر باشد؛ نسخه قبلی نگه داشته

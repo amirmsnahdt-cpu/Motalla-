@@ -7616,10 +7616,6 @@ html.andr .pmenu{background:var(--card)}
 @media (prefers-reduced-motion:reduce){.rdlzb{animation:none}}
 /* v122.7: دستگاه کند (html.lowfx از شمارش عددها تشخیص داده می‌شود): انیمیشن‌های ورود فهرست‌ها و داشبورد گزارش که هر قاب کل صفحه را دوباره حساب می‌کرد خاموش؛ سُرخوردن صفحه و نوار پایین می‌ماند */
 html.lowfx .rdw *,html.lowfx .c6l.anim :is(.cbk,.cbz,.c6z),html.lowfx :is(.ivd6.anim .d6r.d8,.iv9b.anim .iv8c),html.lowfx .rpp .rphd.hx>.rpsm>div{animation:none!important}
-/* v122.9: «حساب تازه» کنار جستجوی حساب‌ها (مشتریان و بانک) */
-.cusrow>.cuadd{flex:none;display:flex;align-items:center;justify-content:center;gap:6px;min-width:52px;padding:0 18px;border:0;border-radius:20px;background:var(--blu);color:#fff;font:inherit;font-weight:800;font-size:14.5px;white-space:nowrap;box-shadow:0 10px 20px -12px color-mix(in srgb,var(--blu) 75%,transparent)}
-.cusrow>.cuadd svg{width:22px;height:22px;flex:none;stroke:currentColor;stroke-width:2.4}
-@media (max-width:519px){.cusrow>.cuadd{width:52px;padding:0}.cusrow>.cuadd span{display:none}}
 /* v123.1 ساعت کاری: مدیرها هم در فهرست کاربران */
 /* v123.2 تنظیمات مرتب + دسترسی‌های من */
 .stg .sgmy{margin-top:12px}
@@ -8186,3 +8182,49 @@ html[data-theme=dark] #qa .abn0 .abn0m em.ng{color:#ff8a8f}
 .pcew{color:#92400e;background:color-mix(in srgb,#f59e0b 13%,var(--card));box-shadow:inset 0 0 0 1px color-mix(in srgb,#f59e0b 30%,transparent)}
 [data-theme=dark] .pcew{color:#fcd34d}
 .pcen{font-style:normal;color:var(--red);font-weight:800}
+/* v126.3 حضور بیرون از مغازه: درخواست اجازه از مدیر */
+#atdR:empty{display:none}
+.atr-b{display:flex;align-items:center;gap:12px;width:100%;margin-top:10px;padding:12px 14px;border:0;border-radius:18px;background:var(--card);box-shadow:0 0 0 1.5px color-mix(in srgb,var(--blu) 40%,transparent),var(--sh);color:var(--ink);font:inherit;text-align:start;cursor:pointer;animation:bf3Up .35s cubic-bezier(.2,1,.3,1)}
+.atr-b>svg:first-child{flex:none;width:34px;height:34px;padding:7px;border-radius:12px;background:var(--blu2);color:var(--blu)}.atr-b>svg:last-child{width:16px;height:16px;flex:none;color:var(--mut);transform:scaleX(-1)}
+.atr-b .tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.atr-b b{font-size:14px;font-weight:900}.atr-b small{font-size:12px;font-weight:700;color:var(--blu)}
+.atr-w{display:flex;align-items:center;gap:12px;margin-top:10px;padding:12px 14px;border-radius:18px;background:color-mix(in srgb,#f59e0b 14%,var(--card));box-shadow:0 0 0 1.5px color-mix(in srgb,#f59e0b 55%,transparent)}
+.atr-i{flex:none;display:grid;place-items:center;width:36px;height:36px;border-radius:12px;background:#f59e0b;color:#fff}.atr-i svg{width:20px;height:20px}
+.atr-w .atr-i svg{animation:atrSpin 3s linear infinite;transform-origin:50% 50%}@keyframes atrSpin{to{transform:rotate(360deg)}}
+.atr-w .tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.atr-w b{font-size:14px;font-weight:900;color:var(--ink)}.atr-w small{font-size:12px;font-weight:700;color:var(--warn);line-height:1.6}
+.atr-x{flex:none;padding:7px 12px;border:0;border-radius:14px;background:var(--card);color:var(--red);font:inherit;font-size:12.5px;font-weight:850;box-shadow:0 0 0 1px var(--hair);cursor:pointer}
+.atr-no{display:flex;align-items:center;gap:8px;margin-top:10px;padding:9px 12px;border-radius:14px;background:var(--red2);color:var(--red);font-size:12.5px;font-weight:800}.atr-no svg{width:16px;height:16px;flex:none}
+.atr-f{display:flex;flex-direction:column;gap:6px;margin-top:10px;padding:13px 14px;border-radius:18px;background:var(--card);box-shadow:0 0 0 1.5px var(--blu),0 0 0 6px color-mix(in srgb,var(--blu) 12%,transparent);animation:bf3Up .3s cubic-bezier(.2,1,.3,1)}
+.atr-f b{font-size:14px;font-weight:900}.atr-f small{font-size:12px;font-weight:700;color:var(--mut);line-height:1.6}
+.atr-f textarea{width:100%;min-height:58px;padding:9px 11px;border:0;border-radius:12px;background:var(--seg);color:var(--ink);font:inherit;font-size:14px;resize:none;outline:0}
+.atr-fb{display:flex;gap:8px}.atr-fb button{border:0;border-radius:14px;font:inherit;font-weight:850;cursor:pointer;padding:11px 14px}.atr-c{background:var(--seg);color:var(--mut);font-size:13px}
+.atr-s{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;background:var(--blu);color:#fff;font-size:14px}.atr-s svg{width:18px;height:18px}
+.bhatd.wt{background:#f59e0b5c}.bhatd.atrh{background:#fbbf24;color:#3b2504;animation:atrPop .5s cubic-bezier(.2,1.4,.4,1)}@keyframes atrPop{from{transform:scale(.6);opacity:0}}
+.atrp{display:flex;align-items:center;gap:12px;width:100%;margin-bottom:12px;padding:13px 14px;border:0;border-radius:20px;background:color-mix(in srgb,#f59e0b 14%,var(--card));box-shadow:0 0 0 1.5px color-mix(in srgb,#f59e0b 55%,transparent);color:var(--ink);font:inherit;text-align:start;cursor:pointer}
+.atrp .tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.atrp b{font-size:14px;font-weight:900}.atrp small{font-size:12px;font-weight:700;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.atrp>svg:last-child{width:16px;height:16px;flex:none;color:var(--mut);transform:scaleX(-1)}
+i.atrp0{display:none}
+.atr{display:flex;flex-direction:column;gap:10px}
+.atrq{padding:13px 14px;border-radius:20px;background:var(--card);box-shadow:0 0 0 1px var(--hair),var(--sh);animation:bf3Up .35s cubic-bezier(.2,1,.3,1)}
+.atrq-h{display:flex;align-items:center;gap:10px}.atrq-h .whs-av{flex:none}.atrq-h .tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}.atrq-h b{font-size:15px;font-weight:900;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.atrq-h small{font-size:12px;font-weight:700;color:var(--mut)}
+.atrq-h em{flex:none;font-style:normal;padding:4px 10px;border-radius:12px;font-size:12px;font-weight:900;color:#fff;background:#16a34a}.atrq-h em.out{background:#dc2626}
+.atrq-d{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:9px;font-size:12.5px;font-weight:800;color:var(--ink)}.atrq-d>span{display:flex;align-items:center;gap:5px;flex:1;min-width:0}.atrq-d svg{width:15px;height:15px;flex:none;color:#d97706}
+.atr-m{display:flex;align-items:center;gap:4px;padding:5px 10px;border-radius:12px;background:var(--blu2);color:var(--blu);font-size:12px;font-weight:850;text-decoration:none}.atr-m svg{color:var(--blu)}
+.atrq-n{margin-top:7px;padding:8px 10px;border-radius:12px;background:var(--seg);font-size:13px;font-weight:700;line-height:1.7;color:var(--ink)}
+.atrq-b{display:flex;gap:8px;margin-top:11px}.atrq-b button{display:flex;align-items:center;justify-content:center;gap:6px;border:0;border-radius:15px;font:inherit;font-weight:900;cursor:pointer;padding:11px 12px}.atrq-b svg{width:17px;height:17px}
+.atrq-no{background:var(--red2);color:var(--red);font-size:13px}.atrq-ok{flex:1;background:linear-gradient(135deg,#1fb866,#0f8446);color:#fff;font-size:13.5px;box-shadow:0 10px 22px -14px #0f8446}.atrq-b button[disabled]{opacity:.55}
+.atr-e{display:flex;flex-direction:column;align-items:center;gap:5px;padding:22px 12px;text-align:center}.atr-e svg{width:34px;height:34px;padding:7px;border-radius:50%;background:#16a34a;color:#fff}.atr-e b{font-size:15px;font-weight:900}.atr-e small{font-size:12.5px;font-weight:700;color:var(--mut);line-height:1.7}
+.atr-dh{margin:6px 4px 0;font-size:12.5px;font-weight:900;color:var(--mut)}
+.atr-dr{display:grid;grid-template-columns:1fr auto;gap:1px 10px;padding:9px 12px;border-radius:14px;background:var(--card);box-shadow:0 0 0 1px var(--hair)}.atr-dr b{font-size:13.5px;font-weight:850;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.atr-dr span{font-size:12.5px;font-weight:800;color:var(--mut)}
+.atr-dr small{grid-column:1/-1;font-size:11.5px;font-weight:800}.atr-dr.ok small{color:var(--ok)}.atr-dr.no small{color:var(--red)}.atr-dr.x small{color:var(--mut)}
+/* v126.3 ساعت کاری: بازه‌ای که کسی را قفل نمی‌کند */
+.whr.nob .whr-h small{color:var(--warn);font-weight:850}
+.whe-nbw:empty{display:none}.whe-nb{display:flex;align-items:flex-start;gap:8px;margin:0 2px 8px;padding:9px 11px;border-radius:13px;background:var(--warn2);color:var(--warn);font-size:12.5px;font-weight:800;line-height:1.7}.whe-nb svg{width:16px;height:16px;flex:none;margin-top:3px}
+/* v126.3: «حساب تازه» داخل کادر جستجو؛ فقط وقتی نامی تایپ شده با فنر بیرون می‌آید */
+.fsearch .cuadd{display:none}
+.fsearch.hadd .cuadd{flex:none;display:flex;align-items:center;gap:4px;height:32px;max-width:170px;padding:0 10px 0 12px;margin-inline-start:2px;border:0;border-radius:16px;background:var(--blu);color:#fff;font:inherit;font-size:13px;font-weight:850;white-space:nowrap;overflow:hidden;cursor:pointer;
+  box-shadow:0 6px 14px -8px color-mix(in srgb,var(--blu) 80%,transparent);animation:cuAddIn .46s cubic-bezier(.2,1.45,.4,1) both}
+.fsearch.hadd .cuadd svg{width:17px;height:17px;flex:none;stroke:currentColor;stroke-width:2.6;animation:cuAddRot .5s .06s cubic-bezier(.2,1.4,.4,1) both}
+.fsearch.hadd .fcal{display:none}
+@keyframes cuAddIn{0%{opacity:0;max-width:0;padding:0;transform:scale(.5)}55%{opacity:1}100%{opacity:1;max-width:170px;transform:none}}
+@keyframes cuAddRot{from{transform:rotate(-90deg) scale(.4)}to{transform:none}}
+@media (max-width:359px){.fsearch.hadd .cuadd span{display:none}.fsearch.hadd .cuadd{padding:0 8px}}
+@media (prefers-reduced-motion:reduce){.fsearch.hadd .cuadd,.fsearch.hadd .cuadd svg{animation:none}}

@@ -81,7 +81,7 @@ const curCu=()=>custs.find(c=>String(c.id)===String(custId))||null;
 /* ---- فهرست حساب‌ها: فقط جستجو و فهرست؛ مشتری تازه از همین جستجو ---- */
 function vCusts(){if(cuNoFix())setTimeout(()=>audBg(()=>ls.set('m_custs',custs)),0);const L=CU();
   if(!L.length&&!cuQ)return `<div class="c6s">${cuSearchHTML(0)}</div><div class="spempty"><div class="spill">${ic('users')}</div><b>هنوز حسابی باز نشده</b><span>نام مشتری را در جستجو بنویسید؛ اگر حسابی نداشته باشد، اول مشخصاتش را می‌گیریم و بعد وارد حساب و سند او می‌شوید.</span></div>`;
-  cuAnim=cuAnimOk();cuCntId=null;return `<div class="c6s cusr"><div class="cusrow">${cuSearchHTML(L.length)}${cuAddBtn(0)}</div>${cuLastBtn()}</div>${shBanner()}<div class="cugw"><nav id="cug" class="cugr" aria-label="گروه‌ها">${cuRailHTML()}</nav><div class="cugm"><div id="cuf">${cuFiltHTML()}</div><div id="cures">${cuListHTML()}</div></div></div>`}
+  cuAnim=cuAnimOk();cuCntId=null;return `<div class="c6s cusr"><div class="cusrow">${cuSearchHTML(L.length)}</div>${cuLastBtn()}</div>${shBanner()}<div class="cugw"><nav id="cug" class="cugr" aria-label="گروه‌ها">${cuRailHTML()}</nav><div class="cugm"><div id="cuf">${cuFiltHTML()}</div><div id="cures">${cuListHTML()}</div></div></div>`}
 /* v72.2 (خواسته صاحب اپ، مثل نرم‌افزار کیمیا): ستون گروه‌ها کنار فهرست (گوشی: نوار افقی بالای فهرست)؛ زدن = فیلتر گروه (همان cuF.g) */
 function cuRailHTML(){const G=groupsList();if(!G.length)return '';const A=CU(),n=g=>A.filter(c=>cuGOk(g,c)).length,nn=n('-');
   const it=(g,lab)=>`<button class="cugi${(cuF.g||'')===g?' on':''}" data-act="cuGR" data-g="${esc(g)}"><span>${lab}</span><em>${fmt(n(g))}</em></button>`;
@@ -99,7 +99,7 @@ const cuGBtn=()=>CU().length?`<button class="ib0 cugh${cuF.g?' on':''}" id="cuGb
 /* v73.2 (خواسته صاحب اپ: رنگ‌ها «یه جوری» بود): فقط ۸ رنگ آرام و هماهنگ، پس‌زمینه کم‌رنگ + حرف پررنگ همان رنگ (بدون گرادیان) */
 const CU_HUES=[214,232,262,190,168,28,338,200];
 const cuHue=c=>{let h=0;for(const ch of String(c&&c.id||''))h=(h*31+ch.charCodeAt(0))>>>0;return CU_HUES[h%CU_HUES.length]};
-const cuSearchHTML=n=>`<div class="fsearch c6q0">${ic('search')}<input id="cuq" type="search" placeholder="${n?'نام، بانک، شبا، فاکتور، مبلغ…':'نام مشتری…'}" value="${esc(cuQ)}" autocomplete="off" enterkeyhint="search"><button class="x${cuQ?'':' hide'}" data-act="cuQClr" aria-label="پاک کردن">×</button>${n?`<button class="fcal${cuDt?' on':''}" data-act="cuCal" aria-label="جستجوی تاریخ">${ic('cal')}</button>`+cuFBtn():''}</div>`;
+const cuSearchHTML=n=>`<div class="fsearch c6q0${cuAddOn(cuQ)?' hadd':''}">${ic('search')}<input id="cuq" type="search" placeholder="${n?'نام، بانک، شبا، فاکتور، مبلغ…':'نام مشتری…'}" value="${esc(cuQ)}" autocomplete="off" enterkeyhint="search">${cuAddBtn(0)}<button class="x${cuQ?'':' hide'}" data-act="cuQClr" aria-label="پاک کردن">×</button>${n?`<button class="fcal${cuDt?' on':''}" data-act="cuCal" aria-label="جستجوی تاریخ">${ic('cal')}</button>`+cuFBtn():''}</div>`;
 /* v61.96 (خواسته صاحب اپ): فیلترها به‌جای دو ردیف چیپ، یک دکمه «فیلتر» داخل جستجو + پنجره مرتب (مثل iOS)؛ زیر جستجو فقط برچسب فیلتر فعال */
 Object.assign(IC,{filter:'<path d="M4 6h16M7 12h10M10 18h4"/>'});
 const cuFN=()=>cuF.b?1:0;/* v72.2: گروه از ستون گروه‌ها انتخاب می‌شود و در شماره فیلتر نمی‌آید */
@@ -198,11 +198,11 @@ function cuInvHits(q0){const d=toEn(q0||'').replace(/[\s,،]/g,'');if(!/^\d{1,6}
 ACT.cuInv=d=>invOpen(d.cu,+d.tx||d.tx);
 function cuWarmRe(){const q=$('cuq'),r=$('cures');if(!q||!r||!clean(cuQ||'')||(cur!=='custs'&&cur!=='banks'))return;const lite=document.activeElement===q;if(lite){q.dispatchEvent(new Event('input'));return}const v=$('view'),y=v.scrollTop;r.innerHTML=cuListHTML();if(typeof phPaint==='function')phPaint(r);v.scrollTop=y}
 const aCusts=()=>'';/* افتتاح حساب از همان جستجو (نام را بنویسید → «حساب تازه») */
-function bindCusts(){const q=$('cuq');if(!q)return;cuMoreObs();if(document.querySelector('#cures .c6l.anim'))requestAnimationFrame(()=>{cuCount();cuCount('#cures .cusum .cbn')});q.oninput=()=>{cuQ=q.value;const x=q.parentNode.querySelector('.x');if(x)x.classList.toggle('hide',!cuQ);
+function bindCusts(){const q=$('cuq');if(!q)return;cuMoreObs();if(document.querySelector('#cures .c6l.anim'))requestAnimationFrame(()=>{cuCount();cuCount('#cures .cusum .cbn')});q.oninput=()=>{cuQ=q.value;const x=q.parentNode.querySelector('.x');if(x)x.classList.toggle('hide',!cuQ);q.parentNode.classList.toggle('hadd',cuAddOn(cuQ));
     /* v99.1: فهرست سبک بعد از مکث کوتاه (بدون انیمیشن جابه‌جایی)، فهرست کامل بعد از مکث بلندتر یا کشیدن فهرست (liteType در 01) */
     liteType(q,()=>{const r=$('cures');if(r){const v=$('view'),y=LITE.on?null:v.scrollTop;r.innerHTML=cuListHTML();if(typeof phPaint==='function')phPaint(r);if(y!=null)v.scrollTop=y;cuMoreObs()}else if(cuQ){const v=$('view');v.innerHTML=vCusts();bindCusts();const n=$('cuq');if(n){n.focus();n.setSelectionRange(n.value.length,n.value.length)}}})};
   q.onkeydown=e=>{if(e.key!=='Enter')return;e.preventDefault();const iv=cuInvHits(q.value);if(iv.length&&String(iv[0][1].no)===toEn(q.value).replace(/\D/g,'')){ACT.cuInv({cu:iv[0][0].id,tx:iv[0][1].id});return}const f=document.querySelector('#cures [data-act=cuOpen]'),ft=document.querySelector('#cures [data-act=cuTxGo]');if(f)ACT.cuOpen({id:f.dataset.id});else if(ft)ACT.cuTxGo({cu:ft.dataset.cu,tx:ft.dataset.tx});else if(clean(q.value)&&!cuQDate(q.value))ACT.cuNewQ()}}
-ACT.cuQClr=()=>{cuQ='';const q=$('cuq');if(q){q.value='';const x=q.parentNode.querySelector('.x');if(x)x.classList.add('hide')}const r=$('cures');if(r)srchSwap(r,cuListHTML());else{const v=$('view');v.innerHTML=vCusts();bindCusts()}};
+ACT.cuQClr=()=>{cuQ='';const q=$('cuq');if(q){q.value='';const x=q.parentNode.querySelector('.x');if(x)x.classList.add('hide');q.parentNode.classList.remove('hadd')}const r=$('cures');if(r)srchSwap(r,cuListHTML());else{const v=$('view');v.innerHTML=vCusts();bindCusts()}};
 /* ---- صفحه یک مشتری ---- */
 Object.assign(IC,{hold:'<circle cx="12" cy="12" r="3.2"/><circle cx="12" cy="12" r="8" stroke-dasharray="2.5 3"/>',more:'<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>',tel:'<path d="M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2z"/>'});
 /* v61.54 (خواسته صاحب اپ، انتخاب از بین مدل‌ها): صفحه حساب مشتری = مدل v61.47 (کارت پروفایل، کاشی‌های مانده)، گردش حساب مدل v61.46؛
@@ -320,7 +320,10 @@ ACT.cuOpen=d=>{const c=custs.find(x=>String(x.id)===String(d.id));/* v91.9: تر
 let CUP=[];
 ACT.cuNewP=d=>{const p=CUP[+d.i];if(!p||!can('debt'))return;cuRet='';sheet(cuFormHTML({name:p.name,phone:p.phone,nid:p.nid}));cuBind()};
 /* v122.9 (صاحب اپ، عکس تبلت: «اضافه کردن حساب بالا کنار کادر جستجو خیلی بهتره»): ساختن حساب از کنار جستجو — نام نوشته‌شده همان نام حساب تازه است */
-function cuAddBtn(bm){if(!canAct(bm?'bkCuAdd':'cuNewQ'))return '';return `<button class="cuadd" data-act="cuAddTop" aria-label="${bm?'حساب بانک تازه':'حساب تازه'}">${ic('plus')}<span>${bm?'بانک تازه':'حساب تازه'}</span></button>`}
+/* v126.3 (صاحب اپ: «دکمه اضافه کردن مشتری وقتی مشتری جدید می‌زنم با انیمیشن داخل کادر سرچ ظاهر شود، نه این‌که همیشه آن‌جا باشد»):
+   دکمه داخل خود کادر جستجو است و فقط وقتی نامی تایپ شده (حرف دارد، تاریخ نیست) با فنر بیرون می‌آید (کلاس hadd روی .fsearch، بی ساخت دوباره کادر) */
+const cuAddOn=q=>{const t=clean(q||'');return !!t&&/[^\d\s۰-۹٠-٩,،.\-\/+:]/.test(t)&&!cuQDate(t)};
+function cuAddBtn(bm){if(!canAct(bm?'bkCuAdd':'cuNewQ'))return '';return `<button type="button" class="cuadd" data-act="cuAddTop" aria-label="${bm?'ساخت حساب بانک تازه با این نام':'ساخت حساب تازه با این نام'}">${ic('plus')}<span>${bm?'بانک تازه':'حساب تازه'}</span></button>`}
 ACT.cuAddTop=()=>{if(cuBkM()){if(!clean(cuQ||'')){const i=$('cuq');if(i)i.focus();toast('نام حساب بانک تازه را در جستجو بنویسید، بعد «بانک تازه» را بزنید');return}ACT.bkCuAdd();return}ACT.cuNewQ()};
 ACT.bkCuAdd=()=>{if(!can('debt'))return;const id=bkCuNew(cuQ);if(id==null)return;cuQ='';ACT.cuOpen({id})};
 ACT.cuNewQ=()=>{cuRet='';const q=clean(cuQ||'');cuTypeOpen({name:q},q?'cuP':'cuN')};
