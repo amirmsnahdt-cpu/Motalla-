@@ -46,7 +46,7 @@ function bkUniHTML(){const L=bkUniL();return `<div class="sh-h"><div><b>منبع
   <div class="bkunh">${ic('info')}<span>اگر مانده آن بانک را قبلاً دستی درست کرده‌اید، بعد از وصل کردن یک بار «اصلاح موجودی» بزنید.</span></div>`:`<div class="xnone">همه منبع‌ها حساب بانکی دارند ✓</div>`}`}
 ACT.bkUni=()=>{if(!can('src'))return;sheet(bkUniHTML())};
 ACT.bkUniM=(d,e)=>{const so=sources.find(x=>String(x.id)===String(d.id));if(!so)return;const T=e&&e.target&&e.target.closest('button');
-  popMenu(T,[['bkUniGo',ic('plus'),'حساب بانکی تازه «'+so.name+'»',{id:so.id,cu:''}],...srcLinkCands().map(c=>['bkUniGo',ic('bank'),cuName(c)+' · '+bfxMv(bkCuBal(c)),{id:so.id,cu:c.id}]),...(srcUsed(so)?[]:[['bkUniDel',ic('trash'),'حذف این منبع · استفاده نشده',{id:so.id}]])])};
+  popMenu(T,[...(cuAddOk('بانک')?[['bkUniGo',ic('plus'),'حساب بانکی تازه «'+so.name+'»',{id:so.id,cu:''}]]:[]),...srcLinkCands().map(c=>['bkUniGo',ic('bank'),cuName(c)+' · '+bfxMv(bkCuBal(c)),{id:so.id,cu:c.id}]),...(srcUsed(so)?[]:[['bkUniDel',ic('trash'),'حذف این منبع · استفاده نشده',{id:so.id}]])])};
 ACT.bkUniDel=d=>{const so=sources.find(x=>String(x.id)===String(d.id));if(!so||!can('src')||srcUsed(so)||srcBk(so))return;askConfirm('منبع «'+so.name+'» حذف شود؟ هیچ واریزی‌ای با آن ثبت نشده است.','حذف',()=>{sources=sources.filter(z=>z!==so);saveS();logA('src','حذف منبع بدون استفاده',so.name);render();if(bkUniL().length)sheet(bkUniHTML());else closeSheet();toast('منبع حذف شد')})};
 ACT.bkUniGo=d=>{const so=sources.find(x=>String(x.id)===String(d.id));if(!so||!can('src'))return;const c=srcLinkDo(so,d.cu?custs.find(z=>String(z.id)===String(d.cu)):null);if(!c)return;
   render();if(bkUniL().length)sheetKeep(bkUniHTML());else closeSheet();toast('«'+so.name+'» به «'+cuName(c)+'» وصل شد')};

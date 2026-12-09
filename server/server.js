@@ -359,12 +359,19 @@ function itemRemOk(it) {
 const itemDiff = (o, it) => diffFields(o, it, ITEM_FIELDS).filter(f => !(f === 'amount' && itemRemOk(it)));
 /* ردیف‌های گردش حساب (txs) که در نسخه تازه نیستند (حذف نرم با del:true حذف به حساب نمی‌آید؛ داده می‌ماند) */
 function txGone(a, b) { const keep = new Set((b && Array.isArray(b.txs) ? b.txs : []).filter(isObj).map(t => sv(t.id))); return (a && Array.isArray(a.txs) ? a.txs : []).filter(t => isObj(t) && !keep.has(sv(t.id))); }
+const ADDK = { 'همکار': 'col', 'بانک': 'bank', 'هزینه': 'exp', 'سرمایه': 'cap', 'ذوب': 'melt', 'حساب داخلی': 'int' };
 function guardDoc(user, P, coll, theirs, merged) {
   if (user.role === 'admin') return null;
   if (coll === 'entries' && theirs) {
     for (const f of diffFields(theirs, merged, CORE_FIELDS)) if (f === 'amount' ? !(P.has('edit') || P.has('split')) : !P.has('edit')) return 'ویرایش واریزی برای حساب شما مجاز نیست';
     // v78.8 امنیت: فیلدهای دیگر واریزی هم همان مجوزهایی را می‌خواهند که دکمه‌هایشان در برنامه دارند
     for (const [f, need] of ENTRY_FIELD_PERMS) if (sv(theirs[f]) !== sv(merged[f]) && !need.some(x => P.has(x))) return 'این تغییر واریزی برای حساب شما مجاز نیست';
+  }
+  /* v126.6: ساختن حساب تازه از نوعی که برای این کاربر بسته است (یا عوض کردن نوع حساب به آن) — کلید پنهان x:add.<کد>.
+     «مشتری» و بی‌گروه این‌جا نیست: حسابی که ثبت واریزی خودش می‌سازد هم همین نوع است (آن را «ثبت واریزی» تعیین می‌کند؛ برنامه دکمه‌ها را می‌بندد) */
+  if (coll === 'custs' && isObj(merged) && !merged.sys && !merged.del) {
+    const g = sv(merged.grp).trim(), k = ADDK[g];
+    if (k && P.has('x:add.' + k) && (!theirs || ADDK[sv(theirs.grp).trim()] !== k)) return 'ساختن حساب از نوع «' + g + '» برای حساب شما مجاز نیست';
   }
   /* v78.9 امنیت: «حذف از راه بازنویسی» — بدون مجوز حذف، سند را نمی‌شود با نسخه خالی یا ناقص جایگزین کرد */
   if (theirs && !P.has('del')) {

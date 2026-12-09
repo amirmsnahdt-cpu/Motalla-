@@ -583,6 +583,24 @@ test('بخش‌های داخل زبانه‌ها: کلیدهای پنهان x: �
   const a = (await api('/api/me', { token: admin })).j.user.perms; assert.ok(!a.some(k => k.startsWith('x:')), 'admin sees everything');
 });
 
+test('اجازه ساختن حساب تازه برای هر نوع: نوع بسته رد می‌شود (تازه یا عوض کردن نوع)، «مشتری» و حساب‌های قبلی آزاد', async () => {
+  assert.equal((await api('/api/users', { method: 'POST', token: admin, body: { username: 'nad1', name: 'nad1', password: 'secret123', perms: ['v2', 'v3', 'v4', 'debt', 'doc', 'docEd', 'cuEd', 'x:add.exp', 'x:add.bank'] } })).status, 200);
+  const t = (await api('/api/login', { method: 'POST', body: { username: 'nad1', password: 'secret123' } })).j.token;
+  assert.ok((await api('/api/me', { token: t })).j.user.perms.includes('x:add.exp'), 'key kept');
+  const put = (id, data, base) => api('/api/sync', { method: 'POST', token: t, body: { since: 0, changes: [{ coll: 'custs', id, data, ...(base ? { base } : {}) }] } });
+  let r = await put('ca1', { id: 'ca1', name: 'هزینه برق', grp: 'هزینه', txs: [] }); assert.equal((r.j.rejected || []).length, 1, 'new expense account refused');
+  r = await put('ca2', { id: 'ca2', name: 'بانک تازه', grp: 'بانک', txs: [] }); assert.equal((r.j.rejected || []).length, 1, 'new bank account refused');
+  r = await put('ca3', { id: 'ca3', name: 'همکار', grp: 'همکار', txs: [] }); assert.deepEqual(r.j.rejected || [], [], 'allowed type');
+  r = await put('ca4', { id: 'ca4', name: 'مشتری خودکار', grp: '', txs: [] }); assert.deepEqual(r.j.rejected || [], [], 'customer always allowed on the server');
+  const b4 = { id: 'ca4', name: 'مشتری خودکار', grp: '', txs: [] };
+  r = await put('ca4', { ...b4, grp: 'هزینه' }, b4); assert.equal((r.j.rejected || []).length, 1, 'changing type to a closed one refused');
+  /* حسابی که مدیر از نوع بسته ساخته: کارمند ویرایشش می‌کند */
+  const ex = { id: 'ca5', name: 'هزینه آب', grp: 'هزینه', txs: [] };
+  assert.deepEqual((await api('/api/sync', { method: 'POST', token: admin, body: { since: 0, changes: [{ coll: 'custs', id: 'ca5', data: ex }] } })).j.rejected || [], []);
+  r = await put('ca5', { ...ex, note: 'ویرایش' }, ex); assert.deepEqual(r.j.rejected || [], [], 'editing an existing closed-type account is fine');
+  r = await api('/api/sync', { method: 'POST', token: admin, body: { since: 0, changes: [{ coll: 'custs', id: 'ca6', data: { id: 'ca6', name: 'بانک مدیر', grp: 'بانک', txs: [] } }] } }); assert.deepEqual(r.j.rejected || [], [], 'admin makes any type');
+});
+
 test('پشتیبان کامل روی سرور ساخته و با لینک موقت (با ادامه دانلود) گرفته می‌شود؛ کوچک کردن عکس‌ها', async () => {
   const zlib = require('node:zlib');
   const big = 'data:image/jpeg;base64,' + 'A'.repeat(4000);

@@ -132,6 +132,17 @@ let GACM=null;
 function gacMe(){const u=ME&&ME.id,v=DVN.m_custs||0;if(GACM&&GACM.u===u&&GACM.v===v&&GACM.n===custs.length)return GACM.s;const s=new Set();
   if(ME&&ME.role!=='admin'){const R=gacR();for(const g in R)if(Array.isArray(R[g])&&R[g].map(Number).includes(+u))s.add(g)}GACM={u,v,n:custs.length,s};return s}
 function cuSeen(c){const s=gacMe();return !s.size||!c||!s.has(gacK(c))}
+/* v126.6 (صاحب اپ، عکس زبانه بانک: «دسترسی‌های اضافه کردن حساب‌های مختلف در نرم‌افزار هم می‌خواهم»): اجازه ساختن حساب تازه برای هر نوع حساب، هر کاربر جدا.
+   کلید «پنهان» x:add.<کد> در دسترسی‌های کاربر = این نوع را نمی‌سازد (نبودن کلید = می‌سازد؛ مدیر همیشه؛ پایه «ساختن/ویرایش حساب» cuEd).
+   سرور هم رعایت می‌کند (حساب تازه، یا عوض کردن نوع حساب به نوع بسته) به‌جز «مشتری»: حسابی که ثبت واریزی خودش می‌سازد هم «مشتری» است و آن را «ثبت واریزی» تعیین می‌کند.
+   بدون گروه = «مشتری»؛ گروه‌های قدیمی دیگر کلید ندارند. */
+const CUAK={'مشتری':'cus','همکار':'col','بانک':'bank','هزینه':'exp','سرمایه':'cap','ذوب':'melt','حساب داخلی':'int'};
+const cuAddK=g=>{const k=CUAK[clean(g||'')||'مشتری'];return k?'x:add.'+k:''};
+const cuAddOk=g=>{if(isAdmin())return true;if(!can('cuEd'))return false;const k=cuAddK(g);return !k||secOk(k)};
+/* نوع‌های غیربانکی که این کاربر می‌سازد (فرم مشتری تازه با اولی باز می‌شود اگر «مشتری» بسته است) */
+const cuAddGs=()=>CUTY.map(z=>z[0]).filter(g=>g!=='بانک'&&!gacMe().has(g)&&cuAddOk(g));
+const cuAddC=()=>cuAddGs().length>0;
+const cuAddNo=g=>'ساختن حساب تازه از نوع «'+(clean(g||'')||'مشتری')+'» برای شما باز نیست؛ از مدیر بخواهید';
 function cuFiltHTML(){const G=groupsList();if(cuF.g&&(!G.length||cuF.g!=='-'&&!G.includes(cuF.g)))cuF.g='';if(!cuF.b)return '';const B=CUFB.find(x=>x[0]===cuF.b);
   return `<div class="cufa">${B&&cuF.b?`<button class="cufp ${B[2]||''}" data-act="cuFB" data-k="${cuF.b}">${B[2]?'<i class="fdot"></i>':''}${B[1]}<span class="cufx">×</span></button>`:''}${cuFN()>1?`<button class="cufclr" data-act="cuFClr">پاک کردن همه</button>`:''}</div>`}
 /* پنجره فیلتر: مانده (یکی) و گروه (یکی)؛ کنار هر گزینه تعداد حساب و برای مانده‌ها جمع همان مانده */
@@ -176,7 +187,7 @@ function cuListHTML(){const q0=clean(cuQ||''),qd=cuQDate(q0),dq=cuDt||qd,q=qd?''
   const PW=pendMap(),zOf=([c,b])=>cuZero(b)&&!PW.get(String(c.id))&&!(cuWP.get(String(c.id))||0)?1:0;
   B.sort((a,b)=>(zOf(a)-zOf(b))||(q?(nzName(b[0].name).startsWith(q)-nzName(a[0].name).startsWith(q)):0)||String(b[0].lastAt||b[0].createdAt||'').localeCompare(String(a[0].lastAt||a[0].createdAt||'')));
   /* v98.6 (خواسته صاحب اپ: «دو مشتری هم‌نام پیش می‌آید؛ بشود حساب جدا باز کرد با شماره جدا، فقط هشدار بدهد»): حساب هم‌نام دیگر جلوی «حساب تازه» را نمی‌گیرد؛ هشدار در cuSave */
-  const same=A.some(c=>nzName(c.name)===nzName(q0)),canAdd=q0&&!dq&&can('debt')&&!/^\d+$/.test(toEn(q0))&&!groupsList().some(g=>nzName(g)===q);
+  const same=A.some(c=>nzName(c.name)===nzName(q0)),canAdd=q0&&!dq&&can('debt')&&!/^\d+$/.test(toEn(q0))&&!groupsList().some(g=>nzName(g)===q)&&(bm?cuAddOk('بانک'):cuAddC());
   /* v122.9: دکمه «حساب تازه» کنار جستجو (cuAddBtn)؛ ردیف پایین فقط وقتی هیچ حسابی پیدا نشد */
   const add=(B.length||SM.length||NH)?'':canAdd&&bm?`<button class="c6add" data-act="bkCuAdd">${ic('plus')}<span><b>حساب بانک تازه «${esc(q0)}»</b><small>نوع بانک · بعد ورود به حساب</small></span></button>`:canAdd?`<button class="c6add" data-act="cuNewQ">${ic('plus')}<span><b>${same?'حساب جدا برای «'+esc(q0)+'» دیگر (هم‌نام)':'حساب تازه برای «'+esc(q0)+'»'}</b><small>${same?'شماره مشتری جدا می‌گیرد · اگر همان شخص است همان حساب بالا را باز کنید':(B.length?'اگر هیچ‌کدام از این‌ها نیست':'این نام حسابی ندارد')+' · اول مشخصات، بعد ورود به حساب'}</small></span></button>`:'';
   /* افراد واریزی‌ها و خریدها که هنوز حساب ندارند (از حافظه برنامه): با زدن، حساب با همان مشخصات باز می‌شود */
@@ -238,7 +249,7 @@ function txRow(c,t){if(t.type==='inv'||t.type==='xf'||t.type==='cv')return txRow
 const aCust=()=>'';
 /* ---- افتتاح / ویرایش حساب: هر فیلد از اطلاعات قبلی مشتری‌ها پیشنهاد می‌دهد ---- */
 let cuT='',cuEd=null;
-function cuFormHTML(c){const isNew=!c.id;CUF={av:c.av||'',ids:Array.isArray(c.idImgs)?c.idImgs.slice(0,2):[]};cuT=c.title||'';cuEd=c.id||null;const g=c.grp!=null?c.grp:'';
+function cuFormHTML(c){const isNew=!c.id;CUF={av:c.av||'',ids:Array.isArray(c.idImgs)?c.idImgs.slice(0,2):[]};cuT=c.title||'';cuEd=c.id||null;let g=c.grp!=null?c.grp:'';if(isNew&&!cuAddOk(g)){const G=cuAddGs();if(G.length)g=G[0]}
   const fr=(id,lab,val,o={})=>`<div class="f6r${o.ac?' ac':''}${o.cls?' '+o.cls:''}"><label for="${id}">${lab}</label><div class="f6i">${o.pre?`<span class="f6pre">${o.pre}</span>`:''}<input id="${id}"${o.ltr?' class="ltr"':''}${o.im?` inputmode="${o.im}"`:''} value="${esc(val||'')}" placeholder="${o.ph||''}" autocomplete="off" enterkeyhint="${o.last?'done':'next'}">${o.bk?`<span class="f6bk" id="${id}b"></span>`:''}${o.call?`<a class="f6call${val?'':' hide'}" id="${id}c" href="${val?telHref(val):'#'}" aria-label="تماس">${ic('tel')}<span>تماس</span></a>`:o.ac?`<span class="f6ic">${ic('search')}</span>`:''}</div>${o.ac?`<div class="f6sug hide" id="${id}s" role="listbox"></div>`:''}${o.hint?`<small class="eh" id="${id}v"></small>`:''}</div>`;
   /* v61.97 (خواسته صاحب اپ): فرم مشتری از نو — سرتیتر با عکس و نام زنده، ردیف‌های یک‌خطی (برچسب و مقدار کنار هم)،
      گروه با چیپ (یک لمس) و «گروه تازه»، کارت ملی جمع‌وجور، دکمه ذخیره همیشه پیدا */
@@ -319,6 +330,7 @@ ACT.cuSave=d=>{const name=clean($('cuN').value),phone=toEn($('cuP').value).repla
   /* v90.9: حساب تکراری (همان کد ملی، تلفن یا نام) — پنجره هشدار پیش از باز شدن حساب دوم برای یک نفر */
   if(d.id==='new'){const O=CU().filter(x=>!x.del),dm=nidv&&O.find(x=>x.nid===nidv),dp=phone&&O.find(x=>x.phone===phone),dn=O.find(x=>nzName(x.name)===nzName(name)),hit=dm||dp||dn;
     if(hit&&warnGate('cu|'+[name,phone,nidv].join('|'),{kind:'warn',t:'این حساب قبلاً باز نشده؟',h:'حساب «<b>'+esc(cuName(hit))+'</b>»'+(hit.cno?' (شماره '+toFa(hit.cno)+')':'')+' با همین <b>'+(dm?'کد ملی':dp?'شماره تماس':'نام')+'</b> هست.<small>'+(dm||dp?'اگر همان شخص است حساب تازه باز نکنید؛ از همان حساب استفاده کنید.':'اگر شخص دیگری با همین نام است «حساب جدا باز شود» را بزنید؛ شماره مشتری جدا می‌گیرد. اگر همان شخص است از همان حساب استفاده کنید.')+'</small>',goT:'حساب جدا باز شود'},()=>ACT.cuSave(d)))return}
+  {const o=d.id==='new'?null:custs.find(x=>String(x.id)===String(d.id));if((!o||cuAddK(o.grp)!==cuAddK(grp))&&!cuAddOk(grp)){toast(o?'عوض کردن نوع حساب به «'+(grp||'مشتری')+'» برای شما باز نیست':cuAddNo(grp),true);const G=$('cuG');if(G)G.focus();return}}
   if(grp)addGroup(grp);const now=new Date().toISOString();let c;const bk=bI||bK?{iban:bI?'IR'+bI:'',card:bK,holder:bH||name,at:now}:null;
   const ph={av:CUF.av||'',idImgs:CUF.ids.filter(Boolean)};if(d.id==='new'){c={id:nid++,title:cuT,name,phone,nid:nidv,note,grp,...ph,...(bk?{bk}:{}),txs:[],createdAt:now,lastAt:now,by:who()};if(noV)c.cno=noV;custs.push(c);logA('cust','افتتاح حساب مشتری',cuName(c))}
   else{c=custs.find(x=>String(x.id)===String(d.id));if(!c)return;Object.assign(c,{title:cuT,name,phone,nid:nidv,note,grp,...ph,updatedAt:now,updatedBy:who()});if(bk)c.bk=bk;else delete c.bk;if(noV&&noV!==+c.cno){logA('cust','تغییر شماره مشتری',cuName(c)+' | '+toFa(c.cno||'—')+' ← '+toFa(noV));c.cno=noV}logA('cust','ویرایش مشخصات مشتری',cuName(c))}
@@ -328,12 +340,12 @@ ACT.cuWpFlip=(d,e)=>{const el=e&&e.target.closest('.cbk');if(!el||el._fl)return;
   el.animate([{transform:'perspective(600px) rotateX(0)'},{transform:'perspective(600px) rotateX(90deg)'}],{duration:150,easing:'cubic-bezier(.5,0,1,.6)'}).onfinish=()=>{sw();el.animate([{transform:'perspective(600px) rotateX(-90deg)'},{transform:'perspective(600px) rotateX(0)'}],{duration:240,easing:'cubic-bezier(.2,.9,.3,1.15)'}).onfinish=()=>{el._fl=0}}};
 ACT.cuOpen=d=>{const c=custs.find(x=>String(x.id)===String(d.id));if(c&&!cuSeen(c)){toast('این حساب برای شما باز نیست',true);return}/* v91.9: ترمیم سند خریدی که با جدا شدن «مانده» کوچک شده بود */if(c&&typeof depDocHeal==='function')try{entries.filter(e=>!e.del&&e.wd&&e.splitOf==null&&String(e.wd.cu)===String(c.id)).forEach(e=>depDocHeal(e))}catch(_){}if(cur==='banks'||cur==='custs')PARENT.cust=cur;if(isPy(c)){toast('«'+cuName(c)+'» پرداخت‌کننده تسویه است، حساب مشتری ندارد'+(c.src!=null?'؛ مانده‌اش در صفحه بانک است':''));return}custId=d.id;go('cust')};
 let CUP=[];
-ACT.cuNewP=d=>{const p=CUP[+d.i];if(!p||!can('debt'))return;cuRet='';sheet(cuFormHTML({name:p.name,phone:p.phone,nid:p.nid}));cuBind()};
+ACT.cuNewP=d=>{const p=CUP[+d.i];if(!p||!can('debt'))return;if(!cuAddC()){toast(cuAddNo('مشتری'),true);return}cuRet='';sheet(cuFormHTML({name:p.name,phone:p.phone,nid:p.nid}));cuBind()};
 /* v122.9 (صاحب اپ، عکس تبلت: «اضافه کردن حساب بالا کنار کادر جستجو خیلی بهتره»): ساختن حساب از کنار جستجو — نام نوشته‌شده همان نام حساب تازه است */
 /* v126.3 (صاحب اپ: «دکمه اضافه کردن مشتری وقتی مشتری جدید می‌زنم با انیمیشن داخل کادر سرچ ظاهر شود، نه این‌که همیشه آن‌جا باشد»):
    دکمه داخل خود کادر جستجو است و فقط وقتی نامی تایپ شده (حرف دارد، تاریخ نیست) با فنر بیرون می‌آید (کلاس hadd روی .fsearch، بی ساخت دوباره کادر) */
 const cuAddOn=q=>{const t=clean(q||'');return !!t&&/[^\d\s۰-۹٠-٩,،.\-\/+:]/.test(t)&&!cuQDate(t)};
-function cuAddBtn(bm){if(!canAct(bm?'bkCuAdd':'cuNewQ'))return '';return `<button type="button" class="cuadd" data-act="cuAddTop" aria-label="${bm?'ساخت حساب بانک تازه با این نام':'ساخت حساب تازه با این نام'}">${ic('plus')}<span>${bm?'بانک تازه':'حساب تازه'}</span></button>`}
+function cuAddBtn(bm){if(!canAct(bm?'bkCuAdd':'cuNewQ'))return '';if(bm?!cuAddOk('بانک'):!cuAddC())return '';return `<button type="button" class="cuadd" data-act="cuAddTop" aria-label="${bm?'ساخت حساب بانک تازه با این نام':'ساخت حساب تازه با این نام'}">${ic('plus')}<span>${bm?'بانک تازه':'حساب تازه'}</span></button>`}
 ACT.cuAddTop=()=>{if(cuBkM()){if(!clean(cuQ||'')){const i=$('cuq');if(i)i.focus();toast('نام حساب بانک تازه را در جستجو بنویسید، بعد «بانک تازه» را بزنید');return}ACT.bkCuAdd();return}ACT.cuNewQ()};
 ACT.bkCuAdd=()=>{if(!can('debt'))return;const id=bkCuNew(cuQ);if(id==null)return;cuQ='';ACT.cuOpen({id})};
 ACT.cuNewQ=()=>{cuRet='';const q=clean(cuQ||'');cuTypeOpen({name:q},q?'cuP':'cuN')};
@@ -341,11 +353,11 @@ ACT.cuNewQ=()=>{cuRet='';const q=clean(cuQ||'');cuTypeOpen({name:q},q?'cuP':'cuN
 let CUNT=null;
 /* v75.5 (خواسته صاحب اپ: «پاپ‌آپ از همان جستجو باز شود، تازه و قشنگ‌تر»): کارت شناور «نوع حساب» از زیر کادر جستجو با فنر باز می‌شود؛
    گروه‌ها چیپ‌های بزرگ دوستونی (با تعداد) که یکی‌یکی می‌آیند؛ زدن بیرون = بستن. اگر جستجویی در صفحه نبود، پنجره پایین. */
-function cuTypeOpen(o,fid){const G=groupsList();if(!G.length){sheet(cuFormHTML(o));cuBind();sheetFocus($(fid||'cuN'));return}CUNT={o,fid};cuTypeClose(1);
+function cuTypeOpen(o,fid){if(!CUTY.some(([g])=>!gacMe().has(g)&&cuAddOk(g))){toast('ساختن حساب تازه برای شما باز نیست؛ از مدیر بخواهید',true);return}const G=groupsList();if(!G.length){sheet(cuFormHTML(o));cuBind();sheetFocus($(fid||'cuN'));return}CUNT={o,fid};cuTypeClose(1);
   const A=CU(),n=g=>A.filter(c=>cuGOk(g,c)).length,anc=(cur==='sell'?$('svQ'):$('cuq'));const box=anc&&anc.closest('.fsearch');
   const chip=(g,lab,ico,sub,cl)=>`<button type="button" class="cntc${cl?' '+cl:''}" data-act="cuNT" data-g="${esc(g)}"><span class="cnti">${ic(ico)}</span><span class="tx"><b>${lab}</b><small>${sub}</small></span></button>`;
   const h=`<div class="cnth"><span class="cnthi">${ic('plus')}</span><span class="tx"><b>نوع حساب تازه</b><small>${o.name?'«'+esc(o.name)+'»':'گروه را انتخاب کنید'}</small></span><button type="button" class="cntx" data-act="cuTypeX" aria-label="بستن">${ic('x')}</button></div>
-  <div class="cntg">${CUTY.filter(([g])=>!gacMe().has(g)).map(([g,i])=>chip(g,esc(g),i,n(g)?fmt(n(g))+' حساب':'هنوز حسابی نیست')).join('')}</div>`;
+  <div class="cntg">${CUTY.filter(([g])=>!gacMe().has(g)&&cuAddOk(g)).map(([g,i])=>chip(g,esc(g),i,n(g)?fmt(n(g))+' حساب':'هنوز حسابی نیست')).join('')}</div>`;
   if(!box){sheet(`<div class="cntsh">${h}</div>`);return}
   const bd=document.createElement('div');bd.className='cntbd';bd.id='cntbd';bd.onclick=()=>cuTypeClose();document.body.appendChild(bd);
   const P=document.createElement('div');P.className='cntp';P.id='cntp';P.setAttribute('role','dialog');P.innerHTML=h;document.body.appendChild(P);

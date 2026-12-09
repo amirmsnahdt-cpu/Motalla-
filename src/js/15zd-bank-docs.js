@@ -122,6 +122,7 @@ ACT.bdNext=()=>{if(!BD||!BD.e)return;bdRead();const e=BD.e,S=bdSteps(e),st=e.st|
 ACT.bdRs=d=>{if(!BD||!BD.e)return;bdRead();BD.e.n=BD.e.n===d.v?'':d.v;bdRe({f:1})};
 ACT.bdCuP=d=>{if(!BD||!BD.e)return;const e=BD.e;e.cu=d.id||'';e.sq='';const S=bdSteps(e);e.st=Math.min(S.length-1,S.findIndex(z=>z.k==='cu')+1);e.mx=Math.max(e.mx||0,e.st);bdRe({f:1})};
 ACT.bdCuNew=()=>{if(!BD||!BD.e||!can('debt'))return;bdRead();const e=BD.e,n=clean(e.sq||'');if(!n){toast('نام حساب را در جستجو بنویسید',true);bdFocus();return}
+  {const gg=bdK(e.k)[2]<0?'هزینه':'مشتری';if(!cuAddOk(gg)){toast(cuAddNo(gg),true);return}}
   const c=cuMakeBy({name:n},'سند بانکی');c.grp=bdK(e.k)[2]<0?'هزینه':'مشتری';saveCu();toast('حساب «'+cuName(c)+'» ساخته شد · نوع '+c.grp);ACT.bdCuP({id:c.id})};
 ACT.bdUp=()=>{if(!BD||!BD.e)return;const ed=BD.e.i!=null;BD.e=null;if(!ed)BD.ko=1;bdRe()};
 ACT.bdCancel=()=>{if(!BD)return;BD.e=null;BD.q='';BD.ko=0;bdRe()};
