@@ -386,7 +386,7 @@ function ckHTML(){const T=svTot(),c=svCu(),r=ckRest(),wp=c&&sv.edit&&typeof wdPe
   const tl=!r&&!gw&&!ckXT().length?'':`<div class="ckt cko3${r<0?' out':''}">${[...(r?(r<0?CKO:CKT):[]),...(gw?[['gd',(gw>0?'دریافت طلا · ':'پرداخت طلا · ')+wFmt(Math.abs(gw))+' گرم',gw>0?'dIn':'dOut'],['gp','پولی کردن طلا · '+wFmt(Math.abs(gw))+' گرم','swap']]:[]),...ckXT()].map(([k,t,i])=>{const A2=ckIco(k,k.slice(0,2)==='x:'||k==='gd'?i==='dOut':r<0);return `<button class="ckti mi t-${ckIcT(k)} q-${k.replace(/:.*/,'')}" data-act="ckM" data-m="${k}"><i>${A2||ic(i)}</i><span>${(m=>m?`${m[1]}<small class="ckts">${m[2]}</small>`:t)(/^(.+?) · (.*[\d۰-۹].*)$/.exec(t))}</span></button>`}).join('')}</div>`;
   const bf=CK.m==='bfix';
   return `<div class="ckw${bf?'':' cko fix'}"><div class="sh-h"><div><b>${tg==='d'&&!A?'تسویه سند':tg==='p'?'تسویه مانده قبلی':'تسویه حساب'}</b><small class="shsub">${esc(c?cuName(c):'')}${r<0?' · مانده را به مشتری می‌پردازیم':''}</small></div><button class="x" data-act="close" aria-label="بستن">×</button></div>
-  ${card}${wdCkHTML()}${pz}
+  ${card}${wdCkHTML()}${pz}${bf?'':amnCkH(r)/* v126.7 امانت */}
   ${!CK.m&&c&&c.grp==='بانک'?bfxTile():''}${bf?bfxForm():tl}
   <button class="xgo cksave" data-act="ckSave">${ic('check')} پایان و ثبت سند${r>0?`<small>مانده ${fmt(r)} به حساب مشتری</small>`:''}</button></div>`}
 function ckRead(){const g=id=>{const e=$(id);return e?e.value:undefined};if($('ckA'))CK.amount=num(g('ckA'));if($('ckT'))CK.tn=toEn(g('ckT')||'').trim();if($('ckW'))CK.w=decIn(g('ckW'));if($('ckY'))CK.ay=+toEn(g('ckY')).replace(/\D/g,'')||'';if($('ckQ'))CK.q=g('ckQ');if($('ckS'))CK.sq=g('ckS');if($('ckP'))CK.pg=num(g('ckP'));if($('ckNB'))CK.nbn=g('ckNB');if($('ckDs'))CK.ds=clean(g('ckDs'))}

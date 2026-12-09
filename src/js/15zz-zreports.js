@@ -44,6 +44,7 @@ const rpN=v=>toFa(String(v));
 const RPL=[
   ['sum','خلاصه وضعیت','موجودی، طلب و بدهی به طلا و تومان؛ کل وضعیت و مانده سود','rep','g','a',0],
   ['bal','مانده حساب و مدت','مانده هر حساب و از چند روز پیش باز است','users','v','a',0],
+  ['amn','امانت مشتریان','کالای فروخته‌شده‌ای که تا تسویه نزد مغازه امانت مانده','padlock','a','a',0],
   ['moin','دفتر معین','گردش یک یا چند حساب در یک بازه','list','b','a',1],
   ['ppl','کارکرد اشخاص','فروش و خرید خالص، دریافت و پرداخت هر حساب','user','v','a',1],
   ['cap','سهم شرکا','درصد هر شریک از خلاصه وضعیت به طلا و تومان','split','v','a',0],
@@ -153,7 +154,7 @@ function vRpt(){if(PARENT.cust==='rpt')PARENT.cust='custs';if(typeof rpOk==='fun
 const RPC0=()=>({bal:{pr:'all',at:'',side:'bal',tab:'g',grp:[],ids:[],kd:[],sum:0,tol:0,age:'o',gage:0,bd:30},moin:{ids:[],asc:0,sum:0,nog:0,kd:[],avg:0,pct:0,cp:0},
   stk:{pr:'all',at:'',tab:'g',grp:[],gk:[],z:0,fee:'',tol:0},abs:{pr:'all',at:'',kd:['a','s','m']},
   chq:{pr:'all',ty:[],st:[]},ppl:{pr:'all',dir:'o',ty:['s','rt'],gt:'k',gk:[],gg:[],ay:[],tab:'p',ids:[],grp:[]},gds:{pr:'all',dir:'o',ty:['s','rt'],gt:'k',gk:[],gg:[],ay:[],tab:'p',ids:[],grp:[]},
-  day:{pr:'all',sum:0,asc:0,pct:0,cp:0,ty:[],sp:[],gt:'k',gk:[],gg:[],us:[],tab:'p',ids:[],grp:[]},exp:{pr:'all',tg:[],ha:[],us:[],tab:'p',ids:[],grp:[]},cond:{v:'o',d:[],tab:'p',ids:[],grp:[]},cal:{pr:'m',k:'a'},gfx:{pr:'all',tol:0,st:1,side:'all',kd:['g'],tab:'p',ids:[],grp:[]},fwd:{pr:'all',tab:'g',grp:[],ids:[],fr:[],to:[]},mov:{k:'cash',asc:1},pnl:{k:'g',it:1,P:0},cap:{b:'p'}});
+  day:{pr:'all',sum:0,asc:0,pct:0,cp:0,ty:[],sp:[],gt:'k',gk:[],gg:[],us:[],tab:'p',ids:[],grp:[]},exp:{pr:'all',tg:[],ha:[],us:[],tab:'p',ids:[],grp:[]},cond:{v:'o',d:[],tab:'p',ids:[],grp:[]},cal:{pr:'m',k:'a'},gfx:{pr:'all',tol:0,st:1,side:'all',kd:['g'],tab:'p',ids:[],grp:[]},fwd:{pr:'all',tab:'g',grp:[],ids:[],fr:[],to:[]},mov:{k:'cash',asc:1},pnl:{k:'g',it:1,P:0},cap:{b:'p'},amn:{v:'o'}});
 const RPC=RPC0();
 const rpC=()=>RPC[RPT.k]||{};
 const rpPre=L=>`<div class="seg rpseg2">${L.map(([v,t])=>`<button class="${rpC().pr===v?'on':''}" data-act="rpPr" data-v="${v}">${t}</button>`).join('')}</div>`;
