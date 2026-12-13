@@ -350,7 +350,7 @@ function qaPin(){stPack();const V=$('view'),q=$('qa');if(!V||!q||cur!=='sell'||!
     if(vv)vv.addEventListener('resize',()=>{if(QPIN)qaPin()})}
   clearTimeout(qaPin.t);QPIN={y,lock:false,fits,y0:first?V.scrollTop:QPIN.y0};
   const lock=()=>{if(!QPIN)return;if(cur!=='sell'||!q.isConnected||!(q.querySelector('.stw')||q.querySelector('.dkbox.open'))){qaUnpin();return}V.scrollTop=QPIN.y;QPIN.lock=QPIN.fits;V.classList.toggle('qapin',QPIN.fits)};
-  if(first&&!RM()&&Math.abs(V.scrollTop-y)>4){V.classList.remove('qapin');requestAnimationFrame(()=>{try{V.scrollTo({top:y,behavior:'smooth'})}catch(_){V.scrollTop=y}});qaPin.t=setTimeout(lock,420)}else lock()}
+  /* v127.9 حرکت سند با آیکون هماهنگ است */if(first&&!RM()&&!q.classList.contains('dkEntering')&&Math.abs(V.scrollTop-y)>4){V.classList.remove('qapin');requestAnimationFrame(()=>{try{V.scrollTo({top:y,behavior:'smooth'})}catch(_){V.scrollTop=y}});qaPin.t=setTimeout(lock,420)}else lock()}
 /* بعد از افزودن ردیف: صفحه تا ردیف تازه (کلیدی که قبلاً نبود) نرم می‌رود */
 function qaAfter(K){setTimeout(()=>{if(cur!=='sell'||QPIN)return;const R=[...document.querySelectorAll('#svRows [data-fk]')],el=R.find(e=>!K.has(e.dataset.fk))||R[R.length-1];if(el&&el.scrollIntoView)try{el.scrollIntoView({behavior:RM()?'auto':'smooth',block:'center'})}catch(_){}},90)}
 

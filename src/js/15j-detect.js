@@ -191,22 +191,37 @@ ACT.dkF=d=>{qaRead();const a=sv.qa,D=a.d,[ty,v]=String(d.id).split(':');a.q='';a
     if(BUY&&!dkRateOk())return;if(SW&&v==='misc'){xrStart(xrNew('buy','gold',{cat:'تعویض',ay:740,fl:'gold',fd:'swap'}));return}
     xrStart(xrNew(T,'gold',{cat:v==='ab'?'آبشده':'متفرقه',ay:v==='ab'?750:xrAy(T,false,'متفرقه'),fl:'gold',fd:D,...X}));return}};
 const dkRateOk=()=>{if(sv.rate)return true;toast('اول مظنه یا نرخ گرم را بالای سند بزنید',true);const m=$('svM');if(m)m.focus();return false};
-/* v127.8 خواسته صاحب اپ: آیکون از ردیف زیر تشخیص به ذره‌بین می‌رود، سپس پنجره همان عملیات باز می‌شود */ function dkFly(btn,open){
-  const box=btn.closest('.dkHome'),icon=btn.querySelector('i'),target=box&&box.querySelector('.fsearch > svg');
-  if(!target||!icon||!icon.animate||RM()){open();return}
-  if(box.classList.contains('dkMoving'))return;
-  const a=icon.getBoundingClientRect(),b=target.getBoundingClientRect(),qa=sv.qa;
+/* v127.9 خواسته صاحب اپ: حرکت ابری به ذره‌بین و باز شدن پیوسته پنجره، بدون انتظار برای پایان حرکت */ function dkFly(btn,open){
+  const box=btn.closest('.dkHome'),icon=btn.querySelector('i'),target=box?.querySelector('.fsearch > svg'),q=box?.closest('#qa');
+  if(!q||!target||!icon?.animate||RM()){open();return}
+  const a=icon.getBoundingClientRect(),b=target.getBoundingClientRect(),r=box.getBoundingClientRect(),top=q.getBoundingClientRect().top;
   const dx=b.left+b.width/2-a.left-a.width/2,dy=b.top+b.height/2-a.top-a.height/2;
-  const ghost=icon.cloneNode(true);
+  const old=q.cloneNode(false),ghost=icon.cloneNode(true),color=getComputedStyle(icon).backgroundColor;
   ghost.className='dkFlight';ghost.setAttribute('aria-hidden','true');
-  Object.assign(ghost.style,{left:a.left+'px',top:a.top+'px',width:a.width+'px',height:a.height+'px',background:getComputedStyle(icon).backgroundColor});
-  document.body.appendChild(ghost);box.classList.add('dkMoving');btn.classList.add('dkChosen');
-  const motion=ghost.animate([{transform:'none'},{transform:`translate(${dx}px,${dy}px) scale(.7)`,offset:.84},{transform:`translate(${dx}px,${dy}px) scale(.4)`,opacity:0}],{duration:310,easing:'cubic-bezier(.36,0,.24,1)'});
-  const done=()=>{
-    ghost.remove();box.classList.remove('dkMoving');btn.classList.remove('dkChosen');
-    if(btn.isConnected&&cur==='sell'&&sv&&sv.qa===qa&&!qa.d)open()
-  };
-  motion.onfinish=motion.oncancel=done
+  Object.assign(ghost.style,{left:a.left+'px',top:a.top+'px',width:a.width+'px',height:a.height+'px',background:color});
+  q.classList.add('dkEntering');
+  try{open()}finally{q.classList.remove('dkEntering','swap')}
+  const panel=q.querySelector('.dkbox.open:not(.dkHome),.stw');
+  if(!panel||!q.isConnected||box.isConnected)return;
+  const delta=top-q.getBoundingClientRect().top;
+  const ease='cubic-bezier(.2,.8,.25,1)',run=(el,frames,duration,delay=0,easing=ease)=>el.animate(frames,{duration,delay,easing,fill:'backwards'});
+  old.removeAttribute('id');old.classList.remove('swap','bw');old.append(box);
+  old.querySelectorAll('[id]').forEach(el=>el.removeAttribute('id'));
+  old.inert=true;old.setAttribute('aria-hidden','true');old.classList.add('dkLeaving');
+  icon.style.visibility='hidden';
+  Object.assign(old.style,{top:r.top+'px',left:r.left+'px',width:r.width+'px'});
+  q.closest('#view').append(old);document.body.append(ghost);
+  const move=(x,y,s)=>`translate3d(${x}px,${y}px,0) scale(${s})`;
+  ghost.style.opacity=0;const cloud=run(ghost,[{opacity:1,transform:move(0,0,1)},{offset:.26,transform:move(dx*.16,dy*.36,1.08)},{offset:.72,transform:move(dx*.89,dy*.94,.76),opacity:1},{transform:move(dx,dy,.16),opacity:0}],340,0,'cubic-bezier(.34,0,.42,1)');
+  const tiles=old.querySelector('.dkTiles');tiles.style.opacity=0;run(tiles,[{opacity:1,transform:'none'},{transform:'translateY(-9px) scale(.96)',opacity:0}],195);
+  old.style.opacity=0;run(old,[{opacity:1},{opacity:0}],85,196).onfinish=()=>old.remove();
+  const slide=run(q.closest('.d6')||q,[{transform:move(0,delta,1)},{transform:'none'}],340,235);
+  const reveal=run(q,[{opacity:0,transform:'scale(.93,.8)',transformOrigin:'90% 0',pointerEvents:'none'},{opacity:1,transform:'scale(1,1)',transformOrigin:'90% 0'}],310,210);
+  const clear=()=>{ghost.remove();old.remove()};
+  cloud.onfinish=cloud.oncancel=clear;
+  const observer=new MutationObserver(()=>{if(!panel.isConnected){clear();slide.cancel();reveal.cancel();observer.disconnect()}});
+  observer.observe(q,{childList:true});
+  slide.onfinish=slide.oncancel=()=>observer.disconnect()
 }
 ACT.dkD=(d,event)=>{
   const btn=event?.target?.closest('.dkTiles button');

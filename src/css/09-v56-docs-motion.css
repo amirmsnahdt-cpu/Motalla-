@@ -8464,10 +8464,10 @@ html.lowfx :is(#sheet,#view,.cdw) .eqt,.rdw.noan .eqt{animation:none}
 @media (min-width:600px){#view .eqg.cuq{grid-template-columns:repeat(6,minmax(0,1fr))}}
 /* v127.5 خواسته صاحب اپ: آیکون‌های سند، شرح چندانتخابی و دکمه کامل بانک */
 /* v127.7 خواسته صاحب اپ: هر شش عملیات سند در یک خط */
-#view #qa .eqg.cuq.dkTiles{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:2px;padding:14px 0 4px}
-#view #qa .dkTiles .eqt{min-width:0;padding:2px 0}
-#view #qa .dkTiles .eqt i{width:min(100%,clamp(36px,11vw,46px));height:auto;aspect-ratio:1;border-radius:32%}
-#view #qa .dkTiles .eqt span{font-size:clamp(10px,3vw,13px);white-space:nowrap}
+:is(#view #qa,.dkLeaving) .eqg.cuq.dkTiles{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:2px;padding:14px 0 4px}
+:is(#view #qa,.dkLeaving) .dkTiles .eqt{min-width:0;padding:2px 0}
+:is(#view #qa,.dkLeaving) .dkTiles .eqt i{width:min(100%,clamp(36px,11vw,46px));height:auto;aspect-ratio:1;border-radius:32%}
+:is(#view #qa,.dkLeaving) .dkTiles .eqt span{font-size:clamp(10px,3vw,13px);white-space:nowrap}
 #qa #stTk .stlbs{flex-wrap:wrap;max-height:150px;overflow:auto;overscroll-behavior:contain}
 #qa #stTk .stlbc{height:auto;min-height:42px;max-width:100%;white-space:normal;padding:5px 10px;overflow-wrap:anywhere}
 #qa #stTk .stlbc i{display:grid;place-items:center;flex:none;width:18px;height:18px;border:1.5px solid currentColor;border-radius:6px;color:var(--blu)}
@@ -8476,11 +8476,13 @@ html.lowfx :is(#sheet,#view,.cdw) .eqt,.rdw.noan .eqt{animation:none}
 .d8xi .wdab .d8eb span{white-space:normal;line-height:1.4;text-align:center}
 /* v127.8 خواسته صاحب اپ: ردیف عملیات بدون نیاز به لمس جستجو */
 #qa .dkHome:not(.open) #qKs{display:block}
-#qa .dkHome.dkMoving{pointer-events:none}
-#qa .dkChosen i{visibility:hidden}
+/* v127.9 خواسته صاحب اپ: ابر هم‌رنگ آیکون، فقط حرکت و شفافیت */
+#qa.dkEntering{animation:none}
+#view .dkLeaving .eqt{animation:none}
+.d6q.dkLeaving{position:fixed!important;pointer-events:none;z-index:9998;margin:0!important;padding:0!important;box-shadow:none!important;background:none!important}
 .dkFlight{position:fixed;display:grid;place-items:center;pointer-events:none;z-index:9999;border-radius:32%;color:white}
-.dkFlight svg{width:21px;height:21px}
-@media(prefers-reduced-motion:no-preference){
-  #qa .dkMoving .dkTiles{transition:opacity .22s;opacity:.24}
-  #qa .dkMoving .fsearch{transition:box-shadow .2s;box-shadow:var(--bfr2)}
-}
+.dkFlight svg{width:21px;height:21px;position:relative;z-index:1}
+.dkFlight:before,.dkFlight:after{content:"";position:absolute;inset:0;border-radius:50%;background:inherit;animation:dkPuff .32s ease-in-out both}
+.dkFlight:before{inset:22% 43% 0 -19%}
+.dkFlight:after{inset:23% -34% 0 48%;animation-delay:25ms}
+@keyframes dkPuff{0%{opacity:0;transform:scale(.6)}40%,58%{opacity:.95;transform:translate(-13%,12%) scale(1.12)}100%{opacity:0;transform:translate(0,28%) scale(.6)}}
