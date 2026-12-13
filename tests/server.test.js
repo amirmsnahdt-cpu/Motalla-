@@ -481,8 +481,11 @@ test('حضور و غیاب: فقط داخل محدوده مغازه، ساعت �
   const d = g.j.day, L = await api('/api/att/list?from=' + d + '&to=' + d, { token: admin }); assert.equal(L.status, 200); assert.equal(L.j.rows.length, 2);
   assert.equal((await api('/api/att/list?from=' + d + '&to=' + d, { token: staff })).status, 403);
   const me = (await api('/api/me', { token: staff })).j.user;
-  assert.equal((await api('/api/att/man', { method: 'POST', token: admin, body: { uid: me.id, kind: 'in', at: new Date(Date.now() - 3600e3).toISOString(), note: 'فراموش کرد' } })).status, 200);
-  assert.equal((await api('/api/att/list?from=' + d + '&to=' + d, { token: admin })).j.rows.filter(r => r.man).length, 1);
+  // بعد از نیمه‌شب، یک ساعت قبل ممکن است دیروز باشد. گزارش همان روز تهران را بخوان.
+  const manualAt = new Date(Date.now() - 3600e3);
+  const manualDay = manualAt.toLocaleDateString('sv-SE', { timeZone: 'Asia/Tehran' });
+  assert.equal((await api('/api/att/man', { method: 'POST', token: admin, body: { uid: me.id, kind: 'in', at: manualAt.toISOString(), note: 'فراموش کرد' } })).status, 200);
+  assert.equal((await api('/api/att/list?from=' + manualDay + '&to=' + manualDay, { token: admin })).j.rows.filter(r => r.man && r.at === manualAt.toISOString()).length, 1);
 });
 test('حضور بیرون از مغازه: درخواست همکار، اجازه یا رد مدیر', async () => {
   const far = { lat: 35.71, lng: 51.4, acc: 15 };
