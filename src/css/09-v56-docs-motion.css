@@ -8462,3 +8462,15 @@ html.lowfx :is(#sheet,#view,.cdw) .eqt,.rdw.noan .eqt{animation:none}
 #view .cuq .eqt i{width:46px;height:46px;border-radius:16px}#view .cuq .eqt svg{width:21px;height:21px}
 #view .cuq .eqt.r i,#view .cuq .eqt.b i{background:var(--c);color:#fff;box-shadow:0 6px 14px -7px color-mix(in srgb,var(--c) 70%,transparent)}
 @media (min-width:600px){#view .eqg.cuq{grid-template-columns:repeat(6,minmax(0,1fr))}}
+/* v127.5 خواسته صاحب اپ: آیکون‌های سند، شرح چندانتخابی و دکمه کامل بانک */
+/* v127.7 خواسته صاحب اپ: هر شش عملیات سند در یک خط */
+#view #qa .eqg.cuq.dkTiles{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:2px;padding:14px 0 4px}
+#view #qa .dkTiles .eqt{min-width:0;padding:2px 0}
+#view #qa .dkTiles .eqt i{width:min(100%,clamp(36px,11vw,46px));height:auto;aspect-ratio:1;border-radius:32%}
+#view #qa .dkTiles .eqt span{font-size:clamp(10px,3vw,13px);white-space:nowrap}
+#qa #stTk .stlbs{flex-wrap:wrap;max-height:150px;overflow:auto;overscroll-behavior:contain}
+#qa #stTk .stlbc{height:auto;min-height:42px;max-width:100%;white-space:normal;padding:5px 10px;overflow-wrap:anywhere}
+#qa #stTk .stlbc i{display:grid;place-items:center;flex:none;width:18px;height:18px;border:1.5px solid currentColor;border-radius:6px;color:var(--blu)}
+#qa #stTk .stlbc.on i{background:white}
+.d8xi .wdab .d8eb{height:auto;min-height:48px;flex-direction:column;gap:4px;padding:6px 2px}
+.d8xi .wdab .d8eb span{white-space:normal;line-height:1.4;text-align:center}

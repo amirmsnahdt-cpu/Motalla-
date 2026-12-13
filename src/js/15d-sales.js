@@ -162,8 +162,8 @@ function xrCalc(x,rate){const g=x.a==='gold',money=x.t==='sell'||x.t==='buy';
      هر گرم همان نرخ ۱۸ (عیار در آن ضرب نمی‌شود)، وزن ۷۵۰ = وزن × عیار ÷ ۷۵۰ و مبلغ = وزن ۷۵۰ × هر گرم. بی تیک (پیش‌فرض) همان قبلی: عیار هر گرم را عوض می‌کند و وزن همان است */
   const AYW=g&&x.t==='buy'&&!x.pul&&!x.pgM&&!!x.ayw,AY=(+x.ay||750)/750;
   const pg=g&&!x.pgM?Math.round((g&&+x.mz?mzX(x)/MZK:(+rate||0))*(AYW?1:AY)):+x.pg||0;
-  /* v61.6: اگر مبلغ داده شده (x.am)، وزن از مظنه حساب می‌شود */
-  const n=g&&money&&+x.am&&pg?Math.round(+x.am/pg/(AYW?AY:1)*1000)/1000:g?(parseFloat(x.w)||0):(parseFloat(x.q)||0),q0=g?Math.round(n*(+x.ay||750)/750*1000)/1000:n;
+  /* v127.5 خواسته صاحب اپ: مبلغ ثابت فروش پولی و قلک بر نرخ با سود تقسیم می‌شود */ const PP=g&&x.pul&&x.t==='sell'?Math.max(0,+x.pp||0):0,unit=pg*(1+PP/100);
+  const n=g&&money&&+x.am&&pg?Math.round(+x.am/unit/(AYW?AY:1)*1000)/1000:g?(parseFloat(x.w)||0):(parseFloat(x.q)||0),q0=g?Math.round(n*(+x.ay||750)/750*1000)/1000:n;
   /* v91.7 (خواسته صاحب اپ: «دریافت و پرداخت طلا هم اجرت و سود و درصد داشته باشد؛ فقط مظنه در کار نیست»): دریافت/تحویل طلا (نه پولی، نه مانده قبلی) —
      اجرت ٪ و سود ٪ بدون مظنه به «طلا» حساب می‌شود (اجرت روی وزن ۷۵۰، سود روی وزن + اجرت؛ مثل فروش) و اجرت تومانی به حساب تومانی می‌رود */
   const J=xrAjOn(x),ajg=J?Math.round(q0*(+x.ajP||0)/100*1000)/1000:0,prg=J?Math.round((q0+ajg)*(+x.pp||0)/100*1000)/1000:0,q=J?Math.round((q0+ajg+prg)*1000)/1000:q0,ajT=J?Math.max(0,Math.round(+x.ajT||0)):0;
@@ -172,9 +172,9 @@ function xrCalc(x,rate){const g=x.a==='gold',money=x.t==='sell'||x.t==='buy';
      مبلغش را از همان فروش می‌گیرد، نه نرخ امروز؛ وزن کمتر = همان نسبت */
   const rp=money&&!(g&&+x.am)&&!(+x.amT>0)&&+x.rfP>0&&n>0;
   /* v119.3 (صاحب اپ، عکس «فروش › پولی»: «سود در ردیف پولی در نظر گرفته شود، اختیاری»): فروش پولی طلا سود ٪ اختیاری دارد — روی مبلغ طلا (وزن × هر گرم) اضافه می‌شود؛ مبلغ دستی (amT) یا «از مبلغ» (am) همان می‌ماند */
-  const PP=g&&x.pul&&x.t==='sell'?Math.max(0,+x.pp||0):0;
+
   const fx=money&&!(g&&+x.am)&&+x.amT>0&&n>0,amount=money?(fx?Math.round(+x.amT):rp?Math.round(n*(+x.rfP)):g&&+x.am?Math.round(+x.am):Math.round((AYW?q0:n)*(fx?0:pg)*(1+PP/100))):(n>0?ajT:0),pgF=fx?Math.round(amount/(AYW&&q0?q0:n)):rp?Math.round(+x.rfP):pg;
-  const e=x.t==='in'?q:x.t==='out'?-q:x.pul?(x.t==='sell'?q:-q):0;return{n,pg:pgF,q,amount,e,...(PP&&!fx&&!(g&&+x.am)?{prT:amount-Math.round(n*pg)}:{}),...(fx?{fx:1}:{}),...(J&&(ajg||prg||amount)?{q0,ajg,prg}:{})}}
+  const e=x.t==='in'?q:x.t==='out'?-q:x.pul?(x.t==='sell'?q:-q):0;return{n,pg:pgF,q,amount,e,...(PP&&!fx?{prT:+x.am?Math.round(amount*PP/(100+PP)):amount-Math.round(n*pg)}:{}),...(fx?{fx:1}:{}),...(J&&(ajg||prg||amount)?{q0,ajg,prg}:{})}}
 /* اجرت و سودِ بدون مظنه فقط برای دریافت/تحویل واقعی طلا */
 const xrAjOn=x=>x.a==='gold'&&(x.t==='in'||x.t==='out')&&!x.pul&&!x.hv&&x.cat!=='مانده قبلی';
 /* مبلغ تومانی یک ردیف طلا/سکه در حساب مشتری: فروش و اجرتِ تحویل = طلبکار می‌شویم (منفی)، خرید و اجرتِ دریافت = بدهکار می‌شویم */

@@ -81,6 +81,10 @@ function dkList(){const a=sv.qa,q0=clean(a.q||''),q=nzName(toEn(q0)),Q=srQ(q0),h
   const row=(act,data,ico,t,sub,cls,ex)=>`<button type="button" class="bzsr dkrw${cls?' '+cls:''}${ex?' hst':''}" data-act="${act}"${Object.entries(data).map(([k,v])=>` data-${k}="${esc(v)}"`).join('')}><span class="av">${ic(ico)}</span><span class="tx"><b>${t}</b><small>${sub||''}</small></span>${ex||''}</button>`;
   /* v90.9: موجودی و فی کنار هر کالا (gdEx)؛ «⋯» = فی و موجودی (برای کالاهای مغازه: ویرایش نام و حذف هم) */
   const gdAdm=isAdmin()||can('src'),wrapG=(h,k,fx)=>(h=gimRow(h,k),fx&&!gdAdm?h:`<div class="dkg">${h}<button type="button" class="dkgm" data-act="gdMenu" data-k="${esc(k)}"${fx?' data-fx="1"':''} aria-label="فی، موجودی${fx?'':'، ویرایش یا حذف'} ${esc(XA[k]?XA[k].t:k)}" aria-haspopup="menu">${ic('more')}</button></div>`);
+  /* v127.7 خواسته صاحب اپ: همان دکمه‌های حساب مشتری با عنوان زیر آیکون */ if(!a.d&&!dkBk()&&!dkIO()&&!Q){
+    const ops=DKA(),tiles=['sell','buy','out','in','swap','ret'].map(k=>ops.find(x=>x[0]===k)).filter(Boolean);
+    return `<div class="eqg cuq dkTiles">${tiles.map(([k,t,i])=>EQT('dkD',i,t,dkRed(k)?'r':'b',` data-d="${k}"`)).join('')}</div>`
+  }
   if(!a.d){/* v81.2 (خواسته صاحب اپ): دو ستون — فروش | خرید، پرداخت | دریافت، تعویض | مرجوعی؛ کاشی‌ها با حرکت پشت هم بالا می‌آیند */const ORD=dkBk()?['out','in','bpos','chq','pass','vos']:dkIO()?['in','out']:['sell','buy','out','in','swap','ret'],R=DKA().slice().sort((x,y)=>ORD.indexOf(x[0])-ORD.indexOf(y[0])).filter(([k,t])=>hit(t)).map(([k,t,i],n)=>row('dkD',{d:k},i,t,(dkBk()?{bpos:'واریز کارتخوان دستی (جدا از سند خودکار روز)',out:'نقدی، چک، حواله، کسر',in:'نقدی، چک، حواله، اضافه',chq:'چک به حساب گذاشته شد',pass:'چک ما از این حساب پاس شد',vos:'چک وصول شد و به حساب آمد'}:{sell:'آبشده، طلای ساخته، سکه، ارز',buy:'متفرقه، آبشده، سکه، ارز',swap:'متفرقه، آبشده، سکه، ارزِ مشتری',in:'حواله، نقد، طلا، سکه، ارز',out:'حواله، نقد، طلا، سکه، ارز',ret:'برگشت کالای فروخته'})[k],'top k-'+k+(dkRed(k)?' kr':' kb')).replace('class="bzsr','style="--i:'+n+'" class="bzsr'));
     {const bR=typeof bcDkRow==='function'?bcDkRow(q0):'';if(bR)return `<div class="bzsug cbl dkl">${bR}</div>`}
     /* v121.3 (صاحب اپ: «با نوشتن «دامله» باید «النگوآینه ای دامله» بیاید»): پیش از انتخاب کار، کالاها و شرح‌های قبلی هم جستجو می‌شوند */
@@ -182,8 +186,8 @@ ACT.dkF=d=>{qaRead();const a=sv.qa,D=a.d,[ty,v]=String(d.id).split(':');a.q='';a
     if(v==='misc'&&D==='sell'){ACT.qaK({k:'متفرقه'});return}
     if(v==='pz'){if(D==='sell'){ACT.qaK({k:'سکه پارسیان'});Object.assign(sv.qa,{pz:1,cnt:'',ajP:'',ajT:''});svKeep();qaRe();return}
       if(!dkRateOk())return;xrStart(xrNew(T,'gold',{cat:'پارسیان',pz:1,cnt:'',ay:BUY?735:750,fl:'gold',fd:D,...X}))/* v61.60: خرید پارسیان عیار ۷۳۵، مظنه خرید */;return}
-    if(v==='pul'){if(!dkRateOk())return;xrStart(xrNew(D,'gold',{pul:true,ay:750,fl:'gold',fd:D,cat:''}));return}
-    if(v==='qlk'){if(!dkRateOk())return;xrStart(xrNew(D,'gold',{pul:true,ay:750,fl:'gold',fd:D,cat:'قلک'}));return}
+    if(v==='pul'){if(!dkRateOk())return;xrStart(xrNew(D,'gold',{pul:true,pp:D==='sell'?PROFIT_AB:'',ay:750,fl:'gold',fd:D,cat:''}));return}
+    if(v==='qlk'){if(!dkRateOk())return;xrStart(xrNew(D,'gold',{pul:true,pp:D==='sell'?PROFIT_AB:'',ay:750,fl:'gold',fd:D,cat:'قلک'}));return}
     if(BUY&&!dkRateOk())return;if(SW&&v==='misc'){xrStart(xrNew('buy','gold',{cat:'تعویض',ay:740,fl:'gold',fd:'swap'}));return}
     xrStart(xrNew(T,'gold',{cat:v==='ab'?'آبشده':'متفرقه',ay:v==='ab'?750:xrAy(T,false,'متفرقه'),fl:'gold',fd:D,...X}));return}};
 const dkRateOk=()=>{if(sv.rate)return true;toast('اول مظنه یا نرخ گرم را بالای سند بزنید',true);const m=$('svM');if(m)m.focus();return false};

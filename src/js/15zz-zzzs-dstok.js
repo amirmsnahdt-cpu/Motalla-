@@ -16,15 +16,23 @@ function tkSug(o){const I=dsIx(),k=dsKey(o)+(tkPz(o)?'|pz':'');if(!TKC||TKC.ix!=
   const keys=tkPz(o)?['x:gold:pz','i:سکه پارسیان']:[dsKey(o)];keys.forEach(kk=>{for(const x of ((I.K.get(kk)||new Map()).values()))tkSplit(x.d).forEach(n=>add(n,x.n,String(x.t||'')))});
   if(tkPz(o))labL().forEach((n,i)=>add(n,0,'',i));else if(tkSeed(o)){try{goodsList().filter(g=>!['آبشده','سکه','سکه پارسیان','متفرقه'].includes(g)).forEach((n,i)=>add(n,0,'',5e5+i))}catch(_){}}
   L=[...M.values()].sort((a,b)=>b.c-a.c||String(b.t).localeCompare(String(a.t))||a.o-b.o).map(e=>e.n);TKC.m.set(k,L);return L}
-function tkH(o,q){const T=tkSplit(o.ds),sel=new Set(T.map(nzName)),qc=clean(q||''),qn=nzName(qc),L=tkSug(o),rest=L.filter(n=>!sel.has(nzName(n))&&(!qn||srHit(n,qc))).slice(0,60),ex=!qn||sel.has(qn)||L.some(n=>nzName(n)===qn);
-  const C=(n,on)=>`<button type="button" class="stlbc${on?' on':''}" data-act="stTk" data-v="${esc(n)}">${on?ic('check'):''}<span>${esc(n)}</span></button>`;
-  return `<div class="stlbs">${ex?'':`<button type="button" class="stlbc nw" data-act="stTkAdd">${ic('plus')}<span>افزودن «${esc(qc)}»</span></button>`}${T.map(n=>C(n,1)).join('')}${T.length&&rest.length?'<i class="stlbd"></i>':''}${rest.map(n=>C(n,0)).join('')}${!rest.length&&!T.length&&!qc?`<span class="stlbe">${tkPz(o)?'نامی نیست؛':'شرحی برای این کالا ثبت نشده؛'} بنویسید و «بعدی» بزنید</span>`:''}</div>`}
+/* v127.5 خواسته صاحب اپ: تیک واضح و جستجوی شرح سکه با اولویت نام دقیق */ function tkH(o,q){
+  const T=tkSplit(o.ds),sel=new Set(T.map(srN)),qc=clean(q||''),Q=srQ(qc),L=tkSug(o);
+  const rest=L.filter(n=>!sel.has(srN(n))&&srHit(n,Q));
+  if(Q)rest.sort((a,b)=>srRank(a,Q)-srRank(b,Q));
+  const add=Q&&!sel.has(Q.s)&&!L.some(n=>srN(n)===Q.s);
+  const C=(n,on)=>`<button type="button" class="stlbc${on?' on':''}" aria-pressed="${!!on}" data-act="stTk" data-v="${esc(n)}"><i>${on?ic('check'):''}</i><span>${srHl(n,Q)}</span></button>`;
+  return `<div class="stlbs">${T.filter(n=>srHit(n,Q)).map(n=>C(n,1)).join('')}${rest.slice(0,60).map(n=>C(n,0)).join('')}${add?`<button type="button" class="stlbc nw" data-act="stTkAdd">${ic('plus')}<span>افزودن «${esc(qc)}»</span></button>`:''}${!L.length&&!T.length&&!Q?'<span class="stlbe">شرح تازه بنویسید و بعدی بزنید</span>':''}</div>`}
 function tkPaint(o,q){const G=$('stTk');if(!G)return;G.innerHTML=tkH(o,q);const R=G.querySelector('.stlbs');if(R)R.scrollLeft=0;const I=$('stI');G.querySelectorAll('.stlbc').forEach(b=>{b.onpointerdown=b.onmousedown=e=>{if(I&&document.activeElement===I)e.preventDefault()}})}
 const tkCur=()=>{if(!sv||!sv.qa)return null;const S=stSteps(),s=S[Math.min(sv.qa.st||0,S.length-1)];return s&&s.tko?s:null};
 /* نام‌ها را به شرح اضافه می‌کند (تکراری نه)؛ پارسیان: نام تازه به فهرست مشترک آزمایشگاه‌ها هم می‌رود */
-function tkAdd(o,v,keep){const T=tkSplit(o.ds),S=new Set(T.map(nzName));tkSplit(v).forEach(n=>{if(S.has(nzName(n)))return;T.push(n);S.add(nzName(n));if(keep&&tkPz(o)&&typeof labAdd==='function')labAdd(n)});o.ds=tkJoin(T)}
+function tkAdd(o,v,keep){const T=tkSplit(o.ds),S=new Set(T.map(srN));tkSplit(v).forEach(n=>{if(S.has(srN(n)))return;T.push(n);S.add(srN(n));if(keep&&tkPz(o)&&typeof labAdd==='function')labAdd(n)});o.ds=tkJoin(T)}
 /* متن مانده در فیلد = نام تازه (پیش از رفتن به پله دیگر یا ثبت) */
-function stTkC(){const s=tkCur();if(!s)return;const I=$('stI'),q=clean(I?I.value:sv.qa.dq||'');sv.qa.dq='';if(I)I.value='';if(q){tkAdd(s.tko,q);svKeep()}}
+function stTkC(){const s=tkCur();if(!s)return;const I=$('stI'),q=clean(I?I.value:sv.qa.dq||'');sv.qa.dq='';if(I)I.value='';if(q){
+  const o=s.tko,coin=tkPz(o)||(XA[o.a]||{}).k==='c';
+  // v127.5 خواسته صاحب اپ: تکه نام جستجوشده شرح تازه نشود؛ افزودن صریح همچنان ممکن است
+  if(coin&&tkSug(o).some(n=>srHit(n,q))&&!tkSug(o).some(n=>srN(n)===srN(q)))return;
+  tkAdd(o,q);svKeep()}}
 function tkAfter(s){const I=$('stI');sv.qa.dq='';if(I){I.value='';try{I.focus({preventScroll:true})}catch(_){}}svKeep();stPaint();tkPaint(s.tko,'');try{navigator.vibrate&&navigator.vibrate(6)}catch(_){}}
-ACT.stTk=d=>{const s=tkCur();if(!s)return;const o=s.tko,n=clean(d.v||''),T=tkSplit(o.ds),i=T.findIndex(z=>nzName(z)===nzName(n));if(i>=0)T.splice(i,1);else T.push(n);o.ds=tkJoin(T);tkAfter(s)};
+ACT.stTk=d=>{const s=tkCur();if(!s)return;const o=s.tko,n=clean(d.v||''),T=tkSplit(o.ds),i=T.findIndex(z=>srN(z)===srN(n));if(i>=0)T.splice(i,1);else T.push(n);o.ds=tkJoin(T);tkAfter(s)};
 ACT.stTkAdd=()=>{const s=tkCur();if(!s)return;const I=$('stI'),q=clean(I?I.value:sv.qa.dq||'');if(!q)return;tkAdd(s.tko,q,1);tkAfter(s);toast('«'+q+'» به شرح اضافه شد')};
