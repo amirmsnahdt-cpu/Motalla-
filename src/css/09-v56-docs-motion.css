@@ -8474,3 +8474,13 @@ html.lowfx :is(#sheet,#view,.cdw) .eqt,.rdw.noan .eqt{animation:none}
 #qa #stTk .stlbc.on i{background:white}
 .d8xi .wdab .d8eb{height:auto;min-height:48px;flex-direction:column;gap:4px;padding:6px 2px}
 .d8xi .wdab .d8eb span{white-space:normal;line-height:1.4;text-align:center}
+/* v127.8 خواسته صاحب اپ: ردیف عملیات بدون نیاز به لمس جستجو */
+#qa .dkHome:not(.open) #qKs{display:block}
+#qa .dkHome.dkMoving{pointer-events:none}
+#qa .dkChosen i{visibility:hidden}
+.dkFlight{position:fixed;display:grid;place-items:center;pointer-events:none;z-index:9999;border-radius:32%;color:white}
+.dkFlight svg{width:21px;height:21px}
+@media(prefers-reduced-motion:no-preference){
+  #qa .dkMoving .dkTiles{transition:opacity .22s;opacity:.24}
+  #qa .dkMoving .fsearch{transition:box-shadow .2s;box-shadow:var(--bfr2)}
+}
