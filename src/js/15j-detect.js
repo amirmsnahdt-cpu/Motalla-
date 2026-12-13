@@ -75,6 +75,32 @@ function dkHTML(){const a=sv.qa,D=a.d&&(DKA().find(z=>z[0]===a.d)||DK.find(z=>z[
   if(!D)return h+`<div class="dkf dkbox${dkBk()||dkIO()?'':' dkHome'}${a.q||dkOpen?' open':''}"><div class="fsearch sm">${ic('search')}<input id="qK" readonly value="${esc(a.q||'')}" placeholder="${dkBk()?'تشخیص: واریز یا برداشت':dkIO()?'تشخیص: ورود یا خروج':'تشخیص: فروش، خرید، بارکد…'}" autocomplete="off" enterkeyhint="next">${tl}</div><div id="qKs">${dkList()}</div></div>`;
   /* v61.7: بالای نوار می‌نویسد چه عملیاتی است (بیرون از فیلد)، خود نوار فقط جستجوی کالا */
   dkOpen=false;return h+`<div class="dkf dkbox open">${stHead(D,'',0)}<div class="fsearch sm">${ic('search')}<input id="qK" readonly value="${esc(a.q||'')}" placeholder="${a.d==='sell'?'چه می‌فروشید؟ آبشده، النگو، نیم سکه، دلار…':a.d==='buy'?'چه می‌خرید؟ متفرقه، آبشده، سکه، دلار…':a.d==='swap'?'متفرقه، آبشده، سکه، دلار…':dkBk()?(a.d==='out'?'نقدی، چک، حواله، کسر…':'نقدی، چک، حواله، اضافه…'):'حواله، نقد، آبشده، سکه…'}" autocomplete="off" enterkeyhint="next"></div><div id="qKs">${dkList()}</div></div>`}
+/* v128.0 خواسته صاحب اپ: جستجو روی همه نام‌ها، ساخت ردیف‌های سنگین فقط نزدیک دید */ let dkBatchId=0;
+function dkGoodsRows(rows){
+  const size=10,render=i=>rows.slice(i,i+size).map(make=>make()).join('');
+  if(rows.length<=size||!window.IntersectionObserver)return rows.map(make=>make()).join('');
+  const id=++dkBatchId;
+  let html=render(0);
+  for(let i=size;i<rows.length;i+=size){
+    const count=Math.min(size,rows.length-i);
+    html+=`<div class="dkBatch" data-batch="${id}" data-start="${i}" style="height:${count*51}px"></div>`
+  }
+  queueMicrotask(()=>{
+    const list=document.querySelector('#qKs .dkl');
+    if(!list||id!==dkBatchId)return;
+    const io=new IntersectionObserver(entries=>{
+      if(!list.isConnected){io.disconnect();return}
+      for(const entry of entries){
+        if(!entry.isIntersecting)continue;
+        const el=entry.target;
+        io.unobserve(el);
+        el.outerHTML=render(+el.dataset.start)
+      }
+    },{root:list,rootMargin:'140px 0px'});
+    list.querySelectorAll(`[data-batch="${id}"]`).forEach(el=>io.observe(el))
+  });
+  return html
+}
 function dkList(){const a=sv.qa,q0=clean(a.q||''),q=nzName(toEn(q0)),Q=srQ(q0),hit=t=>!Q||srHit(t,Q);/* v121.3: از وسط اسم و به هر ترتیب (15zz-zzzx) */
   /* v61.60: پولی سکه / پولی ارز — اول کدام سکه یا ارز */
   if(a.d&&a.pk){xaSync();const K=(a.pk==='c'?COINS():FXS()).filter(k=>hit(XA[k].t));return `<div class="bzsug cbl dkl"><button type="button" class="bzsr dkrw fix" data-act="dkPk0"><span class="av">${ic('back')}</span><span class="tx"><b>${a.pk==='c'?'پولی سکه':'پولی ارز'}</b><small>بازگشت به فهرست</small></span></button>${K.map(k=>`<button type="button" class="bzsr dkrw fix gd" data-act="dkPul" data-k="${esc(k)}"><span class="av">${ic(a.pk==='c'?'coin':'usd')}</span><span class="tx"><b>پولی ${esc(XA[k].t)}</b><small>نرخ هر ${esc(XA[k].u||'واحد')} · مبلغ به حساب</small></span></button>`).join('')||'<div class="eh" style="padding:8px">چیزی پیدا نشد</div>'}</div>`}
@@ -93,16 +119,25 @@ function dkList(){const a=sv.qa,q0=clean(a.q||''),q=nzName(toEn(q0)),Q=srQ(q0),h
   const o=a.d==='out',BKL=[['m:cash','نقدی','cash',o?'از صندوق به این بانک':'از این بانک به صندوق'],['b:chk','چک','inv',o?'چک به این حساب':'چک از این حساب'],['m:cust','حواله','swap',o?'از هر حساب (مشتری، بانک، هزینه…)':'به هر حساب (مشتری، بانک، هزینه…)'],['b:adj',o?'کسر':'اضافه','tag','تخفیف، مانده قبلی، هزینه بانکی، یارانه…','adjf '+(dkRed(a.d)?'kr':'kb')],['v:prev','مانده قبلی','clock','افتتاح حساب']];
   const bkL=dkBk()&&(a.d==='in'||a.d==='out'),F0=bkL?BKL.map(([id,t,ico,sub,cls])=>({id,t,ico,sub,cls:cls||'',g:'m'})).filter(z=>hit(z.t+' '+z.sub)):dkFixed(a.d).filter(z=>hit(z.t+' '+z.sub)),fRow=z=>{const k=bkL?'':gdKeyOf(z.id,a.d);return k?wrapG(row('dkF',{id:z.id},z.ico,esc(z.t),esc(z.sub),'fix '+z.cls,gdEx(k)),k,1):row('dkF',{id:z.id},z.ico,esc(z.t),esc(z.sub),'fix '+z.cls)};
   /* v90.9: کالاهای مغازه در خرید، دریافت و پرداخت هم (همه حساب‌ها، نه فقط هزینه/ذوب) — ردیف طلا با نام همان کالا، تا موجودی هر کالا از سندها دربیاید */
-  let G=[];const gL=n=>goodsList().filter(k=>k!=='آبشده'&&k!=='سکه'&&k!=='سکه پارسیان'&&k!=='متفرقه'&&hit(k)).sort((x,y)=>(Q?(srRank(x,Q)-srRank(y,Q)):0)||(svUsed[y]||0)-(svUsed[x]||0)).slice(0,n);
-  if(!bkL&&(a.d==='buy'||a.d==='swap'||a.d==='in'||a.d==='out'))G=gL(400).map(k=>wrapG(row('dkF',{id:'k:'+k},'ring',esc(k),(a.d==='buy'?'خرید':a.d==='swap'?'تعویض':a.d==='in'?(dkIO()?'ورود':'دریافت'):(dkIO()?'خروج':'پرداخت'))+' کالا · وزن و عیار','gd',gdEx(k)),k));
-  /* v102.2: همه کالاهای مغازه در فهرست (قبلاً فقط ۱۰ تا / در فروش ۶ تا) */if(a.d==='sell')G=gL(400).map(k=>wrapG(row('qaK',{k},'ring',esc(k),esc(gCat(k))+(svUsed[k]?'، '+toFa(svUsed[k])+' بار':''),'gd',gdEx(k)),k));
+  let G=[],renderGood;const gL=n=>goodsList().filter(k=>k!=='آبشده'&&k!=='سکه'&&k!=='سکه پارسیان'&&k!=='متفرقه'&&hit(k)).sort((x,y)=>(Q?(srRank(x,Q)-srRank(y,Q)):0)||(svUsed[y]||0)-(svUsed[x]||0)).slice(0,n);
+  if(!bkL&&(a.d==='buy'||a.d==='swap'||a.d==='in'||a.d==='out')){G=gL(400);renderGood=k=>wrapG(row('dkF',{id:'k:'+k},'ring',esc(k),(a.d==='buy'?'خرید':a.d==='swap'?'تعویض':a.d==='in'?(dkIO()?'ورود':'دریافت'):(dkIO()?'خروج':'پرداخت'))+' کالا · وزن و عیار','gd',gdEx(k)),k)}
+  /* v102.2: همه کالاهای مغازه در فهرست (قبلاً فقط ۱۰ تا / در فروش ۶ تا) */if(a.d==='sell'){G=gL(400);renderGood=k=>wrapG(row('qaK',{k},'ring',esc(k),esc(gCat(k))+(svUsed[k]?'، '+toFa(svUsed[k])+' بار':''),'gd',gdEx(k)),k)}
   const known=q&&(dkFixed(a.d).some(z=>nzName(z.t)===q)||goodsList().some(k=>nzName(k)===q));
   let N='';if(q&&!known&&!/^\d+$/.test(q)&&a.d!=='in'&&a.d!=='out'||q&&!known&&(a.d==='in'||a.d==='out')&&!/^\d+$/.test(q)){
     N=a.nc?`<div class="dkcat"><small>«${esc(q0)}» در کدام دسته؟</small><div class="gks">${(a.d==='sell'?['ساخته','سایر','سکه','ارز']:['سکه','ارز']).map(c=>`<button class="tch" data-act="dkNew" data-c="${c}">${c}</button>`).join('')}</div></div>`
       :row('dkNc',{},'plus','کالای تازه «'+esc(q0)+'»','ساختن کالا: نوع و مشخصات','nw')}
   /* v90.9: گروه‌به‌گروه با سرتیتر؛ کالاهای خود مغازه در گروه طلا (بعد از ثابت‌های طلا) */
   const sh=(g,n)=>`<div class="stsh dksh k${g}">${ic(DKG[g][1])}<b>${DKG[g][0]}</b>${n?`<i>${toFa(n)}</i>`:''}</div>`,grp=g=>F0.filter(z=>z.g===g);
-  let out='';if(bkL)out=F0.map(fRow).join('');else for(const g of ['m','g','c','f']){const L=grp(g),ex=g==='g'?G:[];if(!L.length&&!ex.length)continue;out+=sh(g,L.length+ex.length)+L.map(fRow).join('')+(ex.length?(L.length?`<div class="stsh dksh2">کالاهای مغازه</div>`:'')+ex.join(''):'')}
+  const rows=[];
+  if(!bkL)for(const g of ['m','g','c','f']){
+    const L=grp(g),ex=g==='g'?G:[];
+    if(!L.length&&!ex.length)continue;
+    rows.push(()=>sh(g,L.length+ex.length));
+    for(const z of L)rows.push(()=>fRow(z));
+    if(ex.length&&L.length)rows.push(()=>'<div class="stsh dksh2">کالاهای مغازه</div>');
+    for(const k of ex)rows.push(()=>renderGood(k))
+  }
+  let out=bkL?F0.map(fRow).join(''):dkGoodsRows(rows);
   /* v121.3: شرح‌های قبلی کالاهای همین کار */if(Q&&!bkL&&!a.pk)out+=srDsRows(Q,a.d);
   out+=N;
   {const bR=(!a.d||a.d==='sell')&&typeof bcDkRow==='function'?bcDkRow(q0):'';if(bR)out=bR+out}
@@ -191,37 +226,52 @@ ACT.dkF=d=>{qaRead();const a=sv.qa,D=a.d,[ty,v]=String(d.id).split(':');a.q='';a
     if(BUY&&!dkRateOk())return;if(SW&&v==='misc'){xrStart(xrNew('buy','gold',{cat:'تعویض',ay:740,fl:'gold',fd:'swap'}));return}
     xrStart(xrNew(T,'gold',{cat:v==='ab'?'آبشده':'متفرقه',ay:v==='ab'?750:xrAy(T,false,'متفرقه'),fl:'gold',fd:D,...X}));return}};
 const dkRateOk=()=>{if(sv.rate)return true;toast('اول مظنه یا نرخ گرم را بالای سند بزنید',true);const m=$('svM');if(m)m.focus();return false};
-/* v127.9 خواسته صاحب اپ: حرکت ابری به ذره‌بین و باز شدن پیوسته پنجره، بدون انتظار برای پایان حرکت */ function dkFly(btn,open){
-  const box=btn.closest('.dkHome'),icon=btn.querySelector('i'),target=box?.querySelector('.fsearch > svg'),q=box?.closest('#qa');
-  if(!q||!target||!icon?.animate||RM()){open();return}
-  const a=icon.getBoundingClientRect(),b=target.getBoundingClientRect(),r=box.getBoundingClientRect(),top=q.getBoundingClientRect().top;
+/* v128.0 خواسته صاحب اپ: حرکت از خود لمس شروع شود، فهرست بعد از پرواز وارد شود */ function dkFly(btn,open){
+  const box=btn.closest('.dkHome'),icon=btn.querySelector('i'),lens=box?.querySelector('.fsearch > svg'),q=box?.closest('#qa');
+  if(!q?.closest('.d6')||!lens||!icon?.animate||RM()){open();return}
+  if(box.classList.contains('dkFlying'))return;
+  const a=icon.getBoundingClientRect(),b=lens.getBoundingClientRect(),qa=sv.qa;
   const dx=b.left+b.width/2-a.left-a.width/2,dy=b.top+b.height/2-a.top-a.height/2;
-  const old=q.cloneNode(false),ghost=icon.cloneNode(true),color=getComputedStyle(icon).backgroundColor;
+  const color=getComputedStyle(icon).backgroundColor,ghost=icon.cloneNode(true);
   ghost.className='dkFlight';ghost.setAttribute('aria-hidden','true');
-  Object.assign(ghost.style,{left:a.left+'px',top:a.top+'px',width:a.width+'px',height:a.height+'px',background:color});
-  q.classList.add('dkEntering');
-  try{open()}finally{q.classList.remove('dkEntering','swap')}
-  const panel=q.querySelector('.dkbox.open:not(.dkHome),.stw');
-  if(!panel||!q.isConnected||box.isConnected)return;
-  const delta=top-q.getBoundingClientRect().top;
-  const ease='cubic-bezier(.2,.8,.25,1)',run=(el,frames,duration,delay=0,easing=ease)=>el.animate(frames,{duration,delay,easing,fill:'backwards'});
-  old.removeAttribute('id');old.classList.remove('swap','bw');old.append(box);
-  old.querySelectorAll('[id]').forEach(el=>el.removeAttribute('id'));
-  old.inert=true;old.setAttribute('aria-hidden','true');old.classList.add('dkLeaving');
-  icon.style.visibility='hidden';
-  Object.assign(old.style,{top:r.top+'px',left:r.left+'px',width:r.width+'px'});
-  q.closest('#view').append(old);document.body.append(ghost);
+  Object.assign(ghost.style,{left:a.left+'px',top:a.top+'px',width:a.width+'px',height:a.height+'px'});
+  ghost.style.setProperty('--cloud',color);
+  ghost.insertAdjacentHTML('afterbegin','<i></i><i></i><i></i><i></i>');
+  const ring=document.createElement('span');
+  ring.className='dkRipple';ring.setAttribute('aria-hidden','true');
+  Object.assign(ring.style,{left:b.left+b.width/2+'px',top:b.top+b.height/2+'px',color});
+  document.body.append(ghost,ring);
+  box.classList.add('dkFlying');btn.classList.add('dkLift');
   const move=(x,y,s)=>`translate3d(${x}px,${y}px,0) scale(${s})`;
-  ghost.style.opacity=0;const cloud=run(ghost,[{opacity:1,transform:move(0,0,1)},{offset:.26,transform:move(dx*.16,dy*.36,1.08)},{offset:.72,transform:move(dx*.89,dy*.94,.76),opacity:1},{transform:move(dx,dy,.16),opacity:0}],340,0,'cubic-bezier(.34,0,.42,1)');
-  const tiles=old.querySelector('.dkTiles');tiles.style.opacity=0;run(tiles,[{opacity:1,transform:'none'},{transform:'translateY(-9px) scale(.96)',opacity:0}],195);
-  old.style.opacity=0;run(old,[{opacity:1},{opacity:0}],85,196).onfinish=()=>old.remove();
-  const slide=run(q.closest('.d6')||q,[{transform:move(0,delta,1)},{transform:'none'}],340,235);
-  const reveal=run(q,[{opacity:0,transform:'scale(.93,.8)',transformOrigin:'90% 0',pointerEvents:'none'},{opacity:1,transform:'scale(1,1)',transformOrigin:'90% 0'}],310,210);
-  const clear=()=>{ghost.remove();old.remove()};
-  cloud.onfinish=cloud.oncancel=clear;
-  const observer=new MutationObserver(()=>{if(!panel.isConnected){clear();slide.cancel();reveal.cancel();observer.disconnect()}});
-  observer.observe(q,{childList:true});
-  slide.onfinish=slide.oncancel=()=>observer.disconnect()
+  const run=(el,frames,duration,delay=0,easing='cubic-bezier(.2,.8,.25,1)')=>el.animate(frames,{duration,delay,easing,fill:'both'});
+  /* مسیر قوسی حتی وقتی فروش دقیقاً زیر ذره‌بین است */ const bend=dx<40?-29:0;
+  const flight=run(ghost,[
+    {transform:move(0,0,1)},
+    {offset:.12,transform:move(dx*.03+bend*.2,dy*.12,1.08)},
+    {offset:.36,transform:move(dx*.29+bend,dy*.57,1.04)},
+    {offset:.60,transform:move(dx*.69+bend*.76,dy*.90,.91)},
+    {offset:.83,transform:move(dx*.96+bend*.2,dy,.55),opacity:1},
+    {transform:move(dx,dy,.06),opacity:0}
+  ],385,0,'cubic-bezier(.28,.03,.35,1)');
+  const pulse=run(ring,[{opacity:0,transform:'scale(.3)'},{opacity:.5,offset:.24},{opacity:0,transform:'scale(2.7)'}],285,246);
+  const tiles=run(btn.parentElement,[{transform:'none',opacity:1},{transform:'translateY(-13px) scale(.96)',opacity:0}],245);
+  const glow=run(lens,[{transform:'none'},{transform:'scale(1.38)',color}],120,160);
+  const clear=()=>{ghost.remove();ring.remove();box.classList.remove('dkFlying');btn.classList.remove('dkLift');tiles.cancel();glow.cancel()};
+  flight.onfinish=()=>ghost.remove();pulse.onfinish=clear;
+  tiles.onfinish=()=>{
+    if(!btn.isConnected||cur!=='sell'||sv?.qa!==qa||qa.d){clear();return}
+    const top=q.getBoundingClientRect().top;
+    q.classList.add('dkEntering');
+    try{open()}finally{q.classList.remove('dkEntering','swap')}
+    const panel=q.querySelector('.dkbox.open:not(.dkHome),.stw');
+    if(!panel||!q.isConnected){clear();return}
+    const delta=top-q.getBoundingClientRect().top;
+    const slide=run(q.closest('.d6'),[{transform:move(0,delta,1)},{transform:'none'}],340);
+    const reveal=run(q,[{opacity:.5,transform:'scale(.88,.7)',transformOrigin:'92% 0'},{opacity:1,transform:'none',transformOrigin:'92% 0'}],310);
+    const observer=new MutationObserver(()=>{if(!panel.isConnected){clear();slide.cancel();reveal.cancel()}});
+    observer.observe(q,{childList:true});
+    slide.onfinish=()=>{observer.disconnect();slide.cancel();reveal.cancel()};slide.oncancel=()=>observer.disconnect()
+  }
 }
 ACT.dkD=(d,event)=>{
   const btn=event?.target?.closest('.dkTiles button');
