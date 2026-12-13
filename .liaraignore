@@ -1,8 +1,0 @@
-android/
-.github/
-data/
-node_modules/
-*.png.bak
-src/
-tools/
-tests/
