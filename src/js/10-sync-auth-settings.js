@@ -362,10 +362,7 @@ if(window.AndroidBridge){
 let homeSt=ls.get('m_homest','pend');
 /* ---------- نشان وضعیت مینیمال ---------- */
 const stMark=st=>`<span class="stm ${st}" role="img" aria-label="${ST[st]?ST[st][0]:''}">${st==='ok'?'<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>':st==='fail'?'<svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17"/></svg>':'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v4.5l3 2"/></svg>'}</span>`;
-/* پیش‌نمایش: گزارش A4 را به عرض صفحه گوشی کوچک کن (فقط نمایش؛ چاپ دست نمی‌خورد) */
-function pvFit(){const f=$('pvf');if(!f)return;try{const d=f.contentDocument;if(!d||!d.body)return;d.documentElement.style.zoom='';const w=Math.max(d.documentElement.scrollWidth,d.body.scrollWidth),W=f.clientWidth;if(w>W+2)d.documentElement.style.zoom=String(Math.max(.3,(W-4)/w))}catch(e){}}
-{const f=$('pvf');if(f)f.addEventListener('load',()=>setTimeout(pvFit,60))}
-window.addEventListener('resize',()=>{if(!$('pv').classList.contains('hide'))pvFit()});
+/* v128.5 خواسته صاحب اپ: اندازه پیش‌نمایش فقط با pvZoomBind تنظیم می‌شود تا فونت آیفون جداگانه بزرگ نشود */
 /* ---------- تنظیمات و حالت روز/شب ---------- */
 Object.assign(IC,{sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',moon:'<path d="M20 14.5A8 8 0 019.5 4a8 8 0 1010.5 10.5z"/>',key:'<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3"/>',users:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0113 0M16 4.5a3.5 3.5 0 010 7M21.5 20a6.5 6.5 0 00-4-6"/>',bank:'<path d="M3 10l9-6 9 6M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18"/>',down:'<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',share:'<path d="M12 15V4M8 8l4-4 4 4M5 13v6a1 1 0 001 1h12a1 1 0 001-1v-6"/>',out:'<path d="M15 4h3a2 2 0 012 2v12a2 2 0 01-2 2h-3M10 17l-5-5 5-5M5 12h11"/>',info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>'});
 let themePref=ls.get('m_theme','auto');if(!['auto','light','dark'].includes(themePref))themePref='auto';

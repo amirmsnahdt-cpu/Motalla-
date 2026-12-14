@@ -106,7 +106,8 @@ function openText(){const t=txtGen?txtGen():withCtx(txt),ln=t.split('\n').length
    ساختن برگه (h0 می‌تواند متن، تابع یا Promise باشد) بعد از نمایش پنجره انجام می‌شود و برگه بعد از بار شدن فونت‌ها و عکس‌ها
    با محو شدن نرم دیده می‌شود؛ تا آن موقع دکمه‌های چاپ و اشتراک غیرفعال‌اند */
 let pvSeq=0;
-function openPrint(h0,o){const P=$('pv'),f=$('pvf'),seq=++pvSeq;if(!(o&&o.ph)){INVNOPH=0;PVCP=1}window.__pvh=typeof h0==='function'?h0:null;pvPhBtn('');pvCpBtn('');pvaOff();pvaBtn('');P.classList.remove('hide');P.classList.add('ld');f.classList.remove('rdy');document.body.style.overflow='hidden';
+function openPrint(h0,o){const P=$('pv'),f=$('pvf'),seq=++pvSeq;if(!(o&&o.ph)){INVNOPH=0;PVCP=1}if(!f.parentNode.classList.contains('pvPaper')){const paper=document.createElement('div');paper.className='pvPaper';paper.style.overflow='hidden';f.before(paper);paper.append(f)}
+  window.__pvh=typeof h0==='function'?h0:null;pvPhBtn('');pvCpBtn('');pvaOff();pvaBtn('');P.classList.remove('hide');P.classList.add('ld');f.classList.remove('rdy');document.body.style.overflow='hidden';
   const L=P.querySelector('.pvld');if(!L)P.querySelector('.pvw').insertAdjacentHTML('beforeend','<div class="pvld" role="status" aria-live="polite"><span class="pvsp"></span><b>در حال آماده‌سازی…</b><small>چند لحظه</small></div>');
   const fail=e=>{if(seq!==pvSeq)return;P.classList.remove('ld');toast('برگه آماده نشد؛ دوباره امتحان کنید',true);closePrint()};
   requestAnimationFrame(()=>setTimeout(async()=>{if(seq!==pvSeq)return;let html;try{html=await (typeof h0==='function'?h0():h0!=null?h0:withCtx(reportHTML))}catch(e){fail(e);return}
@@ -115,26 +116,35 @@ function openPrint(h0,o){const P=$('pv'),f=$('pvf'),seq=++pvSeq;if(!(o&&o.ph)){I
     const show=()=>{if(seq!==pvSeq)return;f.classList.add('rdy');if(!pdfOn()){P.classList.remove('ld');return}
       const L2=P.querySelector('.pvld b');if(L2)L2.textContent='در حال ساخت PDF…';P.classList.add('ld2');
       pdfPrep(html).then(()=>{if(seq!==pvSeq)return;P.classList.remove('ld','ld2');const b=P.querySelector('.pvld b');if(b)b.textContent='در حال آماده‌سازی…'})};
-    f.onload=()=>{let done=false;const ok=()=>{if(!done){done=true;show()}};try{/* v61.84: پیش‌نمایش با اندازه و حاشیه دقیق کاغذ همان برگه (@page) چیده می‌شود تا با PDF و چاپ یکی باشد */const d=f.contentDocument,Q=pageSpec(html),PXm=96/25.4,W=Math.round(Q.mmW*PXm);
+    f.onload=()=>{if(seq!==pvSeq)return;let done=false;const ok=()=>{if(!done){done=true;show()}};try{/* v61.84: پیش‌نمایش با اندازه و حاشیه دقیق کاغذ همان برگه (@page) چیده می‌شود تا با PDF و چاپ یکی باشد */const d=f.contentDocument,Q=pageSpec(html),PXm=96/25.4,W=Math.round(Q.mmW*PXm);
       const st=d.createElement('style');st.textContent=`@media screen{html{background:transparent!important;min-height:100%}body{width:${W}px!important;max-width:none!important;margin:18px auto 28px!important;padding:${Math.round(Q.mv*PXm)}px ${Math.round(Q.mh*PXm)}px!important;min-height:${Math.round(Q.mmH*PXm)}px;background:#fff!important;box-shadow:0 10px 34px rgba(16,33,58,.16),0 0 0 1px rgba(16,33,58,.06);border-radius:10px;box-sizing:border-box}}`;d.head.appendChild(st);
-      pvZoomBind(f,d,W);
-      const imgs=[...d.images].filter(i=>!i.complete).map(i=>new Promise(r=>{i.onload=i.onerror=r}));Promise.all([d.fonts&&d.fonts.ready,...imgs]).then(ok,ok)}catch(e){ok()}setTimeout(ok,2500)};
+      const measure=pvZoomBind(f,d,W);
+      const imgs=[...d.images].filter(i=>!i.complete).map(i=>new Promise(r=>{i.onload=i.onerror=r}));Promise.all([d.fonts&&d.fonts.ready,...imgs]).then(()=>{if(seq===pvSeq){measure();ok()}},ok)}catch(e){ok()}setTimeout(ok,2500)};
     f.srcdoc=html},40))}
 /* v61.96 (خواسته صاحب اپ): زوم پیش‌نمایش روی آیفون و اندروید. آیفون iframe را به اندازه محتوا بزرگ می‌کرد (برگه بیرون از صفحه و زوم بی‌اثر)؛
    حالا اندازه iframe دقیقاً اندازه برگه بزرگ‌شده است و خود کادر پیش‌نمایش اسکرول می‌خورد. اول برگه در عرض صفحه جا می‌شود؛
    زدن = بزرگ/کوچک (دو برابر)، دو انگشت = زوم آزاد (از اندازه جا شده تا ۴ برابر)؛ نقطه وسط صفحه هنگام زوم ثابت می‌ماند. */
-function pvZoomBind(f,d,W){const box=f.parentNode,H0=()=>{d.documentElement.style.zoom='1';return Math.max(d.documentElement.scrollHeight,d.body?d.body.scrollHeight+46:0)};
-  let NW=W+24,H=H0(),fz=1,z=1,atFit=true;const cw=()=>box.clientWidth,chh=()=>box.clientHeight;
-  const apply=(nz,keep)=>{const ow=f.offsetWidth||1,oh=f.offsetHeight||1,cx=(box.scrollLeft+cw()/2)/ow,cy=(box.scrollTop+chh()/2)/oh;z=Math.max(fz,Math.min(fz*4,nz));atFit=Math.abs(z-fz)<.01;
-    d.documentElement.style.zoom=String(z);const w=Math.max(cw(),Math.ceil(NW*z)),h=Math.ceil(H*z);f.style.width=w+'px';f.style.height=h+'px';
-    if(keep){box.scrollLeft=cx*w-cw()/2;box.scrollTop=cy*h-chh()/2}};
-  const refit=()=>{fz=Math.min(1,(cw()-12)/NW);apply(atFit?fz:z,false)};refit();
+/* v128.5 خواسته صاحب اپ: صفحه با اندازه کاغذ چیده شود و فقط تصویر کل برگه مقیاس بگیرد */ function pvZoomBind(f,d,W){
+  const paper=f.parentNode,box=paper.parentNode,NW=W+24,cw=()=>box.clientWidth,chh=()=>box.clientHeight;
+  let H=1,fz=1,z=1,atFit=true;
+  f.style.width=NW+'px';f.style.transformOrigin='top left';
+  const apply=(nz,keep)=>{
+    const cx=(box.scrollLeft+cw()/2)/(paper.offsetWidth||1),cy=(box.scrollTop+chh()/2)/(paper.offsetHeight||1);
+    z=Math.max(fz,Math.min(fz*4,nz));atFit=Math.abs(z-fz)<.01;
+    const w=Math.ceil(NW*z),h=Math.ceil(H*z);
+    paper.style.width=w+'px';paper.style.height=h+'px';paper.style.margin='0 auto';
+    f.style.transform='scale('+z+')';
+    if(keep){box.scrollLeft=cx*w-cw()/2;box.scrollTop=cy*h-chh()/2}
+  };
+  const refit=()=>{fz=Math.min(1,Math.max(1,cw()-12)/NW);apply(atFit?fz:z,false)};
+  const measure=()=>{f.style.height='1px';H=Math.ceil(Math.max(d.documentElement.scrollHeight,d.body.scrollHeight+46));f.style.height=H+'px';refit()};
+  measure();
   let tap=null,pin=null,raf=0;
   d.addEventListener('touchstart',e=>{if(e.touches.length===2){const[a,b]=e.touches;pin={d0:Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY),z0:z};tap=null;e.preventDefault()}else if(e.touches.length===1)tap={x:e.touches[0].clientX,y:e.touches[0].clientY,t:Date.now()}},{passive:false});
   d.addEventListener('touchmove',e=>{if(pin&&e.touches.length===2){e.preventDefault();const[a,b]=e.touches,dd=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY),nz=pin.z0*dd/Math.max(1,pin.d0);cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>apply(nz,true))}else if(tap&&e.touches[0]&&Math.hypot(e.touches[0].clientX-tap.x,e.touches[0].clientY-tap.y)>8)tap=null},{passive:false});
   d.addEventListener('touchend',e=>{if(pin&&e.touches.length<2){pin=null;return}},{passive:true});
   d.addEventListener('click',()=>{if(pin)return;apply(atFit?Math.min(fz*4,Math.max(fz*2,1)):fz,true)});
-  addEventListener('resize',refit);f._pvOff=()=>removeEventListener('resize',refit)}
+  addEventListener('resize',refit);f._pvOff=()=>{removeEventListener('resize',refit);cancelAnimationFrame(raf)};return measure}
 function closePrint(){pvaOff();const f0=$('pvf');if(f0&&f0._pvOff){f0._pvOff();f0._pvOff=null}if(f0){f0.style.width='';f0.style.height=''}pvSeq++;$('pv').classList.add('hide');$('pv').classList.remove('ld');$('pvf').srcdoc='';document.body.style.overflow=''}
 /* کپی با پشتیبان برای وب‌ویوهایی که clipboard ندارند */
 /* v63.9 (خواسته صاحب اپ): بازخورد کپی در همه بخش‌ها — دکمه‌ای که زده شد سبز می‌شود و «✓ کپی شد» نشان می‌دهد؛
