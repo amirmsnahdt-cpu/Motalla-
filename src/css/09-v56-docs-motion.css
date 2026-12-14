@@ -8563,3 +8563,81 @@ html.lowfx :is(#sheet,#view,.cdw) .eqt,.rdw.noan .eqt{animation:none}
 #hfprint span{flex:1;min-width:0;overflow-wrap:anywhere}
 #hfprint button{flex-shrink:0;font-size:12px}
 #pv:has(#hfprint) .pvh .btn{font-size:13px;padding:0 9px}
+
+/* v129.2 خواسته صاحب اپ: رنگ و نشانه در کنار نام، عدد و واحد مستقل */
+.sqpage,.sqdetail{--sqviolet:color-mix(in srgb,var(--blu) 67%,var(--red));--sqamber:var(--warn)}
+.sqhero{border-radius:23px;background:linear-gradient(125deg,var(--blu),color-mix(in srgb,var(--blu) 57%,#051438));padding:13px 15px;color:white;box-shadow:0 10px 24px -16px var(--blu)}
+.sqhero button,.sqstats button,.sqnav button,.sqalert button,button.sqitem{border:0;font:inherit;color:inherit;background:none;cursor:pointer}
+.sqhead,.sqhead span,.sqhead button,.sqsplit span,.sqstats span,.sqnav,.sqnav button,.sqcurrent,.sqbalance span,.sqalert,.sqalert button,.sqcaption,.sqitem,.sqicon,.sqtotal{display:flex;align-items:center;gap:6px}
+.sqhead,.sqcaption{justify-content:space-between;font-weight:800;font-size:13px}
+.sqpage .i,.sqdetail .i{width:18px;height:18px;flex-shrink:0}
+.sqhead button{font-size:12px;background:#ffffff20;border-radius:12px;padding:7px 10px}
+.sqtotal{font-weight:700;font-size:14px;gap:8px;align-items:baseline;margin:3px 0 11px}
+.sqtotal bdi{font-size:32px;line-height:1.35;font-weight:900;font-variant-numeric:tabular-nums}
+.sqsplit,.sqstats,.sqbalance{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.sqsplit button{text-align:start;border-radius:14px;background:#ffffff16;padding:8px 11px;font-size:12px;font-weight:700}
+.sqsplit bdi{display:inline-block;font-size:17px;font-weight:850;margin-top:3px}
+.sqsplit button:first-child .i{color:#ffdc79}.sqsplit button:last-child .i{color:#a7f1ff}
+.sqsplit button.on{box-shadow:inset 0 0 0 1.5px white}
+.sqstats{grid-template-columns:repeat(3,minmax(0,1fr));margin:12px 0 16px}
+.sqstats button{padding:9px 5px;border-radius:16px;box-shadow:inset 0 0 0 1px var(--line);background:var(--card);color:var(--ink);font-size:12px;font-weight:750}
+.sqstats span{justify-content:center;color:var(--sc);gap:4px}
+.sqstats b{font-size:17px;display:block;margin-top:3px}
+.sqstats small{font-size:11px;color:var(--mut)}
+.sqstats [data-f=pos]{--sc:var(--ok)}.sqstats [data-f=neg]{--sc:var(--red)}.sqstats [data-f=zero]{--sc:var(--mut)}
+.sqstats button.on{background:color-mix(in srgb,var(--sc) 8%,var(--card));box-shadow:inset 0 0 0 1.5px var(--sc)}
+.sqpage .stkf button{padding:0 10px;gap:5px;min-height:39px}
+.sqpage .stkf button .i{width:16px}
+.sqpage .sk2r{gap:9px;padding:11px 12px}
+.sqpage .sk2r>.i,.sqitem>.i{width:14px;color:var(--mut)}
+.sqpage .sk2r .sk2i,.sqicon{background:color-mix(in srgb,var(--sc,var(--blu)) 11%,var(--card));color:var(--sc,var(--blu));box-shadow:none}
+.sqpage .sk2i .i{width:23px;height:23px}
+.sqpage .skBar,.sqpage .skPack,.sqpage .skCoin{--sc:var(--sqamber)}
+.sqpage .skAssay,.sqpage .g-m{--sc:var(--sqviolet)}
+.sqpage .g-f,.sqpage .skScrap{--sc:var(--ok)}
+.sqpage .sk2r.zr .sk2i{opacity:1;filter:none}
+.sqpage .sk2v b{font-size:16px}
+.sqnav{border-radius:16px;background:var(--seg);padding:4px;gap:3px}
+.sqnav button{flex:1;justify-content:center;color:var(--mut);font-weight:800;font-size:13px;border-radius:12px;min-height:42px}
+.sqnav button[aria-pressed=true]{color:white;background:var(--blu);box-shadow:0 4px 10px -5px var(--blu)}
+.sqbalance,.sqcurrent{margin:14px 0}
+.sqbalance>div,.sqcurrent{border:1px solid var(--line);background:var(--card);border-radius:16px;padding:12px 10px;color:var(--ink);font-size:12px;font-weight:750}
+.sqbalance>div:first-child,.sqcurrent{background:var(--blu2);border-color:transparent;color:var(--blu)}
+.sqcurrent b{margin-inline-start:auto;font-size:15px}
+.sqbalance span{font-size:12px;gap:4px}
+.sqbalance strong{display:block;margin-top:5px;font-size:18px;overflow-wrap:anywhere;font-weight:900}
+.sqbalance strong small,.sqitem strong small{font-size:11px;font-weight:650}
+.sqalert{color:var(--warn);padding:12px;gap:9px;background:var(--warn2);border-radius:14px;align-items:flex-start;font-size:13px}
+.sqalert p,.sqhint{line-height:1.75;color:var(--mut);font-size:12px;margin:4px 0}
+.sqalert p{color:var(--ink)}.sqalert button{color:var(--blu);font-weight:850;padding:6px 0}
+.sqcaption{margin:18px 0 8px;flex-wrap:wrap}
+.sqcaption small{font-weight:650;color:var(--mut)}
+.sqlist{border-radius:16px;border:1px solid var(--line);overflow:hidden}
+.sqlist>.sqhint{padding:14px}
+.sqitem,.sqlist button.sqitem{padding:12px 9px;width:100%;text-align:start;gap:9px;color:var(--ink)}
+.sqlist .sqitem+.sqitem{border-top:1px solid var(--line)}
+.sqitem.in{--sc:var(--ok)}.sqitem.out{--sc:var(--red)}
+.sqicon,.sqitem .skph{width:36px;height:36px;flex:none;border-radius:12px;justify-content:center}
+.sqmid,.sqqty{display:flex;flex-direction:column;gap:3px;line-height:1.5}
+.sqmid{flex:1;min-width:0;font-size:12px;overflow-wrap:anywhere}
+.sqmid b{font-size:13px}
+.sqmid small,.sqqty>small{font-size:11px;color:var(--mut)}
+.sqmid>span,.sqqty strong{color:var(--sc,var(--ink))}
+.sqmid em{color:var(--warn);font-weight:750;font-size:11px;font-style:normal}
+.sqqty{text-align:end;font-size:14px;max-width:39%;overflow-wrap:anywhere}
+.sqitem .skph{position:relative;overflow:hidden}
+.sqitem .skph img{width:100%;height:100%;object-fit:cover}
+.sqitem .skph em{position:absolute;bottom:0;left:0;background:#000a;color:white;padding:2px;font-size:10px}
+#sheet .sqdetail .ckbig input::placeholder{font-size:15px}
+.sqdetail .ckcl{margin:10px 0}
+@media(prefers-reduced-motion:no-preference){.sqbalance,.sqcurrent,.sqlist{animation:hfframe .22s ease-out}.sqnav button:active,.sqitem:active,.sqstats button:active{transform:scale(.98)}}
+.sqdetail.bf3{gap:10px}
+.sqdetail .sqbalance,.sqdetail .sqcurrent{margin:3px 0}
+.sqdetail .sqcaption{margin:5px 0 0}
+.sqdetail .sqhint{margin:0}
+.sqdetail #skL .bf3d{animation:none}
+.sqsplit small{font-size:10px}
+.sqsplit button{overflow-wrap:anywhere}
+.sqpage .sk2r>.i,.sqitem>.i{rotate:90deg}
+.sqpage .sk2r .sk2i.g-m,.sqpage .sk2r .sk2i.g-f{background:color-mix(in srgb,var(--sc) 11%,var(--card));color:var(--sc)}
+html[data-theme=dark] .sqhero{background:linear-gradient(125deg,#1d47a9,#112d6b)}

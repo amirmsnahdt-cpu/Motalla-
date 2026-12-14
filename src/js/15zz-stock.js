@@ -108,38 +108,53 @@ function stkAll(cut){xaSync();const M=gdStockAll(cut),RAW=['آبشده',STK_SH,'
 const stkDay=at=>{const d=new Date(at);if(isNaN(d))return '';const [,jm,jd]=g2j(d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate()));return toFa(jd)+' '+JM[jm-1]};
 const stkLast=k=>((gdC().gstkL||[]).find(z=>z.k===k))||null;
 const stkVal=r=>r.isX?gdSgn(r.n,qFmt)+' <i>'+esc((XA[r.k]||{}).u||'عدد')+'</i>':gdSgn(r.w,wFmt)+' <i>گرم</i>';
-const stkIc=r=>ic(r.g==='o'?'tag':r.g==='f'?'usd':r.g==='c'||r.k==='سکه پارسیان'||r.k==='آبشده'||r.k===STK_SH||r.k==='متفرقه'?'coin':'ring');
+/* v129.2 خواسته صاحب اپ: نشانه‌های مجزا برای انواع موجودی. */ Object.assign(IC,{
+ skBar:'<path d="M3 16l2-7 11-5 5 4v7l-11 5zM5 9l6 3 10-4m-10 4-1 8M9 8l4-2"/>',
+ skGem:'<path d="M3 9l4-5h10l4 5-9 12zM3 9h18M9 9l3 12 3-12-3-5z"/>',
+ skScrap:'<path d="M3 16l3-6 6 2 1 7-7 1zM10 8l2-5 6 1 1 5-4 2zM16 15l4-2 2 5-5 2z"/>',
+ skAssay:'<path d="M9 3h6m-5 0v7L4 19q-1 2 2 2h12q3 0 2-2l-6-9V3M8 14h8m-5 3h.1m3 1h.1"/>',
+ skPack:'<rect x="4" y="2.5" width="16" height="19" rx="3"/><circle cx="12" cy="10" r="4"/><path d="M9 17h6"/>',
+ skBox:'<path d="M3 7l9-5 9 5v10l-9 5-9-5zM3 7l9 5 9-5m-9 5v10M8 4l9 5v4"/>',
+ skScale:'<path d="M3 7l9-2 9 2M12 3v17m-5 1h10M5 7l-3 8h6zm14 0-3 8h6z"/>',
+ skCoin:'<circle cx="12" cy="12" r="9"/><path d="M12 6l1.8 3.8 4.2.6-3 3 .7 4.1-3.7-2-3.7 2 .7-4.1-3-3 4.2-.6z"/>',
+ skNeck:'<path d="M3 3q0 11 9 12 9-1 9-12M12 15l3 3-3 4-3-4z"/>',
+ skHoop:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="6"/><path d="M5 6l2 2m10 8 2 2"/>',
+ skEar:'<circle cx="7" cy="5" r="2"/><circle cx="17" cy="5" r="2"/><path d="M7 8c-9 15 9 15 0 0zm10 0c-9 15 9 15 0 0z"/>'
+});
+const skSymbol=r=>r.k===STK_SH?'skAssay':r.k==='آبشده'?'skBar':r.k==='متفرقه'?'skScrap':r.k==='سکه پارسیان'?'skPack':r.g==='c'?'skCoin':r.g==='f'?'usd':r.g==='o'?'skBox':/انگشتر|حلقه/.test(r.t)?'ring':/النگو|دستبند/.test(r.t)?'skHoop':/گوشوار/.test(r.t)?'skEar':/زنجیر|گردن/.test(r.t)?'skNeck':'skGem';
+const stkIc=r=>ic(skSymbol(r));
+const skMatch=(r,f)=>f==='all'||(f==='neg'?r.v<0:f==='pos'?r.v>0:f==='zero'?!r.v:r.g===f);
 /* v111.0 (صاحب اپ: «طراحی این قسمت بهتر و دلچسب‌تر، شبیه نرم‌افزارهای قوی»): ردیف تمیز — آیکون رنگی گروه، نام، یک خط اطلاعات مفید
    (آخرین اصلاح یا آخرین حرکت، تعداد)، عدد با ارقام هم‌عرض و واحد ریز؛ منفی = عدد قرمز + برچسب «منفی»، صفر = کم‌رنگ */
-function stkRow(r,i){const L=stkLast(r.k),sub=[L?'اصلاح '+stkDay(L.at)+(L.by?' · '+esc(L.by):''):r.la?'آخرین حرکت '+stkDay(r.la):r.base?'موجودی دستی':'بدون حرکت',!r.isX&&r.cn&&r.n?gdSgn(r.n,qFmt)+' عدد':'',r.k===STK_SH?'با ثبت عیار به آبشده می‌رود':''].filter(Boolean).join(' · ');
-  return `<button type="button" class="sk2r${r.v<0?' ng':r.v>0?' ps':' zr'}" data-act="stkFix" data-k="${esc(r.k)}" style="--i:${Math.min(i,14)}">${gimOf(r.k)?`<span class="sk2i g-${r.g} gdph" data-gi="ring">${gimImg(gimOf(r.k))}</span>`:`<span class="sk2i g-${r.g}">${stkIc(r)}</span>`}<span class="tx"><b>${esc(r.t)}</b><small>${sub}</small></span><span class="sk2v">${r.v?`<b>${r.isX?gdSg2(r.n,qFmt):gdSg2(r.w,wFmt)}</b><i>${r.v<0?'<em>منفی</em>':''}${r.isX?esc((XA[r.k]||{}).u||'عدد'):'گرم'}</i>`:'<b>—</b><i>ندارد</i>'}</span></button>`}
-function stkListHTML(){const q=nzName(STK.q||''),f=STK.f,A=stkAll(),Q=srQ(STK.q||''),L=A.filter(r=>(f==='all'||(f==='neg'?r.v<0:r.g===f))&&(!Q||srHit(r.t+' '+r.k,Q)));
+function stkRow(r,i){const L=stkLast(r.k),sub=[L?'اصلاح '+stkDay(L.at)+(L.by?' · '+esc(L.by):''):r.la?'آخرین حرکت '+stkDay(r.la):r.base?'موجودی دستی':'بدون گردش',!r.isX&&r.cn&&r.n?gdSgn(r.n,qFmt)+' عدد':'',r.k===STK_SH?'با ثبت عیار به آبشده می‌رود':''].filter(Boolean).join(' · ');
+  return `<button type="button" class="sk2r${r.v<0?' ng':r.v>0?' ps':' zr'}" data-act="stkFix" data-mode="view" data-k="${esc(r.k)}" style="--i:${Math.min(i,14)}">${gimOf(r.k)?`<span class="sk2i g-${r.g} gdph" data-gi="ring">${gimImg(gimOf(r.k))}</span>`:`<span class="sk2i g-${r.g} ${skSymbol(r)}">${stkIc(r)}</span>`}<span class="tx"><b>${esc(r.t)}</b><small>${sub}</small></span><span class="sk2v">${r.v?`<b>${r.isX?gdSg2(r.n,qFmt):gdSg2(r.w,wFmt)}</b><i>${r.v<0?'<em>منفی</em>':''}${r.isX?esc((XA[r.k]||{}).u||'عدد'):'گرم'}</i>`:'<b>۰</b><i>ناموجود</i>'}</span>${ic('chev')}</button>`}
+function stkListHTML(){const q=nzName(STK.q||''),f=STK.f,A=stkAll(),Q=srQ(STK.q||''),L=A.filter(r=>skMatch(r,f)&&(!Q||srHit(r.t+' '+r.k,Q)));
   if(!L.length)return `<div class="sk2e"><span>${ic(q?'search':'check')}</span><b>${q?'چیزی با این نام پیدا نشد':f==='neg'?'موجودی منفی نداریم':'موردی نیست'}</b><small>${q?'نام کالا، سکه یا ارز را کوتاه‌تر بنویسید':'همه چیز مرتب است'}</small></div>`;
   let h='',i=0;STK.z=STK.z||{};for(const [g,t] of STKG){const R0=L.filter(r=>r.g===g);if(!R0.length)continue;
     /* v111.0: موجودها اول (بیشترین بالا)، بعد منفی‌ها، بی‌موجودی‌ها آخر؛ بیش از سه قلم بی‌موجودی (بی‌جستجو) در یک ردیف جمع می‌شود */
-    const pos=R0.filter(r=>r.v>0).sort((a2,b2)=>b2.v-a2.v),ngs=R0.filter(r=>r.v<0).sort((a2,b2)=>a2.v-b2.v),zs=R0.filter(r=>!r.v),fold=!q&&f!=='neg'&&zs.length>3&&!STK.z[g],R=[...pos,...ngs,...(fold?[]:zs)];const sw=g==='g'||g==='m'?Math.round(R.reduce((a,r)=>a+r.w,0)*1000)/1000:null;const ng=R0.filter(r=>r.v<0).length;h+=`<section class="sk2g"><div class="sk2gh"><b>${t}</b><span>${toFa(R0.length)} قلم${ng?` · <em>${toFa(ng)} منفی</em>`:''}</span>${sw!=null?`<strong class="${sw<0?'ng':sw>0?'ps':''}">${gdSg2(sw,wFmt)}<i>گرم</i></strong>`:''}</div><div class="sk2c">${R.map(r=>stkRow(r,i++)).join('')}${zs.length>3&&!q&&f!=='neg'?`<button type="button" class="sk2z" data-act="stkZ" data-g="${g}"><span>${ic(fold?'plus':'x')}</span><b>${fold?toFa(zs.length)+' قلم بدون موجودی':'بستن قلم‌های بدون موجودی'}</b><small>${fold?esc(zs.slice(0,3).map(r=>r.t).join('، '))+'…':''}</small></button>`:''}</div></section>`}return h}
+    const pos=R0.filter(r=>r.v>0).sort((a2,b2)=>b2.v-a2.v),ngs=R0.filter(r=>r.v<0).sort((a2,b2)=>a2.v-b2.v),zs=R0.filter(r=>!r.v),fold=!q&&f!=='zero'&&f!=='neg'&&zs.length>3&&!STK.z[g],R=[...pos,...ngs,...(fold?[]:zs)];const sw=g==='g'||g==='m'?Math.round(R.reduce((a,r)=>a+r.w,0)*1000)/1000:null;const ng=R0.filter(r=>r.v<0).length;h+=`<section class="sk2g"><div class="sk2gh"><b>${t}</b><span>${toFa(R0.length)} قلم${ng?` · <em>${toFa(ng)} منفی</em>`:''}</span>${sw!=null?`<strong class="${sw<0?'ng':sw>0?'ps':''}">${gdSg2(sw,wFmt)}<i>گرم</i></strong>`:''}</div><div class="sk2c">${R.map(r=>stkRow(r,i++)).join('')}${zs.length>3&&!q&&f!=='zero'&&f!=='neg'?`<button type="button" class="sk2z" data-act="stkZ" data-g="${g}"><span>${ic(fold?'plus':'x')}</span><b>${fold?toFa(zs.length)+' قلم بدون موجودی':'بستن قلم‌های بدون موجودی'}</b><small>${fold?esc(zs.slice(0,3).map(r=>r.t).join('، '))+'…':''}</small></button>`:''}</div></section>`}return h}
 ACT.stkZ=d=>{STK.z=STK.z||{};STK.z[d.g]=!STK.z[d.g];const L=$('stkL');if(L){L.classList.add('noan');L.innerHTML=stkListHTML()}};
 const STKG=[['g','طلای خام'],['m','طلای ساخته'],['o','غیر طلا'],['c','سکه'],['f','ارز']];
 function stkHeroHTML(){const A=stkAll(),R3=v=>Math.round(v*1000)/1000,gw=R3(A.filter(r=>r.g==='g').reduce((s2,r)=>s2+r.w,0)),mw=R3(A.filter(r=>r.g==='m').reduce((s2,r)=>s2+r.w,0)),tw=R3(gw+mw),
-    neg=A.filter(r=>r.v<0).length,has=A.filter(r=>r.v>0).length,cx=A.filter(r=>(r.g==='c'||r.g==='f')&&r.n>0).length,pg=Math.max(0,gw),pm=Math.max(0,mw),T=pg+pm||1;
-  const bc=typeof bclData==='function'?bclData().filter(x=>!x.s).length:0;
-  return `<div class="sk2h"><div class="sk2ht"><span class="sk2hl">${ic('coin')}<b>موجودی طلا</b></span><button type="button" class="sk2bc" data-act="bcGo" aria-label="اتیکت و بارکد">${ic('bcd')}<span>اتیکت‌ها${bc?' <em>'+toFa(bc)+'</em>':''}</span></button></div>
-  <div class="sk2hv${tw<0?' ng':''}"><b>${gdSgn(tw,wFmt)}</b><i>گرم</i></div><small class="sk2hs">طلای خام و ساخته با هم</small>
-  <div class="sk2bar" aria-hidden="true"><i class="g" style="--w:${(pg/T*100).toFixed(2)}%"></i><i class="m" style="--w:${(pm/T*100).toFixed(2)}%"></i></div>
-  <div class="sk2lg"><button type="button" data-act="stkF" data-tg="1" data-f="g"><span class="d g"></span><span>خام</span><b class="${gw<0?'ng':''}">${gdSgn(gw,wFmt)}</b></button><button type="button" data-act="stkF" data-tg="1" data-f="m"><span class="d m"></span><span>ساخته</span><b class="${mw<0?'ng':''}">${gdSgn(mw,wFmt)}</b></button></div></div>
-  <div class="sk2k"><div><b>${toFa(has)}</b><small>قلم موجود</small></div><button type="button" class="${neg?'ng':'ok'}" data-act="stkF" data-tg="1" data-f="neg"><b>${neg?toFa(neg):ic('check')}</b><small>${neg?'منفی · نیاز به اصلاح':'منفی نداریم'}</small></button><div><b>${toFa(cx)}</b><small>سکه و ارز</small></div></div>`}
-const STKF=[['all','همه'],['g','طلای خام'],['m','ساخته'],['o','غیر طلا'],['c','سکه'],['f','ارز'],['neg','منفی‌ها']];
-function vStock(){const A=stkAll(),cn=f=>f==='all'?A.length:f==='neg'?A.filter(r=>r.v<0).length:A.filter(r=>r.g===f).length;
-  return `<div class="stkp sk2">${stkHeroHTML()}
+    bc=typeof bclData==='function'?bclData().filter(x=>!x.s).length:0;
+  const filter=(f,content)=>`<button type="button" class="${STK.f===f?'on':''}" data-act="stkF" data-tg="1" data-f="${f}" aria-pressed="${STK.f===f}">${content}</button>`;
+  const part=(f,i,t,w)=>filter(f,`<span>${ic(i)}${t}</span><bdi dir="ltr">${gdSgn(w,wFmt)}</bdi> <small>گرم</small>`);
+  return `<div class="sqhero"><div class="sqhead"><span>${ic('skScale')} موجودی خالص طلا</span><button data-act="bcGo">${ic('bcd')} اتیکت‌ها ${bc?fmt(bc):''}</button></div>
+  <div class="sqtotal"><bdi dir="ltr">${gdSgn(tw,wFmt)}</bdi> گرم</div>
+  <div class="sqsplit">${part('g','skBar','طلای خام',gw)}${part('m','skGem','طلای ساخته',mw)}</div></div>
+  <div class="sqstats">${[['pos','check','موجود'],['neg','info','منفی'],['zero','skBox','ناموجود']].map(([f,i,t])=>filter(f,`<span>${ic(i)}${t}</span><b>${fmt(A.filter(r=>skMatch(r,f)).length)} <small>قلم</small></b>`)).join('')}</div>`}
+const STKF=[['all','همه','list'],['g','خام','skBar'],['m','ساخته','skGem'],['c','سکه','skCoin'],['f','ارز','usd'],['o','سایر','skBox']];
+function vStock(){const A=stkAll(),cn=f=>A.filter(r=>skMatch(r,f)).length;
+  return `<div class="stkp sk2 sqpage">${stkHeroHTML()}
   <div class="fsearch stkq sk2q">${ic('search')}<input id="stkQ" type="search" value="${esc(STK.q||'')}" placeholder="جستجوی کالا، سکه یا ارز…" autocomplete="off" enterkeyhint="search" aria-label="جستجوی کالا"></div>
-  <div class="stkf sk2f" role="tablist">${STKF.map(([k,t])=>{const n=cn(k);return k!=='all'&&k!=='neg'&&!n?'':`<button type="button" role="tab" aria-selected="${STK.f===k}" class="${STK.f===k?'on':''}${k==='neg'&&n?' ngf':''}" data-act="stkF" data-f="${k}">${t}<i>${toFa(n)}</i></button>`}).join('')}</div>
+  <div class="stkf sk2f" role="tablist">${STKF.map(([k,t,i])=>{const n=cn(k);return k!=='all'&&k!=='neg'&&!n?'':`<button type="button" role="tab" aria-selected="${STK.f===k}" class="${STK.f===k?'on':''}${k==='neg'&&n?' ngf':''}" data-act="stkF" data-f="${k}">${ic(i)}${t}<i>${toFa(n)}</i></button>`}).join('')}</div>
   <div id="stkL">${stkListHTML()}</div>
   <div class="stkn">${stkCan()?'روی هر ردیف بزنید: موجودی‌ها، گردش کالا و اصلاح موجودی.':'اصلاح موجودی فقط با مدیر است.'}</div></div>`}
 const aStock=()=>'';
 function bindStock(){const q=$('stkQ');if(!q)return;q.oninput=()=>{STK.q=q.value;const L=$('stkL');if(L){L.classList.add('noan');L.innerHTML=stkListHTML()}};q.onfocus=()=>{STK.foc=1};q.onblur=()=>{STK.foc=0};
   if(STK.foc&&document.activeElement!==q){try{q.focus({preventScroll:true});q.setSelectionRange(q.value.length,q.value.length)}catch(e){}}}
 function stkRe(){if(cur!=='stock')return;const v=$('view'),y=v.scrollTop;render();v.scrollTop=y}
-ACT.stkF=d=>{STK.f=d.tg&&STK.f===d.f?'all':d.f||'all';if(d.tg){const L0=$('stkL'),v=$('view');if(L0&&v)setTimeout(()=>{const y=L0.getBoundingClientRect().top-v.getBoundingClientRect().top+v.scrollTop-120;v.scrollTo({top:Math.max(0,y),behavior:RM()?'auto':'smooth'})},30)}document.querySelectorAll('#view .sk2lg button,#view .sk2k button').forEach(b=>b.classList.toggle('on',b.dataset.f===STK.f));document.querySelectorAll('#view .stkf button').forEach(b=>{const on=b.dataset.f===STK.f;b.classList.toggle('on',on);b.setAttribute('aria-selected',on)});const L=$('stkL');if(L){L.classList.remove('noan');L.innerHTML=stkListHTML()}};
+ACT.stkF=d=>{STK.f=d.tg&&STK.f===d.f?'all':d.f||'all';if(d.tg){const L0=document.querySelector('.sqstats'),v=$('view');if(L0&&v)setTimeout(()=>{const y=L0.getBoundingClientRect().top-v.getBoundingClientRect().top+v.scrollTop-8;v.scrollTo({top:Math.max(0,y),behavior:RM()?'auto':'smooth'})},30)}document.querySelectorAll('#view .sqpage [data-tg]').forEach(b=>{b.classList.toggle('on',b.dataset.f===STK.f);b.setAttribute('aria-pressed',String(b.dataset.f===STK.f))});document.querySelectorAll('#view .stkf button').forEach(b=>{const on=b.dataset.f===STK.f;b.classList.toggle('on',on);b.setAttribute('aria-selected',on)});const L=$('stkL');if(L){L.classList.remove('noan');L.innerHTML=stkListHTML()}};
 /* از «ورود حساب» خانه: برگشت به خانه (بدون باز شدن کشوی تنظیمات) */
 ACT.stkGo=()=>{meRet=null;closeSheet();go('stock')};
 
@@ -148,27 +163,34 @@ const skNum=id=>{const e=$(id);if(!e)return '';const v=decIn(toEn(e.value).repla
 function skRow(){return stkAll().find(r=>r.k===SKX.k)}
 function skCalc(){const r=skRow(),w=SKX.w,n=SKX.n,hw=!r.isX&&w!=='',hn=r.cn&&n!=='';return {r,hw,hn,ok:hw||hn,dw:hw?Math.round((+w-r.w)*1000)/1000:0,dn:hn?Math.round((+n-r.n)*1000)/1000:0}}
 function skRes(){const z=skCalc(),r=z.r,u=r.isX?esc((XA[r.k]||{}).u||'عدد'):'گرم';
-  if(!z.ok)return `<div class="bf3d n"><span class="bf3di">${ic('edit')}</span><span class="tx"><b>موجودی واقعی را بزنید</b><small>اختلاف خودش حساب می‌شود</small></span></div>`;
+  if(!z.ok)return '<p class="sqhint">بعد از ورود مقدار واقعی، تغییر موجودی را اینجا می‌بینید.</p>';
   const d=r.isX?z.dn:z.hw?z.dw:z.dn,du=r.isX||!z.hw?(r.isX?u:'عدد'):'گرم',ex=!r.isX&&z.hw&&z.hn&&z.dn?' · تعداد '+(z.dn>0?'+':'−')+qFmt(Math.abs(z.dn)):'';
   if(!d&&!ex)return `<div class="bf3d ok"><span class="bf3di">${ic('check')}</span><span class="tx"><b>برنامه با انبار یکی است</b><small>اصلاحی لازم نیست</small></span></div>`;
   if(!d)return `<div class="bf3d ok"><span class="bf3di">${ic('check')}</span><span class="tx"><b>وزن یکی است</b><small>فقط تعداد اصلاح می‌شود${ex}</small></span></div>`;
   return `<div class="bf3d ${d>0?'g':'r'}"><span class="bf3di">${ic(d>0?'dIn':'dOut')}</span><span class="tx"><b>${d>0?'به موجودی اضافه می‌شود':'از موجودی کم می‌شود'}</b><small>اصلاح موجودی «${esc(r.t)}»${ex}</small></span><em>${d>0?'+':'−'}${(du==='گرم'?wFmt:qFmt)(Math.abs(d))} <small>${du}</small></em></div>`}
 function stkFixHTML(){const r=skRow();if(!r)return '';const L=stkLast(r.k),u=r.isX?esc((XA[r.k]||{}).u||'عدد'):'گرم',can1=stkCan();
-  return `<div class="sh-h"><div><b>اصلاح موجودی</b><small class="shsub">موجودی واقعی «${esc(r.t)}» را بزنید؛ اختلاف خودش حساب می‌شود</small></div><button class="x" data-act="close" aria-label="بستن">×</button></div>
-  <div class="bf3 bf4 skw"><div class="bf4b" style="--bk:#b27c0e"><span class="ckbi stki g-${r.g}">${stkIc(r)}</span><span class="tx"><b>${esc(r.t)}</b><small>موجودی در برنامه</small></span><b class="bf4v ${r.v<0?'r':r.v?'g':'z'}">${r.isX?gdSgn(r.n,qFmt):gdSgn(r.w,wFmt)}<i>${u}</i></b></div>
-  ${!can1?`<div class="bf3d n"><span class="bf3di">${ic('padlock')}</span><span class="tx"><b>اصلاح موجودی فقط با مدیر است</b><small>شما فقط می‌توانید موجودی را ببینید</small></span></div>`:`
-  ${r.isX?'':`<div class="ckcl">وزن واقعی موجود چقدر است؟</div><div class="ckbg"><label class="ckbig"><input id="skW" class="ltr" inputmode="decimal" value="${esc(SKX.w)}" placeholder="${wFmt(Math.abs(r.w))}" autocomplete="off" enterkeyhint="done" aria-label="وزن واقعی موجود"><i>گرم</i></label></div>`}
-  ${r.cn?`<div class="ckcl">${r.isX?'تعداد واقعی موجود چقدر است؟':'تعداد موجود <i>اختیاری</i>'}</div><div class="ckbg"><label class="ckbig${r.isX?'':' sm'}"><input id="skN" class="ltr" inputmode="decimal" value="${esc(SKX.n)}" placeholder="${qFmt(Math.abs(r.n))}" autocomplete="off" enterkeyhint="done" aria-label="تعداد موجود"><i>${r.isX?u:'عدد'}</i></label></div>`:''}
+  const tab=SKX.tab||'view',edit=tab==='edit'&&can1;
+  return `<div class="sh-h"><div><b>${esc(r.t)}</b><small class="shsub">موجودی کالا</small></div><button class="x" data-act="close" aria-label="بستن">×</button></div>
+  <div class="bf3 bf4 skw sqdetail">
+  <div class="sqnav">${[['view','skBox','موجودی'],['moves','sort','گردش'],...(can1?[['edit','edit','اصلاح']]:[])].map(([k,i,t])=>`<button data-act="skTab" data-tab="${k}" aria-pressed="${tab===k}">${ic(i)}${t}</button>`).join('')}</div>
+  ${edit?`<div class="sqcurrent">${stkIc(r)} موجودی ثبت‌شده <b><bdi dir="ltr">${gdSgn(r.v,r.isX?qFmt:wFmt)}</bdi> ${u}</b></div>
+  ${r.isX?'':`<div class="ckcl">وزن واقعی روی ترازو</div><div class="ckbg"><label class="ckbig"><input id="skW" class="ltr" inputmode="decimal" value="${esc(SKX.w)}" placeholder="وزن را وارد کنید" autocomplete="off" enterkeyhint="done" aria-label="وزن واقعی موجود"><i>گرم</i></label></div>`}
+  ${r.cn?`<div class="ckcl">${r.isX?'مقدار واقعی در انبار':'تعداد موجود <i>اختیاری</i>'}</div><div class="ckbg"><label class="ckbig${r.isX?'':' sm'}"><input id="skN" class="ltr" inputmode="decimal" value="${esc(SKX.n)}" placeholder="تعداد را وارد کنید" autocomplete="off" enterkeyhint="done" aria-label="تعداد موجود"><i>${r.isX?u:'عدد'}</i></label></div>`:''}
   <div class="ckq skq"><button type="button" data-act="skZero">موجودی صفر است</button></div>
-  <div id="skL">${skRes()}</div>`}${r.k==='آبشده'||r.k===STK_SH?abStkHTML(r.k):typeof gdPcsHTML==='function'?gdPcsHTML(r.k):''}
+  <div id="skL" aria-live="polite">${skRes()}</div><p class="sqhint">با ثبت، این مقدار مبنای جدید انبار می‌شود. اسناد قبلی تغییر نمی‌کنند.</p>
+  <button type="button" class="xgo" data-act="skSave">${ic('check')} ثبت</button>`:r.k==='آبشده'||r.k===STK_SH?abStkHTML(r.k,tab):gdPcsHTML(r.k,tab)}
   ${L?`<div class="skl">${ic('clock')}<span>آخرین اصلاح: ${stkDay(L.at)}${L.by?' · '+esc(L.by):''} · از ${r.isX?gdSgn(+L.n0||0,qFmt):gdSgn(+L.w0||0,wFmt)} به ${r.isX?gdSgn(+L.n||0,qFmt):gdSgn(+L.w||0,wFmt)} ${u}</span></div>`:''}
-  ${can1?`<button type="button" class="bf3c skfe" data-act="skFee">${ic('gear')} فی، عکس و تنظیم کالا</button><button type="button" class="xgo" data-act="skSave">${ic('check')} ثبت</button>`:''}</div>`}
+  ${can1?`<button type="button" class="bf3c skfe" data-act="skFee">${ic('gear')} فی، عکس و تنظیم کالا</button>`:''}</div>`}
 function skRead(){if($('skW'))SKX.w=skNum('skW');if($('skN'))SKX.n=skNum('skN')}
 function skBind(f){['skW','skN'].forEach(id=>{const e=$(id);if(!e)return;selOnFocus(e);e.oninput=()=>{e.value=decIn(toEn(e.value).replace(/,/g,''));skRead();const L=$('skL');if(L)L.innerHTML=skRes()};e.onkeydown=ev=>{if(ev.key==='Enter'){ev.preventDefault();e.blur()}}});const el=f&&$(f);if(el)sheetFocus(el)}
-ACT.stkFix=d=>{const k=d.k;if(!k)return;SKX={k,w:'',n:''};const r=skRow();if(!r){SKX=null;return}sheet(stkFixHTML());skBind(stkCan()?(r.isX?'skN':'skW'):'')};
+ACT.stkFix=d=>{const k=d.k;if(!k)return;SKX={k,w:'',n:'',tab:d.mode==='view'||!stkCan()?'view':'edit'};const r=skRow();if(!r){SKX=null;return}sheet(stkFixHTML());skBind(SKX.tab==='edit'?(r.isX?'skN':'skW'):'')};
+ACT.skTab=d=>{
+  if(!SKX||d.tab===SKX.tab||!['view','moves','edit'].includes(d.tab)||d.tab==='edit'&&!stkCan())return;
+  skRead();SKX.tab=d.tab;sheet(stkFixHTML());$('sheet').scrollTop=0;skBind()
+};
 ACT.skZero=()=>{if(!SKX)return;const r=skRow();if(!r.isX)SKX.w='0';if(r.cn)SKX.n='0';$('sheet').innerHTML=stkFixHTML();skBind()};
 ACT.skFee=()=>{if(!SKX)return;const k=SKX.k;SKX=null;ACT.gdInfo({k})};
-ACT.skSave=()=>{if(!SKX)return;if(!stkCan()){toast('اصلاح موجودی فقط با مدیر است',true);return}skRead();const z=skCalc(),r=z.r;
+ACT.skSave=()=>{if(!SKX||SKX.tab!=='edit')return;if(!stkCan()){toast('اصلاح موجودی فقط با مدیر است',true);return}skRead();const z=skCalc(),r=z.r;
   if(!z.ok){toast('موجودی واقعی را بزنید',true);const e=$(r.isX?'skN':'skW');if(e)e.focus();return}
   if((z.hw&&+SKX.w<0)||(z.hn&&+SKX.n<0)){toast('موجودی نمی‌تواند منفی باشد',true);return}
   if(!z.dw&&!z.dn){toast('موجودی برنامه با انبار یکی است؛ اصلاحی لازم نیست');SKX=null;closeSheet();return}
@@ -322,13 +344,9 @@ function stPcN(o){if(!o.pc)return {};const p=abList(o).find(z=>z.key===String(o.
 /* تسویه طلا (تحویل آبشده): همان تکه‌ها به شکل برچسب بالای وزن */ function gkPcH(){if(!GTK||GTK.m!=='dl'||gkRest()>0||(GTK.cat||'آبشده')!=='آبشده')return '';const L=abList({});if(!L.length)return '';
   return `<div class="gkty abpc" id="gkPcs">${abPreview(L,{})}<div class="gktys">${L.map(p=>`<button type="button" class="gktc abpb${p.key===GTK.pc?' on':''}" data-act="gkPc" data-k="${esc(p.key)}">${ic('check')}<span><b>${wFmt(p.av)} گرم</b><small>${esc(abAyT(p))}${p.base?' · موجودی قبلی':p.ang?' · انگ '+toFa(String(p.ang)):p.cu?' · '+esc(p.cu):''}</small></span></button>`).join('')}</div></div>`}
 ACT.gkPc=d=>{if(!GTK)return;gkRead();const p=abList({}).find(z=>z.key===d.k);if(!p)return;if(GTK.pc===p.key)GTK.pc='';else{GTK.pc=p.key;if(p.ay)GTK.ay=p.ay;/* وزن پیش‌فرض: به اندازه مانده طلای سند، نه بیشتر از موجودی تکه */const need=abR3(Math.abs(gkRest())*750/(+GTK.ay||750));GTK.wt=String(need>0?Math.min(p.av,need):p.av)}gkRe()};
-/* صفحه موجودی › آبشده: فهرست تکه‌های موجود */ function abStkHTML(k='آبشده'){
-  const sh=k===STK_SH,{L,moves}=abLedger(),pieces=L.filter(p=>!!p.sh===sh&&p.av>0.0004);
-  const M=moves.filter(m=>!!m.sh===sh).reverse(),total=(gdStockAll().get(k)||{}).w||0;
-  if(!M.length&&!pieces.length)return '';
-  const row=m=>`<button type="button" class="abpr gdmr ${m.delta>0?'in':'out'}" data-act="gdMvGo" data-cu="${esc(m.cid)}" data-tx="${esc(m.tx)}"><span class="gdms">${m.delta>0?'+':'−'}</span><span class="tx"><b>${esc(m.cu)} · سند ${esc(toFa(m.no||'—'))}</b><small>${esc([abDate(m),m.ang?'انگ '+toFa(m.ang):'',m.unknown?'خروج تطبیق‌نیافته':m.estimated?'کسر تخمینی از قدیمی‌ترین ورودی':m.over?'خروج بیش از وزن تکه':''].filter(Boolean).join(' · '))}</small></span><span class="abpv"><b>${wFmt(Math.abs(m.delta))}</b><small>گرم</small></span></button>`;
-  return `<div class="abpl">${abBalance(pieces,sh,total)}${pieces.length?abTblH(pieces,{open:1}):''}</div>`+
-    (M.length?`<div class="abpl gdml"><div class="abph"><b>گردش ${k}</b><small>برای دیدن سند روی ردیف بزنید</small></div>${M.map(row).join('')}</div>`:'')
+/* صفحه موجودی › آبشده: فهرست تکه‌های موجود */ function abStkHTML(k='آبشده',tab='view'){
+  const sh=k===STK_SH,{L,moves}=abLedger();
+  return skPanel(k,tab,L.filter(p=>!!p.sh===sh&&p.av>0.0004),moves.filter(m=>!!m.sh===sh),true)
 }
 /* v121.5 (صاحب اپ با عکس کیمیا: «لیست‌هایی که از موجودی‌ها نشان داده می‌شود این شکلی باشد»): فهرست تکه‌های موجود = جدول ستونی مثل کیمیا.
    skTblH: سرستون ثابت (چسبان) + ردیف‌های هم‌قد دوخطی؛ ستون‌ها با --skc (grid). ردیف دکمه است وقتی a دارد. */
