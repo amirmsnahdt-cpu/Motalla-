@@ -107,6 +107,8 @@ function permX(a) { const S = new Set(a);
 /* حساب مشتریان (سندها، کالا، موجودی و تنظیمات فاکتور در custs ذخیره می‌شوند) */
 const CUST_PERMS = ['debt', 'doc', 'docEd', 'docDel', 'cuEd', 'stock', 'goods', 'inv'];
 const IMG_PERMS = ['edit', 'track', 'debt', 'del'];
+/* v128.2 خواسته صاحب اپ: فقط مدیر کل مجوز نامحدود دارد. مدیر از همان فهرست مجوزهای انتخابی استفاده می‌کند. */
+const accountRole = role => role === 'admin' || role === 'manager' ? role : 'staff';
 function userPerms(u) {
   if (!u) return [];
   if (u.role === 'admin') return PERMS.slice();
@@ -1001,9 +1003,9 @@ async function handle(req, res) {
       const rows = q.allDocs.all().map(r => ({ coll: r.coll, id: r.id, data: JSON.parse(r.data), updated_at: r.updated_at, updated_by: r.updated_by }));
       return send(res, 200, { app: 'motalla', exported_at: now(), users: q.users.all().map(pubUser), docs: rows });
     }
-    if (p === '/api/users' && req.method === 'GET') return send(res, 200, { users: q.users.all().map(pubUser) });
+    if (p === '/api/users' && req.method === 'GET') return send(res, 200, { managerRole: true, users: q.users.all().map(pubUser) });
     if (p === '/api/users' && req.method === 'POST') {
-      const b = await readBody(req, 1e5), username = String(b.username || '').trim(), name = String(b.name || '').trim(), role = b.role === 'admin' ? 'admin' : 'staff';
+      const b = await readBody(req, 1e5), username = String(b.username || '').trim(), name = String(b.name || '').trim(), role = accountRole(b.role);
       if (!validUsername(username)) return bad(res, 400, 'نام کاربری باید ۳ تا ۳۲ حرف انگلیسی، عدد، نقطه یا خط تیره باشد');
       if (!name) return bad(res, 400, 'نام کامل را بنویسید');
       if (!validPass(b.password)) return bad(res, 400, 'رمز عبور باید حداقل ۸ کاراکتر باشد');
@@ -1022,9 +1024,9 @@ async function handle(req, res) {
         const b = await readBody(req, 1e5);
         if (b.username !== undefined) { const un = String(b.username).trim(); if (un !== u.username) { if (!validUsername(un)) return bad(res, 400, 'نام کاربری باید ۳ تا ۳۲ حرف انگلیسی، عدد، نقطه یا خط تیره باشد'); const ex = q.userByName.get(un); if (ex && ex.id !== u.id) return bad(res, 409, 'این نام کاربری قبلاً ساخته شده است'); db.prepare('UPDATE users SET username=? WHERE id=?').run(un, u.id); } }
         if (b.name !== undefined) { const n = String(b.name).trim(); if (!n) return bad(res, 400, 'نام خالی است'); db.prepare('UPDATE users SET name=? WHERE id=?').run(n.slice(0, 60), u.id); }
-        if (b.role !== undefined) { const role = b.role === 'admin' ? 'admin' : 'staff'; if (u.role === 'admin' && role !== 'admin' && admins <= 1) return bad(res, 400, 'حداقل یک مدیر لازم است'); db.prepare('UPDATE users SET role=? WHERE id=?').run(role, u.id); }
+        if (b.role !== undefined) { const role = accountRole(b.role); if (u.role === 'admin' && role !== 'admin' && admins <= 1) return bad(res, 400, 'حداقل یک مدیر کل لازم است'); db.prepare('UPDATE users SET role=? WHERE id=?').run(role, u.id); }
         if (b.perms !== undefined) { const pp = cleanPerms(b.perms); if (pp) db.prepare('UPDATE users SET perms=? WHERE id=?').run(JSON.stringify(pp), u.id); }
-        if (b.active !== undefined) { const act = b.active ? 1 : 0; if (!act && u.id === me.id) return bad(res, 400, 'نمی‌توانید حساب خودتان را غیرفعال کنید'); if (!act && u.role === 'admin' && admins <= 1) return bad(res, 400, 'حداقل یک مدیر فعال لازم است'); db.prepare('UPDATE users SET active=? WHERE id=?').run(act, u.id); if (!act) { q.delUserSessions.run(u.id); q.delUserBioKeys.run(u.id); } }
+        if (b.active !== undefined) { const act = b.active ? 1 : 0; if (!act && u.id === me.id) return bad(res, 400, 'نمی‌توانید حساب خودتان را غیرفعال کنید'); if (!act && u.role === 'admin' && admins <= 1) return bad(res, 400, 'حداقل یک مدیر کل فعال لازم است'); db.prepare('UPDATE users SET active=? WHERE id=?').run(act, u.id); if (!act) { q.delUserSessions.run(u.id); q.delUserBioKeys.run(u.id); } }
         if (b.phone !== undefined) { const ph = OT.phN(b.phone); if (String(b.phone || '').trim() && !ph) return bad(res, 400, 'شماره موبایل درست نیست (مثل ۰۹۱۲۳۴۵۶۷۸۹)'); if (!ph && (b.otp === undefined ? u.otp : b.otp)) return bad(res, 400, 'ورود با کد پیامکی روشن است؛ اول آن را خاموش کنید و بعد شماره را پاک کنید'); db.prepare('UPDATE users SET phone=? WHERE id=?').run(ph || null, u.id); }
         if (b.otp !== undefined) { const on = b.otp ? 1 : 0, ph = OT.phN((q.userById.get(u.id) || {}).phone); if (on && !ph) return bad(res, 400, 'برای ورود با کد پیامکی، شماره موبایل لازم است'); db.prepare('UPDATE users SET otp=? WHERE id=?').run(on, u.id);
           /* «دوباره با پیامک وارد شود»: نشست‌ها و اثر انگشت‌های قبلی این همکار باطل می‌شود */
@@ -1034,7 +1036,7 @@ async function handle(req, res) {
       }
       if (req.method === 'DELETE') {
         if (u.id === me.id) return bad(res, 400, 'نمی‌توانید حساب خودتان را حذف کنید');
-        if (u.role === 'admin' && admins <= 1) return bad(res, 400, 'حداقل یک مدیر لازم است');
+        if (u.role === 'admin' && admins <= 1) return bad(res, 400, 'حداقل یک مدیر کل لازم است');
         db.prepare('DELETE FROM users WHERE id=?').run(u.id);
         return send(res, 200, { ok: true });
       }

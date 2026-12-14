@@ -679,3 +679,20 @@ test('ورود با کد پیامکی: کد، کد اشتباه، ارسال د�
   assert.equal((await api('/api/users/' + uid, { method: 'PATCH', token: admin, body: { otp: true } })).status, 400, 'بدون شماره روشن نمی‌شود');
   const t2 = await api('/api/otp/test', { method: 'POST', token: admin, body: { phone: '09120000002' } }); assert.equal(t2.j.ok, true); assert.equal(last().ph, '09120000002');
 });
+
+test('مدیر قابل تنظیم فقط دسترسی‌های انتخاب‌شده را دارد و جای آخرین مدیر کل را نمی‌گیرد', async () => {
+  const account = { username: 'testmanager', password: 'secret123' };
+  const created = await api('/api/users', { method:'POST', token:admin, body:{...account,name:'مدیر آزمایشی',role:'manager',perms:['att']} });
+  assert.equal(created.status,200);
+  assert.equal(created.j.user.role,'manager');
+  const token=(await api('/api/login',{method:'POST',body:account})).j.token;
+  const report='/api/att/list?from=2026-01-01&to=2026-01-02';
+  assert.equal((await api(report,{token})).status,200);
+  assert.equal((await api('/api/users',{token})).status,403);
+  const path='/api/users/'+created.j.user.id;
+  assert.equal((await api(path,{method:'PATCH',token:admin,body:{perms:[]}})).status,200);
+  assert.equal((await api(report,{token})).status,403);
+  const self=(await api('/api/me',{token:admin})).j.user;
+  assert.equal((await api('/api/users/'+self.id,{method:'PATCH',token:admin,body:{role:'manager'}})).status,400);
+  assert.equal((await api(path,{method:'DELETE',token:admin})).status,200);
+});

@@ -17,7 +17,7 @@ const PERMS=[['add','ثبت واریزی جدید','خرید دستی و چسب�
   ['export','خروجی','متن، PDF و اکسل','r'],
   ['del','حذف','حذف واریزی، حساب، پاک کردن لیست و سطل','s'],['undo','لغو و بازگردانی','لغو از تاریخچه و بازگردانی از سطل','s'],
   /* v123.2: بخش‌های تنظیمات (سرور همین کلیدها را بررسی می‌کند؛ کاربران و بازگردانی پشتیبان فقط مدیر) */
-  ['inv','تنظیمات فاکتور و چاپ','قالب فاکتور، صورت‌حساب و جای چاپ','t'],['phq','عکس اجباری سند','کدام بخش سند، برای کدام کاربر عکس لازم دارد','t'],['chat','پیام‌رسان','گفتگو، گروه و کانال همکاران','t'],['att','حضور و غیاب همه','موقعیت مغازه، گزارش ورود و خروج همکاران، ثبت دستی','t'],['hrs','ساعت کاری برنامه','ساعت قفل شبانه و کارمندهای همیشه آزاد','t'],['chg','تغییرات شبا و مبلغ','چه کسی، کی، از چه به چه','t'],['bkp','پشتیبان‌ها','ساختن و دانلود نسخه پشتیبان (بازگردانی فقط مدیر)','t'],['ip','آی‌پی سرور و لینک نصب','آی‌پی خروجی سرور، لینک نصب برای همکاران','t']];
+  ['inv','تنظیمات فاکتور و چاپ','قالب فاکتور، صورت‌حساب و جای چاپ','t'],['phq','عکس اجباری سند','کدام بخش سند، برای کدام کاربر عکس لازم دارد','t'],['chat','پیام‌رسان','گفتگو، گروه و کانال همکاران','t'],['att','حضور و غیاب همه','موقعیت مغازه، گزارش ورود و خروج همکاران، ثبت دستی','t'],['hrs','ساعت کاری برنامه','ساعت قفل شبانه و پرسنل همیشه آزاد','t'],['chg','تغییرات شبا و مبلغ','چه کسی، کی، از چه به چه','t'],['bkp','پشتیبان‌ها','ساختن و دانلود نسخه پشتیبان (بازگردانی فقط مدیر کل)','t'],['ip','آی‌پی سرور و لینک نصب','آی‌پی خروجی سرور، لینک نصب برای همکاران','t']];
 const PGRP=[['n','نوار پایین و بخش‌های داخلش','home'],['w','واریزی و لیست واریز','clock'],['g','طلا و کالا','coin'],['r','خروجی و چاپ','down'],['s','حذف و بازگردانی','trash'],['t','تنظیمات و همکاران','gear']];
 const DEF_STAFF=['add','edit','split','track','close','debt','doc','docEd','cuEd','rep','hist','export','sh','chat','v2','v3','v4'];
 /* v123.2: بدون نشان v3 = ذخیره‌شده پیش از دسترسی‌های تنظیمات → آبشده شرطی از «حساب مشتریان» (قاعده قبلی) و پیام‌رسان برای همه؛ سرور همین قاعده را دارد */
@@ -254,7 +254,8 @@ function startFresh(upload){SY.pend={};SY.since=0;if(upload){for(const c in SYNC
 function clearLocal(){KV.hold={};VV={};entries=[];sources=[];batches=[];creds=[];trash=[];audit=[];drafts={};for(const c in SYNC){const S=SYNC[c];rawSet(S.key,S.cache?S.cache():S.get())}SY.pend={};SY.since=0;SY.base={};['m_pend','m_since','m_srv','m_imgq','m_vv'].forEach(k=>{try{LS.removeItem(k)}catch(e){}})}
 function forceLogout(msg){/* v79.2: تغییرهای ارسال‌نشده پیش از پاک شدن نگه داشته می‌شوند (15zj) */try{heldSave()}catch(e){}TOKEN='';ME=null;try{LS.removeItem('m_token');LS.removeItem('m_me')}catch(e){}clearLocal();closeSheet();cur='home';render();showAuth(msg)}
 /* ---------- حساب کاربری ---------- */
-const ROLE={admin:'مدیر',staff:'کارمند'};
+/* v128.2 خواسته صاحب اپ: مدیر قابل تنظیم و مدیر کل با دسترسی کامل */ const ROLE={staff:'پرسنل',manager:'مدیر',admin:'مدیر کل'};
+const roleHint=r=>r==='admin'?'دسترسی کامل، شامل مدیریت کاربران و بازگردانی پشتیبان':r==='manager'?'مجوزهای مدیر را از فهرست زیر انتخاب کنید':'فقط کارهایی که پایین روشن کنید';
 function pwSheet(){sheet(`<div class="sh-h"><b>تغییر رمز عبور</b><button class="x" data-act="close" aria-label="بستن">×</button></div>
   <form id="pwf" autocomplete="on" action="#" onsubmit="event.preventDefault();ACT.pwSave()"><input class="lkpu" type="text" name="username" autocomplete="username" value="${esc(ME?ME.username:'')}" tabindex="-1" aria-hidden="true">
   <div class="f"><label>رمز فعلی</label><input id="po" class="ltr" type="password" autocomplete="current-password"></div>
@@ -262,17 +263,17 @@ function pwSheet(){sheet(`<div class="sh-h"><b>تغییر رمز عبور</b><bu
   <div class="f"><label>تکرار رمز جدید</label><input id="pn2" class="ltr" type="password" autocomplete="new-password"></div>
   <div class="row"><button class="btn gold" type="submit">ذخیره رمز جدید</button></div></form>`);sheetFocus($('po'))}
 /* ---------- مدیریت کاربران ---------- */
-let USERS=null,usersErr='';
+let USERS=null,usersErr='',managerRole=false;
 function vUsers(){if(!isAdmin())return '<div class="card empty"><b>فقط مدیر دسترسی دارد</b></div>';
   if(usersErr)return `<div class="msg bad">${esc(usersErr)}</div><div class="row"><button class="btn sec" data-act="usersLoad">تلاش دوباره</button></div>`;
   if(!USERS)return '<div class="card empty"><b>در حال دریافت فهرست کاربران…</b></div>';
   const act=USERS.filter(u=>u.active).length;
-  return `<div class="ingot"><div class="lb">کاربران سامانه</div><div class="v">${fmt(USERS.length)}<small>نفر</small></div><div class="row3"><div><small>فعال</small><b>${fmt(act)}</b></div><div><small>مدیر</small><b>${fmt(USERS.filter(u=>u.role==='admin').length)}</b></div><div><small>غیرفعال</small><b>${fmt(USERS.length-act)}</b></div></div></div>
+  return `<div class="ingot"><div class="lb">کاربران سامانه</div><div class="v">${fmt(USERS.length)}<small>نفر</small></div><div class="row3"><div><small>فعال</small><b>${fmt(act)}</b></div><div><small>مدیر</small><b>${fmt(USERS.filter(u=>u.role==='admin'||u.role==='manager').length)}</b></div><div><small>غیرفعال</small><b>${fmt(USERS.length-act)}</b></div></div></div>
   <div class="sec-h"><b>همکاران</b><small class="muted">برای ویرایش بزنید</small></div>
   ${USERS.map(u=>`<button class="lrow${u.active?'':' off'}" data-act="userEdit" data-id="${u.id}"><span class="ic gd">${esc(userInit(u.name))}</span><span class="tx"><b>${esc(u.name)}${u.id===ME.id?' <small class="muted">(شما)</small>':''}</b><small><bdi dir="ltr">@${esc(u.username)}</bdi> · ${u.last_login?'آخرین ورود '+relDay(isoOfTs(u.last_login)):'هنوز وارد نشده'}</small><span class="tags"><span class="pill ${u.role==='admin'?'gd':'g'}">${ROLE[u.role]}</span>${u.role==='admin'?'':`<span class="pill g">${fmt(usPC(permX(u.perms||DEF_STAFF)))} از ${fmt(PERMS.length)} دسترسی</span>`}${u.otp?'<span class="pill g">ورود با کد پیامکی</span>':''}${u.active?'':'<span class="pill rd">غیرفعال</span>'}</span></span>${fwd()}</button>`).join('')}`}
 const aUsers=()=>'';/* v80.9: «همکار تازه» در سرتیتر (hdGo) */
 function bindUsers(){if(!USERS&&!usersErr)loadUsers()}
-async function loadUsers(){usersErr='';try{const j=await api('/api/users');USERS=j.users}catch(e){if(e.status!==401)usersErr=e.message}if(cur==='users')render()}
+async function loadUsers(){usersErr='';try{const j=await api('/api/users');USERS=j.users;managerRole=!!j.managerRole}catch(e){if(e.status!==401)usersErr=e.message}if(cur==='users')render()}
 /* v122.5: رمز ساختگی خواناتر «k7mp-2xqa» (۸ حرف و عدد بی‌حروف هم‌شکل، خط تیره وسط) */
 const genPass=()=>{const a='abcdefghjkmnpqrstuvwxyz23456789';let s='';const r=crypto.getRandomValues(new Uint32Array(8));r.forEach((x,i)=>{s+=(i===4?'-':'')+a[x%a.length]});return s};
 /* v115.0 (صاحب اپ: «قسمت کاربران درست شود؛ هر اجازه از این‌جا صادر یا لغو شود؛ نام کاربری، رمز و ویرایش یک‌جا؛ فضا و ظاهر درست»):
@@ -280,7 +281,7 @@ const genPass=()=>{const a='abcdefghjkmnpqrstuvwxyz23456789';let s='';const r=cr
 const usPC=a=>a.filter(k=>PERMS.some(p=>p[0]===k)).length;
 const permList=(role,perms)=>{const adm=role==='admin',P=new Set(adm?PERMS.map(x=>x[0]):permX(perms));
   return `<div id="uperms" class="us2pl${adm?' adm':''}"><div class="us2ph"><b>دسترسی‌ها</b><span id="uPc">${adm?'همه':''}</span>${adm?'':`<button type="button" class="us2a" data-act="uAll" data-v="1">همه</button><button type="button" class="us2a" data-act="uAll" data-v="0">هیچ</button>`}</div>
-  ${adm?'<div class="us2note">مدیر همه دسترسی‌ها را دارد، به‌علاوه کاربران و بازگردانی پشتیبان.</div>':'<div class="us2note">هر بخش برنامه و تنظیمات یک کلید دارد؛ کاربران و بازگردانی پشتیبان همیشه فقط با مدیر است.</div>'}
+  ${adm?'<div class="us2note">برای تعیین مجوزهای جداگانه، نقش «مدیر» را انتخاب کنید.</div>':'<div class="us2note">هر بخش برنامه و تنظیمات یک کلید دارد؛ کاربران و بازگردانی پشتیبان فقط با مدیر کل است.</div>'}
   ${PGRP.map(([g,t,i])=>{const L=PERMS.filter(x=>x[3]===g),X=g==='n'?PXK():[],n=L.filter(x=>P.has(x[0])).length+X.filter(x=>!P.has(x[0])).length,N=L.length+X.length;return `<div class="us2g" data-g="${g}"><div class="us2gh"><span class="us2gi">${ic(i)}</span><b>${t}</b><em data-gc="${g}">${toFa(String(n))}/${toFa(String(N))}</em>${adm?'':`<button type="button" class="us2a" data-act="uGrp" data-g="${g}">${n===N?'خاموش':'همه'}</button>`}</div>
     ${g==='n'?usDockH(P,adm)+usTreeH(P,adm):L.map(([k,tt,d])=>usSw(k,tt,d,g,P.has(k),adm)).join('')}</div>`}).join('')}</div>`};
 /* v124.0: یک کلید؛ x = کلید «پنهان» (روشن = کلید نیست) */
@@ -293,7 +294,7 @@ function usTreeH(P,adm){const X=PXK();return USDK.map(([n,i,t,k])=>{const on=adm
     const kg=n==='custs'&&typeof usGacH==='function'?usGacH(uTmp.id,adm)+usAddH(P,adm):'';
     return `<div class="usxt${on?'':' off'}" data-t="${n}"><span class="usxi">${ic(i)}</span><div class="usxb">${head}${kids||kg?`<div class="usxk">${kids}${kg}</div>`:''}</div></div>`}).join('')}
 const readPerms=()=>[...document.querySelectorAll('#uperms input[data-p]')].filter(i=>i.checked).map(i=>i.dataset.p).concat([...document.querySelectorAll('#uperms input[data-x]')].filter(i=>!i.checked).map(i=>i.dataset.x),'v2','v3','v4');
-const roleSeg=r=>`<div class="seg us2seg" id="urole">${[['staff','کارمند'],['admin','مدیر']].map(([k,t])=>`<button type="button" class="${r===k?'on':''}" data-act="uRole" data-r="${k}">${t}</button>`).join('')}</div><div class="us2rh" id="uroleh">${r==='admin'?'همه کارها، کاربران و تنظیمات':'فقط کارهایی که پایین روشن کنید'}</div>`;
+const roleSeg=r=>`<div class="seg us2seg" id="urole">${Object.entries(ROLE).map(([k,t])=>`<button type="button" class="${r===k?'on':''}" data-act="uRole" data-r="${k}">${t}</button>`).join('')}</div><div class="us2rh" id="uroleh">${roleHint(r)}</div>`;
 /* v123.8 (صاحب اپ: «دسترسی‌های بخش‌های مختلف نویگیشن را می‌خواهم تنظیم و چک کنم»): پیش‌نمایش نوار پایین همین کاربر؛ با هر تیک همان لحظه عوض می‌شود */
 const USDK=[['home','home','خانه',''],['custs','users','مشتریان','debt'],['banks','bank','بانک','bank'],['audit','clock','تاریخچه','hist'],['reports','rep','گزارش','rep']];
 const usDockH=(P,adm)=>{const on=USDK.filter(t=>adm||!t[3]||P.has(t[3]));return `<div class="usdk"><small>نوار پایین این کاربر</small><div class="usdkb" id="usDk">${on.map(t=>`<span class="usdkt${t[0]==='home'?' on':''}">${ic(t[1])}<em>${t[2]}</em></span>`).join('')}</div></div>`};
@@ -314,7 +315,7 @@ function usPwPaint(){const i=$('upw'),m=$('uPwM'),l=$('uPwS');if(!i)return;const
   if(l){l.textContent=L?L[0]:'';l.className='us2st'+(L?' '+L[1]:'')}}
 function usUnPaint(){const i=$('uun'),h=$('uunh');if(!i||!h)return;const v=i.value,ok=!v||/^[a-zA-Z0-9._-]{3,32}$/.test(v);h.classList.toggle('bad',!ok);h.textContent=ok?'فقط حروف انگلیسی و عدد؛ ۳ تا ۳۲ حرف':(/[^a-zA-Z0-9._-]/.test(v)?'حرف فارسی، فاصله یا نشانه دیگر مجاز نیست؛ فقط حروف انگلیسی و عدد':'نام کاربری باید ۳ تا ۳۲ حرف باشد')}
 const usEye=sh=>{const i=$('upw'),b=document.querySelector('#sheet .us2eye');if(!i)return;i.classList.toggle('msk',!sh);if(b)b.innerHTML=ic(sh?'eyx':'eye')};
-const credTxt=(n,u,p)=>'مطلا | ورود به بده بستون\n'+n+'\nآدرس: '+appURL()+'\nنام کاربری: '+u+(p?'\nرمز عبور: '+p:'');
+/* v128.2 خواسته صاحب اپ: هر دو لینک نصب در متن مشترک ارسال و کپی */ const credTxt=(n,u,p)=>'مطلا | ورود به بده بستون\n'+n+'\nنام کاربری: '+u+(p?'\nرمز عبور: '+p:'')+'\n\nنصب اندروید\n'+APK_URL+'\n\nنصب آیفون و ورود از مرورگر\n'+WEB_URL+'\nدر Safari از منوی اشتراک‌گذاری، Add to Home Screen را بزنید.';
 const usHead=(t,sub,n)=>`<div class="sh-h"><div class="us2hd"><span class="us2av">${esc(userInit(n||t||'؟'))}</span><span class="tx"><b>${esc(t)}</b>${sub?`<small class="ltrv">${sub}</small>`:''}</span></div><button class="x" data-act="close" aria-label="بستن">×</button></div>`;
 const usLog=(u,ed)=>`<div class="us2c"><div class="us2t">${ic('user')}<b>نام و نام کاربری</b></div>
   <label class="us2f"><span>نام کامل</span><input id="unm" value="${esc(u.name||'')}" placeholder="نام و نام خانوادگی" autocomplete="off"></label>
@@ -337,13 +338,13 @@ function userEdit(id){const u=(USERS||[]).find(x=>x.id==id);if(!u)return;uTmp={i
   ${u.id===ME.id?'':`<button type="button" class="us2del" data-act="userDel">${ic('trash')} حذف این همکار</button>`}
   <button class="xgo" data-act="userSave">${ic('check')} ذخیره</button></div>`);usBind()}
 function credCard(u,p,ed){const D=`data-u="${esc(u.username)}" data-p="${esc(p)}" data-n="${esc(u.name)}"`;
-  sheet(`<div class="us2 us2cr"><div class="sh-h"><div><b>${ed?'رمز تازه ذخیره شد':'حساب ساخته شد'}</b><small class="shsub">برای کپی و ارسال به همکار</small></div><button class="x" data-act="close" aria-label="بستن">×</button></div>
+  sheet(`<div class="us2 us2cr"><div class="sh-h"><div><b>${ed?'رمز تازه ذخیره شد':'حساب ساخته شد'}</b><small class="shsub">ارسال مشخصات با لینک نصب اندروید و آیفون</small></div><button class="x" data-act="close" aria-label="بستن">×</button></div>
   <div class="us2cd"><div class="us2cdh"><span class="us2av">${esc(userInit(u.name))}</span><span class="tx"><b>${esc(u.name)}</b><small>ورود به بده بستون مطلا</small></span><span class="us2ok">${ic('check')}</span></div>
-    ${[['آدرس برنامه',appURL()],['نام کاربری',u.username],['رمز عبور',p]].map(([l,v],i)=>`<div class="us2cr-r kc${i===2?' pw':''}" data-cp="${esc(v)}"><small>${l}</small><b><bdi dir="ltr">${esc(v)}</bdi></b><span class="kcp">${ic('copy')}</span></div>`).join('')}</div>
+    ${[['نام کاربری',u.username],['رمز عبور',p],['نصب اندروید',APK_URL],['نصب آیفون',WEB_URL]].map(([l,v],i)=>`<div class="us2cr-r kc${i===1?' pw':''}" data-cp="${esc(v)}"><small>${l}</small><b><bdi dir="ltr">${esc(v)}</bdi></b><span class="kcp">${ic('copy')}</span></div>`).join('')}</div>
   <div class="us2pn">${ic('info')}<span>این رمز فقط همین حالا دیده می‌شود. اگر گم شد، در پنجره همین همکار «رمز تازه» بزنید. بعد از ورود، خودش هم می‌تواند رمزش را عوض کند.</span></div>
   <div class="us2pb"><button type="button" class="us2b s" data-act="credShare" ${D}>${ic('send')}<span>ارسال برای همکار</span></button></div>
   <button class="xgo" data-act="credCopyU" ${D}>${ic('copy')} کپی همه</button></div>`)}
-const appURL=()=>API_BASE||location.origin;
+
 /* ---------- اپ اندروید: ذخیره فایل، چاپ و اشتراک از طریق پل بومی ---------- */
 if(window.AndroidBridge){
   const b64=u8=>{let s='';for(let i=0;i<u8.length;i+=32768)s+=String.fromCharCode.apply(null,u8.subarray(i,i+32768));return btoa(s)};

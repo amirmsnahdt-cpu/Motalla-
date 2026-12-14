@@ -136,17 +136,23 @@ const ACT={
   usersLoad:()=>{usersErr='';USERS=null;render();loadUsers()},
   userNew:()=>userNew(),
   userEdit:d=>userEdit(d.id),
-  uRole:d=>{const keep=readPerms();uTmp.role=d.r;const pl=$('uperms');if(pl)pl.outerHTML=permList(d.r,d.r==='admin'?[]:(uTmp.staffPerms||(keep.length>1&&uTmp.prevRole!=='admin'?keep:DEF_STAFF)));uTmp.prevRole=d.r;document.querySelectorAll('#urole button').forEach(b=>b.classList.toggle('on',b.dataset.r===d.r));const h=$('uroleh');if(h)h.textContent=d.r==='admin'?'همه کارها، کاربران و تنظیمات':'فقط کارهایی که پایین روشن کنید';usPaint()},
+  /* v128.2 خواسته صاحب اپ: هنگام تغییر نقش، انتخاب دستی مجوزها حفظ شود */ uRole:d=>{
+    if(uTmp.role===d.r)return;
+    if(uTmp.role!=='admin')uTmp.selected=readPerms();
+    const perms=uTmp.selected||(d.r==='manager'?readPerms():DEF_STAFF);
+    uTmp.role=d.r;const pl=$('uperms');if(pl)pl.outerHTML=permList(d.r,perms);
+    document.querySelectorAll('#urole button').forEach(b=>b.classList.toggle('on',b.dataset.r===d.r));
+    const h=$('uroleh');if(h)h.textContent=roleHint(d.r);usPaint()},
   uGen:()=>{const i=$('upw');if(!i)return;i.value=genPass();usEye(1);usPwPaint();const v=i.closest('.us2pv');if(v){v.classList.remove('nw');void v.offsetWidth;v.classList.add('nw')}},
   uEye:()=>{const i=$('upw');if(i)usEye(i.classList.contains('msk'))},
   uCp:async d=>{const i=$(d.k==='u'?'uun':'upw'),v=i?(i.value||'').trim():'';if(!v){toast(d.k==='u'?'نام کاربری خالی است':'رمز خالی است؛ «رمز تازه» را بزنید',true);return}if(await copyText(v))toast(d.k==='u'?'نام کاربری کپی شد':'رمز کپی شد')},
   credShare:d=>{const t=credTxt(d.n,d.u,d.p);if(window.AndroidBridge&&AndroidBridge.share){AndroidBridge.share(t);return}if(navigator.share)navigator.share({text:t}).catch(()=>{});else ACT.credCopyU(d)},
   uAll:d=>{document.querySelectorAll('#uperms input[data-p],#uperms input[data-x]').forEach(i=>{if(!i.disabled)i.checked=d.v==='1'});usPaint()},
   uGrp:d=>{const L=[...document.querySelectorAll('#uperms input[data-g="'+d.g+'"]')].filter(i=>!i.disabled),on=!L.every(i=>i.checked);L.forEach(i=>i.checked=on);usPaint()},
-  userCreate:async()=>{const n=($('unm').value||'').trim(),u=($('uun').value||'').trim(),p=($('upw').value||'').trim();
+  userCreate:async()=>{if(uTmp.role==='manager'&&!managerRole){toast('ذخیره نقش مدیر نیاز به نسخه ۱۲۸٫۲ سرور دارد',true);return}const n=($('unm').value||'').trim(),u=($('uun').value||'').trim(),p=($('upw').value||'').trim();
     if(!n){toast('نام کامل را بنویسید',true);$('unm').focus();return}if(!u){toast('نام کاربری را بنویسید',true);$('uun').focus();return}
     try{const j=await api('/api/users',{name:n,username:u,password:p,role:uTmp.role,perms:readPerms(),...usOtpRead(0)});if(uTmp.role!=='admin')gacFromSheet(j.user.id);USERS=null;loadUsers();credCard(j.user,p)}catch(e){toast(e.message,true)}},
-  userSave:async()=>{const un=($('uun').value||'').trim(),b={name:($('unm').value||'').trim(),role:uTmp.role,...(uTmp.role==='admin'?{}:{perms:readPerms()})},p=($('upw').value||'').trim(),ac=$('uact');if(p)b.password=p;Object.assign(b,usOtpRead(1,(USERS||[]).find(x=>x.id===uTmp.id)));if(ac)b.active=ac.checked;if(un&&un!==uTmp.un)b.username=un;
+  userSave:async()=>{if(uTmp.role==='manager'&&!managerRole){toast('ذخیره نقش مدیر نیاز به نسخه ۱۲۸٫۲ سرور دارد',true);return}const un=($('uun').value||'').trim(),b={name:($('unm').value||'').trim(),role:uTmp.role,...(uTmp.role==='admin'?{}:{perms:readPerms()})},p=($('upw').value||'').trim(),ac=$('uact');if(p)b.password=p;Object.assign(b,usOtpRead(1,(USERS||[]).find(x=>x.id===uTmp.id)));if(ac)b.active=ac.checked;if(un&&un!==uTmp.un)b.username=un;
     if(!b.name){toast('نام کامل خالی است',true);$('unm').focus();return}
     try{const j=await api('/api/users/'+uTmp.id,b,'PATCH');if(uTmp.role!=='admin')gacFromSheet(j.user.id);if(j.user.id===ME.id){ME={...ME,...j.user};rawSet('m_me',ME);user=ME.name;applyPerms()}
       USERS=(USERS||[]).map(x=>x.id===j.user.id?j.user:x);if(p){render();credCard(j.user,p,1)}else{closeSheet();render();toast('ذخیره شد')}}catch(e){toast(e.message,true)}},
