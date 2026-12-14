@@ -47,6 +47,20 @@ try {
       return [...document.querySelectorAll('body *')].map(el => { const c = getComputedStyle(el); return el.tagName + '.' + el.className + '|' + props.map(p => c.getPropertyValue(p)).join(';'); });
     });
   }
+  // v128.8 فی قلک باید از نرخ ثبت‌شده به دست بیاید، حتی وقتی وزن گرد شده است.
+  if (!STYLES) await page.evaluate(() => {
+    const {c,t}=invSample('sale');
+    Object.assign(t,{items:[],rate:25100000,total:55000000,pays:[]});
+    const render=(pp,qlRate,cat='قلک')=>{
+      const x={a:'gold',t:'sell',cat,pul:true,ay:750,pp,am:t.total};
+      const {n,pg,q,amount,e}=xrCalc(x,t.rate);
+      t.xr=[{...x,n,pg,q750:q,amount,e}];
+      return invDoc(c,t,{S:{qlRate,crt:'n',g18:0,mz:0}});
+    };
+    if (!render(0.5,1).includes(fmt(25225500))||!render(0,1).includes(fmt(25100000))||
+        render(0.5,0).includes('فی تمام‌شده هر گرم')||render(0.5,1,'پولی').includes('فی تمام‌شده هر گرم'))
+      throw Error('فی تمام‌شده قلک');
+  });
   // v128.7 حواله دوطرفه، اصلاح یک‌طرفه و ثابت ماندن موجودی فیزیکی
   if (!STYLES) await page.evaluate(() => {
     const a = {id:nid++, name:'حساب آزمایش اول', txs:[]};

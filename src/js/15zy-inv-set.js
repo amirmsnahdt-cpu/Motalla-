@@ -12,7 +12,7 @@ function ivOpen(o){o=o||{};const W={};INVP.forEach(([k])=>{W[k]=invCfg(k)});W.st
   IS={p:o.p||'sale',W,shop:{nm:s.nm||'',ad:s.ad||'',tel:s.tel||'',ig:s.ig||''},sec:'paper',from:o.from||'me',doc:o.doc||null,smp:{}};IS.sig0=ivSig()}
 /* سندی که پیش‌نمایش می‌شود: همان سندی که صفحه از آن باز شده (فقط در قالب خودش)، وگرنه سند نمونه آن قالب */
 function ivDoc(){if(IS.p==='stm')return IS.smp.stm||(IS.smp.stm=stmSample());const d=IS.doc;if(d&&d.p===IS.p){const c=custs.find(x=>String(x.id)===String(d.cu)),t=c&&(c.txs||[]).find(x=>String(x.id)===String(d.tx)&&!x.del);if(c&&t)return{c,t,real:1}}
-  return IS.smp[IS.p]||(IS.smp[IS.p]=invSample(IS.p))}
+  return IS.smp[IS.p]||(IS.smp[IS.p]=invSample(IS.p,true))}
 /* ---- تکه‌های فرم ---- */
 const ivRow=(t,sub,ctl,cls)=>`<div class="ivr${cls?' '+cls:''}"><span class="tx"><b>${t}</b>${sub?`<small>${sub}</small>`:''}</span>${ctl}</div>`;
 const ivSw=(k,t,sub)=>{const on=!!IS.W[IS.p][k];return ivRow(t,sub,`<button type="button" class="ivsw${on?' on':''}" role="switch" aria-checked="${on}" aria-label="${esc(t)}" data-act="ivT" data-k="${k}"></button>`)};
@@ -72,7 +72,9 @@ function ivSecHTML(){if(IS.p==='stm')return stmSecHTML();const S=IS.W[IS.p],k=IS
   else if(k==='cust')h=ivSw('ph','تلفن مشتری','')+ivSw('cno','شماره مشتری','')+ivSw('nid','کد ملی مشتری','اگر در حساب مشتری ثبت شده باشد')+ivSw('mz','مظنه روز','')+ivSw('g18','قیمت هر گرم ۱۸ عیار','');
   /* v91.5 (خواسته صاحب اپ: «برای هر قسمت تیک باشد یا نباشد؛ فقط درصد هم باشد»): هر ستون یک کارت با کلید روشن/خاموش؛ روشن = «خودکار/همیشه» و
      برای اجرت و سود شکل نوشتن (فقط درصد، فقط مبلغ، درصد و مبلغ زیرش) همان‌جا زیر خودش */
-  else if(k==='cols')h=`<div class="ivnote">ردیف، شرح و مبلغ همیشه هستند. «خودکار» یعنی ستون فقط وقتی می‌آید که در همان فاکتور چیزی برای نشان دادن دارد.</div>`+INVCOL.map(([f,l])=>{const on=S['c'+f]!=='n',T=f==='rt'&&S.rt==='g'?'فی هر گرم':l;
+  else if(k==='cols')h=`<div class="ivnote">ردیف، شرح و مبلغ همیشه هستند. «خودکار» یعنی ستون فقط وقتی می‌آید که در همان فاکتور چیزی برای نشان دادن دارد.</div>`+INVCOL.map(([f,l])=>{
+      /* v128.8 خواسته صاحب اپ: مستقل از ستون نرخ خام و مظنه */ if(f==='qlRate')return ivSw(f,'فی تمام‌شده هر گرم قلک','فقط برای ردیف قلک در همهٔ قالب‌ها. نرخ هر گرم با سود همان ردیف و در صورت نبود سود، نرخ خام.');
+      const on=S['c'+f]!=='n',T=f==='rt'&&S.rt==='g'?'فی هر گرم':l;
       /* v127.7 خواسته صاحب اپ: تنظیم مستقل ستون‌های سود */ const fm=f==='aj'?[['p','مطابق ورود'],['o','فقط درصد'],['t','فقط مبلغ'],['b','درصد + مبلغ زیرش']]:f==='rt'?[['m','مظنه'],['g','فی هر گرم']]:null;
       return `<div class="ivcc${on?' on':''}"><div class="ivr"><span class="tx"><b>${T}</b><small>${IVCH[f]||''}</small></span><button type="button" class="ivsw${on?' on':''}" role="switch" aria-checked="${on}" data-act="ivCol" data-f="${f}" aria-label="${esc(T)}"><i></i></button></div>${on?`<div class="ivcs">${ivSeg('c'+f,[['a','خودکار'],['y','همیشه']])}${fm?`<small class="ivcl">شکل نوشتن</small>${ivSeg(f,fm)}${(f==='aj')&&S[f]==='p'?'<small class="ivcl">درصد و تومان همان‌طور که وارد شده‌اند چاپ می‌شوند.</small>':''}`:''}</div>`:''}</div>`}).join('')
       +ivSw('rsd','بدهکار/بستانکار کنار هر ردیف','کنار مبلغ هر ردیف (فروش، خرید، دریافت، پرداخت، تخفیف) و کنار وزن ۷۵۰ ردیفی که به حساب طلا می‌نشیند نوشته می‌شود. برای همه فاکتورها')+ivSw('ppi','سقف ۷٪ در توضیح تخفیف','فقط برای درصدهای توضیح تخفیف است. ستون سود درصد واردشده را نشان می‌دهد.')+ivSw('dpf','سود نهایی کنار ردیف تخفیف','کنار ردیف «تخفیف» نوشته می‌شود «از سود ۷٪ کم شد · سود نهایی n٪»؛ ردیف کالا و مبلغ‌ها همان می‌ماند. برای همه فاکتورها');
