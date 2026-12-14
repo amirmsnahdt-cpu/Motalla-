@@ -8641,3 +8641,7 @@ html.lowfx :is(#sheet,#view,.cdw) .eqt,.rdw.noan .eqt{animation:none}
 .sqpage .sk2r>.i,.sqitem>.i{rotate:90deg}
 .sqpage .sk2r .sk2i.g-m,.sqpage .sk2r .sk2i.g-f{background:color-mix(in srgb,var(--sc) 11%,var(--card));color:var(--sc)}
 html[data-theme=dark] .sqhero{background:linear-gradient(125deg,#1d47a9,#112d6b)}
+
+/* v129.3 خواسته صاحب اپ: فی نهایی با رنگ مشخص */
+.d8c.gramFinal{background:rgba(16,162,129,.1);border-radius:9px;padding:7px 9px;flex-wrap:wrap}
+.d8c.gramFinal b,.d8c.gramFinal small{color:var(--ok);font-weight:800}

@@ -17,7 +17,7 @@ const PERMS=[['add','ثبت واریزی جدید','خرید دستی و چسب�
   ['export','خروجی','متن، PDF و اکسل','r'],
   ['del','حذف','حذف واریزی، حساب، پاک کردن لیست و سطل','s'],['undo','لغو و بازگردانی','لغو از تاریخچه و بازگردانی از سطل','s'],
   /* v123.2: بخش‌های تنظیمات (سرور همین کلیدها را بررسی می‌کند؛ کاربران و بازگردانی پشتیبان فقط مدیر) */
-  ['inv','تنظیمات فاکتور و چاپ','قالب فاکتور، صورت‌حساب و جای چاپ','t'],['phq','عکس اجباری سند','کدام بخش سند، برای کدام کاربر عکس لازم دارد','t'],['chat','پیام‌رسان','گفتگو، گروه و کانال همکاران','t'],['att','حضور و غیاب همه','موقعیت مغازه، گزارش ورود و خروج همکاران، ثبت دستی','t'],['hrs','ساعت کاری برنامه','ساعت قفل شبانه و پرسنل همیشه آزاد','t'],['chg','تغییرات شبا و مبلغ','چه کسی، کی، از چه به چه','t'],['bkp','پشتیبان‌ها','ساختن و دانلود نسخه پشتیبان (بازگردانی فقط مدیر کل)','t'],['ip','آی‌پی سرور و لینک نصب','آی‌پی خروجی سرور، لینک نصب برای همکاران','t']];
+  ['inv','تنظیمات فاکتور و چاپ','قالب فاکتور، صورت‌حساب و جای چاپ','t'],['phq','عکس اجباری سند','کدام بخش سند، برای کدام کاربر عکس لازم دارد','t'],['chat','پیام‌رسان','گفتگو، گروه و کانال همکاران','t'],['att','حضور و غیاب همه','گزارش همکاران، موقعیت مغازه و ثبت دستی','t'],['hrs','ساعت کاری برنامه','ساعت قفل شبانه و پرسنل همیشه آزاد','t'],['chg','تغییرات شبا و مبلغ','چه کسی، کی، از چه به چه','t'],['bkp','پشتیبان‌ها','ساختن و دانلود نسخه پشتیبان (بازگردانی فقط مدیر کل)','t'],['ip','آی‌پی سرور و لینک نصب','آی‌پی خروجی سرور، لینک نصب برای همکاران','t']];
 const PGRP=[['n','نوار پایین و بخش‌های داخلش','home'],['w','واریزی و لیست واریز','clock'],['g','طلا و کالا','coin'],['r','خروجی و چاپ','down'],['s','حذف و بازگردانی','trash'],['t','تنظیمات و همکاران','gear']];
 const DEF_STAFF=['add','edit','split','track','close','debt','doc','docEd','cuEd','rep','hist','export','sh','chat','v2','v3','v4'];
 /* v123.2: بدون نشان v3 = ذخیره‌شده پیش از دسترسی‌های تنظیمات → آبشده شرطی از «حساب مشتریان» (قاعده قبلی) و پیام‌رسان برای همه؛ سرور همین قاعده را دارد */
@@ -149,7 +149,9 @@ async function syncNow(){if(!TOKEN||!SY.boot)return;if(typeof whHeld==='function
   finally{SY.busy=false;if(SY.again){SY.again=false;syncSoon(50)}}}
 /* نقش یا دسترسی‌های این کاربر روی سرور عوض شد → فوراً در برنامه اعمال کن */
 function meUpdate(u){if(!ME||!u||u.id!==ME.id)return;const k=x=>JSON.stringify([x.role,(x.perms||[]).slice().sort()]);if(k(ME)===k(u)){if(ME.name!==u.name||(ME.av||'')!==(u.av||'')){ME={...ME,...u};rawSet('m_me',ME);user=ME.name;try{remoteRefresh()}catch(e){}}return}
-  const was=ME.role;ME={...ME,...u};rawSet('m_me',ME);user=ME.name;applyPerms();try{remoteRefresh()}catch(e){}
+  const was=ME.role,hadAtt=can('att');ME={...ME,...u};rawSet('m_me',ME);user=ME.name;applyPerms();try{remoteRefresh()}catch(e){}
+  /* v129.3 خواسته صاحب اپ: اعمال تغییر حضور در نشست باز */ if(hadAtt&&!can('att')){ATP.rows=null;ATP.users=[];ATR.L=null;ATR.D=[];ATR.n=0;if($('atrS')||$('atdS')||cur==='att')closeSheet();if(cur==='att')render()}
+  atdPull();
   toast(was!==u.role?'نقش حساب شما به «'+(ROLE[u.role]||u.role)+'» تغییر کرد ✓':'دسترسی‌های حساب شما به‌روز شد ✓')}
 function applyRemote(res,sent){/* v128.6 خواسته صاحب اپ: عبور از کدهای رزرو شده */printHigh=Math.max(printHigh,+res.printMax||0);const touched=new Set(),byColl={},NEWAUD=[];
   for(const ch of res.changes||[]){if(!SYNC[ch.coll])continue;(byColl[ch.coll]=byColl[ch.coll]||[]).push(ch)}
@@ -283,7 +285,7 @@ const permList=(role,perms)=>{const adm=role==='admin',P=new Set(adm?PERMS.map(x
   return `<div id="uperms" class="us2pl${adm?' adm':''}"><div class="us2ph"><b>دسترسی‌ها</b><span id="uPc">${adm?'همه':''}</span>${adm?'':`<button type="button" class="us2a" data-act="uAll" data-v="1">همه</button><button type="button" class="us2a" data-act="uAll" data-v="0">هیچ</button>`}</div>
   ${adm?'<div class="us2note">برای تعیین مجوزهای جداگانه، نقش «مدیر» را انتخاب کنید.</div>':'<div class="us2note">هر بخش برنامه و تنظیمات یک کلید دارد؛ کاربران و بازگردانی پشتیبان فقط با مدیر کل است.</div>'}
   ${PGRP.map(([g,t,i])=>{const L=PERMS.filter(x=>x[3]===g),X=g==='n'?PXK():[],n=L.filter(x=>P.has(x[0])).length+X.filter(x=>!P.has(x[0])).length,N=L.length+X.length;return `<div class="us2g" data-g="${g}"><div class="us2gh"><span class="us2gi">${ic(i)}</span><b>${t}</b><em data-gc="${g}">${toFa(String(n))}/${toFa(String(N))}</em>${adm?'':`<button type="button" class="us2a" data-act="uGrp" data-g="${g}">${n===N?'خاموش':'همه'}</button>`}</div>
-    ${g==='n'?usDockH(P,adm)+usTreeH(P,adm):L.map(([k,tt,d])=>usSw(k,tt,d,g,P.has(k),adm)).join('')}</div>`}).join('')}</div>`};
+    ${g==='n'?usDockH(P,adm)+usTreeH(P,adm):L.map(([k,tt,d])=>usSw(k,tt,d,g,P.has(k),adm)+(k==='att'&&!adm?usSw('x:attAsk','درخواست ثبت ورود این همکار','خاموش باشد، ثبت ورود اختیاری است','personal',!P.has('x:attAsk'),false,1):'')).join('')}</div>`}).join('')}</div>`};
 /* v124.0: یک کلید؛ x = کلید «پنهان» (روشن = کلید نیست) */
 const usSw=(k,tt,d,g,on,adm,x,cls)=>`<label class="us2p${cls?' '+cls:''}"><span class="tx"><b>${tt}</b>${d?`<small>${d}</small>`:''}</span><input type="checkbox" ${x?'data-x':'data-p'}="${k}" data-g="${g}"${on?' checked':''}${adm?' disabled':''}><span class="us2tg"></span></label>`;
 /* درخت نوار پایین: هر زبانه (خانه همیشه هست) و زیرش بخش‌های داخلش؛ گزارش‌ها تکمه‌ای، گروه‌به‌گروه */

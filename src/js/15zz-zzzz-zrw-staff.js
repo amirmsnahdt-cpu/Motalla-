@@ -145,7 +145,7 @@ ACT.whSave=async()=>{const h=WH.set.h;for(const w of h.w)if(whM(w.f)===whM(w.t))
 /* ================= حضور و غیاب ================= */
 const ATD={cfg:null,today:[],last:null,pos:null,err:'',wid:null,busy:0,day:'',t:0,need:false,skip:false};
 const atdGeoOk=()=>!!navigator.geolocation&&!(/MotallaAndroid/.test(navigator.userAgent)&&!(window.AndroidBridge&&AndroidBridge.geoOk));
-async function atdPull(){if(!TOKEN)return null;try{const j=await api('/api/att');ATD.cfg=j.cfg;ATD.today=j.today||[];ATD.last=j.last;ATD.day=j.day;ATD.t=Date.parse(j.t)-Date.now();ATD.need=!!j.need;if(!ATD.need)ATD.skip=false;ATD.req=j.req||null;if(j.arv!=null)ATD.arv=j.arv;try{atrSeen()}catch(e){}try{atgCheck()}catch(e){}try{LS.setItem('m_atd',JSON.stringify({cfg:j.cfg,last:j.last,me:ME&&ME.id}))}catch(e){}try{homeAtdPaint()}catch(e){}try{atdPre()}catch(e){}return j}catch(e){return null}}
+async function atdPull(){if(!TOKEN)return null;try{const j=await api('/api/att');ATD.cfg=j.cfg;ATD.today=j.today||[];ATD.last=j.last;ATD.day=j.day;ATD.t=Date.parse(j.t)-Date.now();ATD.need=!!j.need&&secOk('x:attAsk');if(!ATD.need)ATD.skip=false;ATD.req=j.req||null;if(j.arv!=null)ATD.arv=j.arv;try{atrSeen()}catch(e){}try{atgCheck()}catch(e){}try{LS.setItem('m_atd',JSON.stringify({cfg:j.cfg,last:j.last,me:ME&&ME.id}))}catch(e){}try{homeAtdPaint()}catch(e){}try{atdPre()}catch(e){}return j}catch(e){return null}}
 try{const c=JSON.parse(LS.getItem('m_atd')||'null');if(c){ATD.cfg=c.cfg;if(ME&&c.me===ME.id)ATD.last=c.last||null}}catch(e){}
 const atdIn=()=>!!(ATD.last&&ATD.last.kind==='in'&&Date.now()-Date.parse(ATD.last.at)<20*3600e3);
 function atdDist(){const c=ATD.cfg,p=ATD.pos;if(!c||c.lat==null||!p)return null;const R=Math.PI/180,x=Math.sin((p.lat-c.lat)*R/2)**2+Math.cos(c.lat*R)*Math.cos(p.lat*R)*Math.sin((p.lng-c.lng)*R/2)**2;return 6371000*2*Math.atan2(Math.sqrt(x),Math.sqrt(1-x))}
@@ -340,7 +340,7 @@ function atgShow(){let G=$('atg');if(G)return;try{closeSheet()}catch(e){}G=docum
 function atgClose(ok){const G=$('atg');if(!G)return;document.documentElement.classList.remove('atgon');atdWatch(false);clearInterval(ATD.tk);
   if(ok&&!RM()&&G.animate){G.classList.add('ok');G.animate([{opacity:1},{opacity:0,transform:'scale(1.04)'}],{duration:380,delay:250,easing:'ease-in',fill:'forwards'}).onfinish=()=>G.remove()}else G.remove()}
 ACT.atgLater=()=>{ATD.skip=true;atgClose()};
-ACT.atgRe=async()=>{if(!atdPosOk())ACT.atdRetry();const j=await atdPull();if(!j)toast('اتصال به سرور برقرار نشد',true);else if(!ATD.need)toast('ورود شما ثبت شده است ✓')};
+ACT.atgRe=async()=>{if(!atdPosOk())ACT.atdRetry();const j=await atdPull();if(!j)toast('اتصال به سرور برقرار نشد',true);else if(!ATD.need)toast(atdIn()?'ورود شما ثبت شده است ✓':'درخواست ثبت ورود غیرفعال است')};
 /* ---------- صفحه مدیر: تنظیم موقعیت و گزارش حضور ---------- */
 FULLP.add('att');SLIDEP.add('att');TITLES.att='حضور و غیاب';PARENT.att='home';
 const ATP={rows:null,users:[],pr:'td',sel:null,ld:0,geo:0};

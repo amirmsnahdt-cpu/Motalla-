@@ -562,6 +562,13 @@ test('چند بازه بسته، انتخاب کاربر برای هر بازه�
   assert.equal(g.j.need, true, 'asks again after the period');
   assert.equal((await api('/api/att', { token: staff })).j.today.filter(x => x.by === 'ساعت کاری').length, 1, 'only once');
   assert.equal((await api('/api/att', { token: admin })).j.need, false, 'admin not asked');
+  const orig = (await api('/api/me', { token: staff })).j.user.perms;
+  for (const hide of [true,false]) {
+    const perms = hide ? [...orig, 'x:attAsk'] : orig;
+    assert.equal((await api('/api/users/' + sid, { method:'PATCH', token:admin, body:{perms} })).status,200);
+    assert.equal((await api('/api/att', {token:staff})).j.need,!hide);
+    assert.equal((await api('/api/att/list', {token:staff})).status,403);
+  }
   await api('/api/att/cfg', { method: 'POST', token: admin, body: { ask: false } });
   assert.equal((await api('/api/att', { token: staff })).j.need, false, 'ask off');
   assert.equal((await api('/api/att', { token: staff })).j.cfg.ask, false);

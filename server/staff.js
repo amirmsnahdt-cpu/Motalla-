@@ -119,7 +119,7 @@ CREATE TABLE IF NOT EXISTS chat_reads(chat INTEGER NOT NULL, uid INTEGER NOT NUL
   const autoAll = () => { try { const h = hGet(); if (h.on) for (const u of userAll.all()) if (u.active) autoOut(u, Date.now(), h); } catch (e) { } };
   setInterval(autoAll, 120e3).unref?.();
   /* آیا اول برنامه باید ثبت ورود بخواهد؟ از آخرین باز شدن (پایان آخرین بازه بسته، یا اول امروز) هیچ ثبتی نیست و الان داخل نیست */
-  function attNeed(u, ms = Date.now()) { const a = aGet(), h = hGet(); if (!u || !a.on || a.ask === false || !isNum(a.lat)) return false;
+  function attNeed(u, ms = Date.now()) { const a = aGet(), h = hGet(); if (!u || (u.role !== 'admin' && may(u, 'x:attAsk')) || !a.on || a.ask === false || !isNum(a.lat)) return false;
     if (u.role === 'admin' && !(h.on && h.w.some(w => inW(w, u)))) return false; if (offFor(u, ms)) return false;
     const T = teh(ms), E = Math.max(tms(T.d, '00:00'), ...wEdges(h, u, ms - 2 * 864e5, ms, 'e')), last = qa.last.get(u.id);
     if (!last) return true; const at = Date.parse(last.at); if (last.kind === 'in' && ms - at < 20 * 3600e3) return false; return at < E; }

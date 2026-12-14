@@ -135,6 +135,22 @@ try {
         render(0.5,0).includes('فی تمام‌شده هر گرم')||render(0.5,1,'پولی').includes('فی تمام‌شده هر گرم'))
       throw Error('فی تمام‌شده قلک');
   });
+  // v129.3 نرخ خام، درصد و فی نهایی
+  if (!STYLES) await page.evaluate(() => {
+    const {c,t}=invSample('sale');
+    Object.assign(t,{items:[],rate:24632000,pays:[]});
+    for(const [x,unit] of [[{t:'sell',cat:'قلک',pul:true,pp:.5,w:.2,amT:4960000},24800000],
+      [{t:'buy',cat:'متفرقه',w:1.95,amT:47600000},24410256],[{t:'buy',cat:'آبشده',w:10.01,amT:242000000},24175824]]){
+      Object.assign(x,{ay:750,a:'gold'});
+      const C=xrCalc(x,t.rate);
+      t.xr=[{...x,...C}];t.total=C.amount;
+      const h=invDoc(c,t,{S:{g18:0,mz:0}}),d=xrDet(x,C,t.rate);
+      if(!h.includes(fmt(unit))||!h.includes(fmt(t.rate))||!d.includes(fmt(unit))||!d6Spec(d).includes('gramFinal'))throw Error('فی '+x.cat+' '+d);
+      if(x.pp&&!(h.indexOf('فی خام هر گرم')<h.indexOf('سود درصدی')&&h.indexOf('سود درصدی')<h.indexOf('فی تمام‌شده هر گرم')))throw Error('ترتیب نرخ‌ها');
+      if(!x.pp&&invDoc(c,t,{S:{buyRate:0}}).includes('فی تمام‌شده هر گرم'))throw Error('کلید خرید');
+    }
+    if(xrGramRates({a:'gold',t:'buy'},{amount:25709000},t.rate))throw Error('بدون وزن');
+  });
   // v128.7 حواله دوطرفه، اصلاح یک‌طرفه و ثابت ماندن موجودی فیزیکی
   if (!STYLES) await page.evaluate(() => {
     const a = {id:nid++, name:'حساب آزمایش اول', txs:[]};
