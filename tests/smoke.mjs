@@ -47,6 +47,34 @@ try {
       return [...document.querySelectorAll('body *')].map(el => { const c = getComputedStyle(el); return el.tagName + '.' + el.className + '|' + props.map(p => c.getPropertyValue(p)).join(';'); });
     });
   }
+  // v128.7 حواله دوطرفه، اصلاح یک‌طرفه و ثابت ماندن موجودی فیزیکی
+  if (!STYLES) await page.evaluate(() => {
+    const a = {id:nid++, name:'حساب آزمایش اول', txs:[]};
+    const b = {id:nid++, name:'حساب آزمایش دوم', txs:[]};
+    custs.push(a,b);
+    for (const dir of ['out','in']) {
+      const sign = dir === 'out' ? -1 : 1;
+      const methods = dkFixed(dir).filter(x=>x.g==='m').map(x=>x.id);
+      if (methods[0]!=='m:cust'||methods[1]!=='h:g') throw Error('جای حواله در فهرست');
+      sv = svBlank(a.id);
+      sv.xr.push(xrNew(dir,'gold',{hv:1,cat:'حواله',cuId:b.id,cuName:b.name,ay:740,w:1.5}),
+        xrNew(dir,'gold',{ga:1,cat:sign<0?'کسر طلا':'اضافه طلا',why:'اصلاح حساب',ay:750,w:0.125}));
+      sv.pays.push({m:'cust',cuId:b.id,cuName:b.name,amount:sign*750000},
+        {m:'adj',why:'اصلاح حساب',amount:sign*20000});
+      const {t} = svCommit();
+      const other = b.txs.filter(x=>x.lk?.tx===t.id&&!x.del);
+      if (txD(t).g!==sign*1.605||txD(t).r!==sign*770000||other.length!==2||
+          other.reduce((s,x)=>s+txD(x).g,0)!==-sign*1.48||
+          other.reduce((s,x)=>s+txD(x).r,0)!==-sign*750000) throw Error('مانده حواله '+dir);
+      sv = invSv(a,t);
+      if (svTot().ge!==t.ge||!invDoc(a,t).includes(t.xr[1].cat)) throw Error('ویرایش یا چاپ اصلاح طلا');
+      sv = null;
+    }
+    gdStockAll(null,(_k,_w,_n,_at,_dt,ctx)=>{
+      if (ctx?.c===a||ctx?.c===b) throw Error('اثر حواله یا اصلاح بر موجودی');
+    });
+    if ([a,b].some(c=>cuBal(c).R||cuBal(c).G)) throw Error('مانده نهایی حساب‌ها');
+  });
   if (STYLES) fs.writeFileSync(STYLES, JSON.stringify(out));
 } catch (e) { fail.push(String(e && e.stack || e)); }
 finally { if (browser) await browser.close(); srv.kill(); fs.rmSync(DATA, { recursive: true, force: true }); }

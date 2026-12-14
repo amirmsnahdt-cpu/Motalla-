@@ -487,5 +487,5 @@ async function invImgLoad(t){if(!t)return;const K=[];[...(t.xr||[]),...(t.items|
 function invHold(p){try{let h='',b='';
   if(p.m==='dep'){const e=typeof depEnt==='function'?depEnt(p):null;if(!e)return '';h=holdOf(e);if(!h&&e.splitOf!=null)h=holdOf(entries.find(z=>String(z.id)===String(e.splitOf)));b=e.iban?(ibanBank(e.iban)||''):(e.bank||'');
     if(h&&nzName(h)===nzName(typeof depName==='function'?depName(p):''))h=''}
-  else if(p.m==='cust'&&pAmt(p)<0&&typeof cuIbL==='function'){const c=CU().find(z=>String(z.id)===String(p.cuId)),L=c?cuIbL(c):[];if(L.length===1&&L[0].h&&nzName(L[0].h)!==nzName(c.name||'')){h=L[0].h;b=L[0].d?(ibanBank('IR'+L[0].d)||''):''}}
+  /* v128.7 خواسته صاحب اپ: صاحب حساب گیرنده حواله */else if((p.m==='cust'||p.m==='lnk'&&p.lm==='cust')&&pAmt(p)>0&&typeof cuIbL==='function'){const c=CU().find(z=>String(z.id)===String(p.cuId)),L=c?cuIbL(c):[];if(L.length===1&&L[0].h&&nzName(L[0].h)!==nzName(c.name||'')){h=L[0].h;b=L[0].d?(ibanBank('IR'+L[0].d)||''):''}}
   if(!h)return '';b=String(b||'').replace(/^بانک\s*/,'');return ' · صاحب حساب «'+esc(h)+'»'+(b?' · بانک '+esc(b):'')}catch(e){return ''}}

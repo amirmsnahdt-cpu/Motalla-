@@ -8492,3 +8492,9 @@ html.lowfx :is(#sheet,#view,.cdw) .eqt,.rdw.noan .eqt{animation:none}
 .dkRipple{width:34px;height:34px;margin:-17px;border-radius:50%;box-shadow:0 0 0 2px currentColor,inset 0 0 12px currentColor}
 @keyframes dkCore{0%{transform:none}30%,100%{transform:scale(.88)}}
 @keyframes dkBloom{0%{opacity:0;transform:scale(.1)}28%,72%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(.24)}}
+/* v128.7 خواسته صاحب اپ: واحد کسر و اضافه */
+.adjUnits{display:flex;gap:4px;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:3px;margin:6px 0 9px}
+.adjUnits button{border:0;flex:1;display:flex;align-items:center;justify-content:center;gap:7px;min-height:40px;font-size:13px;font-weight:750;border-radius:11px;color:inherit;background:transparent}
+.adjUnits svg{width:18px;height:18px}
+.adjUnits button[aria-pressed=true]{color:white;background:#2351cb}
+.adjUnits button[data-v=g][aria-pressed=true]{background:#906310}

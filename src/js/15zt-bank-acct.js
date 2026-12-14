@@ -8,7 +8,7 @@ function lnkMirror(c,t,p,no,now){const Y=custs.find(z=>String(z.id)===String(p.c
     pays:[{m:'lnk',lm:p.m,amount:-(+p.amount||0),cuId:c.id,cuName:cuName(c),...(p.why?{why:p.why}:{}),...(p.tn?{tn:p.tn}:{}),...(p.wt?{wt:1}:{}),...(p.okAt?{okAt:p.okAt,okBy:p.okBy}:{}),...(p.pat?{pat:p.pat,pby:p.pby}:{})}],
     note:'',lk:{cu:c.id,tx:t.id},at:now,by:who(),cn:cnNext(Y)};
   (Y.txs=Y.txs||[]).push(x);Y.lastAt=now;return x}
-const lnkLab=p=>{const out=pAmt(p)<0,bk=p.lm==='pos'?'کارتخوان':p.lm==='hav'?(out?'حواله به بانک':'حواله از بانک'):(out?'حواله به':'حواله از');return bk+' «'+(p.cuName||'')+'»'};
+const lnkLab=p=>{const out=pAmt(p)<0,bk=p.lm==='pos'?'کارتخوان':p.lm==='hav'?(out?'حواله به بانک':'حواله از بانک'):p.lm==='cust'?(out?'حواله از':'حواله به'):(out?'حواله به':'حواله از');return bk+' «'+(p.cuName||'')+'»'};
 /* سند طرف مقابل → سند اصلی (ویرایش و حذف فقط از همان‌جا، تا دو طرف همیشه یکی باشند) */
 function lkGoTx(t,why){if(t.pd){toast('«کارتخوان روز» خودکار از کارتخوان سندهای همان روز ساخته می‌شود؛ '+why+' از خود سند مشتری (روی هر ردیف بزنید)',true);return}
   if(t.bl){toast('این سند از «لیست واریز» آمده؛ '+why+' از خود لیست واریز',true);ldKey=t.date;go('lday');return}

@@ -161,7 +161,7 @@ function peerInOpts(q,skip){const nq=nzName(toEn(q||''));
   const A2=[];for(const o of oweAccts(q,skip)){A2.push(A.find(z=>String(z.v)===String(o.c.id)));if(o.D.length>1||(o.D.length&&o.f>0))for(const [x,l] of o.D)A2.push({v:'d'+x.id,t:cuName(o.c)+' · واریزی '+ddLab(ddK(x)),sub:[ddBk(x),o.D.length>1&&fullName(x)!==cuName(o.c)?fullName(x):''].filter(Boolean).join('، ')||'واریزی ارسال‌نشده',amt:fmt(l),lab:'بدهکاریم',ico:'bank',bk:x.iban?ibanBank(x.iban):'',cls:'c'})}
   const D2=oweDeps(q,skip).slice().sort((a,b)=>ddK(a[0])<ddK(b[0])?-1:ddK(a[0])>ddK(b[0])?1:0).map(([x,r])=>({v:'d'+x.id,t:fullName(x),sub:['واریزی '+payLab(PD(x)),ddBk(x)].filter(Boolean).join('، '),amt:fmt(r),lab:'بدهکاریم',ico:'bank',bk:x.iban?ibanBank(x.iban):'',cls:'c'}));
   /* با جستجو: بقیه مشتری‌ها هم (بدون طلب)، تا حواله به هر حسابی ممکن باشد */
-  const O=nq?CU().filter(c=>String(c.id)!==String(sv.cuId)&&!A.some(z=>String(z.v)===String(c.id))&&cuHit(c,nq,pDig(q||''))&&!cuDeps(c,skip).length&&!cuDepPend(c)).slice(0,8).map(c=>{const r=cuBal(c).R;return {v:c.id,t:cuName(c),sub:[c.grp||'',c.phone?toFa(c.phone):''].filter(Boolean).join('، ')||'حساب مشتری',amt:r?fmt(Math.abs(r)):'۰',lab:ourLab(r),ico:'user',cls:r<0?'d':'z'}}):[];
+  const O=nq?CU().filter(c=>String(c.id)!==String(sv.cuId)&&cuSeen(c)&&!A.some(z=>String(z.v)===String(c.id))&&cuHit(c,nq,pDig(q||''))&&!cuDeps(c,skip).length&&!cuDepPend(c)).slice(0,8).map(c=>{const r=cuBal(c).R;return {v:c.id,t:cuName(c),sub:[c.grp||'',c.phone?toFa(c.phone):''].filter(Boolean).join('، ')||'حساب مشتری',amt:r?fmt(Math.abs(r)):'۰',lab:ourLab(r),ico:'user',cls:r<0?'d':'z'}}):[];
   return [...A2.filter(Boolean),...D2,...O]}
 function peerInSet(p,v){const s=String(v||'');if(s[0]==='d'){const x=validated().find(z=>String(z.id)===s.slice(1));if(!x)return;p.m='dep';p.entId=x.id;p.entName=fullName(x);delete p.cuId;delete p.cuName;const r=depLeft(x,p.i);p.amount=Math.min(pyLeft(p)||r,r);return}
   const c=CU().find(z=>String(z.id)===s);if(!c)return;const f=cuFree(c,p.i),D=cuDeps(c,p.i);
@@ -208,7 +208,7 @@ function itDet(it,rate,tax,saved){const c=saved&&it.tot!=null?{gold:+it.gold||0,
     r?'مظنه: '+fmt(Math.round(r*MZK))+' تومان':'',c.gold?'بهای طلا: '+dtT(c.gold):'',c.tax?'مالیات: '+dtT(c.tax):'',shEff(it),
     it.lab?'آزمایشگاه '+esc(it.lab):'',it.ang?'انگ '+esc(it.ang):''].filter(Boolean).join(' · ')}
 function xrDet(x,C,rate){const g=x.a==='gold',m=x.t==='sell'||x.t==='buy',u=g?'گرم':((XA[x.a]||{}).u||'واحد'),ay=+x.ay||750,q=C.q!=null?C.q:x.q750!=null?+x.q750:(g?Math.round((+C.n||0)*ay/750*1000)/1000:C.n),r=+x.mz?(+x.mz)/MZK:(+rate||0),aj=C.q0!=null;
-  const nm={sell:'فروش',buy:'خرید',in:'دریافت',out:'پرداخت (تحویل)'}[x.t]||x.t,kn=g?(x.hv?(x.t==='in'?'حواله طلا به «':'حواله طلا از «')+(x.cuName||'')+'»':x.cat||'متفرقه'):((XA[x.a]||{t:x.a}).t);
+  const nm={sell:'فروش',buy:'خرید',in:'دریافت',out:'پرداخت (تحویل)'}[x.t]||x.t,kn=g?(x.ga?xrLab(x):x.hv?(x.t==='in'?'حواله طلا به «':'حواله طلا از «')+(x.cuName||'')+'»':x.cat||'متفرقه'):((XA[x.a]||{t:x.a}).t);
   /* قیمت طلا: با مظنه = هر گرم ۱۸ و عیار قیمت ۷۵۰؛ نرخ دستی هر گرم = همان نرخ با عیار خود ردیف */
   const pM=g&&(x.pgM||!r),pr=pM?+C.pg||0:r;
   return ['تشخیص: '+nm+(x.pul?' پولی':''),'شرح: '+esc(kn)+esc(dsP(x)),
@@ -226,7 +226,7 @@ function pyDet(p,txId){const s=pyDet0(p,txId),w=pyAtTx(p);return w?(s?w+' · '+s
 function pyDet0(p,txId){if(p.m==='dep')return depSub(p,txId);if(p.m==='chk')return chkDet(p);{const cd=cwDet(p,txId);if(cd)return cd}const a=pAmt(p),out=a<0,M=PM[p.m]||PM.cash,ch=p.chId&&custs.find(z=>String(z.id)===String(p.chId)),Y=p.cuId&&custs.find(z=>String(z.id)===String(p.cuId));
   return ['تشخیص: '+(out?'پرداخت':'دریافت'),'روش: '+(p.m==='wd'?'واریز بانکی (لیست واریزی)':p.m==='cust'?'حواله دوطرفه بین حساب‌ها':p.m==='nm'?'حواله دستی':M.t),'مبلغ: '+dtT(Math.abs(a)),
     p.srcId!=null?'حساب ما: '+esc(srcName(p.srcId)):'',ch?(p.m==='pos'?'کارتخوان: ':'حساب: ')+esc(ch.name):'',p.m==='wd'&&p.src?'از بانک: '+esc(p.src):'',p.m==='wd'&&p.nm?'تسویه از: '+esc(p.nm):'',
-    Y?(out?'به حساب: ':'از حساب: ')+esc(cuName(Y)):'',p.m==='nm'&&p.cuName?'طرف حواله: '+esc(p.cuName):'',p.m==='gold'?'وزن: '+wFmt(p.w)+' گرم':'',p.m==='gold'?'عیار: '+toFa(p.ay||750):'',
+    Y?((p.m==='cust'||p.lm==='cust')?(out?'از حساب: ':'به حساب: '):(out?'به حساب: ':'از حساب: '))+esc(cuName(Y)):'',p.m==='nm'&&p.cuName?'طرف حواله: '+esc(p.cuName):'',p.m==='gold'?'وزن: '+wFmt(p.w)+' گرم':'',p.m==='gold'?'عیار: '+toFa(p.ay||750):'',
     p.m==='off'?'صفر کردن مانده':'',p.tn?'پیگیری '+esc(p.tn):'',p.rv&&p.rv.t?(p.rv.t==='ok'?'رسید بررسی شد · مبلغ درست':'رسید تأیید شد'):'',p.note?'توضیح: '+esc(p.note):''].filter(Boolean).join(' · ')}
 /* دکمه‌های زیر جزئیات دریافت/پرداخت: حواله دوطرفه → حساب و ردیف طرف مقابل؛ واریز بانکی → خود واریزی */
 /* v104.1: حواله مشتری به مشتری در انتظار تأیید — نوار زرد با دکمه تأیید (در سند ثبت‌شده؛ هر دو طرف) و خط «تأیید شد» بعد از آن */
