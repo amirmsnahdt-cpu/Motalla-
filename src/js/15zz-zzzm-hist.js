@@ -162,12 +162,12 @@ function hsRowH(x,no){const m=hsMeta(x),E=HSEV[m.ev],id=String(x.id),dn=!x._s&&t
   const LL=m.L.length?m.L.map(z=>hsLn(z,m)):m.D.map(z=>`<span class="hs9y c-i">${z[0]?`<i>${esc(z[0])}</i>`:''}<span><b>${esc(z[1])}</b></span></span>` );
   const sub=m.s&&m.s!==x.summary&&!what.includes(m.s)?m.s:'';
   const st=x._s?'':x.undone?'<em class="hs9a u">لغو شد</em>':pend?'<em class="hs9a q">در صف ارسال</em>':dn?`<em class="hs9a ok">${ic('check')}وارد شد</em>`:canAct('tlChk')?`<button type="button" class="hs9a w" data-act="tlChk" data-ev="${esc(x.id)}" aria-label="وارد سیستم حسابداری شد">${ic('clock')}وارد نشده</button>`:`<em class="hs9a w">${ic('clock')}وارد نشده</em>`;
-  const focus=hsFocus(x,m),icon=m.tags.photo&&HS.kind==='photo'?'cam':m.k==='doc'?'inv':m.k==='bank'?'bank':m.k==='acc'?'user':'list';
+  const focus=hsFocus(x,m),icon=m.tags.photo&&HS.kind==='photo'?'cam':m.tags.buy?'skBar':m.tags.sell?'tag':m.k==='doc'?'inv':m.k==='bank'?'bank':m.k==='acc'?'user':'list';
   const inner=`<div class="hs9r hfrow e-${m.ev}${x.undone?' und':''}${nw?' hs9new':''}${op?' op':''}" data-no="${no}" style="--ec:var(${({n:'--ok',e:'--warn',d:'--red'})[m.ev]||'--mut'})">
     <button class="hfmain" data-act="hsGo" data-ev="${esc(id)}"><span class="hficon">${ic(icon)}</span><span><b>${esc(what)}</b><small>${esc([sub,m.r&&!what.includes(String(m.r))?m.r:''].filter(Boolean).join(' · ')||HSK[m.k]||lab)}</small></span><time>${hm(x.ts)}</time></button>
     ${focus?`<button class="hffocus" data-act="hsOp" data-ev="${esc(id)}" aria-expanded="${op}"><span>${esc(focus)}</span>${LL.length>1?`<em>${op?'بستن':fmt(LL.length)+' مورد'}</em>`:''}${ic('chev')}</button>`:''}
     ${op?`<div class="hs9x">${LL.join('')}</div>`:''}
-    <div class="hffoot"><span>${esc(x.user||'—')}</span><small>${m.au?'خودکار':esc(lab)}</small>${st}<button class="hfplay" data-act="hsPlay" data-ev="${esc(id)}" aria-label="پخش بازسازی فعالیت"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2L14 8 4 14Z"/></svg>۶ ثانیه</button></div></div>`;
+    <div class="hffoot"><span>${esc(x.user||'—')}</span><small>${m.au?'خودکار':esc(lab)}</small>${st}${x.bill?.film&&(isAdmin()||ME?.id===x.bill.film.uid)&&Date.now()-Date.parse(x.ts)<604800000?`<button class="hfplay" data-act="hsPlay" data-ev="${esc(id)}">${ic('dcVideo')} فیلم سند</button>`:''}</div></div>`;
   const R=x._s||x.undone?[]:dn?[['tlUn','لغو تأیید','undo','#6b7385']]:[['tlChk','وارد شد','check','#178049']],Lf=[['tlOpen','جزئیات','inv','#3b6fd6']];
   /* قد تقریبی ردیف برای وقتی بیرون از دید است (content-visibility): برگشت به همان‌جای اسکرول دقیق‌تر می‌شود */const est=130+(op?LL.length*22:0);
   return swW(inner,{r:R,l:Lf,data:{ev:x.id}}).replace('class="swr','style="contain-intrinsic-size:auto '+est+'px" class="swr')}

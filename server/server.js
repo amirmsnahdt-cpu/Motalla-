@@ -30,6 +30,11 @@ const SESSION_DAYS = 30;   // بعد از ۳۰ روز یک بار نام کار�
 const ALLOWED_ORIGINS = new Set(['https://raw.githack.com', ...(process.env.EXTRA_ORIGINS || '').split(',').filter(Boolean)]);
 const COLLS = new Set(['entries', 'sources', 'batches', 'creds', 'custs', 'trash', 'audit', 'drafts']);
 
+const films = new DatabaseSync(path.join(DATA_DIR,'doc-films.sqlite')), filmTTL=7*86400000;
+films.exec('CREATE TABLE IF NOT EXISTS clips(k TEXT PRIMARY KEY,uid INTEGER,at INTEGER,type TEXT,body BLOB)');
+function pruneFilms(){films.prepare('DELETE FROM clips WHERE at<=?').run(Date.now()-filmTTL)}
+pruneFilms();
+setInterval(pruneFilms,3600000).unref();
 const db = new DatabaseSync(path.join(DATA_DIR, 'motalla.db'));
 db.exec(`
 PRAGMA journal_mode=WAL;
@@ -889,6 +894,29 @@ async function handle(req, res) {
   { const oh = ST.offFor(me); if (oh && !ST.OPEN.test(p)) return send(res, 423, { error: ST.offMsg(oh), off: oh }); }
   if (p === '/api/hours' || p === '/api/att' || p.startsWith('/api/att/') || p.startsWith('/api/chat/')) { const r = await ST.handle(req, res, p, url, me); if (r !== false) return; }
 
+  /* v129.5 خواسته صاحب اپ: فیلم سند خصوصی، جدا از تصاویر مشترک و پشتیبان حساب‌ها */
+  const film = /^\/api\/doc-film\/([a-f0-9]{32})$/.exec(p);
+  if (film) {
+    const key = film[1];
+    if (req.method === 'POST') {
+      if (!hasPerm(me,'doc') && !hasPerm(me,'docEd')) return bad(res,403,'دسترسی ثبت سند ندارید');
+      const type = String(req.headers['content-type']||'').split(';')[0];
+      if (!['video/mp4','video/quicktime','video/webm'].includes(type)) return bad(res,415,'قالب فیلم');
+      const bytes = await readRaw(req,8388608);
+      if (bytes.length<12 || (type==='video/webm'?bytes.readUInt32BE(0)!==0x1a45dfa3:bytes.toString('ascii',4,8)!=='ftyp')) return bad(res,400,'فیلم نامعتبر');
+      if (films.prepare('SELECT coalesce(sum(length(body)),0) AS n FROM clips').get().n+bytes.length>512*1048576) return bad(res,507,'فضای فیلم پر است');
+      const saved=films.prepare('INSERT OR IGNORE INTO clips VALUES(?,?,?,?,?)').run(key,me.id,Date.now(),type,bytes);
+      if (!saved.changes) return bad(res,409,'فیلم تکراری');
+      return send(res,200,{ok:true});
+    }
+    if (req.method==='GET' && hasPerm(me,'hist')) {
+      const row=films.prepare('SELECT type,body FROM clips WHERE k=? AND at>? AND (uid=? OR ?=1)').get(key,Date.now()-filmTTL,me.id,me.role==='admin'?1:0);
+      if(!row)return bad(res,404,'فیلم در دسترس نیست');
+      res.writeHead(200,{'Content-Type':row.type,'Cache-Control':'private, no-store','Content-Length':row.body.length});
+      return res.end(row.body);
+    }
+    return bad(res,403,'دسترسی ندارید');
+  }
   if (p === '/api/gold' && req.method === 'GET') { const g = await goldGet(); return g ? send(res, 200, g) : bad(res, 503, 'قیمت بازار الان در دسترس نیست'); }
   if (p === '/api/me' && req.method === 'GET') return send(res, 200, { user: pubUser(me), app: APP_VER });
   if (p === '/api/logout' && req.method === 'POST') { q.delSession.run(a.tokenHash); return send(res, 200, { ok: true }); }

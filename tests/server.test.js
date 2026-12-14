@@ -741,3 +741,14 @@ test('رزرو هم‌زمان کد چاپ، تکرار چاپ و ثبت معک�
   }
   assert.equal((await reserve({ref:'c'.repeat(32),max:1000})).j.no,3917);
 });
+
+test('فیلم سند خصوصی است و پیوست قبلی جایگزین نمی‌شود',async()=>{
+  const url=base+'/api/doc-film/'+'ab'.repeat(16);
+  const bytes=Buffer.from('1a45dfa3000000000000000000000000','hex');
+  const get=token=>fetch(url,{headers:{Authorization:'Bearer '+token}});
+  const post=token=>fetch(url,{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'video/webm'},body:bytes});
+  assert.equal((await post(admin)).status,200);
+  assert.equal((await post(admin)).status,409);
+  assert.equal((await get(viewer)).status,404);
+  assert.deepEqual(Buffer.from(await (await get(admin)).arrayBuffer()),bytes);
+});

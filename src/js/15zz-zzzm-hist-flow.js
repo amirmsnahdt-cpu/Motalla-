@@ -42,42 +42,96 @@ function hsFocus(x,m){
   const z=m.L.find(v=>/عکس|رسید/.test(v[4])&&HS.kind==='photo')||m.L.find(v=>v[4]==='ردیف')||m.L[0];
   return z?[z[4],z[6]||z[5]].filter(Boolean).join(' · '):m.D.map(p=>p.join(' ')).join(' · ')
 }
-function hsReplay(x){
-  const m=hsMeta(x),title=hsTitle(x,m),name=m.s||HSK[m.k]||'فعالیت',tag=HSEV[m.ev][0];
-  const change=m.L.find(z=>z[5]&&z[6]),rows=m.L.filter(z=>z[4]==='ردیف');
-  const entries=m.L.length?m.L.map(z=>[z[4],z[6]||z[5]]):m.D;
-  const line=([k,v])=>`<div><small>${esc(k)}</small><b>${esc(v||'—')}</b></div>`;
-  const frame=(i,t,content)=>`<section class="hfstep" data-step="${i}"><strong>${t}</strong>${content}</section>`;
-  const one=frame(0,'فعالیت ثبت‌شده',line(['کاربر',x.user||'—'])+line(['زمان',hsD(isoOfTs(x.ts))+' · '+hm(x.ts)])+line(['موضوع',title]));
-  const two=change?frame(1,'قبل از تغییر',line([change[4],change[5]])):frame(1,rows.length?'ردیف‌های سند':'جزئیات فعالیت',(rows.length?rows.map(z=>[z[4],z[6]||z[5]]):entries).slice(0,3).map(line).join('')||line(['','جزئیات بیشتری ذخیره نشده']));
-  const end=entries.filter(r=>r[0]!=='ردیف').slice(-2);
-  const three=frame(2,change?'بعد از تغییر':'نتیجه',change?line([change[4],change[6]]):line([tag,title])+(end.length?end.map(line).join(''):line(['وضعیت',x.undone?'لغو شد':'در تاریخچه ثبت شد'])));
-  return `<div class="sh-h"><div><b>مرور فعالیت</b><small class="shsub">بازسازی از تاریخچه · ۶ ثانیه</small></div><button class="x" data-act="close" aria-label="بستن">×</button></div>
-    <div id="hfplayer"><div class="hfscreen"><header>${ic(m.tags.photo?'cam':m.k==='doc'?'inv':'list')}<b>${esc(name)}</b><span>${esc(m.r)}</span></header>${one+two+three}</div>
-    <div class="hfcontrols"><button data-act="hsPause"></button><input type="range" id="hfseek" min="0" max="6000" step="10" value="0" dir="ltr" aria-label="زمان پخش"><span id="hftime" dir="ltr"></span></div>
-    <button class="hffull" data-act="hsDetails" data-ev="${esc(x.id)}">همه جزئیات فعالیت ${ic('chev')}</button></div>`
+/* v129.5 خواسته صاحب اپ: ضبط اختیاری تب همین سند، یا پیوست ضبط گوشی. هیچ فایلی در همگام‌سازی عمومی قرار نمی‌گیرد. */ const dcClips=new WeakMap(),dcMark=globalThis.crypto?.randomUUID?.();
+let dcLive=null;
+const dcSupported=!!(dcMark&&window.MediaRecorder&&navigator.mediaDevices?.getDisplayMedia&&navigator.mediaDevices?.setCaptureHandleConfig);
+IC.dcVideo='<rect x="3" y="6" width="12" height="12" rx="3"/><path d="M15 10l6-3v10l-6-3"/>';
+function dcBar(){
+  const clip=dcClips.get(sv),live=dcLive&&dcLive.doc===sv;
+  return `<button type="button" class="dcbar${live?' live':''}" data-act="${live?'dcStop':'dcOpen'}">${ic('dcVideo')}${live?'در حال ضبط · توقف':clip?'فیلم پیوست شد · بازبینی':'فیلم فعالیت سند'}${ic(live?'x':'chev')}</button>`
 }
-ACT.hsDetails=d=>{if(!hsRange().some(x=>String(x.id)===String(d.ev)))return;closeSheet();ACT.tlOpen(d)};
-ACT.hsPlay=d=>{
-  const x=hsRange().find(z=>String(z.id)===String(d.ev));if(!x)return;
-  sheet(hsReplay(x));
-  const root=$('hfplayer'),bar=$('hfseek'),tm=$('hftime'),btn=root.querySelector('button'),frames=root.querySelectorAll('.hfstep');
-  let at=0,start=0,raf=0,playing=false,idx=-1;
-  function paint(){
-    const next=Math.min(2,Math.floor(at/2000));
-    if(next!==idx){idx=next;frames.forEach((f,i)=>f.hidden=i!==idx)}
-    bar.value=at;tm.textContent=toFa(Math.floor(at/1000))+' / ۶';
-    const label=playing?'مکث':at>=6000?'تکرار':'پخش';if(btn.textContent!==label)btn.textContent=label
+function dcPaint(){const el=$('dcBox');if(el&&sv)el.innerHTML=dcBar()}
+function dcPreview(blob){
+  const v=$('dcPlayer');if(!v)return;
+  const url=URL.createObjectURL(blob);v.src=url;
+  const end=()=>{if(v.isConnected&&!$('ov')?.classList.contains('hide'))return;v.pause();v.removeAttribute('src');URL.revokeObjectURL(url);observer.disconnect()};
+  const observer=new MutationObserver(end);observer.observe($('ov'),{childList:true,subtree:true,attributes:true,attributeFilter:['class']});
+  v.onerror=()=>{if(v.isConnected)toast('پخش این قالب روی گوشی ممکن نیست',true)}
+}
+ACT.dcOpen=()=>{
+  const doc=sv,clip=dcClips.get(doc);if(!doc||!ME)return;
+  sheet(`<div class="sh-h"><b>فیلم فعالیت سند</b><button class="x" data-act="close">×</button></div><div class="dcbody"><p>با ثبت دستی یا خودکار سند، فیلم برای شما و مدیر کل در تاریخچه تا ۷ روز قابل پخش است. فقط صفحهٔ همین سند را بدون اطلاعات شخصی اضافه ضبط کنید.</p>
+    ${clip?'<video id="dcPlayer" controls playsinline></video><button data-act="dcRemove">حذف پیوست</button>':`${dcSupported?`<button data-act="dcStart">${ic('dcVideo')} ضبط همین تب · حداکثر ۱۲ ثانیه، بدون صدا</button>`:''}
+    <p>روی گوشی از «ضبط صفحه» استفاده کنید. فیلم کوتاه را پیش از ثبت، اینجا انتخاب کنید. صدای فایل انتخابی هم ارسال می‌شود.</p>
+    <label>${ic('plus')} انتخاب فیلم گوشی · تا ۸ مگابایت<input id="dcFile" type="file" accept="video/mp4,video/webm,video/quicktime" hidden></label>`}</div>`);
+  if(clip){dcPreview(clip.blob);return}
+  $('dcFile').onchange=e=>{
+    const f=e.target.files[0];if(!f||sv!==doc)return;
+    if(!['video/mp4','video/webm','video/quicktime'].includes(f.type)||f.size>8388608||!f.size)return toast('فیلم MP4، MOV یا WebM تا ۸ مگابایت انتخاب کنید',true);
+    dcClips.set(doc,{blob:f,uid:ME.id,source:'file'});dcPaint();ACT.dcOpen()
   }
-  function tick(now){
-    if(!root.isConnected||$('ov').classList.contains('hide'))return;
-    at=Math.min(6000,Math.max(0,now-start));playing=at<6000;paint();if(playing)raf=requestAnimationFrame(tick)
-  }
-  root.togglePlay=()=>{cancelAnimationFrame(raf);playing=!playing;if(playing){if(at>=6000)at=0;start=performance.now()-at;raf=requestAnimationFrame(tick)}paint()};
-  bar.oninput=()=>{cancelAnimationFrame(raf);playing=false;at=+bar.value;paint()};
-  if(matchMedia('(prefers-reduced-motion: reduce)').matches)paint();else root.togglePlay()
 };
-ACT.hsPause=()=>$('hfplayer')?.togglePlay();
+ACT.dcRemove=()=>{dcClips.delete(sv);closeSheet();dcPaint()};
+function dcFinish(a,discard=false){
+  if(!a)return;
+  if(discard)a.discard=true;
+  clearInterval(a.timer);if(a.rec.state!=='inactive')a.rec.stop();
+  a.track.stop()
+}
+ACT.dcStop=()=>dcFinish(dcLive);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)dcFinish(dcLive)});
+window.addEventListener('pagehide',()=>dcFinish(dcLive,true));
+ACT.dcStart=async()=>{
+  if(dcLive||!sv||!dcSupported||cur!=='sell')return;
+  const doc=sv,uid=ME.id,md=navigator.mediaDevices;let stream;
+  try{
+    md.setCaptureHandleConfig({handle:dcMark,permittedOrigins:[location.origin]});
+    stream=await md.getDisplayMedia({video:{displaySurface:'browser',frameRate:12},audio:false,preferCurrentTab:true,selfBrowserSurface:'include',surfaceSwitching:'exclude'});
+    const track=stream.getVideoTracks()[0];
+    if(track.getCaptureHandle?.()?.handle!==dcMark||sv!==doc||cur!=='sell'||ME?.id!==uid||dcLive)throw Error();
+    const rec=new MediaRecorder(stream,{videoBitsPerSecond:900000}),parts=[],a={doc,track,rec,uid,start:Date.now()};
+    a.done=new Promise(resolve=>{
+      rec.ondataavailable=e=>{if(e.data.size)parts.push(e.data)};
+      rec.onerror=()=>dcFinish(a,true);
+      rec.onstop=()=>{
+        clearInterval(a.timer);track.stop();if(dcLive===a)dcLive=null;
+        const blob=new Blob(parts,{type:rec.mimeType.split(';')[0]});
+        const ok=!a.discard&&uid===ME?.id&&blob.size>0&&blob.size<=8388608;
+        const clip=ok?{blob,uid,source:'tab'}:null;
+        if(ok&&!a.committed)dcClips.set(doc,clip);
+        if(!ok&&!a.discard)toast('ضبط فیلم کامل نشد',true);
+        resolve(clip);dcPaint()
+      }
+    });
+    track.onended=()=>dcFinish(a);track.oncapturehandlechange=()=>dcFinish(a,true);
+    closeSheet();rec.start();dcLive=a;dcPaint();
+    a.timer=setInterval(()=>{if(sv!==doc||cur!=='sell'||ME?.id!==uid||document.hidden||Date.now()-a.start>=12000)dcFinish(a)},150)
+  }catch(e){stream?.getTracks().forEach(t=>t.stop());toast('ضبط شروع نشد. فقط تب همین سند را انتخاب کنید.',true)}
+};
+function dcCommit(doc){
+  const a=dcLive?.doc===doc?dcLive:null,clip=dcClips.get(doc);
+  if(!ME||(!clip&&!a)||(a||clip).uid!==ME.id||!TOKEN)return;
+  const key=Array.from(crypto.getRandomValues(new Uint8Array(16)),v=>v.toString(16).padStart(2,'0')).join(''),token=TOKEN;
+  dcClips.delete(doc);
+  if(a){a.committed=true;dcFinish(a)}
+  Promise.resolve(a?a.done:clip).then(async v=>{
+    if(!v||TOKEN!==token)throw Error();
+    const r=await fetch(API_BASE+'/api/doc-film/'+key,{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':v.blob.type},body:v.blob});
+    if(!r.ok)throw Error()
+  }).catch(()=>toast('فیلم ارسال نشد؛ وضعیت ثبت سند را جداگانه بررسی کنید',true));
+  return {key,uid:ME.id,source:a?'tab':clip.source}
+}
+ACT.hsPlay=async d=>{
+  const x=hsRange().find(v=>String(v.id)===String(d.ev)),f=x?.bill?.film;
+  if(!f||!can('hist')||!/^([a-f0-9]{32})$/.test(f.key))return;
+  sheet(`<div class="sh-h"><div><b>فیلم سند ${esc(toFa(x.bill.no))}</b><small class="shsub">${esc(x.user)} · ${hm(x.ts)} · ${f.source==='tab'?'ضبط تب':'پیوست کاربر'}</small></div><button class="x" data-act="close">×</button></div><div class="dcbody"><p id="dcMsg">در حال دریافت فیلم…</p><video controls playsinline id="dcPlayer"></video></div>`);
+  const msg=$('dcMsg');
+  try{
+    const r=await fetch(API_BASE+'/api/doc-film/'+f.key,{headers:{Authorization:'Bearer '+TOKEN},cache:'no-store'});
+    if(!r.ok)throw Error();
+    const blob=await r.blob();if(msg!==$('dcMsg'))return;msg.remove();dcPreview(blob)
+  }catch(e){msg.textContent='فیلم در دسترس نیست یا زمان نگهداری آن تمام شده است.'}
+};
 function hsPhotoLog(out,a,b,k,nm,ref,l){
   const {add,del}=hsPicDiff(a,b);if(!add&&!del)return;
   hsP(out,a?'e':'n',k,nm,ref,k==='doc'?'عکس سند':'عکس رسید','',[add?fmt(add)+' عکس اضافه شد':'',del?fmt(del)+' عکس حذف شد':''].filter(Boolean).join(' · '),l)

@@ -11,7 +11,7 @@ function pyOkP(p,k,c){if(!p)return '';const s=String(k||'')[0]==='s';let st='';
   if(p.m==='dep'){const tx=s?(sv&&sv.edit&&sv.edit.tx):String(k).slice(1).split('.')[0],{e,z}=dpStl(p,tx);if(!e)return '';st=z?(z.st==='wait'?'w':'k'):(p.okAt?'k':'w')}
   else if(cwRole(p,c)){const Y=custs.find(z=>String(z.id)===String(p.cuId));if(!Y||Y.grp==='بانک'||c.grp==='بانک')return '';st=p.wt?'w':p.okAt?'k':s&&cwWill(p,c)?'w':''}
   if(!st)return '';if(st==='k')return ` <i class="pyok k">${ic('check')}<span>تأیید شد</span></i>`;
-  const ok=dpOkCan();return ` <i class="pyok w"${ok?` role="button" data-act="pyOkGo" data-k="${esc(k)}"${c?` data-cu="${esc(c.id)}"`:''} aria-label="تأیید رسیدن حواله"`:''}>${ic('clock')}<span>حواله در انتظار تأیید رسیدن</span>${ok?`<b>${ic('check')}تأیید</b>`:''}</i>`}
+  const ok=dpOkCan();return ` <i class="pyok w"${ok?` role="button" data-act="pyOkGo" data-k="${esc(k)}"${c?` data-cu="${esc(c.id)}"`:''} aria-label="تأیید رسیدن حواله"`:''}>${ic('clock')}<span>در انتظار تأیید</span>${ok?`<b>${ic('check')}تأیید واریز</b>`:''}</i>`}
 ACT.pyOkGo=d=>{if(!dpOkCan()){toast('اجازه تأیید ندارید؛ از مدیر بخواهید',true);return}const k=String(d.k||'');let p=null,c=null;
   if(k[0]==='s'){p=sv&&sv.pays[+k.slice(1)];c=typeof svCu==='function'?svCu():null}
   else if(k[0]==='v'){const [tx,pi]=k.slice(1).split('.');c=custs.find(z=>String(z.id)===String(d.cu));const t=c&&(c.txs||[]).find(z=>String(z.id)===String(tx)&&!z.del);p=t&&(t.pays||[])[+pi];
