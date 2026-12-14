@@ -76,7 +76,7 @@ function hdrWarn(){const r=+sv.rate||0;if(!r||sv.edit||typeof glOk!=='function'|
 function warnGate(sig,w,again,focus){if(!w||window.__wauto)return false;if(WOK===sig)return false;askWarn({ok:'اصلاح می‌کنم',goT:'با همین ثبت شود',...w,go:w.hard?null:()=>{WOK=sig;again()},focus});return true}
 /* عددهای پرت یک ردیف (خطای تایپ): عیار، وزن، درصدها */
 function rowSane(o){const ay=+o.ay||0,w=parseFloat(o.w)||0;
-  if(o.gold&&ay&&(ay<300||ay>1000))return {hard:1,t:'عیار درست نیست',h:'عیار باید بین ۳۰۰ و ۱۰۰۰ باشد (مثلاً ۷۵۰ یا ۷۳۵)؛ الان <b class="rd">'+toFa(String(ay))+'</b> زده شده.'};
+  if(o.gold&&ay&&!ayValid(ay))return {hard:1,t:'عیار درست نیست',h:'عیار باید عدد صحیح بین ۳۰۰ و ۱۰۰۰ باشد (مثلاً ۷۵۰ یا ۷۳۵)؛ الان <b class="rd">'+toFa(String(ay))+'</b> زده شده.'};
   if(o.gold&&w>3000)return {kind:'warn',t:'وزن این ردیف خیلی زیاد است',h:'<b>'+wFmt(w)+'</b> گرم (حدود <b>'+toFa(String(Math.round(w/100)/10))+'</b> کیلو) زده شده.<small>اگر ممیز جا افتاده اصلاح کنید.</small>'};
   for(const [k,l] of [['ajP','اجرت'],['pp','سود']])if(+o[k]>40)return {kind:'warn',t:l+' خیلی زیاد است',h:l+' این ردیف <b class="rd">'+wPct(+o[k])+'</b> زده شده.<small>اگر ممیز جا افتاده اصلاح کنید (مثلاً ۷٫۵).</small>'};
   return null}

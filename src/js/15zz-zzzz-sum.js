@@ -24,10 +24,16 @@ function smLastXp(cut){const M={},T={};for(const c of custs){if(!c||c.del||c.sys
 function smRateAt(cut){let b='',r=0;for(const c of custs){if(!c||c.del||c.sys)continue;for(const t of c.txs||[]){if(!t||t.del||t.type!=='inv'||!(+t.rate>0)||!t.date||t.date>cut)continue;const k=t.date+'|'+(t.at0||t.at||'');if(k>b){b=k;r=+t.rate}}}return r}
 /* صندوق در پایان یک روز = مانده الان − حرکت‌های بعد از آن روز */
 function smCashAt(s,cut){const v=acFin(s);if(v==null||!cut)return v;let d=0;try{srcMoves(s).forEach(m=>{if(String(m.date||'')>cut)d+=+m.a||0});acLed(s).forEach(x=>{if(String(x.date||String(x.at||'').slice(0,10))<=cut)return;const a=+x.amount||0;if(x.type==='out')d-=a;else if(x.type==='in'||x.type==='pos')d+=a})}catch(e){}return v-d}
-/* عیار میانگین آبشده: امروز = تکه‌های موجود (abBase)؛ روز گذشته = تازه‌ترین تکه‌های واردشده تا آن روز به اندازه موجودی (اول‌ورود‌اول‌خروج) */
-function smAbAy(W,cut){if(!cut){let s=0,a=0,n=0;try{for(const p of abBase('')){if(p.sh||!(p.av>0.0004))continue;s+=p.av;a+=p.av*(+p.ay||750);n++}}catch(_){}return {ay:s>0.0004?a/s:750,n}}
-  const L=[];for(const c of custs){if(!c||c.del||c.sys)continue;for(const t of c.txs||[]){if(!t||t.del||t.type!=='inv'||!t.date||t.date>cut)continue;(t.xr||[]).forEach(x=>{if(abIn(x)&&x.sh!==1)L.push({d:t.date+'|'+(t.at0||t.at||''),w:xrWt(x),ay:+x.ay||750})})}}
-  L.sort((a,b)=>a.d<b.d?1:-1);let left=W,s=0,a=0,n=0;for(const p of L){if(left<=0.0004)break;const u=Math.min(p.w,left);s+=u;a+=u*p.ay;left-=u;n++}return {ay:s>0.0004?a/s:750,n}}
+/* v129.0 خواسته صاحب اپ: عیار میانگین امروز و گذشته از همان تکه‌های گردش انبار. */ function smAbAy(W,cut){
+  let s=0,a=0,n=0,estimated=false;
+  for(const p of abBase('',cut)){
+    if(p.sh)continue;
+    if(p.estimated)estimated=true;
+    if(p.av<=0.0004)continue;
+    s+=p.av;a+=p.av*(+p.ay||750);n++
+  }
+  return {ay:s>0.0004?a/s:750,n,estimated:estimated||Math.abs(W-s)>0.0005}
+}
 const smZ=()=>({gp:0,gm:0,rp:0,rm:0,xp:{},xm:{},n:0,np:0,nm:0,A:[]});
 const smAdd=(o,v,u)=>{if(v>=0)o[u+'p']+=v;else o[u+'m']-=v};
 const smSig=()=>Object.values(DVN).join()+'|'+custs.length+'|'+(typeof sources!=='undefined'?sources.length:0)+'|'+todayISO();
@@ -38,8 +44,8 @@ function smData(cut){cut=cut&&cut<todayISO()?cut:'';const sig=smSig()+'|'+cut;if
   let M=new Map(),S=[];try{M=gdStockAll(cut);S=stkAll()}catch(e){console.error(e)}const st=k=>M.get(k)||{w:0,n:0},grp={};S.forEach(z=>grp[z.k]=z.g);
   for(const k of M.keys())if(!grp[k])grp[k]=XA[k]?(XA[k].k==='f'?'f':'c'):gCat(k)==='سایر'?'o':['آبشده',STK_SH,'متفرقه','سکه پارسیان'].includes(k)?'g':'m';
   const keys=g=>Object.keys(grp).filter(k=>grp[k]===g);
-  {const W=+st('آبشده').w||0,{ay,n}=smAbAy(Math.max(0,W),cut),o={...smZ(),id:'s:ab',sec:'s',t:'آبشده',ico:'coin',stk:'g',w:W,ay};smAdd(o,W*ay/750,'g');
-    o.sub=(n?toFa(n)+' تکه · ':'')+'وزن خام '+(W<0?'منفی ':'')+wFmt(Math.abs(W))+' گرم'+(Math.abs(ay-750)>0.5?' · عیار میانگین '+toFa(Math.round(ay)):'');R.push(o)}
+  {const W=+st('آبشده').w||0,{ay,n,estimated}=smAbAy(Math.max(0,W),cut),o={...smZ(),id:'s:ab',sec:'s',t:'آبشده',ico:'coin',stk:'g',w:W,ay};smAdd(o,W*ay/750,'g');
+    o.sub=(estimated?'عیار تخمینی · ':'')+(n?toFa(n)+' تکه · ':'')+'وزن خام '+(W<0?'منفی ':'')+wFmt(Math.abs(W))+' گرم'+(Math.abs(ay-750)>0.5?' · عیار میانگین '+toFa(Math.round(ay)):'');R.push(o)}
   [[STK_SH,'s:sh','وزن خام؛ عیارش هنوز ثبت نشده'],['متفرقه','s:mx','وزن خام (به‌عنوان ۷۵۰)'],['سکه پارسیان','s:pz','وزن خام']].forEach(([k,id,sb])=>{const x=st(k),o={...smZ(),id,sec:'s',t:k,ico:k==='سکه پارسیان'?'coin':'ring',stk:'g',w:+x.w||0};smAdd(o,+x.w||0,'g');
     o.sub=(+x.w<0?'منفی · ':'')+sb+(k==='سکه پارسیان'&&x.n?' · '+qFmt(x.n)+' عدد':'');if(Math.abs(o.w)>0.0004||k==='متفرقه')R.push(o)});
   {const o={...smZ(),id:'s:mk',sec:'s',t:'طلای ساخته',ico:'ring',stk:'m',K:[]};let w=0,neg=0;

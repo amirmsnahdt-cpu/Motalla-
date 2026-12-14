@@ -57,6 +57,29 @@ try {
     const check=(test,msg)=>{if(!test)throw Error(msg)};
     custs.push(c);
     try {
+      // v129.0 وزن ترازو، عیار صحیح و کسر از موجودی
+      config.gstk={};
+      sv=svBlank(c.id);sv.rate=25500000;
+      const x=xrNew('buy','gold',{cat:'آبشده',w:'31',pid:'T1'});
+      sv.qa={x};const steps=stSteps(),ay=steps.find(s=>s.k==='ay');
+      check(ay&&!steps.some(s=>s.k==='w75')&&x.ay===750,'وزن معادل نباید ورودی باشد');
+      ay.set(760.1);check(!stOk(ay),'رد عیار اعشاری');
+      ay.set(1000);check(stOk(ay),'عیار چهاررقمی');
+      ay.set(750);const calc=xrCalc(x,sv.rate);
+      check(calc.amount===790500000&&calc.n===31&&calc.q===31,'وزن ترازو ۳۱');
+      doc(1,[{...x,n:30},gold('in',5,{pid:'T2'}),gold('in',4,{pid:'T3',sh:1}),gold('in',8,{cat:'متفرقه'})]);
+      const sold=doc(2,[gold('sell',30),gold('out',2,{cat:'متفرقه'})]);
+      doc(3,[],[{k:'آبشده',ab:1,pc:'T1',w:2}]);memoClear();
+      const left=k=>abBase('').find(p=>p.key===k).av;
+      check(left('T1')===0&&left('T2')===4&&left('T3')===4&&abLedger().net[0]===4,'اولویت تکه قطعی و تفکیک شرطی');
+      check(abStkHTML('آبشده').includes('تخمینی')&&gdPieces('متفرقه').P[0].av===6,'گردش کالا');
+      check(smAbAy(4,day(3)).estimated,'گزارش تاریخی خروج بی‌نشان');
+      sv.xr=[gold('out',1,{pc:'T2',ay:775})];check(abDocError(),'عیار نامنطبق با تکه');
+      sv.xr=[gold('out',1,{ay:760.1})];check(abDocError(),'رد ذخیره عیار اعشاری');
+      sv.xr=[];
+      sold.xr[0].w=10;memoClear();check(left('T1')===19,'ویرایش فروش');
+      sold.del=true;memoClear();check(left('T1')===29,'حذف فروش');
+      c.txs=[];memoClear();
       config.gstk={'آبشده':{at:stamp(1),w:0},[STK_SH]:{at:stamp(1),w:0}};
       doc(2,[],[{ab:1,k:'آبشده',w:7.76}]);
       const buy=doc(3,[gold('buy',10,{pid:'P1',ang:'112',lab:'الف'}),gold('in',5,{pid:'P2',sh:1})]);

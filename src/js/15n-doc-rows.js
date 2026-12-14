@@ -64,12 +64,12 @@ const shKind=r=>r.k==='it'?'sell':r.o.t==='buy'?'buy':r.o.t==='in'?'in':r.o.t===
 function shHTML(cu){const G=shGroups(cu),C=cu!=null&&CU().find(z=>String(z.id)===String(cu));
   const card=(g,n)=>`<div class="shg" data-g="${esc(g.key)}" style="--i:${n}"><div class="shgh"><span class="shgi">${ic('coin')}</span><div class="shgt"><b>${g.ang?'انگ '+esc(g.ang):'بدون شماره انگ'}</b><small>${g.lab?'آزمایشگاه '+esc(g.lab)+' · ':''}${wFmt(g.w)} گرم · فعلاً ۷۵۰</small></div></div>
     <div class="shgr">${g.rows.map(r=>`<button type="button" class="shr" data-act="shDoc" data-cu="${esc(r.c.id)}" data-tx="${esc(r.t.id)}">${dkTag(shKind(r))}<span class="shrn"><b>${esc(cuName(r.c))}</b><small>${esc(invTitle(r.t))} · ${esc(dates(r.t.date).fa)}</small></span><i>${ic('back')}</i></button>`).join('')}</div>
-    <div class="shin"><label class="shf"><small>عیار واقعی</small><input class="ltr" data-g="${esc(g.key)}" inputmode="decimal" placeholder="" autocomplete="off" enterkeyhint="done"></label><button type="button" class="shok" data-act="shSet" data-g="${esc(g.key)}">${ic('check')}<span>ثبت عیار</span></button></div>
+    <div class="shin"><label class="shf"><small>عیار واقعی</small><input class="ltr" data-g="${esc(g.key)}" inputmode="numeric" placeholder="" autocomplete="off" enterkeyhint="done"></label><button type="button" class="shok" data-act="shSet" data-g="${esc(g.key)}">${ic('check')}<span>ثبت عیار</span></button></div>
     <div class="shpv" data-g="${esc(g.key)}"></div></div>`;
   return `<div class="sh-h"><div><b>آبشده شرطی</b><small class="shsub">${C?esc(cuName(C))+' · ':''}عیار درنیامده · فعلاً با ۷۵۰ حساب شده</small></div><button class="x" data-act="close" aria-label="بستن">×</button></div>
   <div class="shl">${G.length?G.map(card).join(''):`<div class="shnone">${ic('check')}<b>آبشده شرطی باز نیست</b><small>در سند: فروش، خرید، دریافت یا پرداخت › «آبشده شرطی»</small></div>`}</div>`}
 function shBind(){document.querySelectorAll('#sheet .shin input').forEach(I=>{I.oninput=()=>{I.value=decIn(I.value);const k=I.dataset.g,g=shGroups().find(z=>z.key===k),P=[...document.querySelectorAll('#sheet .shpv')].find(z=>z.dataset.g===k);if(!g||!P)return;const ay=parseFloat(I.value)||0;
-    P.innerHTML=ay>0&&ay<=1000?`<span>وزن ۷۵۰: <b>${wFmt(Math.round(g.w*ay/750*1000)/1000)}</b> گرم <small>(به جای ${wFmt(g.w)})</small></span>`:'';P.classList.toggle('on',!!P.innerHTML)};
+    P.innerHTML=ayValid(ay)?`<span>وزن ۷۵۰: <b>${wFmt(Math.round(g.w*ay/750*1000)/1000)}</b> گرم <small>(به جای ${wFmt(g.w)})</small></span>`:'';P.classList.toggle('on',!!P.innerHTML)};
   I.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();ACT.shSet({g:I.dataset.g})}}})}
 let shCu=null;
 ACT.shOpen=d=>{shCu=d&&d.cu!=null&&d.cu!==''?d.cu:null;sheet(shHTML(shCu));shBind()};
@@ -78,8 +78,8 @@ ACT.shOpen=d=>{shCu=d&&d.cu!=null&&d.cu!==''?d.cu:null;sheet(shHTML(shCu));shBin
 function shBanner(cu){const G=shGroups(cu);if(!G.length)return '';const R=cu==null?[]:G.flatMap(g=>g.rows.filter(r=>String(r.c.id)===String(cu)).map(r=>({g,r})));
   return `<button type="button" class="shbn" data-act="shOpen" data-cu="${cu==null?'':esc(cu)}"><span class="shgi">${ic('coin')}</span><span class="shbt"><b>آبشده شرطی</b><small>${toFa(G.length)} آبشده منتظر عیار${cu==null?' · همه حساب‌ها':''}</small>${R.length?`<span class="shbl">${R.slice(0,4).map(({g,r})=>`<span>${dkTag(shKind(r))}<b>${wFmt(parseFloat(r.o.w)||0)} گرم</b><small>${g.ang?'انگ '+esc(g.ang):esc(invTitle(r.t))}</small></span>`).join('')}${R.length>4?`<small>و ${toFa(R.length-4)} مورد دیگر</small>`:''}</span>`:''}</span><span class="shbg">ثبت عیار</span></button>`}
 ACT.shDoc=d=>{closeSheet();invOpen(isNaN(+d.cu)?d.cu:+d.cu,isNaN(+d.tx)?d.tx:+d.tx)};
-ACT.shSet=d=>{const I=[...document.querySelectorAll('#sheet .shin input')].find(z=>z.dataset.g===d.g),ay=Math.round((parseFloat(I&&I.value)||0)*10)/10;
-  if(!(ay>0&&ay<=1000)){toast('عیار واقعی را بزنید',true);if(I)I.focus();return}const g=shGroups().find(z=>z.key===d.g);if(!g)return;
+ACT.shSet=d=>{const I=[...document.querySelectorAll('#sheet .shin input')].find(z=>z.dataset.g===d.g),ay=+decIn(I&&I.value);
+  if(!ayValid(ay)){toast(ayMsg,true);if(I)I.focus();return}const g=shGroups().find(z=>z.key===d.g);if(!g)return;
   const T=new Map();g.rows.forEach(r=>{const k=r.c.id+'|'+r.t.id;if(!T.has(k))T.set(k,{c:r.c,t:r.t,R:[]});T.get(k).R.push(r)});
   askConfirm(`عیار ${toFa(ay)} برای ${g.ang?'انگ '+toFa(g.ang):'این آبشده'} در ${toFa(T.size)} سند ثبت شود؟`,'ثبت عیار',()=>{
     T.forEach(({c,t,R})=>shFix(c,t,R,ay));saveCu();

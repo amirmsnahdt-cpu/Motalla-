@@ -14,7 +14,7 @@ function ghvOpts(q,x){const IN=x.t==='in',dOk=pDig(q),nq=nzName(toEn(q||'')),c0=
   return [...P,...O].slice(0,nq?30:40).map(([c,g])=>({v:c.id,t:cuName(c),sub:[c.grp||'',c.phone?toFa(c.phone):''].filter(Boolean).join('، ')||'حساب مشتری',ico:'user',...balPv(c,'g')}))}
 function ghvSteps(x){return [stS('cuId',x.t==='in'?'حواله به':'حواله از','','pick',()=>x.cuId,v=>{x.cuId=v;const c=CU().find(z=>String(z.id)===String(v));x.cuName=c?cuName(c):''},
     {search:1,ph:x.t==='in'?'طلا به حساب چه کسی؟ نام، شماره…':'طلا از حساب چه کسی؟ نام، شماره…',opts:q=>ghvOpts(q,x),lab0:v=>((CU().find(c=>String(c.id)===String(v))||{}).name),add:{t:'مشتری',form:1}}),
-  stS('w','وزن','گرم','dec',()=>x.w,v=>x.w=v,{pzc:1}),stDsS(x),stS('ay','عیار','','int',()=>x.ay||750,stAyX(x))]}
+  stS('w','وزن','گرم','dec',()=>x.w,v=>x.w=v,{pzc:1}),stDsS(x),stS('ay','عیار','','int',()=>x.ay??750,stAyX(x))]}
 /* سند طرف مقابل در حساب دیگر (از svCommit بعد از حواله‌های تومانی) */
 function ghvMirror(c,t,x,no,now){const Y=custs.find(z=>String(z.id)===String(x.cuId));if(!Y||Y===c||Y.del)return null;
   const T=x.t==='in'?'out':'in',e=Math.round(-(+x.e||0)*1000)/1000;

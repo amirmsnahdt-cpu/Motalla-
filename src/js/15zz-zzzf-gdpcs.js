@@ -6,13 +6,12 @@
    ۲) «گردش این کالا»: آخرین حرکت‌ها (+ ورود / − خروج) با مشتری، روز و شماره سند؛ زدن ردیف = دیدن همان سند.
    فقط نمایش؛ حساب موجودی همان gdStockAll است (همان کلید هر ردیف، همان مبنای cfg.gstk). */
 const GPU=k=>XA[k]||gCat(k)==='سایر';/* کالای شمارشی (بدون وزن) */
-function gdMoves(k){if(!k||k==='آبشده'||(typeof STK_SH!=='undefined'&&k===STK_SH))return [];const L=[],b=(gdC().gstk||{})[k];
-  for(const c of custs){if(!c||c.del||c.sys)continue;for(const t of c.txs||[]){if(!t||t.del||t.type!=='inv')continue;const at=t.at0||t.at;if(b&&b.at&&String(at||'')<=String(b.at))continue;
-      const R=(o,s,w,n,i)=>L.push({at:String(at||''),date:t.date||'',s,w:+w||0,n:+n||0,cu:cuName(c),cuId:c.id,tx:t.id,no:t.no,ds:typeof dsOf==='function'?dsOf(o):'',ay:+o.ay||0,i,ph:xrPh(o)});
-      (t.items||[]).forEach((it,i)=>{if(it&&it.k===k)R(it,-1,+it.w||0,+it.cnt||0,'i'+i)});
-      (t.xr||[]).forEach((x,i)=>{if(!x||x.pul||x.ga||x.hv||x.cat==='مانده قبلی')return;const s=x.t==='buy'||x.t==='in'?1:-1;
-        if(x.a==='gold'){if(x.cat==='مانده قبلی'||(x.cat==='آبشده'&&!x.pz))return;const kk=x.pz?'سکه پارسیان':!x.cat||x.cat==='تعویض'||x.cat==='مرجوعی'?'متفرقه':x.cat;if(kk===k)R(x,s,xrWt(x),+x.cnt||0,'x'+i)}
-        else if(x.a===k)R(x,s,0,parseFloat(x.q)||0,'x'+i)})}}
+function gdMoves(k){if(!k||k==='آبشده'||(typeof STK_SH!=='undefined'&&k===STK_SH))return [];const L=[];
+  /* v129.0 خواسته صاحب اپ: گردش کالا و مانده انبار یک منبع داشته باشند. */ gdStockAll('',(key,w,n,at,date,ctx)=>{
+    if(key!==k||!ctx)return;
+    const {c,t,o,i}=ctx,v=GPU(k)?n:w;if(!v)return;
+    L.push({at,date,s:v>0?1:-1,w:Math.abs(w),n:Math.abs(n),cu:cuName(c),cuId:c.id,tx:t.id,no:t.no,ds:dsOf(o),ay:+o.ay||0,i,ph:xrPh(o)})
+  },true);
   return L.sort((a,b2)=>a.at<b2.at?-1:a.at>b2.at?1:0)}
 /* تکه‌های موجود (FIFO) */
 function gdPieces(k){const U=GPU(k),M=gdMoves(k),b=(gdC().gstk||{})[k],P=[];let over=0;const v=o=>U?o.n:o.w;

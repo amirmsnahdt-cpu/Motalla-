@@ -23,7 +23,7 @@ const feeTx=v=>!(+v>0)?'':+v<=100?toFa(String(Math.round(+v*100)/100))+'٪':fmt(
 const gdNamed=x=>!!(x&&x.a==='gold'&&!x.pul&&x.cat&&!GDNOFEE.includes(x.cat)&&goodsList().includes(x.cat));
 /* بازبینی گزارش‌ها: وزن ردیف طلای سندِ ثبت‌شده = همان وزنی که سند با آن حساب شده (n)؛ w ورودی کاربر است و وقتی ردیف «فقط مبلغ» بوده و نرخ سند بعداً عوض شده کهنه می‌ماند (موجودی با سند نمی‌خواند).
    ردیف «مانده قبلی» (طلا، سکه یا ارز) بدهی/طلب از قبل است، نه کالایی که به مغازه آمده یا رفته → در موجودی و گردش هیچ کالایی شمرده نمی‌شود (قبلاً فقط برای طلا رعایت می‌شد) */
-const xrWt=x=>x&&x.n!=null&&isFinite(+x.n)?+x.n:(parseFloat(x&&x.w)||0);
+const xrWt=x=>x&&x.a==='gold'&&+x.w>0&&!+x.am?+x.w:x&&x.n!=null&&isFinite(+x.n)?+x.n:(parseFloat(x&&x.w)||0);
 /* v121.8 cut = «تا تاریخ» (خلاصه وضعیت): موجودی در پایان آن روز — سندهای بعد از آن روز حساب نمی‌شود؛ اگر موجودی اولیه (gstk) بعد از آن روز ثبت شده، موجودی آن روز = همان موجودی اولیه − حرکت‌های بین آن روز و ثبت موجودی اولیه. بدون cut همان قبلی (و حافظه __gsc) */
 /* v122.0 F = گردآورنده («گردش موجودی»): هر حرکت با همان کلید و همان قاعده به F(k,w,n,at,dt,cx) داده می‌شود (cx = سند و ردیف)، بی‌توجه به موجودی اولیه؛ چیزی جمع زده نمی‌شود */
 /* v128.9 خواسته صاحب اپ: گردش بعد از اصلاح انبار برای فهرست تکه‌ها */ function gdStockAll(cut,F,afterBase=false){if(!cut&&!F&&window.__gsc)return window.__gsc;const M=new Map(),B=gdC().gstk||{},cT=cut?cut+'T23:59:59.999Z':'';let cx=null;
@@ -188,6 +188,36 @@ const abKey=(x,t,i)=>x.pid||'L'+t.id+':'+i;
 const abR3=v=>Math.round(v*1000)/1000;
 /* v128.9 خواسته صاحب اپ: مبنای هر دو نوع آبشده همان گردش موجودی است. خروج نامعلوم
    از جمع انبار کم می‌شود ولی بدون مدرک به یک تکه مشخص نسبت داده نمی‌شود. */
+/* v129.0 خواسته صاحب اپ: اول خروج قطعی، سپس برآورد خروج بی‌نشان فقط از ورودی‌های قبلی همان دسته. سند تغییر نمی‌کند. */ function abAllocate(P,moves){
+  const byKey=new Map(),byAng=new Map(),free=[];
+  const ang=p=>toEn(String(p.ang||'')).trim(),eligible=(p,m)=>p.sh===m.sh&&(!m.at||p.at<=m.at)&&(!m.date||p.date<=m.date);
+  for(const p of P){
+    byKey.set(p.key,byKey.has(p.key)?null:p);
+    const k=ang(p);if(!k)continue;
+    if(!byAng.has(k))byAng.set(k,[]);
+    byAng.get(k).push(p)
+  }
+  for(const m of moves){
+    if(m.delta>=0)continue;
+    if(!m.pc&&!ang(m)){free.push(m);continue}
+    const matches=m.pc?[byKey.get(m.pc)]:(byAng.get(ang(m))||[]).filter(p=>eligible(p,m)&&(!m.lab||nzName(p.lab||'')===nzName(m.lab)));
+    const p=matches.length===1&&matches[0];
+    if(!p||p.sh!==m.sh){m.unknown=true;continue}
+    p.av=abR3(p.av+m.delta);m.link=p.key;
+    if(p.av<0)m.over=true
+  }
+  for(const m of free){
+    let left=-m.delta;
+    for(const p of P){
+      if(p.av<=0||!eligible(p,m)||(m.lab&&nzName(m.lab)!==nzName(p.lab||'')))continue;
+      const used=Math.min(left,p.av);
+      p.av=abR3(p.av-used);left=abR3(left-used);
+      p.estimated=m.estimated=true;
+      if(!left)break
+    }
+    if(left)m.unknown=true
+  }
+}
 function abLedger(ex='',cut){
   ex=String(ex??'');
   const C=window.__abp;if(!cut&&C&&C.k===ex)return C;
@@ -212,21 +242,9 @@ function abLedger(ex='',cut){
     moves.push(m);
     if(m.delta>0)P.push({...m,key:m.key||'A'+m.tx+':'+m.sh+':'+P.length,w:m.delta,av:m.delta})
   }
-  const byKey=new Map(),byStamp=new Map();
-  const stamp=p=>p.ang&&p.lab?p.sh+'|'+nzName(String(p.lab))+'|'+toEn(String(p.ang)).trim():'';
-  for(const p of P){
-    byKey.set(p.key,p);
-    const k=stamp(p);if(k)byStamp.set(k,byStamp.has(k)?null:p)
-  }
   moves.sort((a,b)=>a.at.localeCompare(b.at));
-  for(const m of moves){
-    if(m.delta>=0)continue;
-    const p=m.pc?byKey.get(m.pc):byStamp.get(stamp(m));
-    if(!p||p.sh!==m.sh||(!m.pc&&(p.at>m.at||p.date>m.date))){m.unknown=true;continue}
-    p.av=abR3(p.av+m.delta);m.link=p.key;
-    if(p.av<0)m.over=true
-  }
   P.sort((a,b)=>a.at.localeCompare(b.at));
+  abAllocate(P,moves);
   const net=['آبشده',STK_SH].map((k,i)=>abR3(moves.reduce((s,m)=>m.sh===i?s+m.delta:s,+(B[k]?.w||0))));
   const result={k:ex,L:P,moves,net};
   if(!cut)window.__abp=result;
@@ -241,11 +259,12 @@ function abPending(){
   return rows
 }
 function abList(o){
-  const hs=sv&&cur==='sell',B=abBase(hs&&sv.edit?sv.edit.tx:''),used=new Map();
-  if(hs)for(const x of abPending())if(x.pc)used.set(String(x.pc),(used.get(String(x.pc))||0)+(+x.w||0));
-  return B.filter(p=>!o||!!p.sh===(o.sh===1)).map(p=>used.has(p.key)?{...p,av:abR3(p.av-used.get(p.key))}:p).filter(p=>p.av>0.0004)
+  const hs=sv&&cur==='sell',B=abBase(hs&&sv.edit?sv.edit.tx:''),L=B.map(p=>({...p}));
+  if(hs)abAllocate(L,abPending().map(x=>({pc:String(x.pc||''),ang:x.ang,lab:x.lab,sh:+(x.sh===1),date:sv.date,delta:-(+x.w||0)})));
+  return L.filter(p=>p.av>0.0004&&(!o||!!p.sh===(o.sh===1)))
 }
 /* v128.9 خواسته صاحب اپ: ثبت خودکار و ذخیره سند هم سقف تکه انتخاب‌شده را بررسی کنند. */ function abDocError(){
+  if((sv.items||[]).some(o=>o.ab&&!ayValid(o.ay??750))||(sv.xr||[]).some(o=>o.a==='gold'&&o.cat==='آبشده'&&!ayValid(o.ay??750)))return ayMsg;
   const usage=(t,draft)=>{
     const m=new Map(),add=(o,w)=>{if(o.pc){const k=String(o.pc);m.set(k,abR3((m.get(k)||0)+w))}};
     for(const it of t.items||[])if(it.ab)add(it,+it.w||0);
@@ -255,6 +274,11 @@ function abList(o){
   const need=usage(sv,true);if(!need.size)return '';
   const old=sv.edit&&(svCu()?.txs||[]).find(t=>String(t.id)===String(sv.edit.tx)&&!t.del);
   const prev=old?usage(old,false):new Map(),P=abBase(old?.id||'');
+  for(const o of [...(sv.items||[]).filter(it=>it.ab),...(sv.xr||[]).filter(abOutX)]){
+    if(!o.pc)continue;
+    const p=P.find(z=>z.key===String(o.pc));
+    if(p&&!p.base&&(!!p.sh!==(o.sh===1)||(!p.sh&&+o.ay&&+o.ay!==p.ay)))return 'عیار یا وضعیت شرطی با تکه انتخاب‌شده یکسان نیست؛ تکه را دوباره انتخاب کنید'
+  }
   for(const [k,w] of need){
     if(w<=(prev.get(k)||0))continue;
     const p=P.find(z=>z.key===k);
@@ -266,6 +290,7 @@ function abList(o){
 function abBalance(L,sh,total){
   const sum=abR3(L.reduce((s,p)=>s+p.av,0)),diff=abR3(sum-total);
   return `<div class="abph"><b>${sh?'آبشده شرطی':'آبشده'} · ${toFa(L.length)} تکه</b><small>خالص ${gdSgn(total,wFmt)} گرم</small></div>`+
+    (L.some(p=>p.estimated)?'<div class="abdiff">ماندهٔ تخمینی بر اساس کسر از قدیمی‌ترین ورودی‌هاست. برای تطبیق دقیق، تکه را در سند خروج مشخص کنید.</div>':'')+
     (diff?`<div class="abdiff">جمع تکه‌ها ${wFmt(sum)} گرم · ${wFmt(Math.abs(diff))} گرم اختلاف با خالص انبار. خروج بدون تکه یا بیش از وزن تکه را در گردش بررسی کنید.</div>`:'')
 }
 function abPreview(L,o){
@@ -289,7 +314,7 @@ function abNoneH(o){const G=gdStockAll(),w=(G.get('آبشده')||{}).w||0,ws=(G.
 function stPcS(o){const L=abList(o),E=!L.length&&!o.pc;
   return [stS('pc','آبشده موجود','','pick',()=>o.pc||'',v=>{if(v==='-'){o.pc='';return}const p=abList(o).find(z=>z.key===v);if(!p)return;o.pc=p.key;if(o.sh!==1&&p.ay)o.ay=p.ay;o.lab=p.lab||'';o.ang=p.ang||'';if(p.av>0){o.w=String(p.av);o.amT='';if('am' in o)o.am=''}},
     {opt:1,tbl:(L2,v)=>abPreview(L,o)+abTblH(L2.filter(x=>x.p).map(x=>x.p),{pick:1,cur:v,none:L2.some(x=>x.v==='-')}),
-     opts:()=>[...L.map(p=>({v:p.key,p,t:abNm(p),sub:abSub(p),amt:wFmt(p.av)+' گرم',lab:esc(abAyT(p))+(p.av<p.w-0.0004?' · از '+wFmt(p.w):''),ico:'coin',cls:'ab abc'})),{v:'-',t:'بدون انتخاب',sub:'آبشده‌ای که در این فهرست نیست',ico:'plus'}],
+     opts:()=>[...L.map(p=>({v:p.key,p,t:abNm(p),sub:abSub(p),amt:wFmt(p.av)+' گرم',lab:esc(abAyT(p))+(p.av<p.w-0.0004?' · از '+wFmt(p.w):''),ico:'coin',cls:'ab abc'})),{v:'-',t:'بدون انتخاب',sub:'بدون انگ، کسر تخمینی از قدیمی‌ترین ورودی',ico:'plus'}],
      ...(E?{skip0:1,tbl:()=>abNoneH(o)}:{}),
      lab0:v=>{const p=v&&abBase(sv.edit?sv.edit.tx:'').find(z=>z.key===v);return p?abNm(p):E?'ندارد':''}})]}
 /* وزن ردیف از موجودی تکه انتخاب‌شده بیشتر نشود */
@@ -301,7 +326,7 @@ ACT.gkPc=d=>{if(!GTK)return;gkRead();const p=abList({}).find(z=>z.key===d.k);if(
   const sh=k===STK_SH,{L,moves}=abLedger(),pieces=L.filter(p=>!!p.sh===sh&&p.av>0.0004);
   const M=moves.filter(m=>!!m.sh===sh).reverse(),total=(gdStockAll().get(k)||{}).w||0;
   if(!M.length&&!pieces.length)return '';
-  const row=m=>`<button type="button" class="abpr gdmr ${m.delta>0?'in':'out'}" data-act="gdMvGo" data-cu="${esc(m.cid)}" data-tx="${esc(m.tx)}"><span class="gdms">${m.delta>0?'+':'−'}</span><span class="tx"><b>${esc(m.cu)} · سند ${esc(toFa(m.no||'—'))}</b><small>${esc([abDate(m),m.ang?'انگ '+toFa(m.ang):'',m.unknown?'خروج بدون تکه مشخص':m.over?'خروج بیش از وزن تکه':''].filter(Boolean).join(' · '))}</small></span><span class="abpv"><b>${wFmt(Math.abs(m.delta))}</b><small>گرم</small></span></button>`;
+  const row=m=>`<button type="button" class="abpr gdmr ${m.delta>0?'in':'out'}" data-act="gdMvGo" data-cu="${esc(m.cid)}" data-tx="${esc(m.tx)}"><span class="gdms">${m.delta>0?'+':'−'}</span><span class="tx"><b>${esc(m.cu)} · سند ${esc(toFa(m.no||'—'))}</b><small>${esc([abDate(m),m.ang?'انگ '+toFa(m.ang):'',m.unknown?'خروج تطبیق‌نیافته':m.estimated?'کسر تخمینی از قدیمی‌ترین ورودی':m.over?'خروج بیش از وزن تکه':''].filter(Boolean).join(' · '))}</small></span><span class="abpv"><b>${wFmt(Math.abs(m.delta))}</b><small>گرم</small></span></button>`;
   return `<div class="abpl">${abBalance(pieces,sh,total)}${pieces.length?abTblH(pieces,{open:1}):''}</div>`+
     (M.length?`<div class="abpl gdml"><div class="abph"><b>گردش ${k}</b><small>برای دیدن سند روی ردیف بزنید</small></div>${M.map(row).join('')}</div>`:'')
 }
@@ -312,10 +337,10 @@ const skC2=(b,sm)=>`<b>${b}</b>${sm?`<small>${sm}</small>`:''}`;
 /* آبشده: موجودی · عیار · آزمایشگاه (ری‌گیری) · شماره انگ (قبض) · دریافتی از (روز و سند زیرش). گوشی باریک (زیر ۴۴۰px جدول): ستون انگ کنار نمی‌رود،
    زیر نام آزمایشگاه می‌نشیند («انگ ۱۵۶۵۴۵») تا هیچ عددی بریده نشود؛ عریض = همان پنج ستون کیمیا (container query روی .sktb.ab5) */
 function abTblH(L,o){o=o||{};const PH=L.some(p=>p.ph&&p.ph.length);const R=L.map(p=>{const an=p.ang?esc(toFa(String(p.ang))):'',ds=esc(p.ds||'');return {a:o.pick?`data-act="stPickV" data-v="${esc(p.key)}"`:o.open&&!p.base?`data-act="gdMvGo" data-cu="${esc(p.cid)}" data-tx="${esc(p.tx)}"`:'',on:o.pick&&p.key===o.cur,cls:p.sh?'sh':'',
-    c:[...(PH?[skPhH(p.ph,p.cu)]:[]),skC2(wFmt(p.av),p.av<p.w-0.0004?'از '+wFmt(p.w):'گرم'),skC2(p.sh?'شرطی':toFa(String(p.ay||'—'))),
+    c:[...(PH?[skPhH(p.ph,p.cu)]:[]),skC2(wFmt(p.av),p.estimated?'تخمینی':p.av<p.w-0.0004?'از '+wFmt(p.w):'گرم'),skC2(p.sh?'شرطی':toFa(String(p.ay||'—')),!p.sh&&!ayValid(p.ay)?'بررسی عیار':''),
       `<b>${esc(p.lab||(p.base?'—':'بی‌آزمایشگاه'))}</b>${an||ds?`<small>${an?`<i class="skn">انگ ${an}${ds?' · ':''}</i>`:''}${ds}</small>`:''}`,skC2(an||'—'),
       skC2(esc(p.base?'موجودی قبلی':p.cu||'—'),esc(p.base?'اصلاح موجودی · '+abDate(p):[abDate(p),p.no?'سند '+toFa(String(p.no)):''].filter(Boolean).join(' · ')))]}});
-  if(o.none)R.push({a:'data-act="stPickV" data-v="-"',cls:'sk0',c:[ic('plus'),'<b>بدون انتخاب</b><small>آبشده‌ای که در این فهرست نیست</small>']});
+  if(o.none)R.push({a:'data-act="stPickV" data-v="-"',cls:'sk0',c:[ic('plus'),'<b>بدون انتخاب</b><small>بدون انگ، کسر تخمینی از قدیمی‌ترین ورودی</small>']});
   return skTblH([...(PH?['عکس']:[]),'موجودی','عیار','آزمایشگاه<i class="skn"> · انگ</i>','شماره انگ','دریافتی از'],R,'','ab5'+(PH?' skph5':'')+(o.pick?' skpk':''))}
 /* v124.7 (صاحب اپ: «در موجودی کالا عکس‌ها را بتوانم ببینم؛ کلاً هر قسمت»): تکه‌های موجود (آبشده و هر کالا) ستون «عکس» دارند — عکس ردیف خرید/دریافت
    همان تکه (عکس اجباری خرید از v112.5)؛ لمس = عکس بزرگ با بزرگ‌نمایی و ورق زدن بین عکس‌های همان تکه (gdim → همان نمایشگر عکس کالا). */
