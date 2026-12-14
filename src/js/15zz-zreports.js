@@ -70,9 +70,18 @@ const RPL=[
 const RPS={bal:'مانده و مدت',amn:'امانت‌ها',ppl:'کارکرد اشخاص',abs:'آبشده و متفرقه',gds:'کارکرد اجناس',gfx:'نوسان طلا',tr:'تراز خرید و فروش',pnl:'سود خرید و فروش',cal:'مناسبت‌ها',hist:'تاریخچه کارها'},RPTN={g:'e',v:'v',a:'a',b:'b',r:'p'};
 const RPG=[['a','حساب‌ها'],['g','طلا و کالا'],['s','فروش و دفترها'],['x','سیستم']];
 const rpDef=k=>RPL.find(z=>z[0]===k);
+/* v129.4 خواسته صاحب اپ: دسترسی مستقیم به گزارش روزانه با تفکیک فرد */ function rpDaily(){
+  return `<section class="rqday"><div><b>فعالیت پرسنل</b><small>${ic('cal')} امروز · ${esc(dates(todayISO()).fa)}</small></div><div class="rqtiles">${[['bill','inv','فاکتورهای روز'],['buy','skBar','خرید هر نفر'],['sell','tag','فروش هر نفر'],['doc','edit','سندهای جدید'],['photo','cam','عکس‌ها'],['all','clock','همه فعالیت‌ها']].map(([k,i,l])=>`<button data-act="rpDaily" data-k="${k}"><span>${ic(i)}</span>${l}</button>`).join('')}</div></section>`
+}
+ACT.rpDaily=d=>{
+  if(!rpOk('hist')||!hsKinds.some(x=>x[0]===d.k))return;
+  const day=todayISO();
+  Object.assign(HS,{kind:d.k,init:1,f:day,t:day,d:null,ev:'all',ks:[],us:[],q:'',lim:40});
+  histTab='ev';go('audit')
+};
 function vReports(){if(PARENT.cust==='reports')PARENT.cust='custs';const ic2=k=>IC[k]?ic(k):ic('list');let dash='';const dOk=typeof secOk!=='function'||secOk('x:dash'),RV=RPL.filter(z=>typeof rpOk!=='function'||rpOk(z[0]));try{if(dOk)dash=(!rdReady()&&!document.querySelector('#view .rdw'))?rdLzHTML():rdHTML()}catch(e){console.error(e)}
   /* v124.0: داشبورد و هر گزارش با دسترسی خودش */if(!dash&&!RV.length)return `<div class="rpw"><div class="cgn">${ic('padlock')}<b>گزارشی برای حساب شما باز نیست</b><small>مدیر از «کاربران و دسترسی‌ها» گزارش‌هایی را که می‌بینید روشن می‌کند.</small></div></div>`;
-  return `<div class="rpw rdw${RD.re?' noan':''}">${typeof smHubHTML==='function'&&RV.some(z=>z[0]==='sum')?smHubHTML():''}${dash}${RV.length?'<div class="rdall">همه گزارش‌ها</div>':''}${RPG.filter(([g])=>RV.some(z=>z[5]===g)).map(([g,gt])=>`<div class="rpgh">${gt}</div><div class="eqcard rpq">${EQG(RV.filter(z=>z[5]===g).map(z=>EQT('rpGo',z[3],RPS[z[0]]||z[1],RPTN[z[4]]||'b',` data-k="${z[0]}" title="${esc(z[1]+' · '+z[2])}" aria-label="${esc(z[1])}"`)))}</div>`).join('')}</div>`}
+  return `<div class="rpw rdw${RD.re?' noan':''}">${RV.some(z=>z[0]==='hist')?rpDaily():''}${RV.length?'<div class="rdall">گزارش‌ها به تفکیک موضوع</div>':''}${RPG.filter(([g])=>RV.some(z=>z[5]===g)).map(([g,gt])=>`<details class="rqgroup"><summary>${ic2(({a:'user',g:'skBar',s:'inv',x:'gear'})[g])}<b>${gt}</b><small>${fmt(RV.filter(z=>z[5]===g).length)} گزارش</small>${ic('chev')}</summary><div class="eqcard rpq">${EQG(RV.filter(z=>z[5]===g).map(z=>EQT('rpGo',z[3],RPS[z[0]]||z[1],RPTN[z[4]]||'b',` data-k="${z[0]}" title="${esc(z[1]+' · '+z[2])}" aria-label="${esc(z[1])}"`)))}</div></details>`).join('')}${typeof smHubHTML==='function'&&RV.some(z=>z[0]==='sum')?smHubHTML():''}${dash}</div>`}
 ACT.rpGo=d=>{const k=d.k;if(k!=='stkp'&&typeof rpOk==='function'&&!rpOk(k)){toast('دسترسی این گزارش برای حساب شما فعال نیست',true);return}if(k==='stkp'){STK.f='all';STK.q='';meRet='reports';closeSheet();go('stock');return}
   if(k==='hist'){histTab='ev';go('audit');return}
   if(RPT.k!==k){RPT.s='all';RPT.o='a';RPT.q=''}RPT.k=k;const D=rpDef(k);TITLES.rpt=D?D[1]:'گزارش';go('rpt')};

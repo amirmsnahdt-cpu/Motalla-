@@ -8645,3 +8645,67 @@ html[data-theme=dark] .sqhero{background:linear-gradient(125deg,#1d47a9,#112d6b)
 /* v129.3 خواسته صاحب اپ: فی نهایی با رنگ مشخص */
 .d8c.gramFinal{background:rgba(16,162,129,.1);border-radius:9px;padding:7px 9px;flex-wrap:wrap}
 .d8c.gramFinal b,.d8c.gramFinal small{color:var(--ok);font-weight:800}
+/* v129.4 خواسته صاحب اپ: دسته‌های قابل دیدن، مقایسه قبل و بعد و گزارش روزانه */
+.sqpage .sqhero{padding:10px 13px;border-radius:20px}
+.sqpage .sqtotal{margin:0 0 6px}
+.sqpage .sqtotal bdi{font-size:27px}
+.sqpage .sqsplit button{padding:6px 10px}
+.sqpage .sqstats{margin:10px 0}
+.sqpage .sqstats button{padding:6px 2px}
+.sqpage .sk2f,.rqtiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:9px 0;padding:0;overflow:visible}
+.sqpage .sk2f button{display:flex;align-items:center;justify-content:center;min-height:44px;gap:4px;padding:4px;font-size:12px;border-radius:13px;width:auto;min-width:0}
+.sqpage .sk2f button i{background:none;padding:0;font-size:11px;min-width:0}
+.sqpage .sk2q:not(:focus-within){box-shadow:inset 0 0 0 1px var(--line);border-color:transparent}
+.sqfound,.rqpeople,.rqday>div:first-child{display:flex;align-items:center;justify-content:space-between;font-size:14px;gap:5px}
+.sqfound button,.rqtiles button{background:var(--card);border:0;border-radius:15px;font:inherit;cursor:pointer;color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
+.sqfound button{color:var(--blu);min-height:44px;padding:0 12px;font-size:12px;font-weight:750}
+.sqcurrent[hidden]{display:none}
+.sqpair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0}
+.sqpair div{background:var(--bg);border-radius:14px;padding:10px;display:grid;gap:4px;font-size:14px;overflow-wrap:anywhere}
+.sqpair small,.rqpeople small,.rqday small{color:var(--mut);font-weight:650;font-size:11px}
+.sqpair div:last-child{background:var(--blu2);color:var(--blu)}
+.sqdetail .ckbig input{font-size:23px}
+.rqday{margin:4px 0 0}
+.rqday small,.rqtiles button,.rqtiles span{display:flex;align-items:center;justify-content:center;gap:5px}
+.rqtiles button{flex-direction:column;min-height:80px;padding:6px 2px;font-size:12px;font-weight:800}
+.rqtiles span{width:34px;height:34px;border-radius:12px;color:var(--rc,var(--blu));background:color-mix(in srgb,currentColor 11%,transparent)}
+.rqtiles button:nth-child(2){--rc:var(--ok)}
+.rqtiles button:nth-child(3){--rc:#dc5263}
+.rqtiles button:nth-child(4){--rc:#b47c17}
+.rqtiles button:nth-child(5){--rc:#9360db}
+.rqtiles button:nth-child(6){--rc:#1597ab}
+.rqpeople{margin-top:13px;font-size:12px}
+.hfusers.rqnames{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));max-height:160px;gap:6px}
+.hfusers.rqnames button{white-space:normal;overflow-wrap:anywhere;min-height:44px;justify-content:space-between;border-radius:12px}
+.sqpage .sk2f{grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:5px}
+.sqpage .sk2f button{flex-direction:column;gap:2px;font-size:11px;min-height:50px}
+.sqpage .sk2f button .i{height:18px;width:18px}
+.sqpage .sk2r{gap:7px;min-height:54px;padding:6px 9px}
+.sqpage .sk2i{width:34px;height:34px}
+.sqpage .sk2g{margin-top:9px}
+.sqpage .sqstats button{display:flex;align-items:center;justify-content:center;gap:5px;min-height:44px;font-size:11px}
+.sqpage .sqstats button b{font-size:15px;margin:0}
+.sqpage .sqstats small,.hfusers[hidden]{display:none}
+.sqpage .sqsplit button{display:flex;flex-wrap:wrap;align-items:center;gap:0 4px;padding:5px 7px;min-height:44px}
+.sqpage .sqsplit bdi{font-size:14px;margin:0}
+.sqpage .sqsplit span{font-size:11px;flex-basis:100%}
+.sqdetail.bf3{gap:6px}
+.sqdetail .sqbalance>div,.sqdetail .sqcurrent,.sqdetail .sqalert,.sqpair div{padding:8px}
+.sqdetail .sqbalance strong{margin-top:2px;font-size:16px}
+.sqdetail .sqlist .sqitem{padding:7px 8px;min-height:50px}
+.sqdetail .ckcl,.sqdetail .skq button{display:flex;align-items:center;gap:5px;margin:2px 0}
+.sqdetail .skq{margin:0}
+.sqdetail .skq button{min-height:44px}
+.sqdetail .ckbig{padding:4px 10px;border-radius:16px}
+#sheet .sqdetail .ckbig input{font-size:22px;min-height:44px}
+.sqpair{margin:3px 0 7px}
+.rqtiles button{min-height:62px;gap:2px;font-size:11.5px}
+.rqtiles span{width:29px;height:29px;border-radius:10px}
+.rqgroup{background:var(--card);border-radius:16px;border:1px solid var(--line);margin:0}
+.rqgroup summary{list-style:none;display:flex;gap:10px;align-items:center;min-height:49px;cursor:pointer;padding:5px 12px;font-size:13px}
+.rqgroup summary::-webkit-details-marker{display:none}
+.rqgroup summary small{margin-inline-start:auto;color:var(--mut)}
+.rqgroup summary .i:first-child{color:var(--blu)}
+.rqgroup summary .i:last-child{width:15px;color:var(--mut)}
+.rqgroup[open] summary .i:last-child{transform:rotate(180deg)}
+.rqgroup .rpq{margin:0;border:0;box-shadow:none}

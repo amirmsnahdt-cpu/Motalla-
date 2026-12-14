@@ -1,4 +1,4 @@
-/* v129.1 خواسته صاحب اپ: فاکتورهای روز به تفکیک فرد و مرور چندثانیه‌ای از خود رخداد، بدون ضبط گوشی یا ذخیره عکس در تاریخچه. */ const hsKinds=[['all','همه','list'],['bill','فاکتورها','inv'],['photo','عکس‌ها','cam'],['buy','خرید','plus'],['sell','فروش','tag'],['doc','سند جدید','edit']];
+/* v129.1 خواسته صاحب اپ: فاکتورهای روز به تفکیک فرد و مرور چندثانیه‌ای از خود رخداد، بدون ضبط گوشی یا ذخیره عکس در تاریخچه. */ const hsKinds=[['all','همه','list'],['bill','فاکتورها','inv'],['photo','عکس‌ها','cam'],['buy','خرید','skBar'],['sell','فروش','tag'],['doc','سند جدید','edit']];
 function hsPics(t){
   if(!t)return [];
   return [...new Set([t,...(t.items||[]),...(t.xr||[]),...(t.pays||[])].flatMap(x=>xrPh(x)).concat(amnPhK(t),fvPhK(t)).filter(Boolean))]
@@ -32,7 +32,8 @@ function hsChooser(all){
   const people=[...U].sort((a,b)=>Number(HS.us.includes(b[0]))-Number(HS.us.includes(a[0]))||b[1]-a[1]);
   return `<div class="hfmenu"><div class="hfhead"><b>فعالیت‌ها</b><button data-act="hsRange">${ic('cal')}${esc(hsPer())}${ic('chev')}</button></div>
     <div class="hfgrid">${hsKinds.map(([k,t,i])=>`<button data-act="hsKind" data-v="${k}" aria-pressed="${HS.kind===k}"><span>${ic(i)}${fmt(C[k]||0)}</span>${t}</button>`).join('')}</div>
-    <div class="hfusers" aria-label="پرسنل"><button data-act="hsWho" aria-pressed="${!HS.us.length}">${ic('user')}همه افراد</button>${people.map(([u,n])=>`<button data-act="hsWho" data-v="${esc(u)}" aria-pressed="${HS.us.includes(u)}">${esc(u)} <b>${fmt(n)}</b></button>`).join('')}</div></div>`
+    ${people.length&&HS.kind!=='all'?`<div class="rqpeople"><b>به تفکیک پرسنل</b><small>برای دیدن جزئیات، نام را بزنید</small></div>`:''}
+    <div ${people.length?'':'hidden'} class="hfusers${HS.kind==='all'?'':' rqnames'}"  aria-label="پرسنل"><button data-act="hsWho" aria-pressed="${!HS.us.length}">${ic('user')}همه افراد</button>${people.map(([u,n])=>`<button data-act="hsWho" data-v="${esc(u)}" aria-pressed="${HS.us.includes(u)}">${esc(u)} <b>${fmt(n)}</b></button>`).join('')}</div></div>`
 }
 ACT.hsKind=d=>{HS.kind=d.v;HS.lim=40;render()};
 ACT.hsWho=d=>{HS.us=d.v&&!(HS.us.length===1&&HS.us[0]===d.v)?[d.v]:[];HS.lim=40;render()};
