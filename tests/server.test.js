@@ -696,3 +696,22 @@ test('مدیر قابل تنظیم فقط دسترسی‌های انتخاب‌�
   assert.equal((await api('/api/users/'+self.id,{method:'PATCH',token:admin,body:{role:'manager'}})).status,400);
   assert.equal((await api(path,{method:'DELETE',token:admin})).status,200);
 });
+
+test('افتتاح هم‌زمان دو حساب با یک شماره پیشنهادی و ارسال مجدد', async () => {
+  const account = (id, name) => ({ coll:'custs',id,data:{id,name,cno:810001,txs:[]} });
+  const a=account('81001','مشتری اول'), b=account('81002','مشتری دوم');
+  const sync = (token,changes) => api('/api/sync',{method:'POST',token,body:{since:0,changes}});
+  const read = (response,id) => response.j.changes.find(r=>r.coll==='custs' && r.id===id).data;
+  const u = await api('/api/users',{method:'POST',token:admin,body:{username:'cashdesk',name:'پرسنل آزمایش',password:'secret123',perms:['cuEd']}});
+  const other=(await api('/api/login',{method:'POST',body:{username:'cashdesk',password:'secret123'}})).j.token;
+  const pair=await Promise.all([sync(admin,[a]),sync(other,[b])]);
+  for(const r of pair)assert.deepEqual(r.j.rejected,[]);
+  const nums=pair.map((r,i)=>read(r,[a,b][i].id).cno);
+  assert.deepEqual([...nums].sort(),[810001,810002]);
+  const again=await sync(admin,[a,b,account('81003','سوم'),account('81004','چهارم')]);
+  assert.deepEqual([a,b].map(x=>read(again,x.id).cno),nums);
+  assert.equal(read(again,'81003').cno,810003);
+  assert.equal(read(again,'81004').cno,810004);
+  assert.equal(read(again,b.id).name,b.data.name);
+  await api('/api/users/'+u.j.user.id,{method:'DELETE',token:admin});
+});

@@ -407,6 +407,9 @@ function logChanges(user, coll, id, theirs, merged, splitIds) {
       for (const f of itemDiff(o, it)) q.addChange.run(at, name, coll, id + ':' + sv(it.id), sv(it.name), f, sv(o[f]), sv(it[f]), ['iban', 'amount'].includes(f) ? 1 : 0); }
   }
 }
+/* v128.4 خواسته صاحب اپ: در همان تراکنش ثبت، شماره‌های اشغال‌شده از جمله حساب‌های حذف نرم را یک بار بخوان. */
+const customerNumbers = db.prepare(`SELECT json_extract(data,'$.cno') AS n FROM docs
+  WHERE coll='custs' AND deleted=0 AND coalesce(json_extract(data,'$.sys'), '') = ''`);
 function doSync(user, body) {
   const since = Math.max(0, +body.since || 0), rejected = [], touched = new Set();
   // واریزی‌ها پیش از لیست‌ها: بررسی شبای ردیف تازه لیست با آخرین وضعیت واریزی انجام شود
@@ -420,6 +423,25 @@ function doSync(user, body) {
     try { const d = JSON.parse(r.data); if (d && d.splitOf != null) splitIds.add(sv(d.splitOf)); } catch (_) {}
   }
   tx(() => {
+    let usedNumbers, maxNumber = 0;
+    function assignNumber(record, previous) {
+      const proposed = Number(record.cno), old = Number(previous?.cno);
+      if (!Number.isSafeInteger(proposed) || proposed <= 0 || proposed === old) return;
+      if (!usedNumbers) {
+        usedNumbers = new Set();
+        for (const {n} of customerNumbers.iterate()) {
+          const number = Number(n);
+          if (!Number.isSafeInteger(number) || number <= 0) continue;
+          usedNumbers.add(number);
+          maxNumber = Math.max(maxNumber, number);
+        }
+      }
+      const available = !usedNumbers.has(proposed);
+      // ارسال دوباره همان حساب پس از قطع اتصال نباید شماره قطعی آن را تغییر دهد.
+      record.cno = available ? proposed : Number.isSafeInteger(old) && old > 0 ? old : maxNumber + 1;
+      usedNumbers.add(record.cno);
+      maxNumber = Math.max(maxNumber, record.cno);
+    }
     for (const ch of changes) {
       const coll = String(ch && ch.coll || ''), id = String(ch && ch.id != null ? ch.id : '');
       if (!COLLS.has(coll) || !id || id.length > 80) continue;
@@ -442,6 +464,7 @@ function doSync(user, body) {
         if (coll === 'audit' && theirs && user.role !== 'admin' && !auditEditOk(theirs, merged)) { rejected.push({ coll, id, why: 'تغییر تاریخچه برای حساب شما مجاز نیست' }); touched.add(coll + '\u0000' + id); continue; }
         if (cur && !cur.deleted && eq(merged, theirs)) { touched.add(coll + '\u0000' + id); continue; }
         const g = guardDoc(user, P, coll, theirs, merged); if (g) { rejected.push({ coll, id, why: g }); touched.add(coll + '\u0000' + id); continue; }
+        if (coll === 'custs' && !merged.sys) assignNumber(merged, theirs);
         logChanges(user, coll, id, theirs, merged, splitIds);
         if (coll === 'custs' && theirs && txGone(theirs, merged).length) q.keepOldDoc.run(coll, id, cur.data, now(), user.name, 'tx-removed');
         q.putDoc.run(coll, id, JSON.stringify(merged), 0, nextVer(), now(), user.name);
