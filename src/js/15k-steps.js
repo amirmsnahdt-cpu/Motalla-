@@ -72,12 +72,11 @@ function dsIx(){const sig=custs.length+'|'+((typeof DVN!=='undefined'&&DVN.m_cus
     for(const x of (t.xr||[])){const d=dsOf(x);if(d){put(K,dsKey(x),d,at);put(A,'',d,at,dsKey(x))}}}}catch(e){}
   return DSIX={sig,ref:custs,K,A}}
 /* v120.5: پیشنهاد شرح‌های کامل (dsSug/dsSugH، v112.1–v115.2) جای خود را به نام‌های جدا داد — 15zz-zzzs tkSug/tkH */
-/* v127.5 خواسته صاحب اپ: فقط نیم درصد یا خام؛ درصد سند قدیمی تا انتخاب تازه حفظ شود */ function stPulProfit(x){
-  const label=v=>+v?toFa(String(+v))+'٪':'بدون سود';
-  return stS('pp','سود','','pick',()=>+x.pp||0,v=>{
-    if(+v!==(+x.pp||0))x.amT='';
-    x.pp=+v||'';
-  },{opt:1,kg:'pp',lab0:label,ph:'انتخاب سود',opts:()=>[PROFIT_AB,0].map(v=>({v,t:label(v),sub:v?'نرخ طلا با سود':'نرخ طلای خام',ico:v===(+x.pp||0)?'check':'coin'}))})
+/* v128.3 خواسته صاحب اپ: سود پولی و قلک با ورود عدد اعمال شود، خالی یا صفر یعنی نرخ خام */ function stPulProfit(x){
+  return stS('pp','سود','٪','dec',()=>x.pp??'',v=>{
+    if((+v||0)!==(+x.pp||0))x.amT='';
+    x.pp=v
+  },{opt:1,kg:'pp',ph:'خالی یا صفر = نرخ خام',fm:v=>+v?null:'خام'})
 }
 function stSteps(){const a=sv.qa,K=stKind();
   if(K==='it')return [...(a.pz||gdCnt(a.k)?[stS('cnt','تعداد','عدد','dec',()=>a.cnt,v=>a.cnt=v,{grp:1,...(a.pz?{pzc:1}:{opt:1}),...stCntN(a)})]:[]),stS('w',a.pz?'وزن کل':'وزن','گرم','dec',()=>a.w,v=>{stCl(a,'w')(v);if(+a.ajG)a.ajT=String(Math.round(+a.ajG*(parseFloat(toEn(String(v||'')))||0)))||''},{pzc:1}),stDsS(a),stS('ay','عیار','','int',()=>a.ay||750,stCl(a,'ay')),stMz(a),/* v61.60: اجرت درصدی و تومانی برای همه کالاها (ساخته، سایر/دست دوم، متفرقه، پارسیان) */stS('ajP','اجرت ٪','٪','dec',()=>a.ajP,stLf(a,'ajP'),{opt:1,kg:'aj'}),stS('ajT','اجرت تومان','تومان','num',()=>a.ajT,v=>{a.ajG='';stLf(a,'ajT')(v)},{kg:'aj',opt:1,...(+a.ajG?{ph:'فی فروش '+fmt(+a.ajG)+' تومان هر گرم'}:{})}),stS('pp','سود ٪','٪','dec',()=>a.pp,stLf(a,'pp'),{opt:1,kg:'pp'}),stS('ppT','سود تومان','تومان','num',()=>a.ppT,stLf(a,'ppT'),{opt:1,kg:'pp',ph:'سود ثابت تومانی · اختیاری'}),stItAm(a)];
