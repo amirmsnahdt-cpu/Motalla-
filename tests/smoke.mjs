@@ -47,6 +47,40 @@ try {
       return [...document.querySelectorAll('body *')].map(el => { const c = getComputedStyle(el); return el.tagName + '.' + el.className + '|' + props.map(p => c.getPropertyValue(p)).join(';'); });
     });
   }
+  // v128.9 تکه، گردش و مانده خالص آبشده
+  if (!STYLES) await page.evaluate(() => {
+    const c={id:nid++,name:'آزمایش آبشده',txs:[]};
+    const config=cfgRec(1),before=config.gstk,old=sv;
+    const day=i=>'2026-03-0'+i,stamp=i=>day(i)+'T10:00:00Z';
+    const doc=(i,xr,items=[])=>{const t={id:nid++,no:1000+i,type:'inv',at:stamp(i),date:day(i),items,xr,pays:[]};c.txs.push(t);return t};
+    const gold=(t,w,extra)=>({a:'gold',cat:'آبشده',t,w,ay:750,...extra});
+    const check=(test,msg)=>{if(!test)throw Error(msg)};
+    custs.push(c);
+    try {
+      config.gstk={'آبشده':{at:stamp(1),w:0},[STK_SH]:{at:stamp(1),w:0}};
+      doc(2,[],[{ab:1,k:'آبشده',w:7.76}]);
+      const buy=doc(3,[gold('buy',10,{pid:'P1',ang:'112',lab:'الف'}),gold('in',5,{pid:'P2',sh:1})]);
+      memoClear();
+      check(abBase('').find(p=>p.key==='P1').av===10&&gdStockAll().get('آبشده').w===2.24,'خروج پیش از خرید');
+      check(abStkHTML('آبشده').includes('data-tx="'+buy.id+'"')&&abStkHTML(STK_SH).includes('شرطی'),'باز کردن سند');
+      const sale=doc(4,[gold('out',2,{pc:'P1'})]);
+      doc(5,[],[{ab:1,k:'آبشده',w:1.75,ang:'۱۱۲',lab:'الف'}]);
+      doc(6,[gold('sell',4,{pul:true})]);
+      memoClear();
+      check(abBase('').find(p=>p.key==='P1').av===6.25,'خروج با شناسه و انگ یکتا');
+      check(abBase(sale.id).find(p=>p.key==='P1').av===8.25,'ویرایش خروج');
+      sv=svBlank(c.id);sv.xr=[gold('out',4,{pc:'P1'}),gold('out',2.251,{pc:'P1'})];
+      check(abDocError(),'برداشت اضافه در دو ردیف');
+      sv.xr[1].w=2.25;check(!abDocError(),'برداشت تا سقف تکه');
+      config.gstk['آبشده']={at:stamp(6),w:3};
+      Object.assign(buy.xr[1],{sh:2,sht:stamp(7),ay:740});
+      memoClear();
+      check(abLedger().net[0]===8&&abLedger().net[1]===0&&abBase('').some(p=>p.key==='P2'&&p.av===5),'تغییر عیار پس از اصلاح');
+      check(abLedger('',day(6)).net[1]===5,'گزارش قبل از تعیین عیار');
+      buy.del=true;memoClear();
+      check(abBase('').length===1&&abBase('')[0].base,'حذف سند خرید');
+    } finally {sv=old;config.gstk=before;custs.splice(custs.indexOf(c),1);memoClear()}
+  });
   // v128.8 فی قلک باید از نرخ ثبت‌شده به دست بیاید، حتی وقتی وزن گرد شده است.
   if (!STYLES) await page.evaluate(() => {
     const {c,t}=invSample('sale');

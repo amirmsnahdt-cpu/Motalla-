@@ -33,4 +33,8 @@ function gdPcsHTML(k){if(!k||k==='آبشده')return '';let R;try{R=gdPieces(k)}
   const ML=M.slice(-25).reverse();
   const mv=ML.length?`<div class="abpl gdml"><div class="abph"><b>گردش این کالا</b><small>${toFa(M.length)} حرکت${M.length>ML.length?' · '+toFa(ML.length)+' آخر':''}</small></div>${ML.map(m=>`<button type="button" class="abpr gdmr ${m.s>0?'in':'out'}" data-act="gdMvGo" data-cu="${esc(String(m.cuId))}" data-tx="${esc(String(m.tx))}"><span class="gdms">${m.s>0?'+':'−'}</span><span class="tx"><b>${esc(gdMvLab(m))}${m.ds?' · '+esc(m.ds):''}</b><small>${esc([m.cu,m.date?payLab(m.date):'',m.no?'سند '+toFa(String(m.no)):''].filter(Boolean).join(' · '))}</small></span><span class="abpv"><b>${U?qFmt(m.n):wFmt(m.w)}</b><small>${U?esc((XA[k]||{}).u||'عدد'):'گرم'+(m.ay?' · عیار '+toFa(String(m.ay)):'')}</small></span></button>`).join('')}</div>`:'';
   return ov+pc+mv}
-ACT.gdMvGo=d=>{if(d.cu==null||d.tx==null)return;closeSheet();setTimeout(()=>invOpen(d.cu,d.tx),60)};
+/* v128.9 خواسته صاحب اپ: باز کردن سند اصلی از موجودی و برگشت به فهرست */ ACT.gdMvGo=d=>{
+  const c=custs.find(z=>!z.del&&String(z.id)===String(d.cu)),t=c?.txs?.find(x=>!x.del&&String(x.id)===String(d.tx));
+  if(!c||!t||!cuSeen(c)){toast('سند در دسترس نیست',true);return}
+  SKX=null;invOpen(c.id,t.id)
+};

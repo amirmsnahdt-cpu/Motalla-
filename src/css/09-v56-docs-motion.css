@@ -8498,3 +8498,6 @@ html.lowfx :is(#sheet,#view,.cdw) .eqt,.rdw.noan .eqt{animation:none}
 .adjUnits svg{width:18px;height:18px}
 .adjUnits button[aria-pressed=true]{color:white;background:#2351cb}
 .adjUnits button[data-v=g][aria-pressed=true]{background:#906310}
+/* v128.9 خواسته صاحب اپ: تفکیک خالص انبار از جمع تکه‌ها */
+.abdiff{padding:9px 12px;color:var(--warn);background:var(--warn2);font-size:12px;line-height:1.9}
+.sktw .abph{display:flex;justify-content:space-between;align-items:center;padding:8px;font-size:12px;color:var(--ink)}

@@ -26,10 +26,10 @@ const gdNamed=x=>!!(x&&x.a==='gold'&&!x.pul&&x.cat&&!GDNOFEE.includes(x.cat)&&go
 const xrWt=x=>x&&x.n!=null&&isFinite(+x.n)?+x.n:(parseFloat(x&&x.w)||0);
 /* v121.8 cut = «تا تاریخ» (خلاصه وضعیت): موجودی در پایان آن روز — سندهای بعد از آن روز حساب نمی‌شود؛ اگر موجودی اولیه (gstk) بعد از آن روز ثبت شده، موجودی آن روز = همان موجودی اولیه − حرکت‌های بین آن روز و ثبت موجودی اولیه. بدون cut همان قبلی (و حافظه __gsc) */
 /* v122.0 F = گردآورنده («گردش موجودی»): هر حرکت با همان کلید و همان قاعده به F(k,w,n,at,dt,cx) داده می‌شود (cx = سند و ردیف)، بی‌توجه به موجودی اولیه؛ چیزی جمع زده نمی‌شود */
-function gdStockAll(cut,F){if(!cut&&!F&&window.__gsc)return window.__gsc;const M=new Map(),B=gdC().gstk||{},cT=cut?cut+'T23:59:59.999Z':'';let cx=null;
-  const mv=(k,w,n,at,rc,dt)=>{if(!k)return;if(F){F(k,+w||0,+n||0,String(at||''),dt||'',cx);return}const b=B[k];
+/* v128.9 خواسته صاحب اپ: گردش بعد از اصلاح انبار برای فهرست تکه‌ها */ function gdStockAll(cut,F,afterBase=false){if(!cut&&!F&&window.__gsc)return window.__gsc;const M=new Map(),B=gdC().gstk||{},cT=cut?cut+'T23:59:59.999Z':'';let cx=null;
+  const mv=(k,w,n,at,rc,dt)=>{if(!k)return;if(F&&!afterBase){F(k,+w||0,+n||0,String(at||''),dt||'',cx);return}const b=B[k];
     if(cut){const late=dt?dt>cut:String(at||'')>cT;if(b&&b.at&&String(b.at).slice(0,10)>cut){if(!late||String(at||'')>String(b.at))return;w=-w;n=-n;rc=0}else{if(late)return;if(b&&b.at&&String(at||'')<=String(b.at))return}}
-    else if(b&&b.at&&String(at||'')<=String(b.at))return;let o=M.get(k);if(!o)M.set(k,o={w:0,n:0,rc:0});o.w+=w||0;o.n+=n||0;if(rc)o.rc++;if(at&&(!o.la||String(at)>o.la))o.la=String(at)};
+    else if(b&&b.at&&String(at||'')<=String(b.at))return;if(F){F(k,+w||0,+n||0,String(at||''),dt||'',cx);return}let o=M.get(k);if(!o)M.set(k,o={w:0,n:0,rc:0});o.w+=w||0;o.n+=n||0;if(rc)o.rc++;if(at&&(!o.la||String(at)>o.la))o.la=String(at)};
   for(const c of custs){if(!c||c.del||c.sys)continue;for(const t of c.txs||[]){if(!t||t.del||t.type!=='inv')continue;const at=t.at0||t.at,dt=t.date||'';
     /* v115.7: آبشده شرطی که فروخته/تحویل شده از موجودی شرطی کم می‌شود (نه آبشده)؛ وقتی عیارش ثبت شد همان‌جا به آبشده منتقل می‌شود (مثل ورودی‌اش) */
     const shOut=(o,w)=>{if(!(o.sh===1||(o.sh===2&&o.sht)))return false;mv(STK_SH,-w,0,at,0,dt);if(o.sh===2){mv(STK_SH,w,0,o.sht,0);mv('آبشده',-w,0,o.sht,0)}return true};
@@ -160,7 +160,7 @@ function stkFixHTML(){const r=skRow();if(!r)return '';const L=stkLast(r.k),u=r.i
   ${r.isX?'':`<div class="ckcl">وزن واقعی موجود چقدر است؟</div><div class="ckbg"><label class="ckbig"><input id="skW" class="ltr" inputmode="decimal" value="${esc(SKX.w)}" placeholder="${wFmt(Math.abs(r.w))}" autocomplete="off" enterkeyhint="done" aria-label="وزن واقعی موجود"><i>گرم</i></label></div>`}
   ${r.cn?`<div class="ckcl">${r.isX?'تعداد واقعی موجود چقدر است؟':'تعداد موجود <i>اختیاری</i>'}</div><div class="ckbg"><label class="ckbig${r.isX?'':' sm'}"><input id="skN" class="ltr" inputmode="decimal" value="${esc(SKX.n)}" placeholder="${qFmt(Math.abs(r.n))}" autocomplete="off" enterkeyhint="done" aria-label="تعداد موجود"><i>${r.isX?u:'عدد'}</i></label></div>`:''}
   <div class="ckq skq"><button type="button" data-act="skZero">موجودی صفر است</button></div>
-  <div id="skL">${skRes()}</div>`}${r.k==='آبشده'?abStkHTML():typeof gdPcsHTML==='function'?gdPcsHTML(r.k):''}
+  <div id="skL">${skRes()}</div>`}${r.k==='آبشده'||r.k===STK_SH?abStkHTML(r.k):typeof gdPcsHTML==='function'?gdPcsHTML(r.k):''}
   ${L?`<div class="skl">${ic('clock')}<span>آخرین اصلاح: ${stkDay(L.at)}${L.by?' · '+esc(L.by):''} · از ${r.isX?gdSgn(+L.n0||0,qFmt):gdSgn(+L.w0||0,wFmt)} به ${r.isX?gdSgn(+L.n||0,qFmt):gdSgn(+L.w||0,wFmt)} ${u}</span></div>`:''}
   ${can1?`<button type="button" class="bf3c skfe" data-act="skFee">${ic('gear')} فی، عکس و تنظیم کالا</button><button type="button" class="xgo" data-act="skSave">${ic('check')} ثبت</button>`:''}</div>`}
 function skRead(){if($('skW'))SKX.w=skNum('skW');if($('skN'))SKX.n=skNum('skN')}
@@ -180,34 +180,99 @@ ACT.skSave=()=>{if(!SKX)return;if(!stkCan()){toast('اصلاح موجودی فق
 
 /* ---- v96.1 آبشده‌های موجود (خواسته صاحب اپ، مثل پنجره «تسویه با آبشده» کیمیا: «وقتی می‌خواهیم آبشده تحویل بدهیم فهرست آبشده‌های موجود خودمان را بدهد») ----
    هر ردیف خرید/دریافت آبشده = یک «تکه» با شناسه ثابت pid (ردیف‌های قدیمی: L<شناسه سند>:<ردیف>). ردیف فروش/تحویل آبشده می‌تواند با pc به یک تکه وصل شود.
-   موجودی هر تکه = وزنش − خروجی‌های وصل‌شده؛ خروجی‌های بدون تکه (سندهای قدیمی یا «بدون انتخاب») از قدیمی‌ترین تکه‌ها کم می‌شود تا جمع فهرست با موجودی آبشده بخواند.
+   موجودی هر تکه = وزنش − خروجی‌های وصل‌شده؛ خروج نامشخص جداگانه در گردش می‌آید.
    اگر «موجودی فعلی» آبشده دستی اصلاح شده باشد: همان عدد یک تکه «موجودی قبلی» است و فقط سندهای بعد از آن شمرده می‌شود (مثل gdStockAll). */
 const abIn=x=>!!x&&x.a==='gold'&&!x.pul&&x.cat==='آبشده'&&!x.pz&&(x.t==='buy'||x.t==='in');
 const abOutX=x=>!!x&&x.a==='gold'&&!x.pul&&x.cat==='آبشده'&&(x.t==='sell'||x.t==='out');
 const abKey=(x,t,i)=>x.pid||'L'+t.id+':'+i;
 const abR3=v=>Math.round(v*1000)/1000;
-/* v122.0 cut = «تا تاریخ» (گزارش موجودی آبشده): فقط سندهای تا آن روز؛ تکه‌ای که عیارش بعد از آن روز ثبت شد آن روز «شرطی» بوده؛
-   موجودی دستیِ ثبت‌شده بعد از آن روز به حساب نمی‌آید (تکه‌ها از خود سندها) */
-function abBase(ex,cut){ex=ex==null?'':String(ex);const C=window.__abp;if(!cut&&C&&C.k===ex)return C.L;
-  const b0=(gdC().gstk||{})['آبشده'],b=b0&&(!cut||(b0.at&&String(b0.at).slice(0,10)<=cut))?b0:null,bat=b&&b.at?String(b.at):'',P=[],U=new Map();let free=0,freeS=0;
-  const shA=o=>o.sh===1||(!!cut&&o.sh===2&&!!o.sht&&String(o.sht).slice(0,10)>cut);
-  const out=(pc,w,sh)=>{if(!(w>0))return;if(pc)U.set(pc,(U.get(pc)||0)+w);else if(sh)freeS+=w;else free+=w};
-  for(const c of custs){if(!c||c.del||c.sys)continue;for(const t of c.txs||[]){if(!t||t.del||t.type!=='inv'||(cut&&(!t.date||t.date>cut)))continue;const at=String(t.at0||t.at||'');if(bat&&at<=bat)continue;const own=!!ex&&String(t.id)===ex;
-    (t.xr||[]).forEach((x,i)=>{if(abIn(x))P.push({key:abKey(x,t,i),w:xrWt(x),ay:shA(x)?0:+x.ay||750,sh:shA(x)?1:0,lab:x.lab||'',ang:x.ang||'',ds:x.ds||'',cu:cuName(c),cid:c.id,tx:t.id,no:t.no,date:t.date||'',at,ph:xrPh(x)});else if(abOutX(x)&&!own)out(x.pc,xrWt(x),shA(x))});
-    if(!own)for(const it of t.items||[])if(it&&it.ab)out(it.pc,+it.w||0,shA(it))}}
-  if(bat&&+b.w>0)P.push({key:'B',w:+b.w,ay:750,sh:0,lab:'',ang:'',ds:'',cu:'',base:1,date:bat.slice(0,10),at:bat});
-  P.sort((x,y)=>x.at<y.at?-1:x.at>y.at?1:0);const K=new Set(P.map(p=>p.key));U.forEach((w,k)=>{if(!K.has(k))free+=w});
-  for(const p of P)p.av=p.w-(U.get(p.key)||0);
-  /* بازبینی گزارش‌ها: خروجیِ بدون تکه از قدیمی‌ترین تکه‌های هم‌نوع خودش کم می‌شود — آبشده شرطیِ عیارنخورده از تکه‌های شرطی، بقیه از تکه‌های عیاردار — همان تفکیک «آبشده» و «آبشده شرطی» در gdStockAll (v115.7).
-     قبلاً فروش/تحویل شرطی تکه‌های عیاردار را می‌خورد و فهرست آبشده با موجودی آبشده نمی‌خواند */
-  const eat=(f,sh)=>{for(const p of P){if(!(f>0.0004))break;if(!!p.sh!==sh||p.av<=0)continue;const d=Math.min(p.av,f);p.av-=d;f-=d}};eat(free,false);eat(freeS,true);
-  for(const p of P)p.av=abR3(p.av);if(!cut)window.__abp={k:ex,L:P};return P}
-/* فهرست برای سندِ باز: ردیف‌های همین سند (ذخیره‌نشده) هم کم می‌شود، جز ردیفی که همین حالا ویرایش می‌شود */
-function abList(){const hs=typeof sv!=='undefined'&&sv&&cur==='sell',B=abBase(hs&&sv.edit?sv.edit.tx:'');if(!hs)return B.filter(p=>p.av>0.0004);
-  const a=sv.qa||{},U=new Map(),add=(pc,w)=>{if(pc&&w>0)U.set(pc,(U.get(pc)||0)+w)};
-  (sv.items||[]).forEach((it,i)=>{if(it.ab&&!(a.k&&!a.x&&a.i===i))add(it.pc,+it.w||0)});(sv.xr||[]).forEach((x,i)=>{if(abOutX(x)&&!(a.x&&a.x.i===i))add(x.pc,parseFloat(x.w)||0)});
-  const me=a.x?a.x.pc:a.pc,g=typeof GTK!=='undefined'&&GTK?GTK.pc:'';
-  return B.map(p=>U.has(p.key)?{...p,av:abR3(p.av-U.get(p.key))}:p).filter(p=>p.av>0.0004||p.key===me||p.key===g)}
+/* v128.9 خواسته صاحب اپ: مبنای هر دو نوع آبشده همان گردش موجودی است. خروج نامعلوم
+   از جمع انبار کم می‌شود ولی بدون مدرک به یک تکه مشخص نسبت داده نمی‌شود. */
+function abLedger(ex='',cut){
+  ex=String(ex??'');
+  const C=window.__abp;if(!cut&&C&&C.k===ex)return C;
+  const P=[],moves=[],B=gdC().gstk||{},groups=[new Map(),new Map()];
+  for(const [sh,key] of ['آبشده',STK_SH].entries()){
+    const b=B[key];if(!b||!(+b.w>0))continue;
+    const at=String(b.at||'');
+    P.push({key:sh?'BS':'B',w:+b.w,av:+b.w,ay:sh?0:750,sh,base:1,at,date:at.slice(0,10)})
+  }
+  /* عیار خوردن دو حرکت مخالف در شرطی دارد. بعد از اعمال تاریخ اصلاح، خالص هر ردیف ملاک است. */ gdStockAll(cut,(k,w,n,at,dt,ctx)=>{
+    if(!ctx||!w||k!=='آبشده'&&k!==STK_SH)return;
+    const sh=+(k===STK_SH),M=groups[sh],{c,t,o,i}=ctx;
+    if(ex&&String(t.id)===ex&&!abIn(o))return;
+    const prev=M.get(o);
+    if(prev){prev.delta=abR3(prev.delta+w);return}
+    M.set(o,{delta:w,sh,at,date:dt||at.slice(0,10),tx:t.id,no:t.no,cid:c.id,cu:cuName(c),
+      key:abIn(o)?String(abKey(o,t,i.slice(1))):'',pc:o.pc?String(o.pc):'',ay:sh?0:+o.ay||750,
+      ang:o.ang||'',lab:o.lab||'',ds:o.ds||'',ph:xrPh(o)})
+  },true);
+  for(const M of groups)for(const m of M.values()){
+    if(!m.delta)continue;
+    moves.push(m);
+    if(m.delta>0)P.push({...m,key:m.key||'A'+m.tx+':'+m.sh+':'+P.length,w:m.delta,av:m.delta})
+  }
+  const byKey=new Map(),byStamp=new Map();
+  const stamp=p=>p.ang&&p.lab?p.sh+'|'+nzName(String(p.lab))+'|'+toEn(String(p.ang)).trim():'';
+  for(const p of P){
+    byKey.set(p.key,p);
+    const k=stamp(p);if(k)byStamp.set(k,byStamp.has(k)?null:p)
+  }
+  moves.sort((a,b)=>a.at.localeCompare(b.at));
+  for(const m of moves){
+    if(m.delta>=0)continue;
+    const p=m.pc?byKey.get(m.pc):byStamp.get(stamp(m));
+    if(!p||p.sh!==m.sh||(!m.pc&&(p.at>m.at||p.date>m.date))){m.unknown=true;continue}
+    p.av=abR3(p.av+m.delta);m.link=p.key;
+    if(p.av<0)m.over=true
+  }
+  P.sort((a,b)=>a.at.localeCompare(b.at));
+  const net=['آبشده',STK_SH].map((k,i)=>abR3(moves.reduce((s,m)=>m.sh===i?s+m.delta:s,+(B[k]?.w||0))));
+  const result={k:ex,L:P,moves,net};
+  if(!cut)window.__abp=result;
+  return result
+}
+function abBase(ex,cut){return abLedger(ex,cut).L}
+/* سند باز: فقط خروج‌های دیگر از موجودی قابل انتخاب کم می‌شوند. */
+function abPending(){
+  const a=sv.qa||{},rows=[];
+  (sv.items||[]).forEach((it,i)=>{if(it.ab&&!(a.k&&!a.x&&a.i===i))rows.push(it)});
+  (sv.xr||[]).forEach((x,i)=>{if(abOutX(x)&&a.x?.i!==i)rows.push({...x,w:xrCalc(x,sv.rate).n})});
+  return rows
+}
+function abList(o){
+  const hs=sv&&cur==='sell',B=abBase(hs&&sv.edit?sv.edit.tx:''),used=new Map();
+  if(hs)for(const x of abPending())if(x.pc)used.set(String(x.pc),(used.get(String(x.pc))||0)+(+x.w||0));
+  return B.filter(p=>!o||!!p.sh===(o.sh===1)).map(p=>used.has(p.key)?{...p,av:abR3(p.av-used.get(p.key))}:p).filter(p=>p.av>0.0004)
+}
+/* v128.9 خواسته صاحب اپ: ثبت خودکار و ذخیره سند هم سقف تکه انتخاب‌شده را بررسی کنند. */ function abDocError(){
+  const usage=(t,draft)=>{
+    const m=new Map(),add=(o,w)=>{if(o.pc){const k=String(o.pc);m.set(k,abR3((m.get(k)||0)+w))}};
+    for(const it of t.items||[])if(it.ab)add(it,+it.w||0);
+    for(const x of t.xr||[])if(abOutX(x)&&x.pc)add(x,draft?xrCalc(x,t.rate).n:xrWt(x));
+    return m
+  };
+  const need=usage(sv,true);if(!need.size)return '';
+  const old=sv.edit&&(svCu()?.txs||[]).find(t=>String(t.id)===String(sv.edit.tx)&&!t.del);
+  const prev=old?usage(old,false):new Map(),P=abBase(old?.id||'');
+  for(const [k,w] of need){
+    if(w<=(prev.get(k)||0))continue;
+    const p=P.find(z=>z.key===k);
+    if(!p||p.av<=0)return 'تکه آبشده انتخاب‌شده دیگر موجود نیست؛ دوباره انتخاب کنید';
+    if(w>p.av+0.0004)return abNm(p)+' · موجودی این تکه '+wFmt(p.av)+' گرم است'
+  }
+  return ''
+}
+function abBalance(L,sh,total){
+  const sum=abR3(L.reduce((s,p)=>s+p.av,0)),diff=abR3(sum-total);
+  return `<div class="abph"><b>${sh?'آبشده شرطی':'آبشده'} · ${toFa(L.length)} تکه</b><small>خالص ${gdSgn(total,wFmt)} گرم</small></div>`+
+    (diff?`<div class="abdiff">جمع تکه‌ها ${wFmt(sum)} گرم · ${wFmt(Math.abs(diff))} گرم اختلاف با خالص انبار. خروج بدون تکه یا بیش از وزن تکه را در گردش بررسی کنید.</div>`:'')
+}
+function abPreview(L,o){
+  const sh=o.sh===1,net=abLedger(sv.edit?.tx||'').net[+sh];
+  const pending=abPending().filter(x=>(x.sh===1)===sh);
+  return abBalance(L,sh,abR3(net-pending.reduce((s,x)=>s+(+x.w||0),0)))
+}
 const abDate=p=>p.date?payLab(p.date):'';
 const abNm=p=>p.base?'موجودی قبلی':[p.ang?'انگ '+toFa(String(p.ang)):'',p.lab||'',p.ds||''].filter(Boolean).join(' · ')||'آبشده';
 const abSub=p=>p.base?'از اصلاح موجودی · '+abDate(p):[p.cu?'از '+p.cu:'',abDate(p),p.no?'سند '+toFa(String(p.no)):''].filter(Boolean).join(' · ');
@@ -216,33 +281,37 @@ const abAyT=p=>p.sh?'شرطی':'عیار '+toFa(String(p.ay));
 /* v125.0 (صاحب اپ، عکس «فروش › آبشده» بدون فهرست: «لیست آبشده‌ها این‌جا نیست؟»): پله «آبشده موجود» دیگر بی‌صدا حذف نمی‌شود.
    فهرست خالی = پله در نوار پله‌ها با «ندارد» می‌ماند (ردیف از پله وزن شروع می‌شود، skip0) و زدنش توضیح می‌دهد چرا خالی است:
    موجودی آبشده برنامه صفر/منفی (فروش و تحویل آبشده بیشتر از خرید و دریافت ثبت‌شده) یا همه تکه‌ها در ردیف‌های همین سند انتخاب شده‌اند؛ با «اصلاح موجودی آبشده» همین‌جا. */
-function abNoneH(){const G=gdStockAll(),w=(G.get('آبشده')||{}).w||0,ws=(G.get(STK_SH)||{}).w||0,inDoc=abBase(sv&&sv.edit?sv.edit.tx:'').some(p=>p.av>0.0004);
+function abNoneH(o){const G=gdStockAll(),w=(G.get('آبشده')||{}).w||0,ws=(G.get(STK_SH)||{}).w||0,inDoc=abBase(sv&&sv.edit?sv.edit.tx:'').some(p=>!!p.sh===(o.sh===1)&&p.av>0.0004);
   const t=inDoc?'همه آبشده‌های موجود در ردیف‌های همین سند انتخاب شده‌اند':'آبشده‌ای در موجودی برنامه نیست';
-  const s=inDoc?'برای فروش بیشتر، وزن همین ردیف را بزنید یا موجودی را اصلاح کنید':w+ws<=0.0004?'در برنامه فروش و تحویل آبشده بیشتر از خرید و دریافت آبشده ثبت شده است. خرید آبشده را با «خرید › آبشده» ثبت کنید یا موجودی واقعی را این‌جا اصلاح کنید':'تکه‌های خریداری‌شده پیدا نشد؛ موجودی را اصلاح کنید';
+  const s=inDoc?'برای فروش بیشتر، وزن همین ردیف را بزنید یا موجودی را اصلاح کنید':(o.sh===1?ws:w)<=0.0004?'در برنامه فروش و تحویل آبشده بیشتر از خرید و دریافت آبشده ثبت شده است. خرید آبشده را با «خرید › آبشده» ثبت کنید یا موجودی واقعی را این‌جا اصلاح کنید':'تکه‌های خریداری‌شده پیدا نشد؛ موجودی را اصلاح کنید';
   return `<div class="abn0"><span class="abn0i">${ic('coin')}</span><b>${t}</b><small class="abn0m">موجودی آبشده در برنامه: <em${w<0?' class="ng"':''}>${gdSgn(w,wFmt)} گرم</em>${ws?` · آبشده شرطی: <em${ws<0?' class="ng"':''}>${gdSgn(ws,wFmt)} گرم</em>`:''}</small><small>${s}</small>
     <div class="abn0b">${stkCan()?`<button type="button" class="abn0f" data-act="stkFix" data-k="آبشده">${ic('edit')}اصلاح موجودی</button>`:''}<button type="button" class="abn0n" data-act="stPickV" data-v="-">ادامه بدون انتخاب</button></div></div>`}
-function stPcS(o){const L=abList(),E=!L.length&&!o.pc;
-  return [stS('pc','آبشده موجود','','pick',()=>o.pc||'',v=>{if(v==='-'){o.pc='';return}const p=abList().find(z=>z.key===v);if(!p)return;o.pc=p.key;if(o.sh!==1&&p.ay)o.ay=p.ay;if(p.lab)o.lab=p.lab;if(p.ang)o.ang=p.ang;if(p.av>0){o.w=String(p.av);o.amT='';if('am' in o)o.am=''}},
-    {opt:1,tbl:(L2,v)=>abTblH(L2.filter(x=>x.p).map(x=>x.p),{pick:1,cur:v,none:L2.some(x=>x.v==='-')}),
+function stPcS(o){const L=abList(o),E=!L.length&&!o.pc;
+  return [stS('pc','آبشده موجود','','pick',()=>o.pc||'',v=>{if(v==='-'){o.pc='';return}const p=abList(o).find(z=>z.key===v);if(!p)return;o.pc=p.key;if(o.sh!==1&&p.ay)o.ay=p.ay;o.lab=p.lab||'';o.ang=p.ang||'';if(p.av>0){o.w=String(p.av);o.amT='';if('am' in o)o.am=''}},
+    {opt:1,tbl:(L2,v)=>abPreview(L,o)+abTblH(L2.filter(x=>x.p).map(x=>x.p),{pick:1,cur:v,none:L2.some(x=>x.v==='-')}),
      opts:()=>[...L.map(p=>({v:p.key,p,t:abNm(p),sub:abSub(p),amt:wFmt(p.av)+' گرم',lab:esc(abAyT(p))+(p.av<p.w-0.0004?' · از '+wFmt(p.w):''),ico:'coin',cls:'ab abc'})),{v:'-',t:'بدون انتخاب',sub:'آبشده‌ای که در این فهرست نیست',ico:'plus'}],
-     ...(E?{skip0:1,tbl:()=>abNoneH()}:{}),
+     ...(E?{skip0:1,tbl:()=>abNoneH(o)}:{}),
      lab0:v=>{const p=v&&abBase(sv.edit?sv.edit.tx:'').find(z=>z.key===v);return p?abNm(p):E?'ندارد':''}})]}
 /* وزن ردیف از موجودی تکه انتخاب‌شده بیشتر نشود */
-function stPcN(o){if(!o.pc)return {};const p=abList().find(z=>z.key===o.pc);if(!p)return {};return {need:()=>(parseFloat(o.w)||0)>p.av+0.0004,msg:'وزن از موجودی این آبشده بیشتر است · موجود '+wFmt(p.av)+' گرم'}}
-/* تسویه طلا (تحویل آبشده): همان تکه‌ها به شکل برچسب بالای وزن */
-function gkPcH(){if(!GTK||GTK.m!=='dl'||gkRest()>0||(GTK.cat||'آبشده')!=='آبشده')return '';const L=abList();if(!L.length)return '';
-  return `<div class="gkty abpc" id="gkPcs"><small>آبشده‌های موجود <i>${toFa(L.length)} تکه</i></small><div class="gktys">${L.map(p=>`<button type="button" class="gktc abpb${p.key===GTK.pc?' on':''}" data-act="gkPc" data-k="${esc(p.key)}">${ic('check')}<span><b>${wFmt(p.av)} گرم</b><small>${esc(abAyT(p))}${p.base?' · موجودی قبلی':p.ang?' · انگ '+toFa(String(p.ang)):p.cu?' · '+esc(p.cu):''}</small></span></button>`).join('')}</div></div>`}
-ACT.gkPc=d=>{if(!GTK)return;gkRead();const p=abList().find(z=>z.key===d.k);if(!p)return;if(GTK.pc===p.key)GTK.pc='';else{GTK.pc=p.key;if(p.ay)GTK.ay=p.ay;/* وزن پیش‌فرض: به اندازه مانده طلای سند، نه بیشتر از موجودی تکه */const need=abR3(Math.abs(gkRest())*750/(+GTK.ay||750));GTK.wt=String(need>0?Math.min(p.av,need):p.av)}gkRe()};
-/* صفحه موجودی › آبشده: فهرست تکه‌های موجود */
-function abStkHTML(){const L=abBase('').filter(p=>p.av>0.0004);if(!L.length)return '';
-  return `<div class="abpl"><div class="abph"><b>آبشده‌های موجود</b><small>${toFa(L.length)} تکه · ${wFmt(abR3(L.reduce((s,p)=>s+p.av,0)))} گرم</small></div>${abTblH(L)}</div>`}
+function stPcN(o){if(!o.pc)return {};const p=abList(o).find(z=>z.key===String(o.pc));if(!p)return {need:()=>true,msg:'این تکه دیگر موجود نیست؛ دوباره انتخاب کنید'};return {need:()=>(o.a?xrCalc(o,sv.rate).n:parseFloat(o.w)||0)>p.av+0.0004,msg:'وزن از موجودی این آبشده بیشتر است · موجود '+wFmt(p.av)+' گرم'}}
+/* تسویه طلا (تحویل آبشده): همان تکه‌ها به شکل برچسب بالای وزن */ function gkPcH(){if(!GTK||GTK.m!=='dl'||gkRest()>0||(GTK.cat||'آبشده')!=='آبشده')return '';const L=abList({});if(!L.length)return '';
+  return `<div class="gkty abpc" id="gkPcs">${abPreview(L,{})}<div class="gktys">${L.map(p=>`<button type="button" class="gktc abpb${p.key===GTK.pc?' on':''}" data-act="gkPc" data-k="${esc(p.key)}">${ic('check')}<span><b>${wFmt(p.av)} گرم</b><small>${esc(abAyT(p))}${p.base?' · موجودی قبلی':p.ang?' · انگ '+toFa(String(p.ang)):p.cu?' · '+esc(p.cu):''}</small></span></button>`).join('')}</div></div>`}
+ACT.gkPc=d=>{if(!GTK)return;gkRead();const p=abList({}).find(z=>z.key===d.k);if(!p)return;if(GTK.pc===p.key)GTK.pc='';else{GTK.pc=p.key;if(p.ay)GTK.ay=p.ay;/* وزن پیش‌فرض: به اندازه مانده طلای سند، نه بیشتر از موجودی تکه */const need=abR3(Math.abs(gkRest())*750/(+GTK.ay||750));GTK.wt=String(need>0?Math.min(p.av,need):p.av)}gkRe()};
+/* صفحه موجودی › آبشده: فهرست تکه‌های موجود */ function abStkHTML(k='آبشده'){
+  const sh=k===STK_SH,{L,moves}=abLedger(),pieces=L.filter(p=>!!p.sh===sh&&p.av>0.0004);
+  const M=moves.filter(m=>!!m.sh===sh).reverse(),total=(gdStockAll().get(k)||{}).w||0;
+  if(!M.length&&!pieces.length)return '';
+  const row=m=>`<button type="button" class="abpr gdmr ${m.delta>0?'in':'out'}" data-act="gdMvGo" data-cu="${esc(m.cid)}" data-tx="${esc(m.tx)}"><span class="gdms">${m.delta>0?'+':'−'}</span><span class="tx"><b>${esc(m.cu)} · سند ${esc(toFa(m.no||'—'))}</b><small>${esc([abDate(m),m.ang?'انگ '+toFa(m.ang):'',m.unknown?'خروج بدون تکه مشخص':m.over?'خروج بیش از وزن تکه':''].filter(Boolean).join(' · '))}</small></span><span class="abpv"><b>${wFmt(Math.abs(m.delta))}</b><small>گرم</small></span></button>`;
+  return `<div class="abpl">${abBalance(pieces,sh,total)}${pieces.length?abTblH(pieces,{open:1}):''}</div>`+
+    (M.length?`<div class="abpl gdml"><div class="abph"><b>گردش ${k}</b><small>برای دیدن سند روی ردیف بزنید</small></div>${M.map(row).join('')}</div>`:'')
+}
 /* v121.5 (صاحب اپ با عکس کیمیا: «لیست‌هایی که از موجودی‌ها نشان داده می‌شود این شکلی باشد»): فهرست تکه‌های موجود = جدول ستونی مثل کیمیا.
    skTblH: سرستون ثابت (چسبان) + ردیف‌های هم‌قد دوخطی؛ ستون‌ها با --skc (grid). ردیف دکمه است وقتی a دارد. */
 function skTblH(H,R,gt,cls){return `<div class="sktb${cls?' '+cls:''}"${gt?` style="--skc:${gt}"`:''}><div class="sktr skth">${H.map(h=>`<span>${h}</span>`).join('')}</div>${R.map(r=>`<${r.a?'button type="button" '+r.a:'div'} class="sktr${r.on?' on':''}${r.cls?' '+r.cls:''}">${r.c.map(c=>`<span>${c}</span>`).join('')}</${r.a?'button':'div'}>`).join('')}</div>`}
 const skC2=(b,sm)=>`<b>${b}</b>${sm?`<small>${sm}</small>`:''}`;
 /* آبشده: موجودی · عیار · آزمایشگاه (ری‌گیری) · شماره انگ (قبض) · دریافتی از (روز و سند زیرش). گوشی باریک (زیر ۴۴۰px جدول): ستون انگ کنار نمی‌رود،
    زیر نام آزمایشگاه می‌نشیند («انگ ۱۵۶۵۴۵») تا هیچ عددی بریده نشود؛ عریض = همان پنج ستون کیمیا (container query روی .sktb.ab5) */
-function abTblH(L,o){o=o||{};const PH=L.some(p=>p.ph&&p.ph.length);const R=L.map(p=>{const an=p.ang?toFa(String(p.ang)):'',ds=esc(p.ds||'');return {a:o.pick?`data-act="stPickV" data-v="${esc(p.key)}"`:'',on:o.pick&&p.key===o.cur,cls:p.sh?'sh':'',
+function abTblH(L,o){o=o||{};const PH=L.some(p=>p.ph&&p.ph.length);const R=L.map(p=>{const an=p.ang?esc(toFa(String(p.ang))):'',ds=esc(p.ds||'');return {a:o.pick?`data-act="stPickV" data-v="${esc(p.key)}"`:o.open&&!p.base?`data-act="gdMvGo" data-cu="${esc(p.cid)}" data-tx="${esc(p.tx)}"`:'',on:o.pick&&p.key===o.cur,cls:p.sh?'sh':'',
     c:[...(PH?[skPhH(p.ph,p.cu)]:[]),skC2(wFmt(p.av),p.av<p.w-0.0004?'از '+wFmt(p.w):'گرم'),skC2(p.sh?'شرطی':toFa(String(p.ay||'—'))),
       `<b>${esc(p.lab||(p.base?'—':'بی‌آزمایشگاه'))}</b>${an||ds?`<small>${an?`<i class="skn">انگ ${an}${ds?' · ':''}</i>`:''}${ds}</small>`:''}`,skC2(an||'—'),
       skC2(esc(p.base?'موجودی قبلی':p.cu||'—'),esc(p.base?'اصلاح موجودی · '+abDate(p):[abDate(p),p.no?'سند '+toFa(String(p.no)):''].filter(Boolean).join(' · ')))]}});
