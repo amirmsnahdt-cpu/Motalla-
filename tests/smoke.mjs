@@ -47,6 +47,23 @@ try {
       return [...document.querySelectorAll('body *')].map(el => { const c = getComputedStyle(el); return el.tagName + '.' + el.className + '|' + props.map(p => c.getPropertyValue(p)).join(';'); });
     });
   }
+  // v129.1 شمارش مستقل ثبت و ویرایش، جایگزینی عکس و پاسخ‌های پل چاپ
+  if (!STYLES) await page.evaluate(async () => {
+    const t={no:123,xr:[{t:'buy',imgs:['a']}],fvI:['b']};
+    const x={type:'cust',summary:'سند خرید ۱۲۳',detail:'حساب آزمایشی',user:'الف',bill:hsBill(t,null)};
+    const edit={...x,bill:hsBill({...t,fvI:['c']},t)};
+    const flag=hsMeta(x).tags;
+    if(!flag.buy||!flag.bill||!flag.photo||flag.doc||x.bill.add!==2)throw Error('invoice classification');
+    if(hsMeta(edit).tags.bill||!hsMeta(edit).tags.photo||edit.bill.del!==1||edit.bill.add!==1)throw Error('photo replacement');
+    if(!hsMeta({type:'cust',summary:'سند ۱۲۴'}).tags.doc)throw Error('new document');
+    if(hsMeta({type:'cust',summary:'پرداخت خودکار از واریزی'}).tags.doc)throw Error('automatic payment');
+    const old=window.AndroidBridge;
+    try {
+      window.AndroidBridge={prnInfo:h=>setTimeout(()=>__prn('info',{ok:true,h}),20)};
+      const r=await Promise.all([prnInfoP('one'),prnInfoP('two')]);
+      if(r[0].h!=='one'||r[1].h!=='two')throw Error('printer response order');
+    } finally {window.AndroidBridge=old}
+  });
   // v128.9 تکه، گردش و مانده خالص آبشده
   if (!STYLES) await page.evaluate(() => {
     const c={id:nid++,name:'آزمایش آبشده',txs:[]};

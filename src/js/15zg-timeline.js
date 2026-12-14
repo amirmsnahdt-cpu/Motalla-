@@ -82,7 +82,7 @@ function tlAcc(of,un){const n=(of||[]).length+(un||[]).length;if(!n)return;logA(
   if(!RM()&&of)of.slice(0,20).forEach(id=>{const b=document.querySelector(`.swr [data-ev="${id}"] .bri`)||document.querySelector(`[data-act=tlOpen][data-ev="${id}"] .bri`);if(b&&b.animate)b.animate([{transform:'scale(.4)'},{transform:'scale(1.2)'},{transform:'none'}],{duration:360,easing:'cubic-bezier(.3,1.4,.5,1)'})})}
 ACT.tlChk=d=>{const x=audit.find(a=>String(a.id)===String(d.ev));if(!x||tlDone(x))return;tlAcc([x.id]);/* v118.6: «وارد نشده» حالا با یک لمس تأیید می‌شود → همان‌جا «لغو» هم دارد */toast('«'+(x.summary||'فعالیت')+'» وارد سیستم شد ✓',false,'لغو',()=>ACT.tlUn({ev:x.id}))};
 ACT.tlUn=d=>{const x=audit.find(a=>String(a.id)===String(d.ev));if(!x||!tlDone(x))return;tlAcc(null,[x.id]);toast('تأیید برداشته شد')};
-ACT.tlChkAll=()=>{const L=audit.filter(x=>x.ts&&x.type!=='acc'&&!x.undone&&!tlDone(x));if(!L.length)return;askConfirm(toFa(L.length)+' فعالیتِ واردنشده همه «وارد سیستم حسابداری شد» علامت بخورند؟','تأیید همه',()=>{tlAcc(L.map(x=>x.id));toast(toFa(L.length)+' فعالیت تأیید شد ✓')})};
+ACT.tlChkAll=()=>{const L=(cur==='audit'&&histTab==='ev'?hsFilt(hsRange()).filter(x=>!x._s):audit).filter(x=>x.ts&&x.type!=='acc'&&!x.undone&&!tlDone(x));if(!L.length)return;askConfirm(toFa(L.length)+' فعالیتِ واردنشده همه «وارد سیستم حسابداری شد» علامت بخورند؟','تأیید همه',()=>{tlAcc(L.map(x=>x.id));toast(toFa(L.length)+' فعالیت تأیید شد ✓')})};
 ACT.tlF=d=>{tlF=d.f;histOpen=new Set();const v=$('view');render();if(v)v.scrollTop=0};
 /* ---- اعلان فعالیت تازه همکاران ---- */
 const tlNtOk=()=>typeof Notification!=='undefined'&&Notification.permission==='granted';

@@ -28,10 +28,11 @@ function hsCu(o,n,out){const c=n||o;if(!c)return;const nm=cuName(c)||c.name||'',
   else{if(!o.del&&n.del)L('d','حذف حساب',nm,'');else if(o.del&&!n.del)L('n','بازگردانی حساب','',nm);
     for(const [k,lab,f] of HSCF){const a=o[k],b=n[k];if(sj(a)!==sj(b))L('e',lab,f?f(a):a,f?f(b):b)}}
   const Om=new Map(((o&&o.txs)||[]).map(t=>[String(t.id),t])),Nm=new Map(((n&&n.txs)||[]).map(t=>[String(t.id),t])),ed=new Set();
-  const dl=t=>['c',c.id,t.id],DN=(t,lab)=>{L('n',hsDT(t),'',(lab?lab+' · ':'')+hsEff(t),'doc',t.no||'',dl(t));hsRowsL(t).slice(0,8).forEach(r=>L('n','ردیف','',r,'doc',t.no||'',dl(t)))},
+  const dl=t=>['c',c.id,t.id],DN=(t,lab)=>{L('n',hsDT(t),'',(lab?lab+' · ':'')+hsEff(t),'doc',t.no||'',dl(t));hsPhotoLog(out,null,t,'doc',nm,t.no,dl(t));hsRowsL(t).slice(0,8).forEach(r=>L('n','ردیف','',r,'doc',t.no||'',dl(t)))},
     DD=t=>L('d',hsDT(t),hsEff(t),'','doc',t.no||'',['a',c.id]),
     DE=(a,b)=>{const n0=out.length,ref=b.no||a.no||'',l=dl(b);if(String(a.date||'')!==String(b.date||''))L('e','تاریخ سند',hsD(a.date),hsD(b.date),'doc',ref,l);
       if(+a.rate!==+b.rate&&(+a.rate||+b.rate))L('e','هر گرم ۱۸',a.rate?fmt(a.rate):'',b.rate?fmt(b.rate):'','doc',ref,l);
+      hsPhotoLog(out,a,b,'doc',nm,ref,l);
       for(const [x,y] of hsRowDiff(a,b))L(x&&y?'e':x?'d':'n','ردیف',x,y,'doc',ref,l);
       const A=txD(a),B=txD(b);if(Math.round(A.r)!==Math.round(B.r))L('e','اثر سند · تومان',hsM(A.r),hsM(B.r),'doc',ref,l);if(Math.abs((+A.g||0)-(+B.g||0))>=.0005)L('e','اثر سند · طلا',hsG(A.g),hsG(B.g),'doc',ref,l);
       if(out.length===n0)L('e',hsDT(b),'','تغییر جزئی (تأیید، پیوند یا شماره)','doc',ref,l)};
@@ -46,7 +47,7 @@ function hsSys(o,n,out){const c=n||o;if(!c)return;
   if(c.sys==='bc'){const s=r=>r?[r.code,r.k,r.w?wFmt(r.w)+' گرم':'',r.ay?'عیار '+toFa(r.ay):''].filter(Boolean).join(' · '):'';hsP(out,!o?'n':!n||n.del?'d':'e','tag',c.k||'اتیکت',c.code||'','اتیکت',o?s(o):'',n&&!n.del?s(n):'',0);return}
   if(c.sys==='ch'){hsP(out,!o?'n':!n?'d':'e','bank',c.name||'کارتخوان','','کارتخوان',o?o.name:'',n?n.name:'',0);return}
   const K=new Set([...Object.keys(o||{}),...Object.keys(n||{})]);
-  for(const k of K){if(['id','sys','at','updatedAt','by','ver'].includes(k)||HSCFG[k]==='')continue;const a=(o||{})[k],b=(n||{})[k];if(sj(a)===sj(b))continue;const lab=HSCFG[k]||k;
+  for(const k of K){if(['id','sys','at','updatedAt','by','ver'].includes(k)||HSCFG[k]==='')continue;const a=(o||{})[k],b=(n||{})[k];if(sj(a)===sj(b))continue;if(k==='txs'){hsCu({id:c.id,name:c.name,txs:o?.txs},{id:c.id,name:c.name,txs:n?.txs},out);continue}const lab=HSCFG[k]||k;
     if(a&&b&&typeof a==='object'&&typeof b==='object'&&!Array.isArray(a)&&!Array.isArray(b)){for(const q of new Set([...Object.keys(a),...Object.keys(b)])){const x=a[q],y=b[q];if(sj(x)===sj(y))continue;
       const v=z=>z==null?'':typeof z!=='object'?(typeof z==='number'?(k==='gstk'?wFmt(z):fmt(z)):z):k==='gstk'?[z.w!=null?wFmt(z.w)+' گرم':'',z.n!=null?toFa(z.n)+' عدد':''].filter(Boolean).join(' · '):k==='gfee'?[z.b!=null?'خرید '+toFa(z.b):'',z.s!=null?'فروش '+toFa(z.s):''].filter(Boolean).join(' · '):'تغییر کرد';
       hsP(out,x==null?'n':y==null?'d':'e','set',lab,'',/^[a-z0-9]+$/i.test(q)?lab:lab+' «'+q+'»',v(x),v(y),0)}continue}
@@ -57,20 +58,20 @@ function hsSys(o,n,out){const c=n||o;if(!c)return;
 const HSEF=[['name','نام'],['amount','مبلغ',fmt],['total','کل خرید',fmt],['iban','شبا',v=>v?toEn(v):''],['card','کارت',v=>v?toFa(v):''],['holder','صاحب حساب'],['bank','بانک'],['payDate','تاریخ واریز',hsD],['entryDate','تاریخ ثبت',hsD],['code','فاکتور',v=>v?toFa(toEn(v)):''],['note','یادداشت'],['phone','تلفن',v=>v?toFa(v):''],['weight','وزن',v=>+v?wFmt(v):''],['ppg','فی',v=>+v?fmt(v):'']];
 function hsEnt(o,n,out){const e=n||o;if(!e)return;const nm=(typeof fullName==='function'?fullName(e):'')||e.name||'',ref=e.code?toEn(e.code):'',l=['e',e.id],pc=e.splitOf!=null,F=pc?'بخش واریزی':'واریزی';
   const S=x=>[x.name,+x.amount?fmt(x.amount):'',ibanBank(x.iban)||x.bank||'',x.payDate?hsD(x.payDate):''].filter(Boolean).join(' · ');
-  if(!o){hsP(out,'n','dep',nm,ref,F,'',S(n),l);return}if(!n){hsP(out,'d','dep',nm,ref,F,S(o),'',0);return}
+  if(!o){hsP(out,'n','dep',nm,ref,F,'',S(n),l);hsPhotoLog(out,o,n,'dep',nm,ref,l);return}if(!n){hsP(out,'d','dep',nm,ref,F,S(o),'',0);return}
   for(const [k,lab,f] of HSEF){const a=o[k],b=n[k];if(String(a==null?'':a)!==String(b==null?'':b))hsP(out,'e','dep',nm,ref,(pc?'بخش · ':'')+lab,f?f(a):a,f?f(b):b,l)}
   const st=x=>{const L=(x.settles||[]);return L.length?fmt(L.reduce((s,z)=>s+(+z.amount||0),0))+' ('+toFa(L.length)+' تسویه'+(L.some(z=>z.st==='wait')?'، در انتظار':'')+')':''};if(st(o)!==st(n))hsP(out,'e','dep',nm,ref,'تسویه از مشتری',st(o),st(n),l);
-  const im=x=>(x.imgs||[]).length?toFa((x.imgs||[]).length)+' عکس':'';if(im(o)!==im(n))hsP(out,'e','dep',nm,ref,'رسید',im(o),im(n),l)}
+  hsPhotoLog(out,o,n,'dep',nm,ref,l)}
 /* ---- لیست واریز (batch): ارسال، وضعیت، پیگیری، رسید ---- */
 const HSST={pending:'منتظر واریز',ok:'واریز شد',fail:'ناموفق'};
 function hsBat(o,n,out){const b=n||o;if(!b)return;const Om=new Map(((o&&o.items)||[]).map(x=>[String(x.id),x])),Nm=new Map(((n&&n.items)||[]).map(x=>[String(x.id),x])),D=hsD(b.pay||b.date);
   const P=(ev,x,f,a,c)=>hsP(out,ev,'list',x.name||'',x.code?toEn(x.code):'',f,a,c,['e',x.id]);
   if(!o&&Nm.size>6)hsP(out,'n','list','لیست '+D,'','ارسال لیست','',toFa(Nm.size)+' واریزی · '+fmt([...Nm.values()].reduce((s,x)=>s+(+x.amount||0),0)),0);
-  for(const [id,x] of Nm){const p=Om.get(id);if(!p){P('n',x,'ارسال به لیست واریز','',[x.src,fmt(x.amount)].filter(Boolean).join(' · '));continue}
+  for(const [id,x] of Nm){const p=Om.get(id);if(!p){hsPhotoLog(out,null,x,'list',x.name,x.code,['e',x.id]);P('n',x,'ارسال به لیست واریز','',[x.src,fmt(x.amount)].filter(Boolean).join(' · '));continue}
     if((p.st||'pending')!==(x.st||'pending'))P('e',x,'وضعیت واریز',HSST[p.st||'pending']||p.st,HSST[x.st||'pending']||x.st);
     if(String(p.tn||'')!==String(x.tn||''))P('e',x,'شماره پیگیری',p.tn?toFa(p.tn):'',x.tn?toFa(x.tn):'');
     if(+p.amount!==+x.amount)P('e',x,'مبلغ در لیست',fmt(p.amount),fmt(x.amount));if(p.src!==x.src)P('e',x,'منبع',p.src,x.src);
-    const im=z=>(z.imgs||[]).length;if(im(p)!==im(x))P('e',x,'رسید واریز',im(p)?toFa(im(p))+' عکس':'',im(x)?toFa(im(x))+' عکس':'')}
+    hsPhotoLog(out,p,x,'list',x.name,x.code,['e',x.id])}
   for(const [id,p] of Om)if(!Nm.has(id))P('d',p,'برداشتن از لیست',[p.src,fmt(p.amount)].filter(Boolean).join(' · '),'')}
 /* ---- تخصیص (drafts) ---- */
 function hsAl(o,n,out,EM){const nm=p=>(p.src&&(p.src.name||(typeof srcName==='function'&&p.src.id!=null?srcName(p.src.id):'')))||'منبع',
@@ -94,12 +95,12 @@ function audChg(A){const out=[];let EM=null;
       else if(c==='sources')hsSrc(o,n,out);else if(c==='trash'&&!n&&o&&!entries.some(e=>String(e.id)===String(id)))hsP(out,'d','tr',o.name||'','','حذف دائمی از سطل',[o.name,fmt(o.amount)].join(' · '),'',0)}catch(e){console.warn('audChg',c,e)}}
   return out.slice(0,HSMAX)}
 /* پایان کار: ردیف‌های logA همان کار تغییرها را می‌گیرند (فقط اولی) و آزاد می‌شوند تا به سرور بروند */
-function audChAttach(A,CH){const R=(A.rows||[]).map(id=>audit.find(a=>String(a.id)===String(id))).filter(Boolean);if(R.length&&CH&&CH.length&&!R[0].ch){R[0].ch=CH;saveAud();hsDone(R[0])}
+function audChAttach(A,CH){const R=(A.rows||[]).map(id=>audit.find(a=>String(a.id)===String(id))).filter(Boolean);if(R.length&&CH&&CH.length&&!R[0].ch){R[0].ch=CH;HSMC.delete(R[0]);saveAud();hsDone(R[0])}
   const H=window.__audh;if(H)(A.rows||[]).forEach(id=>H.delete(String(id)));if(typeof syncSoon==='function')try{syncSoon()}catch(e){}}
 
 /* ================= صفحه ================= */
 /* v118.0 (صاحب اپ: «به‌روز نیست و فعالیت‌های قدیمی را نشان می‌دهد»): پیش‌فرض تازه‌ترین بالا؛ انتخاب روی همین گوشی می‌ماند */
-const HS={op:new Set(),f:'',t:'',q:'',ev:'all',us:[],ks:[],lim:40,o:(()=>{try{return LS.getItem('m_hso')==='a'?'a':'d'}catch(e){return 'd'}})(),seen:null,srv:null,ld:0,er:'',init:0,d:null};
+const HS={kind:'all',op:new Set(),f:'',t:'',q:'',ev:'all',us:[],ks:[],lim:40,o:(()=>{try{return LS.getItem('m_hso')==='a'?'a':'d'}catch(e){return 'd'}})(),seen:null,srv:null,ld:0,er:'',init:0,d:null};
 const HSEV={n:['ثبت','#178049'],e:['ویرایش','#b7791f'],d:['حذف','#d23c48'],o:['سایر','#6b7385']};
 const HSK={doc:'سند',acc:'حساب',dep:'واریزی',bank:'بانک',list:'لیست واریز',al:'تخصیص',set:'تنظیمات',tr:'سطل',tag:'اتیکت',msg:'پیام',o:'سایر'};
 function hsInit(){if(HS.init)return;HS.init=1;HS.f=HS.t=todayISO()}
@@ -116,14 +117,17 @@ function hsK0(x){const t=x.type;if(t==='cust'){if(x.tx!=null||/سند|فاکتو
 const HSMC=new WeakMap();
 function hsMeta(x){let m=HSMC.get(x);if(m)return m;let L=Array.isArray(x.ch)?x.ch:[];
   if(!L.length&&x.type==='edit'&&x.before&&x.after)L=Object.keys(FN).filter(k=>String(x.before[k]||'')!==String(x.after[k]||'')).map(k=>['e','dep',x.after.name||x.before.name||'',x.after.code?toEn(x.after.code):'',FN[k],k==='amount'?fmt(x.before[k]):hsS(x.before[k]),k==='amount'?fmt(x.after[k]):hsS(x.after[k]),(x.ids||[]).length?['e',x.ids[0]]:0]);
-  const core=L.filter(z=>z[4]!=='ردیف'&&!/^مانده/.test(z[4])),evs=new Set((core.length?core:L).map(z=>z[0])),ev=L.length?(evs.size===1?[...evs][0]:'e'):hsEv0(x),k=L.length?L[0][1]:hsK0(x);
-  const parts=String(x.detail||'').split(' | ').filter(Boolean);let s=L.length?L[0][2]:'',r=L.length?L.find(z=>z[3])?.[3]||'':'';
+  /* v129.1 خواسته صاحب اپ: شرح قابل فهم به جای نام فنی فیلد و ثبت عکس‌ها بدون نگهداری خود عکس. */ L=L.filter(z=>Array.isArray(z)&&HSEV[z[0]]).map(z=>z[4]==='txs'||z[2]==='txs'?[z[0],'doc',z[2]==='txs'?'':z[2],z[3],'تغییر سند','','جزئیات ردیف ذخیره نشده',z[7]]:z);
+  if(x.bill&&(x.bill.add||x.bill.del)&&!L.some(z=>z[4]==='عکس سند'))L=L.concat([[x.bill.edit?'e':'n','doc',String(x.detail||'').split(' | ')[0],toFa(String(x.bill.no||'')),'عکس سند','',[x.bill.add?fmt(x.bill.add)+' عکس اضافه شد':'',x.bill.del?fmt(x.bill.del)+' عکس حذف شد':''].filter(Boolean).join(' · '),['c',x.cu,x.tx]]]);
+  const core=L.filter(z=>z[4]!=='ردیف'&&!/^مانده/.test(z[4])),evs=new Set((core.length?core:L).map(z=>z[0])),ev=x.bill?(x.bill.edit?'e':'n'):L.length?(evs.size===1?[...evs][0]:'e'):hsEv0(x),k=x.bill?'doc':L.length?L[0][1]:hsK0(x);
+  const parts=String(x.detail||'').split(' | ').filter(p=>p&&p!=='txs');let s=L.length?L[0][2]:'',r=L.length?L.find(z=>z[3])?.[3]||'':'';
+  if(x.bill){r=toFa(String(x.bill.no||''));s=parts[0]||s}
   if(!s){const c=x.cu!=null&&custs.find(z=>String(z.id)===String(x.cu));s=c?cuName(c):(parts[0]||'')}if(!r){const n=tlNum(x);r=n?toFa(n):''}
   /* متن جستجو فقط وقتی جستجو می‌شود ساخته می‌شود (v118.6) */const mkTxt=()=>toFa([x.summary,x.detail,x.user,s,r,HSK[k],HSEV[ev][0],...L.flat().filter(z=>typeof z==='string')].join(' ')).replace(/ي/g,'ی').replace(/ك/g,'ک');
   /* v118.0: ردیف‌های قدیمی (بدون «قبلی ← جدید») = بخش‌های شرح همان کار، هر کدام یک خط («برچسب: مقدار» جدا می‌شود) */
   const D=L.length?[]:parts.slice(parts[0]&&parts[0]===s?1:0).slice(0,4).map(p=>{const q=p.match(/^([^:：]{2,22})[:：]\s*(.+)$/);return q?[q[1],toFa(q[2])]:['',toFa(p)]});
   const au=/خودکار/.test(String(x.summary||''))||x.type==='sync';
-  m={ev,k,s,r,L,D,au,get txt(){const v=mkTxt();Object.defineProperty(m,'txt',{value:v});return v}};HSMC.set(x,m);return m}
+  m={ev,k,s,r,L,D,au,get txt(){const v=mkTxt();Object.defineProperty(m,'txt',{value:v});return v}};m.tags=hsFlags(x,m);HSMC.set(x,m);return m}
 function hsX(id){return audit.find(a=>String(a.id)===String(id))||(HS.srv&&HS.srv.rows.find(a=>String(a.id)===String(id)))||null}
 /* همه ردیف‌های بازه: گوشی + سرور (قدیمی‌ترها) */
 function hsRange(){const a=hsUtc(HS.f),b=hsUtc(HS.t,1),M=new Map(),me=typeof secOk==='function'&&!secOk('x:hAll')?who():null,ok=x=>{if(!x||!x.ts||x.type==='acc')return false;/* v124.0: فقط کارهای خود کاربر */if(me!=null&&x.user!==me)return false;const v=Date.parse(x.ts);return (a==null||v>=a)&&(b==null||v<b)};
@@ -138,7 +142,7 @@ async function hsFetch(){const k=hsKey();if(HS.ld===k)return;HS.ld=k;HS.er='';co
   catch(e){if(hsKey()===k)HS.er=/404|not found/i.test(String(e&&e.message||''))?'روزهای قدیمی‌تر بعد از به‌روز شدن سرور دیده می‌شوند':'روزهای قدیمی‌تر از سرور نیامد ('+(e&&e.net?'اینترنت':'خطا')+')'}
   if(HS.ld===k)HS.ld=0;if(cur==='audit'&&histTab==='ev'){const v=$('view'),y=v?v.scrollTop:0;render();if(v)v.scrollTop=y}}
 const hsQn=q=>toFa(clean(q||'')).replace(/ي/g,'ی').replace(/ك/g,'ک');
-function hsFilt(L,skipEv){const q=hsQn(HS.q),U=new Set(HS.us),K=new Set(HS.ks);return L.filter(x=>{const m=hsMeta(x);if(U.size&&!U.has(x.user||''))return false;if(K.size&&!K.has(m.k))return false;
+function hsFilt(L,skipEv,skipKind,skipUser){const q=hsQn(HS.q),U=new Set(HS.us),K=new Set(HS.ks);return L.filter(x=>{const m=hsMeta(x);if(!skipKind&&!m.tags[HS.kind])return false;if(!skipUser&&U.size&&!U.has(x.user||'—'))return false;if(K.size&&!K.has(m.k))return false;
   if(!skipEv){if(HS.ev==='todo'){if(x._s||x.undone||tlDone(x))return false}else if(HS.ev!=='all'&&m.ev!==HS.ev)return false}
   if(q&&!q.split(/\s+/).every(w=>m.txt.includes(w))&&!srHit(m.txt,q))return false;return true})}
 const hsPer=()=>{const q=stmQk().find(o=>o[2]===HS.f&&o[3]===HS.t);if(q)return q[1]==='همه تاریخ‌ها'?'همه روزها':q[1];return HS.f&&HS.t?(HS.f===HS.t?dates(HS.f).fa:'از '+dates(HS.f).fa+' تا '+dates(HS.t).fa):HS.f?'از '+dates(HS.f).fa:HS.t?'تا '+dates(HS.t).fa:'همه روزها'};
@@ -148,22 +152,24 @@ function hsChL(m,max){const L=m.L;if(!L.length)return '';const S=L.slice(0,max||
 /* ردیف تازه: زمان اولین دیده شدن نگه داشته می‌شود تا اگر صفحه پشت سر هم دوباره ساخته شد (همگام‌سازی) روشن شدن از نو شروع نشود */
 const HSNEW=new Map();function hsNewMs(x){const id=String(x.id);if(HS.seenOk&&HS.seen&&!HS.seen.has(id)&&!HSNEW.has(id))HSNEW.set(id,Date.now());const t=HSNEW.get(id);if(t==null)return 0;const e=Date.now()-t;if(e>1800){HSNEW.delete(id);return 0}return e+1}
 /* عنوان «چه کاری»: ردیف‌های خودکار تاریخچه (15zl، auto:1) متن «دکمه · صفحه» دارند → «ثبت حساب · «حساب تازه»» */
-function hsWhat(x,m,lab){const sm=String(x.summary||'');if(!x.auto)return sm||lab;const q=(sm.match(/«([^»]{1,40})»/)||[])[1]||'',K=HSK[m.k]||'',t=(m.ev==='o'?lab:HSEV[m.ev][0])+(K?' '+K:'');return q&&!q.includes(K)&&!t.includes(q)?t+' · «'+q+'»':t}
+function hsWhat(x,m,lab){const sm=String(x.summary||'').replace(/\btxs\b/g,'سندها');if(!x.auto)return sm||lab;const q=(sm.match(/«([^»]{1,40})»/)||[])[1]||'',K=HSK[m.k]||'',t=(m.ev==='o'?lab:HSEV[m.ev][0])+(K?' '+K:'');return q&&!q.includes(K)&&!t.includes(q)?t+' · «'+q+'»':t}
 /* v118.6 (صاحب اپ: «تاریخچه باید بهتر بشه»؛ ویدئو: هر کار یک کارت بلند ۵ تا ۱۵ خطی بود و در هر صفحه فقط سه کار دیده می‌شد):
    هر کار = خط ۱ «چه کاری» + دکمه «وارد نشده» (یک لمس = وارد سیستم شد)، خط ۲ «روی چه کسی · شناسه · کاربر · ساعت»، بعد حداکثر دو تغییر؛
    بقیه تغییرها با «N تغییر دیگر» در همان‌جا باز می‌شود (HS.op) — لمس ردیف همان سند/حساب را باز می‌کند */
 const hsLn=(z,m)=>`<span class="hs9y c-${z[0]}"><i>${esc(z[4])}${z[2]&&z[2]!==m.s?` <u>${esc(z[2])}</u>`:''}</i><span>${z[5]?`<s>${esc(z[5])}</s>`:''}${z[5]&&z[6]?'<em>←</em>':''}${z[6]?`<b>${esc(z[6])}</b>`:''}</span></span>`;
 function hsRowH(x,no){const m=hsMeta(x),E=HSEV[m.ev],id=String(x.id),dn=!x._s&&tlDone(x),pend=typeof SY!=='undefined'&&SY.pend&&(('audit|'+x.id) in SY.pend);
   const lab=m.ev==='o'?((EVT[x.type]||[])[0]||'سایر'):E[0],nw=hsNewMs(x),what=hsWhat(x,m,lab),op=HS.op.has(id);
-  const LL=m.L.length?m.L.map(z=>hsLn(z,m)):m.D.map(z=>`<span class="hs9y c-i">${z[0]?`<i>${esc(z[0])}</i>`:''}<span><b>${esc(z[1])}</b></span></span>`),S=op||LL.length<=3?LL:LL.slice(0,2),k=LL.length-S.length;
+  const LL=m.L.length?m.L.map(z=>hsLn(z,m)):m.D.map(z=>`<span class="hs9y c-i">${z[0]?`<i>${esc(z[0])}</i>`:''}<span><b>${esc(z[1])}</b></span></span>` );
   const sub=m.s&&m.s!==x.summary&&!what.includes(m.s)?m.s:'';
   const st=x._s?'':x.undone?'<em class="hs9a u">لغو شد</em>':pend?'<em class="hs9a q">در صف ارسال</em>':dn?`<em class="hs9a ok">${ic('check')}وارد شد</em>`:canAct('tlChk')?`<button type="button" class="hs9a w" data-act="tlChk" data-ev="${esc(x.id)}" aria-label="وارد سیستم حسابداری شد">${ic('clock')}وارد نشده</button>`:`<em class="hs9a w">${ic('clock')}وارد نشده</em>`;
-  const inner=`<div class="hs9r e-${m.ev}${x.undone?' und':''}${m.au?' au':''}${nw?' hs9new':''}${op?' op':''}" data-no="${no}" style="--ec:${E[1]}${nw?';animation-delay:-'+(nw-1)+'ms':''}"><button type="button" class="hs9b" data-act="hsGo" data-ev="${esc(x.id)}">
-  <span class="hs9t"><em class="hs9n">${toFa(no)}</em><i class="hs9e">${esc(lab)}</i><b class="hs9w2">${esc(what)}</b></span>
-  <span class="hs9s">${sub?`<span class="hs9sn">${esc(sub)}</span>`:''}${m.r?`<em>${esc(m.r)}</em>`:''}<i class="hs9k">${esc(HSK[m.k]||'سایر')}</i>${m.au?'<i class="hs9k au">خودکار</i>':''}<span class="hs9u">${ic('user')}${esc(x.user||'—')}</span><b class="hs9tm">${hm(x.ts)}</b></span>
-  ${S.length?`<span class="hs9x">${S.join('')}</span>`:''}</button>${st}${LL.length>3?`<button type="button" class="hs9mo2" data-act="hsOp" data-ev="${esc(x.id)}" aria-expanded="${op?'true':'false'}">${op?'بستن تغییرها':toFa(k)+' تغییر دیگر'}${ic('chev')}</button>`:''}</div>`;
+  const focus=hsFocus(x,m),icon=m.tags.photo&&HS.kind==='photo'?'cam':m.k==='doc'?'inv':m.k==='bank'?'bank':m.k==='acc'?'user':'list';
+  const inner=`<div class="hs9r hfrow e-${m.ev}${x.undone?' und':''}${nw?' hs9new':''}${op?' op':''}" data-no="${no}" style="--ec:var(${({n:'--ok',e:'--warn',d:'--red'})[m.ev]||'--mut'})">
+    <button class="hfmain" data-act="hsGo" data-ev="${esc(id)}"><span class="hficon">${ic(icon)}</span><span><b>${esc(what)}</b><small>${esc([sub,m.r&&!what.includes(String(m.r))?m.r:''].filter(Boolean).join(' · ')||HSK[m.k]||lab)}</small></span><time>${hm(x.ts)}</time></button>
+    ${focus?`<button class="hffocus" data-act="hsOp" data-ev="${esc(id)}" aria-expanded="${op}"><span>${esc(focus)}</span>${LL.length>1?`<em>${op?'بستن':fmt(LL.length)+' مورد'}</em>`:''}${ic('chev')}</button>`:''}
+    ${op?`<div class="hs9x">${LL.join('')}</div>`:''}
+    <div class="hffoot"><span>${esc(x.user||'—')}</span><small>${m.au?'خودکار':esc(lab)}</small>${st}<button class="hfplay" data-act="hsPlay" data-ev="${esc(id)}" aria-label="پخش بازسازی فعالیت"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2L14 8 4 14Z"/></svg>۶ ثانیه</button></div></div>`;
   const R=x._s||x.undone?[]:dn?[['tlUn','لغو تأیید','undo','#6b7385']]:[['tlChk','وارد شد','check','#178049']],Lf=[['tlOpen','جزئیات','inv','#3b6fd6']];
-  /* قد تقریبی ردیف برای وقتی بیرون از دید است (content-visibility): برگشت به همان‌جای اسکرول دقیق‌تر می‌شود */const est=68+S.length*21+(LL.length>3?29:0);
+  /* قد تقریبی ردیف برای وقتی بیرون از دید است (content-visibility): برگشت به همان‌جای اسکرول دقیق‌تر می‌شود */const est=130+(op?LL.length*22:0);
   return swW(inner,{r:R,l:Lf,data:{ev:x.id}}).replace('class="swr','style="contain-intrinsic-size:auto '+est+'px" class="swr')}
 /* باز و بسته کردن بقیه تغییرهای یک کار، بدون ساختن دوباره کل صفحه */
 ACT.hsOp=(d,e)=>{const id=String(d.ev),x=hsX(id);if(!x)return;HS.op.has(id)?HS.op.delete(id):HS.op.add(id);const r=e&&e.target&&e.target.closest&&e.target.closest('.hs9r'),w=r&&(r.closest('.swr')||r);
@@ -173,9 +179,9 @@ function hsPage(){hsInit();const all=hsRange(),base=hsFilt(all,1),C={all:base.le
   const L=hsFilt(all),need=hsNeed()&&!(HS.srv&&HS.srv.k===hsKey());if(need&&!HS.ld)setTimeout(hsFetch,0);
   const cell=(k,l,cl)=>`<button type="button" class="${cl||''}${HS.ev===k?' on':''}" data-act="hsEv" data-v="${k}" aria-pressed="${HS.ev===k?'true':'false'}"><small>${l}</small><b>${fmt(C[k]||0)}</b></button>`;
   /* v118.6: بالای صفحه جمع‌وجور — نوار چهار شمارنده (لمس = فقط همان‌ها)، جستجو + انتخاب + بازه، یک خط «بازه · تعداد · ترتیب» */
-  let h=`<div class="rpw rpp hs9w"><div class="hs9k4" role="group" aria-label="نوع کار">${cell('n','ثبت','hn')}${cell('e','ویرایش','he')}${cell('d','حذف','hd')}${cell('todo','وارد نشده','ht')}</div>`;
+  let h=`<div class="rpw rpp hs9w">${hsChooser(all)}<div class="hs9k4" role="group" aria-label="نوع کار">${cell('n','ثبت','hn')}${cell('e','ویرایش','he')}${cell('d','حذف','hd')}${cell('todo','وارد نشده','ht')}</div>`;
   h+=`<div class="stmbar rpsb"><div class="fsearch stms2">${ic('search')}<input id="hsQ" type="search" enterkeyhint="search" autocomplete="off" placeholder="جستجو: نام، شماره سند، کاربر، مبلغ…" value="${esc(HS.q)}">${HS.q?`<button type="button" class="x" data-act="hsQClr" aria-label="پاک کردن جستجو">×</button>`:''}<button type="button" class="cufbtn${hsFN()?' on':''}" data-act="hsFilt" aria-label="به انتخاب خودم">${ic('filter')}<span>انتخاب</span>${hsFN()?`<em>${toFa(hsFN())}</em>`:''}</button><button type="button" class="cufbtn on" data-act="hsRange" aria-label="بازه تاریخ">${ic('cal')}<span>${esc(hsPer())}</span></button></div></div>`;
-  const flt=HS.ev!=='all'||hsFN()||HS.q;
+  const flt=HS.kind!=='all'||HS.ev!=='all'||hsFN()||HS.q;
   h+=`<div class="hs9ml"><span><b>${esc(hsPer())}</b> · ${fmt(L.length)}${flt?' از '+fmt(all.length):''} کار${HS.ld||need?' · در حال آوردن روزهای قدیمی‌تر…':''}</span>${flt?`<button type="button" class="lnk" data-act="hsAll">نمایش همه</button>`:''}<button type="button" class="hs9ord" data-act="hsOrd">${ic('sort')}${HS.o==='d'?'تازه‌ها بالا':'قدیمی‌ها بالا'}</button></div>`;
   if(HS.ev==='todo'&&C.todo)h+=`<div class="hs9todo"><span>${fmt(C.todo)} کار هنوز وارد سیستم حسابداری نشده</span><button type="button" class="btn sm" data-act="tlChkAll">${ic('check')} تأیید همه</button></div>`;
   if(HS.er)h+=`<div class="hs9er">${ic('info')}<span>${esc(HS.er)}</span></div>`;
@@ -183,10 +189,10 @@ function hsPage(){hsInit();const all=hsRange(),base=hsFilt(all,1),C={all:base.le
   /* v125.3: بازه پیش‌فرض «امروز» است؛ جستجوی یک نام که دیروز کار داشته هیچ نمی‌آورد و کاربر خیال می‌کرد جستجو خراب است → تعداد پیداشده‌ها در روزهای دیگر + یک لمس برای همه روزها */
   const oth=HS.q&&(HS.f||HS.t)?hsOth():0,othH=oth?`<button type="button" class="hs9oth" data-act="hsQAll">${ic('search')}<span>${L.length?'در روزهای دیگر هم':'در روزهای دیگر'} <b>${fmt(oth)}</b> کار با «<bdi>${esc(clean(HS.q))}</bdi>» پیدا شد</span><em>جستجو در همه روزها</em></button>`:'';
   if(!L.length&&oth)return h+othH+`<div class="stmno hs9no hs9no2">${ic('clock')}<b>${esc(hsPer())} کاری با این جستجو نیست</b></div></div>`;
-  if(!L.length)return h+othH+`<div class="stmno hs9no">${ic('clock')}<b>${all.length?'کاری با این انتخاب پیدا نشد':'در این بازه کاری ثبت نشده'}</b><small>${all.length?'جستجو یا انتخاب را عوض کنید':'بازه را بزرگ‌تر کنید'}</small>${all.length&&(HS.q||hsFN()||HS.ev!=='all')?`<button type="button" class="lnk" data-act="hsAll">نمایش همه این بازه</button>`:''}</div></div>`;
+  if(!L.length)return h+othH+`<div class="stmno hs9no">${ic('clock')}<b>${all.length?'کاری با این انتخاب پیدا نشد':'در این بازه کاری ثبت نشده'}</b><small>${all.length?'جستجو یا انتخاب را عوض کنید':'بازه را بزرگ‌تر کنید'}</small>${all.length&&flt?`<button type="button" class="lnk" data-act="hsAll">نمایش همه این بازه</button>`:''}</div></div>`;
   h+=othH;
   /* ردیف تازه (از همکار یا کار خود کاربر) وقتی همین صفحه با همین انتخاب باز است، یک بار روشن می‌شود */
-  const sk=[hsKey(),HS.ev,HS.q,HS.us.join(','),HS.ks.join(','),HS.o].join('|');HS.seenOk=HS.seenK===sk;HS.seenK=sk;
+  const sk=[hsKey(),HS.kind,HS.ev,HS.q,HS.us.join(','),HS.ks.join(','),HS.o].join('|');HS.seenOk=HS.seenK===sk;HS.seenK=sk;
   const NO=new Map();L.forEach((x,i)=>NO.set(x,i+1));const O=HS.o==='d'?L.slice().reverse():L,V=O.slice(0,HS.lim),DC=new Map();L.forEach(x=>{const d=isoOfTs(x.ts);DC.set(d,(DC.get(d)||0)+1)});
   HS.cur={O,NO,DC};/* برای «ردیف‌های بعدی» بدون ساختن دوباره صفحه (hsMore) */
   h+=`<div class="hs9hd"><span>#</span><span>ساعت</span><span>رویداد</span><span>نوع</span><span>کاربر</span><span>تراکنش · شناسه</span><span>شرح و تغییرها (قبلی ← جدید)</span></div>`;
@@ -202,6 +208,7 @@ function hsPage(){hsInit();const all=hsRange(),base=hsFilt(all,1),C={all:base.le
    حالا فیلد دست نمی‌خورد: فقط شمارنده‌ها، دکمه ×، خط خلاصه و فهرست زیر نوار جستجو عوض می‌شوند (hsPaintQ). */
 function hsPaintQ(){const V=$('view'),w=V&&V.querySelector('.hs9w'),bar=w&&w.querySelector('.stmbar');if(!bar){render();return}
   const T=document.createElement('div');T.innerHTML=hsPage();const n=T.querySelector('.hs9w');if(!n){render();return}
+  w.querySelector('.hfmenu')?.replaceWith(n.querySelector('.hfmenu'));
   const k0=w.querySelector('.hs9k4'),k1=n.querySelector('.hs9k4');if(k0&&k1)k0.replaceWith(k1);
   const b0=bar.querySelector('.x'),b1=n.querySelector('.stmbar .x'),I=$('hsQ');if(b0&&!b1)b0.remove();else if(!b0&&b1&&I)I.after(b1);
   while(bar.nextSibling)bar.nextSibling.remove();const bar1=n.querySelector('.stmbar'),F=document.createDocumentFragment();let x=bar1?bar1.nextSibling:null;while(x){const nx=x.nextSibling;F.appendChild(x);x=nx}bar.after(F);
@@ -215,7 +222,7 @@ ACT.hsQClr=()=>{HS.q='';HS.lim=40;const I=$('hsQ');if(I&&I.isConnected){I.value=
 ACT.hsEv=d=>{HS.ev=HS.ev===d.v&&d.v!=='all'?'all':d.v;HS.lim=40;render()};
 function hsOth(){const f=HS.f,t=HS.t,a=hsUtc(f),b=hsUtc(t,1);let n=0;HS.f=HS.t='';try{n=hsFilt(hsRange()).filter(x=>{const v=Date.parse(x.ts);return !((a==null||v>=a)&&(b==null||v<b))}).length}finally{HS.f=f;HS.t=t}return n}
 ACT.hsQAll=()=>{HS.f=HS.t='';HS.d=null;HS.lim=40;render();const v=$('view');if(v)v.scrollTop=0};
-ACT.hsAll=()=>{HS.ev='all';HS.us=[];HS.ks=[];HS.q='';HS.lim=40;render()};
+ACT.hsAll=()=>{HS.kind='all';HS.ev='all';HS.us=[];HS.ks=[];HS.q='';HS.lim=40;render()};
 ACT.hsOrd=()=>{HS.o=HS.o==='d'?'a':'d';try{LS.setItem('m_hso',HS.o)}catch(e){}render();const v=$('view');if(v)v.scrollTop=0};
 /* یک تکه از فهرست: سرتیتر روز (اگر روز عوض شد) + ردیف‌ها؛ last = روز آخرین ردیفِ قبلی */
 function hsChunk(V,last){const C=HS.cur;let h='',open=false;for(const x of V){const d=isoOfTs(x.ts);if(d!==last||!open){if(open)h+='</div>';if(d!==last)h+=`<div class="fday sticky hs9dh"><span>${esc(relDay(d)+'، '+dates(d).fa)}</span><small>${fmt(C.DC.get(d)||0)} کار</small></div>`;last=d;open=true;h+='<div class="hs9l">'}h+=hsRowH(x,C.NO.get(x))}return open?h+'</div>':h}
@@ -224,7 +231,7 @@ ACT.hsMore=()=>{const b=$('hsMoreB'),C=HS.cur;if(!b||!C||cur!=='audit'){HS.lim+=
   const T=document.createElement('template');T.innerHTML=hsChunk(V,a?isoOfTs(C.O[a-1].ts):'');b.before(T.content);V.forEach(x=>HS.seen&&HS.seen.add(String(x.id)));
   if(C.O.length>HS.lim){const n=b.querySelector('span');if(n)n.textContent=fmt(C.O.length-HS.lim)+' کار دیگر';hsMoreObs()}else{moreObsOff();b.remove()}};
 /* زدن ردیف = خود سند / واریزی / حساب (مثل کیمیا)؛ پیدا نشد = جزئیات کار */
-ACT.hsGo=d=>{const x=hsX(d.ev);if(!x)return;const m=hsMeta(x),l=(m.L.find(z=>z[7]&&z[7][0]==='c')||m.L.find(z=>z[7])||[])[7];
+ACT.hsGo=d=>{const x=hsX(d.ev);if(!x)return;if(x.bill&&x.cu!=null&&x.tx!=null){const c=custs.find(z=>String(z.id)===String(x.cu)),t=c?.txs?.find(z=>String(z.id)===String(x.tx)&&!z.del);if(t){invOpen(c.id,t.id);PARENT.inv='audit';return}}const m=hsMeta(x),l=(m.L.find(z=>z[7]&&z[7][0]==='c')||m.L.find(z=>z[7])||[])[7];
   if(l){if(l[0]==='c'){const c=custs.find(z=>String(z.id)===String(l[1])),t=c&&(c.txs||[]).find(z=>String(z.id)===String(l[2]));if(t&&!t.del){invOpen(c.id,t.id);PARENT.inv='audit';return}}
     if(l[0]==='e'&&entries.some(z=>String(z.id)===String(l[1]))){ACT.openEnt({id:entries.find(z=>String(z.id)===String(l[1])).id});PARENT.ent='audit';return}}
   const f=tlFind(x);if(f){tlGoF(f);return}

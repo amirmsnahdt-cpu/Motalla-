@@ -16,7 +16,11 @@ function prnEv(k,d){
   if(k==='info'){const f=PRN.cb;PRN.cb=null;if(f)f(d);return}
   if(k==='stage'){const b=document.querySelector('#pv .pvld b');if(b)b.textContent=d&&d.s==='send'?'در حال فرستادن به چاپگر…':'در حال آماده‌سازی صفحه‌ها…';return}
   if(k==='done'){const f=PRN.dn;PRN.dn=null;if(f)f(d)}}
-function prnInfoP(h,p,rp){return new Promise(res=>{const B=prnB();if(!B||!B.prnInfo){res({ok:false,err:'no bridge'});return}
+/* v129.1 خواسته صاحب اپ: پاسخ پل اندروید شناسه ندارد؛ بررسی وضعیت و انتخاب چاپگر هم‌زمان نشوند. */ function prnInfoP(h,p,rp){
+  const task=()=>prnInfoOne(h,p,rp);
+  return PRN.queue=(PRN.queue||Promise.resolve()).then(task,task)
+}
+function prnInfoOne(h,p,rp){return new Promise(res=>{const B=prnB();if(!B||!B.prnInfo){res({ok:false,err:'no bridge'});return}
   const t=setTimeout(()=>{if(PRN.cb===f){PRN.cb=null;res({ok:false,err:'timed out'})}},20000),f=d=>{clearTimeout(t);res(d||{ok:false})};PRN.cb=f;try{B.prnInfo(h,+p||631,rp||'ipp/print')}catch(e){clearTimeout(t);PRN.cb=null;res({ok:false,err:String(e)})}})}
 /* بهترین قالب داده برای این چاپگر: PWG Raster → URF (AirPrint) → PDF → JPEG؛ dpi تا ۴۰۰ (بیشتر = حافظه زیاد) */
 function prnFmts(I){const F=I.formats||[],T=I.pwgTypes||[],U=String((I.urf||[]).join(',')).split(',').map(x=>x.trim()),col=!!I.color,O=[];
@@ -48,16 +52,16 @@ function prnFind(){const B=prnB();if(!B||!B.prnFind)return;PRN.find=1;PRN.msg=''
 /* چاپگر انتخاب شد: توانایی‌ها پرسیده می‌شود، بهترین قالب ذخیره می‌شود */
 async function prnUse(o,paths,q){PRN.chk=o.h+':'+o.p;PRN.msg='';if(!q)prnPaint();let I=null;
   for(const rp of paths||[o.rp||'ipp/print']){I=await prnInfoP(o.h,o.p||631,rp);if(I&&I.ok){o.rp=rp;break}}
-  PRN.chk='';if(!I||!I.ok){PRN.msg='«'+(o.n||o.h)+'» جواب نداد؛ روشن است و گوشی به همان وای‌فای وصل است؟';if(!q)prnPaint();return null}
+  PRN.chk='';if(q&&(PRN.start!==q||pvSeq!==q.seq))return null;if(!I||!I.ok){PRN.msg='«'+(o.n||o.h)+'» جواب نداد؛ روشن است و گوشی به همان وای‌فای وصل است؟';if(!q)prnPaint();return null}
   const F=prnFmts(I);if(!F.length){PRN.msg='این چاپگر چاپ مستقیم را پشتیبانی نمی‌کند؛ «این بار با پنجرهٔ اندروید» را بزنید';if(!q)prnPaint();return null}
   const md=I.media||[],c={h:o.h,p:+o.p||631,rp:o.rp||'ipp/print',n:I.name||o.n||o.h,model:I.model||o.ty||'',...F[0],alt:F.slice(1),a5:md.some(m=>/iso_a5/.test(m)),a4:md.some(m=>/iso_a4/.test(m)),at:Date.now()};
-  prnSave(c);const st=prnState(I);if(q){toast('چاپگر «'+c.n+'» خودکار وصل شد'+(st.bad?' — '+st.t:''),!!st.bad);return c}toast('چاپگر وصل شد: '+c.n+(st.bad?' — '+st.t:''),!!st.bad);PVA.m='';pvaReopen();return c}
+  prnSave(c);prnBar();const st=prnState(I);if(q){toast('چاپگر «'+c.n+'» خودکار وصل شد'+(st.bad?' — '+st.t:''),!!st.bad);return c}toast('چاپگر وصل شد: '+c.n+(st.bad?' — '+st.t:''),!!st.bad);PVA.m='';pvaReopen();return c}
 /* v114.1 (فیلم صاحب اپ: «نمی‌خواهم پنجره تنظیمات چاپ باز شود، اتومات بگیرد»): اپ اندروید تازه بدون چاپگر انتخاب‌شده دیگر اول پنل انتخاب را باز نمی‌کند؛
    چاپگرهای وای‌فای را خودش می‌گردد و وقتی فقط یکی هست (چاپگر مغازه) همان را وصل و ذخیره می‌کند و چاپ را مستقیم می‌فرستد. چند چاپگر یا هیچ = همان پنل انتخاب */
-async function prnAuto(){const B=prnB();if(!B||!B.prnFind)return null;toast('در حال پیدا کردن چاپگر وای‌فای…');
+async function prnAuto(token){const B=prnB();if(!B||!B.prnFind)return null;toast('در حال پیدا کردن چاپگر وای‌فای…');
   PRN.list=PRN.list.filter(o=>o.man);PRN.find=1;try{B.prnFind(6000)}catch(e){PRN.find=0;return null}
   const t0=Date.now();while(PRN.find&&Date.now()-t0<9000)await new Promise(r=>setTimeout(r,250));PRN.find=0;
-  const L=PRN.list.filter(o=>!o.man);if(L.length!==1)return null;return prnUse(L[0],null,1)}
+  const L=PRN.list.filter(o=>!o.man);if(L.length!==1||PRN.start!==token||pvSeq!==token.seq)return null;return prnUse(L[0],null,token)}
 /* اپ اندروید قدیمی (بی چاپ مستقیم): پنجره چاپ اندروید باز می‌شود؛ یک بار در هر بار باز کردن اپ می‌گوید که نسخه تازه بدون این پنجره چاپ می‌کند */
 function prnOldHint(){if(prnOldHint.d||!window.AndroidBridge||prnHas())return;prnOldHint.d=1;setTimeout(()=>toast('برای چاپ مستقیم بدون پنجره اندروید، نسخه تازه اپ را نصب کنید',false,'نسخه تازه',()=>ACT.getApk()),1800)}
 function pvaReopen(){const el=$('pva');if(!el)return;PVA.pl=prPlat();el.innerHTML=pvaHTML();pvaNote();pvaPrev();prnStRe()}
@@ -82,15 +86,15 @@ function prnPdf(pages,M){const pt=v=>v*72/25.4,P=pages.map(j=>{const b=Uint8Arra
   return Promise.all(P.map(o=>prnImg(o.j).then(i=>{o.w=i.naturalWidth;o.h=i.naturalHeight}))).then(()=>pdfB64(pdfBuild(P,pt(M.w),pt(M.h),0,0)))}
 function prnSend(job){return new Promise(res=>{const B=prnB();const t=setTimeout(()=>{if(PRN.dn===f){PRN.dn=null;res({ok:false,err:'timed out'})}},180000),f=d=>{clearTimeout(t);res(d||{ok:false})};PRN.dn=f;
   let ok=false;try{ok=B.prnPrint(JSON.stringify(job))}catch(e){}if(!ok){clearTimeout(t);PRN.dn=null;res({ok:false,err:'busy'})}})}
-async function prnGo(){if(PRN.busy)return;const C=prnCfg(),fl=PDFK.file,P=$('pv');if(!C)return;if(!fl||!fl._pages||!fl._pages.length){toast('برگه هنوز آماده نیست؛ چند لحظه بعد دوباره بزنید',true);return}
+async function prnGo(seq,C){if(PRN.busy)return;const fl=PDFK.file,P=$('pv');if(!C)return;if(!fl||!fl._pages||!fl._pages.length){toast('برگه هنوز آماده نیست؛ چند لحظه بعد دوباره بزنید',true);return}
   PRN.busy=1;P.classList.add('ld','ld2');const L=P.querySelector('.pvld b'),setL=t=>{if(L)L.textContent=t};setL('در حال آماده‌سازی صفحه‌ها…');let r;
   try{for(const F of [C,...(C.alt||[])]){const D=await prnPages(fl,{...C,...F});D.pages=pvCpRep(D.pages);const job={h:C.h,p:C.p,rp:C.rp,fmt:F.fmt,dpi:F.dpi,gray:F.gray,media:D.M.n,mmW:D.M.w,mmH:D.M.h,ptW:Math.round(D.M.w*72/25.4),ptH:Math.round(D.M.h*72/25.4),copies:1,title:fl.name.replace(/\.pdf$/,'')};
       if(F.fmt==='application/pdf')job.pdf=await prnPdf(D.pages,D.M);else job.pages=D.pages.map(j=>j.split(',')[1]);setL('در حال فرستادن به چاپگر…');
-      r=await prnSend(job);const s=+r.status||0;if(r.ok||!(s===0x040A||s===0x040B||s===0x0400))break;/* قالب را نپذیرفت → قالب بعدی */}
+      if(seq!==pvSeq)break;r=await prnSend(job);if(seq!==pvSeq)break;const s=+r.status||0;if(r.ok||F.fmt==='image/jpeg'&&D.pages.length>1||!(s===0x040A||s===0x040B||s===0x0400))break;/* قالب را نپذیرفت → قالب بعدی */}
   }catch(e){r={ok:false,err:String(e&&e.message||e)}}
-  PRN.busy=0;P.classList.remove('ld','ld2');setL('در حال آماده‌سازی…');
+  PRN.busy=0;if(seq!==pvSeq)return;P.classList.remove('ld','ld2');setL('در حال آماده‌سازی…');
   if(r&&r.ok){toast('برای «'+(C.n||C.h)+'» فرستاده شد ✓');return}
-  const I=await prnInfoP(C.h,C.p,C.rp),st=prnState(I);toast(I&&I.ok&&st.bad?'چاپ نشد: '+st.t:prnErr(r),true,'چاپگر',()=>ACT.prnPick())}
+  prnBar(prnErr(r)+' · پیش از چاپ دوباره، صف چاپگر را بررسی کنید.');toast(prnErr(r),true,'چاپگر',()=>ACT.prnPick())}
 /* ---------- دکمه‌ها ---------- */
 ACT.prnPick=()=>{const P=$('pv');if(!P||P.classList.contains('hide'))return;if(!PVA.on){ACT.pvAdj();if(!PVA.on)return}PVA.m='prn';PRN.msg='';$('pva').innerHTML=prnPickHTML();if(!PRN.list.length||!PRN.find)prnFind()};
 ACT.prnBack=()=>{PVA.m='';PRN.msg='';pvaReopen()};
@@ -98,5 +102,38 @@ ACT.prnFind=()=>prnFind();
 ACT.prnSel=d=>{const o=PRN.list[+d.i];if(o&&!PRN.chk)prnUse(o)};
 ACT.prnIpGo=()=>{const e=$('prnIp'),v=toEn(String(e&&e.value||'')).trim().replace(/^ipps?:\/\//,'').replace(/\/.*$/,'');const m=v.match(/^(\d{1,3}(?:\.\d{1,3}){3})(?::(\d+))?$/);
   if(!m){toast('نشانی را مثل 192.168.1.50 بنویسید',true);return}const o={h:m[1],p:+m[2]||631,n:m[1],man:1};if(!PRN.list.some(x=>x.h===o.h))PRN.list.unshift(o);prnUse(o,['ipp/print','ipp','ipp/printer'])};
-ACT.prnSys=()=>{PVA.m='';pvaOff();PRN.sys=1;ACT.pvPrint().finally(()=>{PRN.sys=0})};
-ACT.prnDel=()=>{prnSave(null);toast('چاپگر کنار گذاشته شد؛ چاپ با پنجرهٔ اندروید');ACT.prnBack()};
+ACT.prnSys=()=>prnStart(true);
+ACT.prnDel=()=>{prnSave(null);prnBar();toast('چاپگر کنار گذاشته شد؛ چاپ با پنجرهٔ اندروید');ACT.prnBack()};
+/* v129.1 خواسته صاحب اپ: دسترسی مستقل به چاپ اندروید، حتی اگر چاپ مستقیم یا ساخت PDF پاسخ نداد. */ function prnBar(msg){
+  const P=$('pv');if(!P||!prnHas()||!prnB().printHtml)return;
+  let el=$('hfprint');if(!el){el=document.createElement('div');el.id='hfprint';P.insertBefore(el,P.querySelector('.pvh'))}
+  const c=prnCfg();
+  el.innerHTML=`<span role="status">${esc(msg||(c?'چاپ مستقیم · '+(c.n||c.h):'چاپگر وای‌فای انتخاب نشده'))}</span><button type="button" data-act="prnSys">چاپ با اندروید</button>`
+}
+async function prnStart(system){
+  const seq=pvSeq,html=window.__pv,P=$('pv'),B=prnB();
+  if(!P||P.classList.contains('hide')||!html)return;
+  if(PRN.busy||PRN.start&&!(system&&PRN.start.finding)){toast('درخواست قبلی در حال بررسی است');return}
+  const token=PRN.start={seq};
+  try{
+    if(system)pvaOff();else pvaCommit();
+    if(PDFK.html===html&&!PDFK.file&&PDFK.p&&(isIOS()||B)){
+      toast('در حال آماده‌سازی چاپ…');
+      if(B)await Promise.race([PDFK.p,new Promise(r=>setTimeout(r,5000))]);else await PDFK.p
+    }
+    if(seq!==pvSeq)return;
+    const ready=()=>PDFK.html===html&&PDFK.file?._pages?.length;
+    if(!system&&prnHas()&&ready()){
+      let C=prnCfg();
+      if(!C){prnBar('در حال جستجوی چاپگر…');token.finding=true;C=await prnAuto(token);token.finding=false}
+      if(seq!==pvSeq||PRN.start!==token)return;
+      if(C&&ready()){prnBar();await prnGo(seq,C);return}
+      if(PRN.list.length>1){prnBar('چاپگر را انتخاب کنید');ACT.prnPick();return}
+      prnBar('اتصال مستقیم برقرار نشد. چاپگر را در اندروید انتخاب کنید.')
+    }
+    if(isIOS()&&PDFK.html===html&&pdfShare(1))return;
+    if(B&&ready()&&pdfPrintAnd()){if(!system)prnOldHint();return}
+    printReport()
+  }catch(e){if(seq===pvSeq){prnBar('چاپ آماده نشد. چاپ با اندروید را امتحان کنید.');toast('چاپ انجام نشد',true)}}
+  finally{if(PRN.start===token)PRN.start=null}
+}
