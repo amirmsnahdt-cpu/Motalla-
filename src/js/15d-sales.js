@@ -116,7 +116,45 @@ const mzX=o=>{const m=+o.mz||0,e=+o.mzE||0;return m&&e&&Math.abs(e-m)<=8?e:m};
 const PM={lnk:{t:'حواله دوطرفه',i:'swap'},dls:{t:'لیست واریز',i:'list'},bkx:{t:'سند بانکی',i:'bank'},adj:{t:'اضافه و کسر',i:'tag'},off:{t:'تخفیف',i:'tag'},prev:{t:'مانده قبلی',i:'clock'},dep:{t:'حواله به فروشنده واریزی',i:'swap'},cash:{t:'نقد',i:'cash'},pos:{t:'کارتخوان',i:'card'},hav:{t:'حواله',i:'bank'},cust:{t:'حساب مشتری',i:'swap'},nm:{t:'حواله دستی',i:'swap'},gold:{t:'طلای مشتری',i:'coin'},disc:{t:'تخفیف',i:'tag'},wd:{t:'واریز بانکی',i:'bank'}};
 /* v71.0 (خواسته صاحب اپ): یک شمارنده برای همه — فاکتور فروش، سند خرید، شماره سیستمی خرید دستی (sno) و سند واریز/برداشت دستی بانک؛
    شماره بعدی = بزرگ‌ترین شماره صادرشده در هر کدام + ۱ (شماره‌های قبلی دست نمی‌خورند) */
-function docNoMax(){let m=1000;const up=v=>{v=+v||0;if(v>m)m=v};for(const c of custs)for(const t of c.txs||[])if(t.type==='inv')up(t.no);
+/* v128.6 خواسته صاحب اپ: چاپ و ثبت از یک شماره استفاده کنند؛ با قطع ارتباط شماره حدسی چاپ نشود. */ let printHigh=0;
+function svNumber(){return sv.edit?((svCu()?.txs||[]).find(x=>!x.del&&String(x.id)===String(sv.edit.tx))?.no||sv.edit.no):sv.printNo||invNext()}
+async function confirmPrinted(c,t){
+  if(!TOKEN||t.printRef||t.legacy||t.lk||t.bd||!t.no)return t;
+  const id=t.id,cu=c.id;
+  for(let i=0;i<3;i++){
+    await refreshAll();
+    const C=custs.find(x=>String(x.id)===String(cu)),T=C?.txs?.find(x=>String(x.id)===String(id)&&!x.del);
+    if(!T)throw Error('سند تغییر کرده؛ دوباره آن را باز کنید');
+    if(T.printRef)return T;
+    if(noDupFix()){saveCu();continue}
+    const r=await api('/api/invoice-number',{cu,tx:id,no:T.no});
+    if(r.reserved){printHigh=Math.max(printHigh,r.max);if(noDupFix(T)){saveCu();continue}}
+    if(!r.ref||T.no!=r.no)break;
+    T.printRef=r.ref;
+    return T
+  }
+  throw Error('شماره تأیید نشد؛ پس از همگام‌سازی دوباره چاپ کنید')
+}
+async function prepareDraftNumber(){
+  const s=sv,c=svCu();
+  if(!TOKEN)return true;
+  if(s.edit){
+    const t=(c.txs||[]).find(x=>!x.del&&String(x.id)===String(s.edit.tx));
+    if(!t)throw Error('سند تغییر کرده؛ دوباره آن را باز کنید');
+    const saved=await confirmPrinted(c,t);
+    if(s!==sv||!s.edit||String(s.edit.tx)!==String(saved.id))return false;
+    s.edit.no=saved.no;s.printRef=saved.printRef
+  }else if(!s.printNo){
+    if(!s.printRef){s.printRef=Array.from(crypto.getRandomValues(new Uint8Array(16)),v=>v.toString(16).padStart(2,'0')).join('');svKeep()}
+    const r=await api('/api/invoice-number',{ref:s.printRef,max:docNoMax()});
+    if(s!==sv||s.edit||s.cuId!=c.id)return false;
+    if(!Number.isSafeInteger(r.no))throw Error('شماره فاکتور تأیید نشد');
+    s.printNo=r.no;printHigh=Math.max(printHigh,r.no)
+  }
+  svKeep();const el=document.querySelector('.d6no b');if(el)el.innerHTML='<i class="dckl">کد</i>'+toFa(svNumber());
+  return true
+}
+function docNoMax(){let m=Math.max(1000,printHigh);const up=v=>{v=+v||0;if(v>m)m=v};for(const c of custs)for(const t of c.txs||[])if(t.type==='inv')up(t.no);
   for(const z of sources)for(const x of z.led||[])up(x.no);for(const e of entries){up(e.sno);for(const b of e.buys||[])up(b.sno)}for(const e of trash||[])up(e.sno);return m}
 function invNext(){return docNoMax()+1}
 const invNoUsed=n=>custs.some(c=>(c.txs||[]).some(t=>t.type==='inv'&&!t.del&&String(t.no)===String(n)));
@@ -202,7 +240,7 @@ const svCu=()=>sv&&sv.cuId?custs.find(c=>!c.del&&(!c.sys||c.sys==='py')&&String(
 const svHasG=()=>sv.items.length||(sv.xr||[]).some(x=>x.a==='gold'&&(x.t==='sell'||x.t==='buy')&&!x.pgM);
 function vSell(){xaSync();if(!sv){sv=ls.get('m_svd',null)||svBlank('')}svFix();glSync();svUsed=goodsUsed();const D=dates(sv.date);
   return `<div class="d6">${typeof svtHTML==='function'?svtHTML():''}
-  <div class="d6hd"><button class="d6no" data-act="svCal"><small>${sv.items.length?'فاکتور':'سند'}</small><b><i class="dckl">کد</i>${toFa(sv.edit?sv.edit.no:invNext())}</b>${svCnHTML()}<span>${ic('cal')}${esc(payLab(sv.date)||D.fa)}</span></button><button type="button" class="d6tx${sv.tax?' on':''}" id="svTx" data-act="svTax" aria-pressed="${!!sv.tax}"><i>${ic('check')}</i><span>مالیات</span><small>۱۰٪</small></button>
+  <div class="d6hd"><button class="d6no" data-act="svCal"><small>${sv.items.length?'فاکتور':'سند'}</small><b><i class="dckl">کد</i>${toFa(svNumber())}</b>${svCnHTML()}<span>${ic('cal')}${esc(payLab(sv.date)||D.fa)}</span></button><button type="button" class="d6tx${sv.tax?' on':''}" id="svTx" data-act="svTax" aria-pressed="${!!sv.tax}"><i>${ic('check')}</i><span>مالیات</span><small>۱۰٪</small></button>
     ${rateHTML()}</div>
   <div id="svCu">${svCuHTML()}</div>
   <div class="d6q" id="qa">${qaHTML()}</div>
@@ -677,9 +715,9 @@ function svErr(){const c=svCu();if(!c)return 'مشتری سند انتخاب ن�
 function svCommit(){const c=svCu();let depOld=null,depOff=null;/* v98.6: بدهی و واریزی‌های در راه پیش از ثبت (wdFit بعد از ثبت، 15q) */const R0=c?wdOwe(c):0,D0=c?wdPend(c):0;
   /* v61.7: ویرایش سند ثبت‌شده: نسخه قبلی (و ردیف‌های مرتبطش) کنار می‌رود و همین سند با همان شماره دوباره ثبت می‌شود */
   let OLD=null;if(sv.edit){/* v88.5: نسخه‌ای که باز شده اگر در این فاصله جایگزین شده باشد (ویرایش از گوشی دیگر)، همان سند زنده با همین شماره کنار می‌رود — وگرنه دو سند با یک شماره می‌ماند */const t0=(c.txs||[]).find(x=>String(x.id)===String(sv.edit.tx)&&!x.del)||(c.txs||[]).find(x=>!x.del&&x.type==='inv'&&!x.lk&&!x.pd&&!x.bl&&!x.bd&&String(x.no)===String(sv.edit.no));if(t0){OLD=t0;const at=new Date().toISOString();t0.del=true;t0.delAt=at;t0.delBy=who();t0.edBy=1;txLinked(c,t0).forEach(x=>{x.t.del=true;x.t.delAt=at;x.t.delBy=who()});depOld=depKeep(t0);depOff=invDepOff(t0,1)}}
-  const T=svTot(),now=ns(),no=sv.edit?sv.edit.no:sv.no0&&!invNoUsed(sv.no0)?sv.no0:invNext(),items=sv.items.map(it=>{const c2=itCalc(it,sv.rate,sv.tax),J=ajPT(it);return{...it,ajP:J.P,ajT:J.T,gold:c2.gold,ajv:c2.aj,prv:c2.pr,taxv:c2.tax,tot:c2.tot}});
+  const T=svTot(),now=ns(),no=sv.edit?(OLD?.no||sv.edit.no):sv.printNo|| (sv.no0&&!invNoUsed(sv.no0)?sv.no0:invNext()),items=sv.items.map(it=>{const c2=itCalc(it,sv.rate,sv.tax),J=ajPT(it);return{...it,ajP:J.P,ajT:J.T,gold:c2.gold,ajv:c2.aj,prv:c2.pr,taxv:c2.tax,tot:c2.tot}});
   const xr=sv.xr.map(x=>{const C=xrCalc(x,sv.rate);return{...x,pg:C.pg,n:C.n,q750:x.a==='gold'?C.q:undefined,amount:C.amount,e:C.e,q0:C.q0,ajg:C.ajg,prg:C.prg}});
-  const t={id:nid++,type:'inv',dk:sv.dk||undefined,no,date:sv.date,rate:sv.rate,mz:sv.mz||0,items,xr,tax:!!sv.tax,disc:T.disc,sub:T.sub,total:T.total,pays:sv.pays.map(p=>{const q=pyStamp({...p});delete q.xfId;delete q._ld;return q}),at:now,by:who()};if(OLD){t.edOf=OLD.id;t.at0=OLD.at0||OLD.at;/* v103.4: سند زاده‌شده از واریزی پیوندش را با ویرایش از دست نمی‌دهد */if(OLD.dep!=null)t.dep=OLD.dep;else if(OLD.auto==='dep'&&OLD.entId!=null)t.dep=OLD.entId;if(OLD.by0||OLD.by)t.by0=OLD.by0||OLD.by;/* v103.0: ثبت‌کننده اول سند می‌ماند */t.cn=cnOf(c,OLD)||undefined}else t.cn=cnNext(c)
+  const t={id:nid++,type:'inv',dk:sv.dk||undefined,no,date:sv.date,rate:sv.rate,mz:sv.mz||0,items,xr,tax:!!sv.tax,disc:T.disc,sub:T.sub,total:T.total,pays:sv.pays.map(p=>{const q=pyStamp({...p});delete q.xfId;delete q._ld;return q}),at:now,by:who()};if(OLD?.printRef)t.printRef=OLD.printRef;else if(sv.printNo&&sv.printRef)t.printRef=sv.printRef;if(OLD){t.edOf=OLD.id;t.at0=OLD.at0||OLD.at;/* v103.4: سند زاده‌شده از واریزی پیوندش را با ویرایش از دست نمی‌دهد */if(OLD.dep!=null)t.dep=OLD.dep;else if(OLD.auto==='dep'&&OLD.entId!=null)t.dep=OLD.entId;if(OLD.by0||OLD.by)t.by0=OLD.by0||OLD.by;/* v103.0: ثبت‌کننده اول سند می‌ماند */t.cn=cnOf(c,OLD)||undefined}else t.cn=cnNext(c)
   if(T.ge)t.ge=T.ge;if(Object.keys(T.xe).length)t.xe=T.xe;/* v126.8 عکس‌های امانت (15zz-zzzz-zsg) */if(amnPhK(sv).length)t.amnI=amnPhK(sv);/* v127.0 عکس فاکتور طرف حساب */if(fvPhK(sv).length)t.fvI=fvPhK(sv);
   if(sv.gconv&&T.rest>0&&sv.rate)t.gc={r:T.rest,g:Math.round(T.rest/sv.rate*1000)/1000};
   cwMark(c,t,OLD);/* v104.1: حواله مشتری به مشتری = در انتظار تأیید */
@@ -693,11 +731,12 @@ function svCommit(){const c=svCu();let depOld=null,depOff=null;/* v98.6: بده�
 /* v61.96 (خواسته صاحب اپ): فاکتور / PDF از داخل خود سند (پیش از ثبت) — همان برگه فاکتور با ردیف‌های فعلی، بدون ثبت و بدون تغییر حساب‌ها */
 function svDraftTx(){const c=svCu(),T=svTot(),items=sv.items.map(it=>{const c2=itCalc(it,sv.rate,sv.tax),J=ajPT(it);return{...it,ajP:J.P,ajT:J.T,gold:c2.gold,ajv:c2.aj,prv:c2.pr,taxv:c2.tax,tot:c2.tot}}),xr=(sv.xr||[]).map(x=>{const C=xrCalc(x,sv.rate);return{...x,pg:C.pg,n:C.n,q750:x.a==='gold'?C.q:undefined,amount:C.amount,e:C.e,q0:C.q0,ajg:C.ajg,prg:C.prg}});
   const O=sv.edit&&c?(c.txs||[]).find(x=>String(x.id)===String(sv.edit.tx)):null;
-  const t={id:'draft',type:'inv',dk:sv.dk||undefined,no:sv.edit?sv.edit.no:invNext(),date:sv.date,rate:sv.rate,mz:sv.mz||0,items,xr,tax:!!sv.tax,disc:T.disc,sub:T.sub,total:T.total,pays:sv.pays.map(p=>{const q={...p};delete q._ld;return q}),at:ns(),by:who(),draft:1};if(O)t.at0=O.at0||O.at;if(amnPhK(sv).length)t.amnI=amnPhK(sv);/* v127.0 عکس فاکتور طرف حساب */if(fvPhK(sv).length)t.fvI=fvPhK(sv);
+  const t={id:'draft',type:'inv',dk:sv.dk||undefined,no:svNumber(),date:sv.date,rate:sv.rate,mz:sv.mz||0,items,xr,tax:!!sv.tax,disc:T.disc,sub:T.sub,total:T.total,pays:sv.pays.map(p=>{const q={...p};delete q._ld;return q}),at:ns(),by:who(),draft:1};if(O)t.at0=O.at0||O.at;if(amnPhK(sv).length)t.amnI=amnPhK(sv);/* v127.0 عکس فاکتور طرف حساب */if(fvPhK(sv).length)t.fvI=fvPhK(sv);
   if(T.ge)t.ge=T.ge;if(Object.keys(T.xe).length)t.xe=T.xe;if(sv.gconv&&T.rest>0&&sv.rate)t.gc={r:T.rest,g:Math.round(T.rest/sv.rate*1000)/1000};
   if(O){const c2={...c,txs:(c.txs||[]).filter(x=>x!==O)};return {c:c2,t}}return {c,t}}
-ACT.svPrint=()=>{if(!sv)return;const e=!svCu()?'اول مشتری سند را انتخاب کنید':!svRows()?'سند هنوز ردیفی ندارد':svHasG()&&!sv.rate?'اول مظنه یا نرخ گرم را بزنید':'';if(e){toast(e,true);return}if(sv.qa&&(sv.qa.k||sv.qa.x||sv.qa.p||sv.qa.pv)&&$('stI'))stRead();
-  const X=svDraftTx();invImgLoad(X.t).finally(()=>openPrint(()=>invDoc(X.c,X.t)))};
+ACT.svPrint=async()=>{if(!sv)return;const e=!svCu()?'اول مشتری سند را انتخاب کنید':!svRows()?'سند هنوز ردیفی ندارد':svHasG()&&!sv.rate?'اول مظنه یا نرخ گرم را بزنید':'';if(e){toast(e,true);return}if(sv.qa&&(sv.qa.k||sv.qa.x||sv.qa.p||sv.qa.pv)&&$('stI'))stRead();
+  try{if(!await prepareDraftNumber())return;const s=sv,X=svDraftTx();await invImgLoad(X.t);if(s===sv)openPrint(()=>invDoc(X.c,X.t))}
+  catch(err){toast(err.message,true)}};
 /* دکمه پایین سند: «تسویه» */
 ACT.svSave=d=>{const c=svCu();if(!c){toast('مشتری سند را انتخاب کنید',true);const q=$('svQ');if(q){q.focus();q.scrollIntoView({behavior:'smooth',block:'center'})}return}
   if(!svFlush())return;if(!svRows()&&!svRBal()&&!(d&&d.w==='f'&&svBalL().some(z=>z[3]))){toast('حساب این مشتری تسویه است؛ کالا، طلا یا سکه اضافه کنید',true);dkShow();return}

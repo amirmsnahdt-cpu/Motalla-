@@ -715,3 +715,22 @@ test('افتتاح هم‌زمان دو حساب با یک شماره پیشنه
   assert.equal(read(again,b.id).name,b.data.name);
   await api('/api/users/'+u.j.user.id,{method:'DELETE',token:admin});
 });
+
+test('رزرو هم‌زمان کد چاپ، تکرار چاپ و ثبت معکوس', async () => {
+  const reserve=body=>api('/api/invoice-number',{method:'POST',token:admin,body});
+  const refs=['a'.repeat(32),'b'.repeat(32)];
+  const pair=await Promise.all(refs.map(ref=>reserve({ref,max:3913})));
+  const nums=pair.map(r=>r.j.no);
+  assert.deepEqual(nums.slice().sort((a,b)=>a-b),[3914,3915]);
+  assert.equal((await reserve({ref:refs[0],max:4000})).j.no,nums[0]);
+  for(const i of [1,0,2]){
+    const id=String(83000+i),t={type:'inv',id:900+i,no:nums[i]||3916,printRef:refs[i]};
+    const r=await api('/api/sync',{method:'POST',token:admin,body:{since:0,changes:[{coll:'custs',id,data:{id,name:'آزمایش',txs:[t]}}]}});
+    assert.deepEqual(r.j.rejected,[]);
+    const query={cu:id,tx:t.id,no:t.no};
+    assert.equal((await reserve(query)).j.no,t.no);
+    assert.equal((await reserve(query)).j.no,t.no);
+    assert.equal((await reserve({...query,no:t.no+1})).status,409);
+  }
+  assert.equal((await reserve({ref:'c'.repeat(32),max:1000})).j.no,3917);
+});

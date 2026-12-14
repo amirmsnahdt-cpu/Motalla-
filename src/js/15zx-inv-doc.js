@@ -454,7 +454,9 @@ ${vCell('.ac.tp .a.ar .av.fn',vT,za(6.6),za(7.6))}
 @media print{.sht{margin:0}}
 @media screen{html body{background:transparent!important;box-shadow:none!important;border-radius:0!important;min-height:0!important}html body .sht{margin:0 auto 14px;border-radius:4px;box-shadow:0 10px 34px rgba(16,33,58,.16),0 0 0 1px rgba(16,33,58,.06)}}
 </style><style>${css}</style></head><body>${body}</body></html>`}
-ACT.invPrint=()=>{const X=invGet();if(!X)return;invImgLoad(X.t).finally(()=>openPrint(()=>invDoc(X.c,X.t)))};
+/* v128.6 خواسته صاحب اپ: تأیید کد سند ثبت‌شده پیش از چاپ */ ACT.invPrint=async()=>{const X=invGet();if(!X)return;try{const t=await confirmPrinted(X.c,X.t);await invImgLoad(t);
+  const Y=invGet();if(Y&&Y.c.id==X.c.id&&Y.t.id==t.id&&Y.t.no==t.no)openPrint(()=>invDoc(Y.c,Y.t))}
+  catch(e){toast(e.message,true)}};
 /* v112.4 عکس‌های ردیف‌های خرید/دریافت طلا برای چاپ: پیش از ساختن فاکتور (همگام) خوانده و کوچک می‌شوند (حداکثر ۷۰۰ پیکسل، JPEG) تا PDF سبک بماند */
 const INVIMG=new Map();
 /* v113.5 (صاحب اپ: «تیک در چاپ فاکتور؛ پیش‌فرض با عکس، خاموش = بدون عکس»): فقط برای همین پیش‌نمایش؛ هر چاپ تازه دوباره با عکس شروع می‌شود */

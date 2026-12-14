@@ -410,6 +410,46 @@ function logChanges(user, coll, id, theirs, merged, splitIds) {
 /* v128.4 خواسته صاحب اپ: در همان تراکنش ثبت، شماره‌های اشغال‌شده از جمله حساب‌های حذف نرم را یک بار بخوان. */
 const customerNumbers = db.prepare(`SELECT json_extract(data,'$.cno') AS n FROM docs
   WHERE coll='custs' AND deleted=0 AND coalesce(json_extract(data,'$.sys'), '') = ''`);
+// v128.6 خواسته صاحب اپ: کد چاپ پیش از ثبت، بین همه گوشی‌ها یکتا و در تکرار درخواست ثابت است.
+db.exec('CREATE TABLE IF NOT EXISTS invoice_print (no INTEGER PRIMARY KEY, ref TEXT UNIQUE NOT NULL)');
+const printMax = db.prepare('SELECT max(no) AS n FROM invoice_print');
+const printByRef = db.prepare('SELECT no FROM invoice_print WHERE ref=?');
+const printAdd = db.prepare('INSERT INTO invoice_print(no,ref) VALUES(?,?)');
+const invoiceMax = db.prepare(`SELECT max(CAST(json_extract(t.value,'$.no') AS INTEGER)) AS n
+ FROM docs d, json_each(d.data,'$.txs') t WHERE d.coll='custs' AND d.deleted=0
+ AND t.type='object' AND json_extract(t.value,'$.type')='inv'`);
+const printConflict = db.prepare(`SELECT 1 FROM docs d, json_each(d.data,'$.txs') t
+ WHERE d.coll='custs' AND d.deleted=0 AND t.type='object' AND json_extract(t.value,'$.type')='inv'
+ AND CAST(json_extract(t.value,'$.no') AS INTEGER)=? AND NOT (d.id=? AND CAST(json_extract(t.value,'$.id') AS TEXT)=?)
+ AND NOT coalesce(json_extract(t.value,'$.del'),0) AND json_extract(t.value,'$.lk') IS NULL
+ AND NOT coalesce(json_extract(t.value,'$.bd'),0) LIMIT 1`);
+function printNumber(me,b) {
+  return tx(() => {
+    if (b.ref) {
+      if (!hasPerm(me,'doc')) throw Object.assign(new Error('دسترسی ثبت سند ندارید'),{code:403});
+      if (!/^[a-f0-9]{32}$/.test(b.ref) || !Number.isSafeInteger(b.max) || b.max < 0 || b.max > 999999999)
+        throw Object.assign(new Error('درخواست شماره نامعتبر است'),{code:400});
+      const old = printByRef.get(b.ref);
+      if (old) return old;
+      const no = 1 + Math.max(1000,b.max,printMax.get().n,invoiceMax.get().n);
+      printAdd.run(no,b.ref);
+      return {no};
+    }
+    const id = String(b.cu), row = q.getDoc.get('custs',id);
+    const c = row && !row.deleted && JSON.parse(row.data);
+    const t = c && (c.txs||[]).find(x=>String(x.id)===String(b.tx) && x.type==='inv' && !x.del);
+    if (!t || !+t.no || +t.no!==+b.no || printConflict.get(+t.no,id,String(t.id)))
+      throw Object.assign(new Error('شماره سند هنوز قطعی نیست؛ پس از همگام‌سازی دوباره چاپ کنید'),{code:409});
+    if (!t.printRef) {
+      if (db.prepare('SELECT 1 FROM invoice_print WHERE no=?').get(+t.no))
+        return {reserved:true,max:printMax.get().n};
+      t.printRef = 'saved:'+id+':'+t.id;
+      printAdd.run(+t.no,t.printRef);
+      q.putDoc.run('custs',id,JSON.stringify(c),0,nextVer(),now(),me.name);
+    }
+    return {no:+t.no,ref:t.printRef};
+  });
+}
 function doSync(user, body) {
   const since = Math.max(0, +body.since || 0), rejected = [], touched = new Set();
   // واریزی‌ها پیش از لیست‌ها: بررسی شبای ردیف تازه لیست با آخرین وضعیت واریزی انجام شود
@@ -478,7 +518,7 @@ function doSync(user, body) {
   const out = rows.map(rowOut), have = new Set(out.map(r => r.coll + '\u0000' + r.id));
   for (const k of touched) { if (have.has(k)) continue; const [c, i] = k.split('\u0000'); const r = q.getDoc.get(c, i); if (r) out.push(rowOut(r)); }
   const ver = more ? rows[rows.length - 1].ver : VER;
-  const res = { ver, full: since === 0, more, changes: out, rejected, app: APP_VER, v: APP_V, me: pubUser(user) };
+  const res = { ver, printMax: printMax.get().n, full: since === 0, more, changes: out, rejected, app: APP_VER, v: APP_V, me: pubUser(user) };
   if (!more) res.ck = ckSums();
   if (hasPerm(user, 'chg')) res.chg = q.unseenChanges.get(+((q.getMeta.get('chg_seen_' + user.id) || {}).v || 0)).c;
   return res;
@@ -873,6 +913,10 @@ async function handle(req, res) {
     if (!validPass(b.password)) return bad(res, 400, 'رمز جدید باید حداقل ۸ کاراکتر باشد');
     db.prepare('UPDATE users SET pass=? WHERE id=?').run(hashPass(b.password), me.id); q.delOtherSessions.run(me.id, a.tokenHash);
     return send(res, 200, { ok: true });
+  }
+  if (p === '/api/invoice-number' && req.method === 'POST') {
+    if (!CUST_PERMS.some(k=>hasPerm(me,k))) return bad(res,403,'دسترسی سند ندارید');
+    return send(res,200,printNumber(me,await readBody(req,2048)));
   }
   if (p === '/api/sync' && req.method === 'POST') { const b = await readBody(req, 30e6), iw = imgWantL(); return send(res, 200, { ...doSync(me, b), cv: ST.cv(), ar: ST.ar(me), ...(iw ? { iw } : {}) }); }
 

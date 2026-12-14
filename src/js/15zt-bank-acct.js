@@ -129,12 +129,13 @@ function edDupFix(){const now=new Date().toISOString();let ch=0;
 /* v89.0 (خواسته صاحب اپ: «شماره تکراری خودکار عوض شود»): دو گوشی در چند ثانیه (یا بی‌اینترنت) سند تازه می‌زنند و هر دو یک شماره می‌گیرند.
    noDupFix: بین سندهای زنده (نه آینه‌ها که عمداً شماره سند اصلی را دارند)، هر شماره فقط برای یک سند می‌ماند — قدیمی‌ترین (at0/at، بعد شناسه؛ سند خودکار واریزی مقدم)؛
    بقیه به ترتیب شماره تازه (بزرگ‌ترین + ۱) می‌گیرند، با آینه‌ها، واریزی‌های همان سند (wd.no، کد فاکتور، ردیف لیست) و تسویه‌هایی که از آن سند ساخته شده. t.no0 = شماره قبلی. */
-function noDupFix(){const G=new Map();let ch=0,eCh=0,bCh=0;
+/* v128.6 خواسته صاحب اپ: اولویت با سند چاپ‌شده حتی اگر دیرتر ثبت شده باشد */ function noDupFix(reserved){const G=new Map();let ch=0,eCh=0,bCh=0;
   for(const c of custs){if(c.sys||c.del)continue;for(const t of c.txs||[]){if(t.del||t.type!=='inv'||t.lk||t.bd||t.no==null)continue;const k=String(t.no);(G.get(k)||G.set(k,[]).get(k)).push({c,t})}}
-  const key=o=>String(o.t.at0||o.t.at||''),L=[...G.values()].filter(z=>z.length>1).sort((a,b)=>(+a[0].t.no||0)-(+b[0].t.no||0));if(!L.length)return 0;
+  const taken=z=>reserved&&z.length===1&&z[0].t===reserved&&!reserved.printRef;
+  const key=o=>String(o.t.at0||o.t.at||''),L=[...G.values()].filter(z=>z.length>1||taken(z)).sort((a,b)=>(+a[0].t.no||0)-(+b[0].t.no||0));if(!L.length)return 0;
   let nx=docNoMax();
-  for(const Z of L){Z.sort((a,b)=>(b.t.auto?1:0)-(a.t.auto?1:0)||key(a).localeCompare(key(b))||String(a.t.id).localeCompare(String(b.t.id),'en',{numeric:true}));
-    Z.slice(1).forEach(({c,t})=>{if(t.auto)return;const old=t.no,nw=++nx;t.no0=old;t.no=nw;ch++;
+  for(const Z of L){Z.sort((a,b)=>Number(!!b.t.printRef)-Number(!!a.t.printRef)||(b.t.auto?1:0)-(a.t.auto?1:0)||key(a).localeCompare(key(b))||String(a.t.id).localeCompare(String(b.t.id),'en',{numeric:true}));
+    Z.slice(taken(Z)?0:1).forEach(({c,t})=>{if(t.auto||t.printRef)return;const old=t.no,nw=++nx;t.no0=old;t.no=nw;ch++;
       for(const y of custs)for(const m of y.txs||[])if(m.lk&&String(m.lk.tx)===String(t.id)&&String(m.lk.cu)===String(c.id))m.no=nw;
       if(!Z.some(o=>o.t!==t&&o.c===c)){const ids=new Set();for(const e of entries){if(e.wd&&String(e.wd.cu)===String(c.id)&&String(e.wd.no)===String(old)){e.wd.no=nw;if(String(e.code)===String(old))e.code=String(nw);ids.add(e.id);eCh++}}
         if(ids.size){for(const e of entries)if(e.splitOf!=null&&ids.has(e.splitOf)){if(String(e.code)===String(old))e.code=String(nw);ids.add(e.id)}for(const b of batches)for(const x of b.items||[])if(ids.has(x.id)&&String(x.code)===String(old)){x.code=String(nw);bCh++}}}
