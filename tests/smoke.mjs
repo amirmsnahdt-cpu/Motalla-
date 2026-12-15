@@ -190,6 +190,12 @@ try {
       const left=k=>abBase('').find(p=>p.key===k).av;
       check(left('T1')===0&&left('T2')===4&&left('T3')===4&&abLedger().net[0]===4,'اولویت تکه قطعی و تفکیک شرطی');
       check(abStkHTML('آبشده').includes('تخمینی')&&gdPieces('متفرقه').P[0].av===6,'گردش کالا');
+      // v130.1 سوابق قبل از صفر کردن وارد انبار و انتخاب فروش نمی‌شوند.
+      config.gstk={"آبشده":{at:stamp(3),w:0},"متفرقه":{at:stamp(3),w:0}};memoClear();
+      check(skHistory("آبشده").length===2&&!abBase("").some(p=>!p.sh)&&skHistory("متفرقه").length===1&&!gdPieces("متفرقه").P.length,"تفکیک سوابق از انبار");
+      doc(4,[gold("buy",2,{pid:"new"})]);memoClear();
+      check(skHistory("آبشده").length===2&&abLedger().net[0]===2&&abStkHTML("آبشده").includes("sqarchive"),"خرید پس از صفر کردن");
+      c.txs.pop();config.gstk={};memoClear();
       check(smAbAy(4,day(3)).estimated,'گزارش تاریخی خروج بی‌نشان');
       sv.xr=[gold('out',1,{pc:'T2',ay:775})];check(abDocError(),'عیار نامنطبق با تکه');
       sv.xr=[gold('out',1,{ay:760.1})];check(abDocError(),'رد ذخیره عیار اعشاری');

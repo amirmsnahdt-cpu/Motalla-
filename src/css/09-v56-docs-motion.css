@@ -8798,3 +8798,10 @@ html[data-theme=dark] .sqhero{background:linear-gradient(125deg,#1d47a9,#112d6b)
 .waitstate.free{color:#634400;background:#f8da76}
 .waitstate.sent{color:#fff;background:#7137b7}
 .duepage .rprw:has(.waitstate) .rpv em{color:var(--ink)}
+/* v130.1 خواسته صاحب اپ: سوابق کم‌رنگ و جدا، سند همچنان قابل لمس */
+.sqoldhead,.sqarchive p{background:var(--seg);color:var(--mut);padding:8px 10px;margin:0;font-size:12px}
+.sqoldhead{display:flex;align-items:center;gap:6px;font-weight:800;border-top:1px solid var(--line)}
+.sqoldhead .i{width:17px;height:17px}
+.sqarchive .sqold,.sqlist button.sqold{--sc:var(--mut);color:var(--mut);background:var(--seg)}
+.sqold .skph,.sk2c .zr .sk2i{filter:grayscale(.8);opacity:.7}
+.sqarchive .sqold>.i{color:var(--blu)}
