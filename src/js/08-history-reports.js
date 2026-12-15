@@ -220,6 +220,9 @@ function printReport(){const html=window.__pv||withCtx(reportHTML),doc=new DOMPa
     const style=doc.createElement('style');style.textContent='html{-webkit-text-size-adjust:100%}';doc.head.appendChild(style);
     const css=doc.querySelector('section.sht')?prShtCSS(html,'i'):'';
     if(css)doc.head.insertAdjacentHTML('beforeend',css);
+    const paper=pageSpec(html);
+    if(doc.querySelector('section.sht')&&paper.mmW===210&&paper.mmH===140)
+      style.textContent+='@page{size:210mm 148mm;margin:4mm 0}';
     if(printWin('<!doctype html>'+doc.documentElement.outerHTML))return
   }
   /* v90.6: «برگه‌های آماده» (هر صفحه یک section.sht هم‌اندازه کاغذ، مثل فاکتور) در یک iframe جدا چاپ می‌شوند، نه داخل #printArea:

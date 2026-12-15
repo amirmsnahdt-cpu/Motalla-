@@ -20,12 +20,19 @@ const cuWait=c=>c?(cuWaitM().get(String(c.id))||{v:0,L:[]}):{v:0,L:[]};
 /* علامت‌گذاری در svCommit: حواله مشتری به مشتری (نه حساب بانکی) تازه = در انتظار تأیید؛ ردیف همان شخص در نسخه قبلی سند وضعش را نگه می‌دارد */
 function cwMark(c,t,OLD){for(const p of (t.pays||[])){if(p.m!=='cust'||p.bk||p.wt!=null||p.okAt)continue;const Y=custs.find(z=>String(z.id)===String(p.cuId));if(!Y||Y.grp==='بانک'||c.grp==='بانک')continue;
     const o=OLD&&(OLD.pays||[]).find(q=>q.m==='cust'&&String(q.cuId)===String(p.cuId));if(o){if(o.wt)p.wt=1;if(o.okAt){p.okAt=o.okAt;p.okBy=o.okBy}continue}p.wt=1}}
+function cwOriginal(src,mirror,id){
+  const L=(src.pays||[]).filter(p=>p.m==='cust'&&p.wt&&String(p.cuId)===String(id));
+  return L.find(p=>String(p.xfId)===String(mirror.id))||(L.length===1&&L[0].xfId==null?L[0]:null)
+}
 /* تأیید: هر دو سند (اصلی و طرف مقابل) */
 ACT.cwOk=d=>{const c=custs.find(z=>String(z.id)===String(d.cu)),t=c&&(c.txs||[]).find(z=>String(z.id)===String(d.tx)&&!z.del);if(!t)return;
-  let src=t,sc=c,p=d.i!=null?(t.pays||[])[+d.i]:(t.pays||[]).find(q=>q.wt&&(q.m==='cust'&&String(q.cuId)===String(d.y)||q.m==='lnk'&&q.lm==='cust'));if(!p)return;if(p.m==='lnk'&&t.lk){sc=custs.find(z=>String(z.id)===String(t.lk.cu));src=sc&&(sc.txs||[]).find(z=>String(z.id)===String(t.lk.tx)&&!z.del);p=src&&(src.pays||[]).find(q=>q.m==='cust'&&String(q.cuId)===String(c.id)&&q.wt)}
-  if(!src||!p){toast('سند اصلی این حواله پیدا نشد',true);return}
-  askConfirm('رسیدن حواله «'+(sc?cuName(sc):'')+'» → «'+(p.cuName||'')+'» به مبلغ '+fmt(Math.abs(pAmt(p)))+' تومان تأیید شود؟','تأیید رسید',()=>{const now=new Date().toISOString();delete p.wt;p.okAt=now;p.okBy=who();
-    const Y=custs.find(z=>String(z.id)===String(p.cuId)),m=Y&&(Y.txs||[]).find(z=>!z.del&&z.lk&&String(z.lk.tx)===String(src.id));if(m)for(const q of (m.pays||[]))if(q.m==='lnk'&&q.wt){delete q.wt;q.okAt=now;q.okBy=who()}
+  let src=t,sc=c,p=d.i!=null?(t.pays||[])[+d.i]:(t.pays||[]).find(q=>q.wt&&(q.m==='cust'&&String(q.cuId)===String(d.y)||q.m==='lnk'&&q.lm==='cust'));if(!p)return;if(p.m==='lnk'&&t.lk){sc=custs.find(z=>String(z.id)===String(t.lk.cu));src=sc&&(sc.txs||[]).find(z=>String(z.id)===String(t.lk.tx)&&!z.del);p=src&&cwOriginal(src,t,c.id)}
+  if(!src||!p||!p.wt){toast('سند اصلی این حواله پیدا نشد',true);return}
+  const value=pAmt(p),target=p.cuId;
+  askConfirm('رسیدن حواله «'+(sc?cuName(sc):'')+'» → «'+(p.cuName||'')+'» به مبلغ '+fmt(Math.abs(pAmt(p)))+' تومان تأیید شود؟','تأیید رسید',()=>{
+    if(!custs.includes(sc)||sc.del||!sc.txs.includes(src)||src.del||!src.pays.includes(p)||!p.wt||pAmt(p)!==value||p.cuId!==target)return toast('حواله تغییر کرده است. سند را دوباره باز کنید',true);
+    const now=new Date().toISOString();delete p.wt;p.okAt=now;p.okBy=who();
+    const Y=custs.find(z=>String(z.id)===String(p.cuId)),m=Y&&(Y.txs||[]).find(z=>!z.del&&z.lk&&String(z.lk.tx)===String(src.id)&&String(z.lk.cu)===String(sc.id)&&(p.xfId==null||String(z.id)===String(p.xfId)));if(m)for(const q of (m.pays||[]))if(q.m==='lnk'&&q.wt){delete q.wt;q.okAt=now;q.okBy=who()}
     saveCu();memoClear();logA('edit','تأیید حواله مشتری به مشتری',(sc?cuName(sc):'')+' → '+(p.cuName||'')+' | '+fmt(Math.abs(pAmt(p)))+' تومان',{cu:sc&&sc.id,tx:src.id});render();toast('حواله تأیید شد ✓')})};
 /* ردیف‌های «در انتظار تأیید» زیر کارت مانده */
 function cuWaitRows(W){return W.L.map(o=>{const dep=o.k===2,nm=dep?depName(o.p):(o.p.cuName||''),lab=dep?'حواله به واریزی «'+nm+'»':(o.p.m==='lnk'?(pAmt(o.p)<0?'حواله از «':'حواله به «'):(pAmt(o.p)>0?'حواله به «':'حواله از «'))+nm+'»';

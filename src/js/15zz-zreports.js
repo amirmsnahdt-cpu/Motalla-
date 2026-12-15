@@ -44,6 +44,8 @@ const rpDays=iso=>Math.max(0,Math.round((new Date(todayISO()+'T12:00:00')-new Da
 const rpN=v=>toFa(String(v));
 /* ---------- تعریف گزارش‌ها: [کلید، عنوان، توضیح، آیکون، رنگ، گروه، بازه دارد؟] ---------- */
 const RPL=[
+  ['waitin','واریزی‌های در انتظار','رسید مشتری، تأیید حواله و وضعیت تخصیص','clock','a','a',0],
+  ['pickup','تحویل آبشده','ماندهٔ طلای مشتری و نوبت تحویل','coin','b','a',0],
   ['dues','طلب از مشتریان','ماندهٔ بدهکاران به ترتیب سررسید','bell','r','a',0],
   ['sum','خلاصه وضعیت','موجودی، طلب و بدهی به طلا و تومان؛ کل وضعیت و مانده سود','gauge','g','a',0],
   ['bal','مانده حساب و مدت','مانده هر حساب و از چند روز پیش باز است','users','v','a',0],
@@ -85,7 +87,7 @@ function vReports(){if(PARENT.cust==='reports')PARENT.cust='custs';const ic2=k=>
   return `<div class="rpw rdw${RD.re?' noan':''}">${RV.some(z=>z[0]==='hist')?rpDaily():''}${RV.length?'<div class="rdall">گزارش‌ها به تفکیک موضوع</div>':''}${RPG.filter(([g])=>RV.some(z=>z[5]===g)).map(([g,gt])=>`<details class="rqgroup"><summary>${ic2(({a:'user',g:'skBar',s:'inv',x:'gear'})[g])}<b>${gt}</b><small>${fmt(RV.filter(z=>z[5]===g).length)} گزارش</small>${ic('chev')}</summary><div class="eqcard rpq">${EQG(RV.filter(z=>z[5]===g).map(z=>EQT('rpGo',z[3],RPS[z[0]]||z[1],RPTN[z[4]]||'b',` data-k="${z[0]}" title="${esc(z[1]+' · '+z[2])}" aria-label="${esc(z[1])}"`)))}</div></details>`).join('')}${typeof smHubHTML==='function'&&RV.some(z=>z[0]==='sum')?smHubHTML():''}${dash}</div>`}
 ACT.rpGo=d=>{const k=d.k;if(k!=='stkp'&&typeof rpOk==='function'&&!rpOk(k)){toast('دسترسی این گزارش برای حساب شما فعال نیست',true);return}if(k==='stkp'){STK.f='all';STK.q='';meRet='reports';closeSheet();go('stock');return}
   if(k==='dues'&&RPT.k!==k)RPT.q='';if(k==='hist'){histTab='ev';go('audit');return}
-  if(RPT.k!==k){RPT.s='all';RPT.o='a';RPT.q=''}RPT.k=k;const D=rpDef(k);TITLES.rpt=D?D[1]:'گزارش';go('rpt')};
+  if(RPT.k!==k){RPT.s='all';RPT.o='a';RPT.q=''}RPT.k=k;const D=rpDef(k);TITLES.rpt=k==='waitin'?'انتظار واریز':D?D[1]:'گزارش';go('rpt')};
 /* پنجره بازه تاریخ — همان شکل و رفتار «بازه تاریخ» گردش حساب (stmRangeHTML): خلاصه بالا، بازه‌های آماده با تعداد، بازه دلخواه با تقویم */
 const rpCnt=(f,t)=>{const s0=[RPT.f,RPT.t];RPT.f=f;RPT.t=t;let n=0;try{n=rpDocs(1).filter(z=>rpPrim(z.t)).length}catch(_){}RPT.f=s0[0];RPT.t=s0[1];return n};
 function rpRangeHTML(){const D=RPT.d||{f:RPT.f,t:RPT.t},Q=rpQkL(),on=Q.find(o=>o[2]===D.f&&o[3]===D.t),n=D.f&&D.t?Math.round((new Date(D.t+'T12:00:00')-new Date(D.f+'T12:00:00'))/864e5)+1:0,Df=rpDef(RPT.k)||[];
@@ -160,7 +162,7 @@ prof(){const M=new Map();let AJ=0,PR=0,TX=0,N=0,DS=0;
 function vRpt(){if(PARENT.cust==='rpt')PARENT.cust='custs';if(typeof rpOk==='function'&&!rpOk(RPT.k))return rpEmpty('دسترسی این گزارش برای حساب شما فعال نیست');const D=rpDef(RPT.k);if(!D||!RPF[RPT.k])return rpEmpty('گزارش پیدا نشد');let b='';try{b=RPF[RPT.k]()}catch(e){console.error(e);b=rpEmpty('این گزارش ساخته نشد')}/* v112.0 طراحی (صاحب اپ: «طبق حافظه طراحی بهتر و درست‌تر»): خلاصه گزارش (rpSum) داخل همان کارت سرِ گزارش می‌رود —
      یک کارت تیره با عنوان و عددهای اصلی، بعد جستجو و فیلتر، بعد فهرست. PDF/Excel در سرتیتر صفحه (hdGo) */
   let sm='';try{const T=document.createElement('template');T.innerHTML=b;const e=[...T.content.children].find(x=>x.classList&&x.classList.contains('rpsm'));if(e){sm=e.outerHTML;e.remove();b=T.innerHTML}}catch(e){}
-  if(RPT.k==='dues')return `<div class="rpw rpp duepage">${sm}${b}</div>`;
+  if(['dues','pickup','waitin'].includes(RPT.k))return `<div class="rpw rpp duepage">${sm}${b}</div>`;
   return `<div class="rpw rpp">${rpHead(D[6]?'':D[2],sm)}${b}</div>`}
 /* ---- v102.7 تنظیم‌های «به انتخاب خودم» مثل کیمیا (صاحب اپ، عکس‌های مانده حساب و مدت / دفتر معین / موجودی اجناس / موجودی آبشده و متفرقه) ----
    هر گزارش: چند حالت آماده بالای صفحه (rpPre، همان دکمه‌های بخش‌بندی‌شده برنامه) + «به انتخاب خودم» = پنجره تنظیم (همان ردیف‌های cufr با تیک)
@@ -333,7 +335,7 @@ function rpExData(){const v=$('view'),W=v&&v.querySelector('.rpp');if(!W)return 
     if(e.matches('.rpmb>span')){const E=vals(e);R.push({t:rpTxt(e.querySelector(':scope>small')),s:'',v:E.join(' · '),e:E});return}
     if(e.matches('.rprw')){const E=vals(e.querySelector('.rpv'));R.push({t:rpTxt(e.querySelector('.rpt>b')),s:rpTxt(e.querySelector('.rpt>small')),v:E.join(' · ')||rpTxt(e.querySelector('.rpv')),e:E});return}
     const tx=e.querySelector('.tx'),am=e.querySelector('.am,.txa,.txv,.v'),cn=tx&&tx.querySelector('em.rpcn'),ti=rpTxt(tx&&tx.querySelector('b')),sm=tx&&tx.querySelector('small')?rpTxt(tx.querySelector('small')):'';R.push({t:cn?rpTxt(cn):ti,s:cn?ti+(sm?' · '+sm:''):sm,v:rpTxt(am)})});
-  const per=RPT.k==='dues'?dueKinds.find(k=>k[0]===dueFilter)[1]+(dueAsset==='all'?'':' · '+dueAssets[dueAsset]):(RPT.f||RPT.t)?rpPerTx():'',C=rpC(),at=C&&C.at?'مانده در پایان '+dates(C.at).fa:'',q=clean(RPT.q||'');
+  const per=RPT.k==='waitin'?waitLabels[waitView]:RPT.k==='pickup'?dueKinds.find(v=>v[0]===pickupView)[1]:RPT.k==='dues'?dueKinds.find(k=>k[0]===dueFilter)[1]+(dueAsset==='all'?'':' · '+dueAssets[dueAsset]):(RPT.f||RPT.t)?rpPerTx():'',C=rpC(),at=C&&C.at?'مانده در پایان '+dates(C.at).fa:'',q=clean(RPT.q||'');
   return {t:D[1]||'گزارش',d:D[2]||'',per,at,q,qn:q&&all?[shown,all]:null,S,R:R.filter(r=>r.h||r.t||r.v)}}
 const rpFile=X=>('گزارش '+X.t+' '+dates().fa).replace(/[\\/:*?"<>|]/g,'-');
 function rpPdfHTML(X){const n=X.R.filter(r=>!r.h).length;
@@ -447,3 +449,105 @@ function dueTick(){
 }
 setTimeout(dueTick,4500);setInterval(dueTick,60000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(dueTick,1000)});
+
+// 129.9 پیگیری واریزها و تحویل آبشده
+let waitView='all',pickupView='all';
+const waitLabels={all:'همه',receipt:'بدون رسید',verify:'با رسید',free:'تخصیص',sent:'واریز'};
+const waitStatus={receipt:'منتظر رسید مشتری',verify:'رسید پیوست شده · منتظر تأیید',free:'در لیست · منتظر تخصیص',sent:'تخصیص‌شده · منتظر واریز'};
+function followTabs(kinds,all,value,act){
+  return '<div class="duetabs">'+kinds.map(([k,t])=>`<button data-act="${act}" data-k="${k}" aria-pressed="${value===k}">${t}<b>${fmt(k==='all'?all.length:all.filter(a=>a.kind===k).length)}</b></button>`).join('')+'</div>'
+}
+function followTotals(rows){
+  return '<div class="rpsm duebox">'+rows.map(([icon,label,value,unit])=>`<div><small>${ic(icon)}${label}</small><b>${value}</b> <em>${unit||''}</em></div>`).join('')+'</div>'
+}
+function waitReportList(){
+  const customers=new Map(CU().filter(c=>cuSeen(c)&&!RDX.has(c.grp)).map(c=>[String(c.id),c])),rows=[];
+  const add=(id,amount,kind,ref='')=>{const c=customers.get(String(id));if(c&&amount>0)rows.push({c,amount,kind,ref})};
+  for(const e of entries)if(!e.del)for(const z of e.settles||[]){
+    if(z&&!z.del&&z.st==='wait'&&!z.byInv)add(z.cuId,+z.amount,stImgs(z).length?'verify':'receipt',z.date?dates(z.date).fa:'')
+  }
+  // فقط سمت دریافت را بشمار تا سند آینهٔ حواله دوباره جمع نشود.
+  for(const [id,w] of cuWaitM())for(const {p,t,a} of w.L){
+    if(a<=0)continue;
+    const z=p.m==='dep'&&entries.find(e=>String(e.id)===String(p.entId))?.settles?.find(s=>String(s.id)===String(p.stlId));
+    const source=t.lk&&customers.get(String(t.lk.cu))?.txs?.find(x=>!x.del&&String(x.id)===String(t.lk.tx));
+    const original=source&&cwOriginal(source,t,id);
+    add(id,a,xrPh(p).length||original&&xrPh(original).length||z&&stImgs(z).length?'verify':'receipt',t.no?'سند '+toFa(t.no):'')
+  }
+  wdMap();
+  for(const [id,a] of wdFR)add(id,a,'free');
+  for(const [id,a] of wdAL)add(id,a,'sent');
+  return rows.sort((a,b)=>Object.keys(waitLabels).indexOf(a.kind)-Object.keys(waitLabels).indexOf(b.kind)||b.amount-a.amount)
+}
+RPF.waitin=()=>{
+  const all=waitReportList(),A=all.filter(a=>waitView==='all'||a.kind===waitView),sum=k=>fmt(A.reduce((s,a)=>s+(a.kind===k?a.amount:0),0));
+  const rows=A.map(({c,kind,amount,ref})=>rpRow({av:rpAv(c),t:esc(cuName(c)),s:`<span class="waitstate ${kind}">${waitStatus[kind]}</span> ${esc(ref)} · کد ${esc(toFa(c.cno||'—'))}`,v:`<em><b>${fmt(amount)}</b> <u>تومان</u></em>`,at:` data-act="rpCu" data-id="${esc(c.id)}"`})).join('');
+  return followTotals([['cam','منتظر رسید',sum('receipt'),'تومان'],['check','منتظر تأیید',sum('verify'),'تومان'],['clock','منتظر تخصیص',sum('free'),'تومان'],['bank','منتظر واریز',sum('sent'),'تومان']])+rpBar(false)+followTabs(Object.entries(waitLabels),all,waitView,'waitFilter')+(rows?'<div class="rpls">'+rows+'</div>':rpEmpty('واریزی در این وضعیت ندارید'))
+};
+ACT.waitFilter=d=>{waitView=d.k;render()};
+ACT.pickupFilter=d=>{pickupView=d.k;render()};
+const pickupText=p=>dates(p.day).fa+' · ساعت '+toFa(p.time);
+const pickupClock=()=>new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Tehran',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date());
+function pickupMatches(c,t){
+  const p=c.goldPickup;
+  if(!p||!t)return false;
+  const seen=new Set();
+  while(t&&!seen.has(t.id)){
+    if(String(t.id)===String(p.tx))return true;
+    seen.add(t.id);if(t.edOf==null)break;
+    t=(c.txs||[]).find(z=>String(z.id)===String(t.edOf))
+  }
+  return false
+}
+// فقط سندهای دوره‌ای که هنوز ماندهٔ طلایی دارد. نوبت قدیمی پس از تسویه زنده نمی‌شود.
+function pickupInfo(c){
+  if(!c||c.del||c.sys||RDX.has(c.grp)||!cuSeen(c))return null;
+  const weight=cuBal(c).G;if(weight<=0)return null;
+  let mg=0,docs=[];
+  for(const t of (c.txs||[]).filter(t=>!t.del).sort((a,b)=>String(a.at0||a.at||a.date).localeCompare(String(b.at0||b.at||b.date)))){
+    mg+=Math.round((txD(t).g||0)*1000);
+    if(mg<=0)docs=[];else if(t.type==='inv'&&!t.lk&&!t.bd&&!t.bl&&!t.pd)docs.push(t)
+  }
+  const scheduled=c.goldPickup&&docs.find(t=>pickupMatches(c,t)),p=scheduled?c.goldPickup:null,day=p?.day||'',today=todayISO();
+  const kind=!day?'none':day<today||day===today&&p.time<pickupClock()?'late':day===today?'today':'next';
+  return {c,weight,docs,t:scheduled||docs[docs.length-1],p,day,kind}
+}
+function pickupCard(c,t){
+  if(!can('debt')||!can('cuEd'))return '';
+  const a=pickupInfo(c);if(!a||!a.docs.includes(t))return '';
+  const text=a.p?pickupText(a.p)+(a.t!==t?' · سند '+toFa(a.t.no):''):'تعیین تاریخ و ساعت';
+  return `<button class="pickcard" data-act="pickupEdit" data-tx="${esc(t.id)}">${ic('cal')}<span><b>تحویل آبشده · ${wFmt(a.weight)} گرم</b><small>${esc(text)}</small></span>${ic('edit')}</button>`
+}
+let pickupDraft=null;
+ACT.pickupEdit=d=>{
+  const X=invGet();if(!X||String(X.t.id)!==String(d.tx)||!pickupCard(X.c,X.t))return;
+  const a=pickupInfo(X.c);
+  pickupDraft={cu:X.c.id,tx:X.t.id,weight:a.weight,prior:JSON.stringify(X.c.goldPickup),day:a.day||todayISO(),time:a.p?.time||'',previous:a.p&&a.t!==X.t?a.t.no:null,has:!!a.p};
+  pickupForm()
+};
+function pickupForm(){
+  const f=pickupDraft;
+  sheet(`<div class="sh-h"><b>تحویل آبشده · ${wFmt(f.weight)} گرم</b><button class="x" data-act="close">×</button></div><div class="pickform">
+    <button data-act="pickupDay">${ic('cal')} ${esc(dates(f.day).fa)}</button>
+    <label>${ic('clock')} ساعت تهران<input type="time" id="pickupTime" value="${esc(f.time)}"></label>
+    <small>${f.previous?'با ذخیره، نوبت سند '+toFa(f.previous)+' به این فاکتور منتقل می‌شود. ':''}این نوبت برای ماندهٔ حساب است. ثبت نوبت، موجودی یا مانده را تغییر نمی‌دهد.</small>
+    <button class="savepick" data-act="pickupSave">${ic('check')} ذخیره نوبت</button>${f.has?'<button data-act="pickupRemove">حذف نوبت</button>':''}</div>`)
+}
+ACT.pickupDay=()=>{const f=pickupDraft;f.time=$('pickupTime').value;openCal(f.day,day=>{f.day=day;pickupForm()})};
+function pickupSet(remove){
+  const f=pickupDraft,X=invGet(),a=X&&pickupInfo(X.c);
+  if(!a||!f||!can('debt')||!can('cuEd')||X.c.id!==f.cu||X.t.id!==f.tx||!a.docs.includes(X.t)||a.weight!==f.weight||JSON.stringify(X.c.goldPickup)!==f.prior)return toast('سند یا مانده تغییر کرده است. نوبت را دوباره باز کنید',true);
+  const time=$('pickupTime')?.value;
+  if(!remove&&(!time||f.day<todayISO()||f.day===todayISO()&&time<=pickupClock()))return toast('تاریخ و ساعتی در آینده انتخاب کنید',true);
+  X.c.goldPickup=remove?null:{day:f.day,time,tx:f.tx};
+  saveCu();logA('cust',remove?'حذف نوبت تحویل آبشده':'ثبت نوبت تحویل آبشده',cuName(X.c)+(remove?'':' · '+pickupText(X.c.goldPickup)),{cu:f.cu,tx:f.tx});
+  pickupDraft=null;closeSheet();render();toast(remove?'نوبت حذف شد':'نوبت تحویل ثبت شد')
+}
+ACT.pickupSave=()=>pickupSet(false);
+ACT.pickupRemove=()=>pickupSet(true);
+RPF.pickup=()=>{
+  const all=CU().map(pickupInfo).filter(Boolean).sort((a,b)=>(a.day||'9999').localeCompare(b.day||'9999')||String(a.p?.time||'').localeCompare(b.p?.time||'')),A=all.filter(a=>pickupView==='all'||a.kind===pickupView);
+  const rows=A.map(({c,t,weight,kind,p})=>rpRow({av:rpAv(c),t:esc(cuName(c)),s:`<span class="duewhen">${ic('cal')}${p?esc(pickupText(p)):'بدون نوبت'}</span> ${t?'سند '+esc(toFa(t.no)):'حساب مشتری'}`,cls:'due-'+kind,v:rpVal(weight,'گرم',wFmt),at:t?` data-act="pickupOpen" data-id="${esc(c.id)}"`:` data-act="rpCu" data-id="${esc(c.id)}"`})).join('');
+  return followTotals([['coin','ماندهٔ طلا',wFmt(A.reduce((s,a)=>s+a.weight,0)),'گرم'],['cal','دارای نوبت',fmt(A.filter(a=>a.p).length),'حساب']])+rpBar(false)+followTabs(dueKinds,all,pickupView,'pickupFilter')+(rows?'<div class="rpls">'+rows+'</div>':rpEmpty('تحویلی در این گروه ندارید'))
+};
+ACT.pickupOpen=d=>{if(!rpOk('pickup'))return;const a=pickupInfo(CU().find(c=>String(c.id)===String(d.id)));if(a?.t){invOpen(a.c.id,a.t.id);PARENT.inv='rpt'}};

@@ -94,6 +94,25 @@ try {
       toastHide()
     }finally{sv=keep;rcvOne=read}
   });
+  if(!STYLES)await page.evaluate(async()=>{
+    const t={id:88,type:'inv',ge:24.77,at:'2026-01-01'},c={id:'pickup-test',grp:'مشتری',txs:[t],goldPickup:{tx:88,day:todayISO(),time:'10:00'}};
+    if(!pickupInfo(c)?.p)throw Error('missing pickup');
+    c.txs.push({type:'gout',weight:4,at:'2026-01-02'});
+    if(pickupInfo(c).weight!==20.77)throw Error('partial delivery');
+    t.del=true;c.txs.push({...t,id:89,edOf:88,del:false});
+    if(!pickupInfo(c).p)throw Error('lost appointment after edit');
+    c.txs.push({type:'gout',weight:20.77,at:'2026-01-03'});
+    if(pickupInfo(c))throw Error('delivered pickup still active');
+    c.txs.push({type:'inv',ge:2,at:'2026-01-04',id:90});
+    if(pickupInfo(c).p)throw Error('stale pickup');
+    const mirror={id:123},a={m:'cust',wt:1,cuId:2,xfId:122},b={...a,xfId:123};
+    if(cwOriginal({pays:[a,b]},mirror,2)!==b)throw Error('wrong pending transfer');
+    const f={name:'invoice.pdf',_pb:{PP:[{b:new Uint8Array([0]),w:1,h:1,x:0,y:0,iw:595,ih:397}],PW:210*72/25.4,PH:140*72/25.4,MX:0,MY:0}};
+    const pdf=await iosPrintFile(f,1).text();
+    if(!pdf.includes('/MediaBox [0 0 595.2756 419.5276]')||!pdf.includes('/CropBox [0 0 595.2756 419.5276]'))throw Error('iOS A5');
+    const a4={_pb:{...f._pb,PW:297*72/25.4,PH:210*72/25.4}};
+    if(iosPrintFile(a4,1)!==a4)throw Error('changed A4');
+  });
   // v129.7 طلب و سررسید به تفکیک دورهٔ باز مانده
   if (!STYLES) await page.evaluate(()=>{
     const c={id:'due-test',grp:'مشتری',txs:[{id:1,type:'sell',amount:100,at:'2026-01-01'}]};
