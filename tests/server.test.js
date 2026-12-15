@@ -766,3 +766,26 @@ test('ویرایش همزمان مبلغ واریزی و حفظ ویرایش م�
   assert.equal(row.amount,4000);
   assert.equal(row.name,'تازه');
 });
+
+test('تنظیمات چاپ فقط با مجوز inv و مستقل از تغییر کالا',async()=>{
+  const make=async(username,perms)=>{
+    const created=await api('/api/users',{method:'POST',token:admin,body:{name:username,username,password:'secret123',perms}});
+    assert.equal(created.status,200);
+    return (await api('/api/login',{method:'POST',body:{username,password:'secret123'}})).j.token
+  };
+  const limited=await make('printlimited',['debt','goods','del','export']),allowed=await make('printeditor',['inv']);
+  const id='print-config-test',base={id,sys:'cfg',inv:{all:{pski:101}},shop:{nm:'نمونه'},stm:{},goods:[]};
+  const save=async(token,prev,data)=>{
+    const res=await api('/api/sync',{method:'POST',token,body:{since:0,changes:[{coll:'custs',id,base:prev,data}]}});
+    assert.equal(res.status,200);return res.j.rejected||[]
+  };
+  assert.equal((await save(limited,null,base)).length,1);
+  assert.deepEqual(await save(allowed,null,base),[]);
+  for(const data of [null,{...base,del:true},{...base,inv:{}},{...base,stm:{size:2}},{...base,shop:{}}])
+    assert.equal((await save(limited,base,data)).length,1);
+  assert.deepEqual(await save(allowed,base,{...base,inv:{all:{pski:103}}}),[]);
+  assert.deepEqual(await save(limited,base,{...base,goods:['نمونه']}),[]);
+  const res=await api('/api/sync',{method:'POST',token:admin,body:{since:0,changes:[]}});
+  const cfg=res.j.changes.find(x=>x.id===id).data;
+  assert.equal(cfg.inv.all.pski,103);assert.equal(cfg.goods.length,1);
+});

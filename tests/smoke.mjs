@@ -113,6 +113,17 @@ try {
     const a4={_pb:{...f._pb,PW:297*72/25.4,PH:210*72/25.4}};
     if(iosPrintFile(a4,1)!==a4)throw Error('changed A4');
   });
+  if(!STYLES)await page.evaluate(()=>{
+    const prev=ME,local=LS.getItem('m_prcal'),printer=LS.getItem('m_prn');
+    try{
+      ME={...prev,role:'staff',perms:['debt','export']};applyPerms();
+      if(['pvAdj','pvaReset','pvaN','prnPick','prnIpGo','prnDel','invSet','ivSave'].some(k=>canAct(k,{})))throw Error('settings permission');
+      if(!canAct('pvPrint',{})||!canAct('pvShareP',{}))throw Error('normal print disabled');
+      ACT.pvAdj();ACT.prnPick();ACT.pvaReset();prLocSet({i:{v:[120]}});prnSave({h:'test'});
+      if(PVA.on||LS.getItem('m_prcal')!==local||LS.getItem('m_prn')!==printer)throw Error('local print settings');
+      ME.perms.push('inv');if(!canAct('pvAdj',{})||!canAct('invSetDoc',{}))throw Error('authorized settings');
+    }finally{ME=prev;applyPerms()}
+  });
   // v129.7 طلب و سررسید به تفکیک دورهٔ باز مانده
   if (!STYLES) await page.evaluate(()=>{
     const c={id:'due-test',grp:'مشتری',txs:[{id:1,type:'sell',amount:100,at:'2026-01-01'}]};

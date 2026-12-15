@@ -238,6 +238,7 @@ function deny(user, coll, deleting, theirs, data) {
   if (deleting && coll === 'batches' && theirs && theirs.closed) return P.has('del') ? null : 'حذف لیست بایگانی‌شده برای حساب شما مجاز نیست';
   if (!deleting && !theirs && coll === 'entries' && !P.has('add') && !P.has('undo')) return 'ثبت واریزی برای حساب شما مجاز نیست';
   if (!deleting && coll === 'creds' && !P.has('debt')) return 'تسویه بدهی برای حساب شما مجاز نیست';
+  if (coll === 'custs' && deleting && theirs?.sys === 'cfg' && !P.has('inv')) return 'اجازه حذف تنظیمات چاپ ندارید';
   if (coll === 'custs') { if (deleting) return P.has('del') ? null : 'حذف برای حساب شما مجاز نیست'; return CUST_PERMS.some(k => P.has(k)) ? null : 'حساب مشتریان برای حساب شما مجاز نیست'; }
   // v78.9 امنیت: خالی کردن سطل زباله (حذف دائمی) هم مثل دکمه‌اش در برنامه مجوز «حذف» می‌خواهد
   if (deleting && coll === 'trash') return P.has('del') ? null : 'حذف دائمی برای حساب شما مجاز نیست';
@@ -369,6 +370,12 @@ function txGone(a, b) { const keep = new Set((b && Array.isArray(b.txs) ? b.txs 
 const ADDK = { 'همکار': 'col', 'بانک': 'bank', 'هزینه': 'exp', 'سرمایه': 'cap', 'ذوب': 'melt', 'حساب داخلی': 'int' };
 function guardDoc(user, P, coll, theirs, merged) {
   if (user.role === 'admin') return null;
+  // The shared config also contains inventory. Check only print fields after merging.
+  if (coll === 'custs' && !P.has('inv') && (theirs?.sys === 'cfg' || merged?.sys === 'cfg')) {
+    if ((theirs && (theirs.sys !== merged.sys || !!theirs.del !== !!merged.del)) ||
+        ['inv','stm','shop'].some(k => !eq(theirs?.[k],merged[k])))
+      return 'اجازه تغییر تنظیمات فاکتور و چاپ ندارید';
+  }
   if (coll === 'entries' && theirs) {
     for (const f of diffFields(theirs, merged, CORE_FIELDS)) if (f === 'amount' ? !(P.has('edit') || P.has('split')) : !P.has('edit')) return 'ویرایش واریزی برای حساب شما مجاز نیست';
     // v78.8 امنیت: فیلدهای دیگر واریزی هم همان مجوزهایی را می‌خواهند که دکمه‌هایشان در برنامه دارند

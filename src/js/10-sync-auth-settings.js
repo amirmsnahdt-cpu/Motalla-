@@ -52,12 +52,14 @@ const PERM_OF={bkCuAdd:'cuEd',cuAddTop:'cuEd',aaOpen:'split',aaMv:'split',aaTo:'
   /* v123.2 */shOpen:'sh',shSet:'sh',phqU:'phq',phqGrp:'phq',phqUAll:'phq',phqURes:'phq',whSet:'hrs',whSave:'hrs',whTmp:'hrs',whEx:'hrs',whD:'hrs',whPk:'hrs',whOp:'hrs',whSd:'hrs',whDA:'hrs',whTo:'hrs',whU:'hrs',whUA:'hrs',whAdd:'hrs',whDel:'hrs',
   atdPage:'att',atpPr:'att',atpR:'att',atpHere:'att',atpU:'att',atpMk:'att',atpMan:'att',atpDel:'att',egIp:'ip',egIpRe:'ip',shareInstall:'ip',chtGo0:'chat',chtNew:'chat',
   go:d=>{const n=d&&d.n;return n==='chats'||n==='chat'?'chat':n==='chg'?'chg':n==='backups'?'bkp':n==='phreq'?'phq':n==='att'?'att':n==='users'?'admin':n==='invset'?'inv':null},userNew:'admin',userEdit:'admin',userCreate:'admin',userSave:'admin',userDel:'admin',backup:'bkp'};
+for(const action of ['pvAdj','pvaN','pvaSg','pvaReset','prnPick','prnBack','prnFind','prnSel','prnIpGo','prnDel',
+  'ivCalP','ivCal','ivCal0','ivTab','ivSec','ivOx','ivT','ivV','ivN','ivTtl','ivZoom','ivReset','ivCopy','ivCol','ivSgn'])PERM_OF[action]='inv';
 const permFor=(k,d)=>{const v=PERM_OF[k];return typeof v==='function'?v(d):v||null};
 const canAct=(k,d)=>{const p=permFor(k,d);return !p||(p==='admin'?isAdmin():can(p))};
 const permLab=p=>p==='admin'?'مدیریت':(PERMS.find(x=>x[0]===p)||[,''])[1];
 const permNo=(k,d)=>{const p=permFor(k,d);toast('دسترسی «'+permLab(p)+'» برای حساب شما فعال نیست؛ از مدیر بخواهید',true)};
 /* دکمه‌هایی که بدون دسترسی پنهان می‌شوند (ردیف‌ها پنهان نمی‌شوند؛ فقط کار مسدود می‌شود) */
-const HIDE_OF={rep:['#dock .tb[data-n="reports"]'],hist:['#dock .tb[data-n="audit"]'],bank:['#dock .tb[data-n="banks"]'],doc:['.edoc','docDk','svtNew'],del:['delEdit','clearDay','tkDel','purgeOne','emptyTrash','credDel','payDel','.opt[data-act="del"]','.eact [data-act="del"]','.swb[data-act="del"]'],src:['srcMgr','srcSet','.srcc .ed'],undo:['undoEv','restoreOne','restoreAll'],unsend:['undoCommit','partUnsend'],close:['closeBatch','reopenDay'],export:['expAll','dayExp','partsExp','partExp','lexp','tkReport','credPdf','credStmt'],split:['allocNew','partsSend','trackNow'],debt:['credNew','payNew','#dock .tb[data-n="custs"]']};
+const HIDE_OF={inv:['invSet','invSetDoc','pvAdj','#pva','prnPick'],rep:['#dock .tb[data-n="reports"]'],hist:['#dock .tb[data-n="audit"]'],bank:['#dock .tb[data-n="banks"]'],doc:['.edoc','docDk','svtNew'],del:['delEdit','clearDay','tkDel','purgeOne','emptyTrash','credDel','payDel','.opt[data-act="del"]','.eact [data-act="del"]','.swb[data-act="del"]'],src:['srcMgr','srcSet','.srcc .ed'],undo:['undoEv','restoreOne','restoreAll'],unsend:['undoCommit','partUnsend'],close:['closeBatch','reopenDay'],export:['expAll','dayExp','partsExp','partExp','lexp','tkReport','credPdf','credStmt'],split:['allocNew','partsSend','trackNow'],debt:['credNew','payNew','#dock .tb[data-n="custs"]']};
 function applyPerms(){document.body.classList.toggle('staff',!!ME&&!isAdmin());let css='';
   for(const p in HIDE_OF)if(ME&&!can(p))css+=HIDE_OF[p].map(x=>/^[.#\[]/.test(x)?x:`[data-act="${x}"]`).join(',')+'{display:none!important}';
   let st=document.getElementById('permcss');if(!st){st=document.createElement('style');st.id='permcss';document.head.appendChild(st)}st.textContent=css}
@@ -150,7 +152,15 @@ async function syncNow(){if(!TOKEN||!SY.boot)return;if(typeof whHeld==='function
   finally{SY.busy=false;if(SY.again){SY.again=false;syncSoon(50)}}}
 /* نقش یا دسترسی‌های این کاربر روی سرور عوض شد → فوراً در برنامه اعمال کن */
 function meUpdate(u){if(!ME||!u||u.id!==ME.id)return;const k=x=>JSON.stringify([x.role,(x.perms||[]).slice().sort()]);if(k(ME)===k(u)){if(ME.name!==u.name||(ME.av||'')!==(u.av||'')){ME={...ME,...u};rawSet('m_me',ME);user=ME.name;try{remoteRefresh()}catch(e){}}return}
-  const was=ME.role,hadAtt=can('att');ME={...ME,...u};rawSet('m_me',ME);user=ME.name;applyPerms();try{remoteRefresh()}catch(e){}
+  const was=ME.role,hadAtt=can('att'),hadPrintSettings=can('inv');ME={...ME,...u};rawSet('m_me',ME);user=ME.name;applyPerms();try{remoteRefresh()}catch(e){}
+  if(hadPrintSettings!==can('inv')){
+    if(!can('inv')){
+      pvaOff();$('pva')?.remove();PVA.pl='';IS=null;
+      if(cur==='invset'){closePrint();closeSheet();go('home',true)}
+      else if(window.__pv&&isIOS()&&!$('pv').classList.contains('hide'))pdfPrep(window.__pv);
+    }
+    pvaBtn(window.__pv)
+  }
   /* v129.3 خواسته صاحب اپ: اعمال تغییر حضور در نشست باز */ if(hadAtt&&!can('att')){ATP.rows=null;ATP.users=[];ATR.L=null;ATR.D=[];ATR.n=0;if($('atrS')||$('atdS')||cur==='att')closeSheet();if(cur==='att')render()}
   atdPull();
   toast(was!==u.role?'نقش حساب شما به «'+(ROLE[u.role]||u.role)+'» تغییر کرد ✓':'دسترسی‌های حساب شما به‌روز شد ✓')}
