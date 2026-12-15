@@ -47,6 +47,31 @@ try {
       return [...document.querySelectorAll('body *')].map(el => { const c = getComputedStyle(el); return el.tagName + '.' + el.className + '|' + props.map(p => c.getPropertyValue(p)).join(';'); });
     });
   }
+  // v130.3 مبلغِ فروش پولی با عبور از وزن گرد شده تغییر نکند.
+  if(!STYLES)await page.evaluate(()=>{
+    const keep=sv,{c,t}=invSample('ab'),iban='IR'+String(98-Number(BigInt('0120000000000000000000182700')%97n)).padStart(2,'0')+'0120000000000000000000';
+    const e={id:'iban133',iban,name:'نمونه',amount:1200000};
+    entries.push(e);
+    try{
+      sv=svBlank();sv.rate=24890000;
+      const x=xrNew('sell','gold',{w:'60.265',pul:true,am:1500000000,ay:750,cat:'متفرقه'});
+      sv.qa={x};const steps=stSteps(),w=steps.find(s=>s.k==='w');
+      w.set('60.2650');
+      if(xrCalc(x,sv.rate).amount!==1500000000)throw Error('rounded weight overwrote fixed amount');
+      w.set('61');if(xrCalc(x,sv.rate).amount!==61*sv.rate)throw Error('intentional edit ignored');
+      if(!cuBirthISO('۱۳۷۵۰۶۱۵')||cuBirthISO('۱۴۰۰/۱۲/۳۰')!==null||cuBirthISO('۲۰۰۰/۰۱/۰۱')!==null)throw Error('birth');
+      const p={m:'dep',entId:e.id,entName:e.name,amount:e.amount};
+      t.pays=[p];
+      if(invDestination(p)!==iban||!invDoc(c,t,{S:{wdi:1}}).includes(iban.replace(/(.{4})(?=.)/g,'$1 ')))throw Error('missing transfer IBAN '+iban);
+      if(invDoc(c,t,{S:{wdi:0}}).includes('شبای مقصد'))throw Error('hidden IBAN');
+      const part={id:'part133',splitOf:e.id,iban};entries.push(part);
+      try{
+        e.iban='IR000';memoClear();
+        if(invDestination({m:'wd',entId:e.id,wk:'wd'+part.id})!==iban)throw Error('wrong split destination');
+      }finally{entries.pop();memoClear()}
+      e.iban='IR000';if(invDestination(p))throw Error('invalid IBAN');
+    }finally{sv=keep;entries.splice(entries.indexOf(e),1)}
+  });
   if (!STYLES) await page.evaluate(async()=>{
     const keep=sv,read=rcvOne;
     try{

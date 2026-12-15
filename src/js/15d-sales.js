@@ -715,7 +715,7 @@ function bindSell(){if(!sv)return;svBindCu();svCuBSync();phPaint($('svCu'));svBi
 /* v61.32: سند خودکار ثبت می‌شود (خواسته صاحب اپ): دکمه پایین «تسویه» است و پنجره تسویه را باز می‌کند؛
    هر دریافت (کارتخوان، حواله…) که در تسویه اضافه شود به همان سند برمی‌گردد. با بیرون رفتن از صفحه سند
    (دکمه برگشت، کشیدن، برگشت مرورگر) یا رفتن برنامه به پس‌زمینه، سند ثبت می‌شود؛ باز کردن دوباره فقط برای ویرایش است. */
-const svSig=()=>sv?JSON.stringify([sv.cuId,sv.date,+sv.rate||0,+sv.mz||0,sv.items,sv.xr,sv.pays,!!sv.tax,+sv.disc||0,sv.dk||'',...(sv.pickPlan?[sv.pickPlan]:[])]):'';
+const svSig=()=>sv?JSON.stringify([sv.cuId,sv.date,+sv.rate||0,+sv.mz||0,sv.items,sv.xr,sv.pays,!!sv.tax,+sv.disc||0,sv.dk||'',...(sv.pickPlan?[sv.pickPlan]:[]),...(sv.cashPlan?[sv.cashPlan]:[])]):'';
 const svRows=()=>!!(sv&&(sv.items.length||sv.pays.length||(sv.xr||[]).length));
 /* ردیف نیمه‌کاره‌ای که کامل است اول به سند اضافه می‌شود */
 function svFlush(){const a=sv.qa;if(a&&a.pv){if($('stI'))stRead();if(pvHas(a.pv)){ACT.pvSave();if(sv.qa.pv)return false}}if(a&&a.k&&parseFloat(a.w)){ACT.qaAdd();if($('wrnp')||sv.qa.k)return false/* v90.9: پنجره خطای همین ردیف باز شد؛ v120.4: ردیف ثبت نشد (مثلاً عکس لازم) → سند هم ثبت نمی‌شود تا ردیف گم نشود */}if(a&&a.x&&(parseFloat(a.x.w)||parseFloat(a.x.q))){ACT.xrSave();if(sv.qa.x)return false}if(a&&a.p&&(+a.p.amount>0)){ACT.pySave();if(sv.qa.p)return false}return true}
@@ -746,7 +746,7 @@ function svMoneyError(){
   return ''
 }
 // v130.2 خواسته صاحب اپ: کنترل نوبت پیش از هر نوع ثبت
-function svErr(){const c=svCu();if(sv.pickPlan&&pickupError(c))return pickupError(c);if(!c)return 'مشتری سند انتخاب نشده';if(!svRows())return 'سند ردیفی ندارد';if(svHasG()&&!sv.rate)return 'مظنه یا نرخ گرم زده نشده';
+function svErr(){const c=svCu();if(sv.cashPlan&&cashError(c))return cashError(c);if(sv.pickPlan&&pickupError(c))return pickupError(c);if(!c)return 'مشتری سند انتخاب نشده';if(!svRows())return 'سند ردیفی ندارد';if(svHasG()&&!sv.rate)return 'مظنه یا نرخ گرم زده نشده';
   const me=svMoneyError();if(me)return me;const abErr=abDocError();if(abErr)return abErr;
   if(sv.pays.some(p=>p.m==='cust'&&String(p.cuId)===String(c.id)))return 'طرف حواله باید حساب دیگری باشد';
   for(const p of sv.pays)if((p.m==='cust'||p.bk)&&!CU().some(z=>String(z.id)===String(p.cuId)))return 'حساب «'+(p.cuName||'')+'» پیدا نشد';
@@ -771,7 +771,17 @@ function svCommit(){const c=svCu();let depOld=null,depOff=null;/* v98.6: بده�
   cwMark(c,t,OLD);/* v104.1: حواله مشتری به مشتری = در انتظار تأیید */
   for(const p of t.pays){if(p.m!=='cust'&&!p.bk||p.m==='pos')continue;/* v83.7: طرف مقابل = سند واقعی (15zt lnkMirror) */const x=lnkMirror(c,t,p,no,now);if(x)p.xfId=x.id}
   ghvCommit(c,t,no,now);/* v127.1 حواله طلا: سند طرف مقابل (15zz-zzzz-zsi) */
-  (c.txs=c.txs||[]).push(t);c.lastAt=now;posDaySyncAll(1);saveCu();if(t.pays.some(p=>p.srcId!=null))saveS();ckDepApply(c,t,now,depOld,depOff);
+  // v130.3 خواسته صاحب اپ: موعد روی سند و یادآور همان دوره طلب، بدون تغییر ارقام
+  (c.txs=c.txs||[]).push(t);
+  if(sv.cashPlan){
+    t.collectDay=sv.cashPlan.day;delete sv.cashPlan;
+    memoClear();const orig=dueInfo(c,null,true);
+    if(orig?.r)c.collectBy={day:t.collectDay,orig:{r:orig.r},tx:t.id}
+  }else if(OLD?.collectDay){
+    t.collectDay=OLD.collectDay;
+    if(c.collectBy?.tx===OLD.id&&pickupAllowed(c))c.collectBy={...c.collectBy,tx:t.id}
+  }
+  c.lastAt=now;posDaySyncAll(1);saveCu();if(t.pays.some(p=>p.srcId!=null))saveS();ckDepApply(c,t,now,depOld,depOff);
   logA('cust',(OLD?'ویرایش ':'')+invTitle(t),cuName(c)+(items.length?' | '+items.map(i=>i.k+' '+wFmt(i.w)+' گرم').join('، '):'')+(xr.length?' | '+xr.map(xrLab).join('، '):'')+' | جمع '+fmt(T.total)+' تومان'+(T.paid?' | دریافت/پرداخت '+fmt(T.paid):''),{cu:c.id,tx:t.id,bill:{...hsBill(t,OLD),film:dcCommit(sv),trace:hfObserve(sv,null,true)}});
   if(!(typeof rsWill==='function'&&rsWill(c,t))){const dR=Math.round((txD(t).r||0)-(OLD?txD(OLD).r||0:0)),wm=wdFit(c,no,R0,D0,{dR,own:Math.round(txD(t).r||0),auto:!!window.__docMk||!!window.__audbg});if(wm){if(window.__audbg)toastBg(wm);else setTimeout(()=>toast(wm),900)}}
   rsAfter(c,t);/* v110.6: حواله رسیددار = تسویه واریزی (15zz-zzzd) */
@@ -781,6 +791,8 @@ function svDraftTx(){const c=svCu(),T=svTot(),items=sv.items.map(it=>{const c2=i
   const O=sv.edit&&c?(c.txs||[]).find(x=>String(x.id)===String(sv.edit.tx)):null;
   const t={id:'draft',type:'inv',dk:sv.dk||undefined,no:svNumber(),date:sv.date,rate:sv.rate,mz:sv.mz||0,items,xr,tax:!!sv.tax,disc:T.disc,sub:T.sub,total:T.total,pays:sv.pays.map(p=>{const q={...p};delete q._ld;return q}),at:ns(),by:who(),draft:1};if(O){t.at0=O.at0||O.at;t.edOf=O.id}if(amnPhK(sv).length)t.amnI=amnPhK(sv);/* v127.0 عکس فاکتور طرف حساب */if(fvPhK(sv).length)t.fvI=fvPhK(sv);
   if(T.ge)t.ge=T.ge;if(Object.keys(T.xe).length)t.xe=T.xe;if(sv.gconv&&T.rest>0&&sv.rate)t.gc={r:T.rest,g:Math.round(T.rest/sv.rate*1000)/1000};
+  if(sv.cashPlan&&!cashError(c))t.collectDay=sv.cashPlan.day;
+  else if(O?.collectDay)t.collectDay=O.collectDay;
   if(sv.pickPlan&&!pickupError(c))t.delivery={day:sv.pickPlan.day,time:sv.pickPlan.time};
   else if(O?.delivery)t.delivery={...O.delivery};
   if(O){const c2={...c,txs:(c.txs||[]).filter(x=>x!==O)};return {c:c2,t}}return {c,t}}
@@ -843,7 +855,7 @@ function vInv(){const X=invGet();if(!X){setTimeout(()=>{if(cur==='inv')go('custs
   /* v61.47 (خواسته صاحب اپ): «نمایش فاکتور» و «چاپ» یکی شد (فقط دکمه پایین «فاکتور · چاپ / PDF»)؛ حساب مشتری بالای صفحه با مانده‌ها؛
      دکمه‌ها ساده‌تر: ویرایش و سند بعدی کنار هم */
   return `${fresh?`<div class="bzok ivok">${ic('check')}<span>${esc(invTitle(t))} ثبت شد و به حساب «${esc(cuName(c))}» رفت</span></div>`:''}
-  ${ivMeta(t)}${pickupCard(c,t)}${ivDet(c,t)}`}
+  ${ivMeta(t)}${promiseRows(c,t)}${ivDet(c,t)}`}
 // v61.63 (خواسته صاحب اپ): کارت «مانده حساب» بالای سند ثبت‌شده برداشته شد — مانده‌ها فقط پایین صفحه
 /* v61.54 (خواسته صاحب اپ): بالای صفحه سند، کارت حساب مشتری مثل ردیف فهرست حساب‌ها (نام، گروه، تلفن، کاشی مبلغ و طلا با برچسب)،
    در یک کادر با همان ورود پله‌ای و شمارش عدد (فقط بار اول هر سند)؛ زدن = حساب مشتری */

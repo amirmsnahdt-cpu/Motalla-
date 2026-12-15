@@ -249,6 +249,16 @@ function txRow(c,t){if(t.type==='inv'||t.type==='xf'||t.type==='cv')return txRow
 const aCust=()=>'';
 /* ---- افتتاح / ویرایش حساب: هر فیلد از اطلاعات قبلی مشتری‌ها پیشنهاد می‌دهد ---- */
 let cuT='',cuEd=null;
+// v130.3 خواسته صاحب اپ: تاریخ تولد شمسی اختیاری؛ اعتبار روز اسفند بر اساس سال
+function cuBirthISO(raw){
+  const v=toEn(raw).trim();if(!v)return '';
+  const m=/^(\d{4})(?:[./-](\d{1,2})[./-](\d{1,2})|(\d{2})(\d{2}))$/.exec(v);
+  if(!m)return null;
+  const y=+m[1],mo=+(m[2]||m[4]),d=+(m[3]||m[5]);
+  if(y<1200||mo<1||mo>12||d<1||d>jDays(y,mo))return null;
+  const [a,b,c]=j2g(y,mo,d),iso=a+'-'+p2(b)+'-'+p2(c);
+  return iso<=todayISO()?iso:null
+}
 function cuFormHTML(c){const isNew=!c.id;CUF={av:c.av||'',ids:Array.isArray(c.idImgs)?c.idImgs.slice(0,2):[]};cuT=c.title||'';cuEd=c.id||null;let g=c.grp!=null?c.grp:'';if(isNew&&!cuAddOk(g)){const G=cuAddGs();if(G.length)g=G[0]}
   const fr=(id,lab,val,o={})=>`<div class="f6r${o.ac?' ac':''}${o.cls?' '+o.cls:''}"><label for="${id}">${lab}</label><div class="f6i">${o.pre?`<span class="f6pre">${o.pre}</span>`:''}<input id="${id}"${o.ltr?' class="ltr"':''}${o.im?` inputmode="${o.im}"`:''} value="${esc(val||'')}" placeholder="${o.ph||''}" autocomplete="off" enterkeyhint="${o.last?'done':'next'}">${o.bk?`<span class="f6bk" id="${id}b"></span>`:''}${o.call?`<a class="f6call${val?'':' hide'}" id="${id}c" href="${val?telHref(val):'#'}" aria-label="تماس">${ic('tel')}<span>تماس</span></a>`:o.ac?`<span class="f6ic">${ic('search')}</span>`:''}</div>${o.ac?`<div class="f6sug hide" id="${id}s" role="listbox"></div>`:''}${o.hint?`<small class="eh" id="${id}v"></small>`:''}</div>`;
   /* v61.97 (خواسته صاحب اپ): فرم مشتری از نو — سرتیتر با عکس و نام زنده، ردیف‌های یک‌خطی (برچسب و مقدار کنار هم)،
@@ -260,7 +270,8 @@ function cuFormHTML(c){const isNew=!c.id;CUF={av:c.av||'',ids:Array.isArray(c.id
   ${sec('user','مشتری')}
   <div class="f6g">${fr('cuNo','شماره مشتری',c.cno?toFa(c.cno):'',{ltr:1,im:'numeric',ph:'خودکار',hint:1,cls:'cunof'})}${fr('cuN','نام',c.name,{ac:1,ph:'نام و نام خانوادگی'})}
   ${fr('cuP','تلفن',c.phone,{ac:1,ltr:1,im:'tel',ph:'09xxxxxxxxx',hint:1,call:!isNew})}
-  ${fr('cuM','کد ملی',c.nid,{ac:1,ltr:1,im:'numeric',ph:'۱۰ رقم',hint:1})}</div>
+  ${fr('cuM','کد ملی',c.nid,{ac:1,ltr:1,im:'numeric',ph:'۱۰ رقم',hint:1})}
+  ${fr('cuBirth',ic('cal')+' تولد شمسی',c.birthDate?toFa(g2j(c.birthDate).map((v,i)=>i?p2(v):v).join('/')):'',{ltr:1,im:'numeric',ph:'مثلاً ۱۳۷۵/۰۶/۱۵'})}</div>
   ${sec('users','گروه')}
   <div class="f6g c9gf">${fr('cuG','گروه',g,{ac:1,ph:'بدون گروه · بزنید'})}</div>
   ${sec('eye','عکس کارت ملی',1)}
@@ -302,6 +313,8 @@ function cuBind(){phPaint($('sheet'));const N=$('cuN'),P=$('cuP'),M=$('cuM'),G=$
   const NO=$('cuNo');if(NO){NO.oninput=()=>{const v=toEn(NO.value).replace(/\D/g,'').slice(0,7);NO.value=toFa(v);const o=v&&cuNoOwner(+v);h('cuNov',!v?'خالی بگذارید تا هنگام ثبت شماره بگیرد':o?'این شماره برای «'+cuName(o)+'» است':'',o?'bad':'')};NO.oninput()}
   /* v64.2: دکمه «تماس» کنار تلفن در مشخصات حساب (از سرتیتر حساب برداشته شد)؛ با تغییر شماره همراهش عوض می‌شود */
   const PC=$('cuPc');if(P&&PC)P.addEventListener('input',()=>{const v=toEn(P.value).replace(/\D/g,'');PC.href=v?telHref(v):'#';PC.classList.toggle('hide',v.length<11)});
+  const birth=$('cuBirth');
+  birth.onblur=()=>{const iso=cuBirthISO(birth.value);if(iso)birth.value=toFa(g2j(iso).map((v,i)=>i?p2(v):v).join('/'))};
   P.oninput=()=>{const v=toEn(P.value).replace(/\D/g,'').slice(0,11);P.value=v;const d=v&&custs.find(c=>!c.del&&!c.sys&&c.phone===v&&String(c.id)!==String(cuEd));h('cuPv',d?'این شماره برای «'+cuName(d)+'» ثبت شده':v.length===11?(phoneMsg(v)[0]):'',d||(v.length===11&&!phoneOk(v))?'bad':v.length===11?'ok':'')};
   M.oninput=()=>{const v=toEn(M.value).replace(/\D/g,'').slice(0,10);M.value=v;h('cuMv',v.length===10?(nidOk(v)?'کد ملی معتبر است':'کد ملی معتبر نیست'):'',v.length===10?(nidOk(v)?'ok':'bad'):'')};
   if(P.value)P.oninput();if(M.value)M.oninput();
@@ -321,9 +334,11 @@ function cuBind(){phPaint($('sheet'));const N=$('cuN'),P=$('cuP'),M=$('cuM'),G=$
     if(nq&&!ex){GL.push(clean(q));R.push(sugRow(GL.length-1,ic('plus'),'گروه تازه «'+esc(clean(q))+'»','بعداً با جستجوی همین نام پیدا می‌شود','nw'))}
     return (nq||!A.length)&&!R.length?'':`<div class="c9gl">${R.join('')}</div>`},i=>{G.value=GL[+i]||'';G.blur();cuHero();const r=G.closest('.f6r');if(r&&!RM()&&r.animate)r.animate([{backgroundColor:'color-mix(in srgb,#2152d9 12%,transparent)'},{backgroundColor:'transparent'}],{duration:600,easing:'ease-out'})},{tap:1});
   G.addEventListener('input',cuHero);[N,P].forEach(el=>el.addEventListener('input',cuHero));
-  ['cuN','cuP','cuM','cuG','cuBI','cuBK','cuBH','cuA'].forEach((id,i,A)=>{const el=$(id);el.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();const nx=A.slice(i+1).map(x=>$(x)).find(x=>x&&x.offsetParent);if(nx)nx.focus();else el.blur()}})});CU0=cuSnap()}
+  ['cuN','cuP','cuM','cuBirth','cuG','cuBI','cuBK','cuBH','cuA'].forEach((id,i,A)=>{const el=$(id);el.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();const nx=A.slice(i+1).map(x=>$(x)).find(x=>x&&x.offsetParent);if(nx)nx.focus();else el.blur()}})});CU0=cuSnap()}
 ACT.cuEdit=d=>{const c=custs.find(x=>String(x.id)===String(d.id));if(!c)return;sheet(cuFormHTML(c));cuBind()};
-ACT.cuSave=d=>{const name=clean($('cuN').value),phone=toEn($('cuP').value).replace(/\D/g,''),nidv=toEn($('cuM').value).replace(/\D/g,''),note=clean($('cuA').value||''),grp=clean($('cuG').value||'');
+ACT.cuSave=d=>{const birthDate=cuBirthISO($('cuBirth').value);
+  if(birthDate===null){toast('تاریخ تولد شمسی معتبر و تا امروز وارد کنید، مثل ۱۳۷۵/۰۶/۱۵',true);$('cuBirth').focus();return}
+  const name=clean($('cuN').value),phone=toEn($('cuP').value).replace(/\D/g,''),nidv=toEn($('cuM').value).replace(/\D/g,''),note=clean($('cuA').value||''),grp=clean($('cuG').value||'');
   if(!name){toast('نام مشتری را وارد کنید',true);$('cuN').focus();return}
   const noV=+toEn(($('cuNo')||{}).value||'').replace(/\D/g,'')||0,noO=noV&&cuNoOwner(noV);if(noO){toast('شماره مشتری '+toFa(noV)+' برای «'+cuName(noO)+'» است',true);$('cuNo').focus();return}if(phone&&!phoneOk(phone)){toast('شماره تماس درست نیست',true);$('cuP').focus();return}if(nidv&&!nidOk(nidv)){toast('کد ملی معتبر نیست',true);$('cuM').focus();return}
   const bI=dg(($('cuBI')||{}).value||'').slice(0,24),bK=dg(($('cuBK')||{}).value||'').slice(0,16),bH=clean(($('cuBH')||{}).value||'');if(bI&&(bI.length!==24||!ibanOk('IR'+bI))){toast('شماره شبا درست نیست',true);$('cuBI').focus();return}
@@ -332,7 +347,7 @@ ACT.cuSave=d=>{const name=clean($('cuN').value),phone=toEn($('cuP').value).repla
     if(hit&&warnGate('cu|'+[name,phone,nidv].join('|'),{kind:'warn',t:'این حساب قبلاً باز نشده؟',h:'حساب «<b>'+esc(cuName(hit))+'</b>»'+(hit.cno?' (شماره '+toFa(hit.cno)+')':'')+' با همین <b>'+(dm?'کد ملی':dp?'شماره تماس':'نام')+'</b> هست.<small>'+(dm||dp?'اگر همان شخص است حساب تازه باز نکنید؛ از همان حساب استفاده کنید.':'اگر شخص دیگری با همین نام است «حساب جدا باز شود» را بزنید؛ شماره مشتری جدا می‌گیرد. اگر همان شخص است از همان حساب استفاده کنید.')+'</small>',goT:'حساب جدا باز شود'},()=>ACT.cuSave(d)))return}
   {const o=d.id==='new'?null:custs.find(x=>String(x.id)===String(d.id));if((!o||cuAddK(o.grp)!==cuAddK(grp))&&!cuAddOk(grp)){toast(o?'عوض کردن نوع حساب به «'+(grp||'مشتری')+'» برای شما باز نیست':cuAddNo(grp),true);const G=$('cuG');if(G)G.focus();return}}
   if(grp)addGroup(grp);const now=new Date().toISOString();let c;const bk=bI||bK?{iban:bI?'IR'+bI:'',card:bK,holder:bH||name,at:now}:null;
-  const ph={av:CUF.av||'',idImgs:CUF.ids.filter(Boolean)};if(d.id==='new'){c={id:nid++,title:cuT,name,phone,nid:nidv,note,grp,...ph,...(bk?{bk}:{}),txs:[],createdAt:now,lastAt:now,by:who()};/* v128.4 خواسته صاحب اپ: شماره خودکار هنگام ثبت، نه هنگام باز کردن فرم */c.cno=noV||cuNoNext();custs.push(c);logA('cust','افتتاح حساب مشتری',cuName(c))}
+  const ph={birthDate,av:CUF.av||'',idImgs:CUF.ids.filter(Boolean)};if(d.id==='new'){c={id:nid++,title:cuT,name,phone,nid:nidv,note,grp,...ph,...(bk?{bk}:{}),txs:[],createdAt:now,lastAt:now,by:who()};/* v128.4 خواسته صاحب اپ: شماره خودکار هنگام ثبت، نه هنگام باز کردن فرم */c.cno=noV||cuNoNext();custs.push(c);logA('cust','افتتاح حساب مشتری',cuName(c))}
   else{c=custs.find(x=>String(x.id)===String(d.id));if(!c)return;Object.assign(c,{title:cuT,name,phone,nid:nidv,note,grp,...ph,updatedAt:now,updatedBy:who()});if(bk)c.bk=bk;else delete c.bk;if(noV&&noV!==+c.cno){logA('cust','تغییر شماره مشتری',cuName(c)+' | '+toFa(c.cno||'—')+' ← '+toFa(noV));c.cno=noV}logA('cust','ویرایش مشخصات مشتری',cuName(c))}
   saveCu();closeSheet();if(d.id==='new'&&cuRet==='peer'){cuRet='';stPeerNew(c);toast('حساب «'+cuName(c)+'» باز شد');return}if(d.id==='new'&&cuRet==='sell'){cuRet='';svPick(c.id,{dk:1});toast('حساب «'+cuName(c)+'» باز شد و روی سند نشست');return}if(d.id==='new'){cuQ='';custId=c.id;go('cust');toast('حساب «'+cuName(c)+'» باز شد')}else{const v=$('view'),y=v.scrollTop;render();v.scrollTop=y;toast('مشخصات ذخیره شد')}};
 ACT.cuDel=d=>{const c=custs.find(x=>String(x.id)===String(d.id));if(!c)return;{const n=wdRoots().filter(e=>String(e.wd.cu)===String(c.id)).length;if(n){toast('این حساب '+toFa(n)+' واریزی در لیست واریز دارد؛ اول واریزی‌ها را حذف کنید',true);return}}if(!remCan()&&(c.txs||[]).some(t=>!t.del&&t.type==='inv'&&(t.pays||[]).some(p=>p.m==='dep'&&depBkFix(entries.find(z=>String(z.id)===String(p.entId)))))){toast(REMNO,true);return}const b=cuBal(c);askConfirm('حساب «'+cuName(c)+'» حذف شود؟'+(b.R||b.G||Object.keys(b.X).length?' (ته حساب صفر نیست)':''),'حذف',()=>{c.del=true;c.delAt=new Date().toISOString();/* v84.9: واریزی‌هایی که سندهای این حساب پرداخت کرده بودند (m:'dep') آزاد می‌شوند؛ آینه‌ها و کارتخوان روز در بانک‌ها حذف می‌شوند */const DU=(c.txs||[]).filter(t=>!t.del).map(t=>invDepOff(t));posDaySyncAll(1);saveCu();logA('cust','حذف حساب مشتری',cuName(c));if(cur==='cust')go('custs');else render();closeSheet();toast('حساب حذف شد','', 'بازگردانی',()=>{c.del=false;DU.forEach(f=>{try{f()}catch(_){}});posDaySyncAll(1);saveCu();render()})})};

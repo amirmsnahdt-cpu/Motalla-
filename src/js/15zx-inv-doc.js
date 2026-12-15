@@ -189,8 +189,10 @@ function invDoc(c,t,o){o=o||{};const PF=o.prof||invProf(t),S=o.S?invClean({...IN
   /* v126.8 عکس‌های امانت نزد مغازه در همان نوار عکس فاکتور */if(S.bph)amnPhK(t).forEach(k=>{const im=INVIMG.get(k);if(im)PHL.push({im,f:'a',n:'امانت نزد مغازه',w:''})});
   let inS=0,outS=0,pvS=0,offR=0;const PY={i:[],o:[]};
   pays.forEach((p,pi)=>{const a=pAmt(p);if(!a){/* v121.6: چک امانی — ردیف با «امانی» بدون مبلغ در جمع */if(p.m==='chk'&&chkV(p)){const o=chkOut(p),bx=[p.cbr?'شعبه '+esc(p.cbr):'',p.cac?'حساب '+esc(toFa(p.cac)):''].filter(Boolean).join('، ');PY[o?'o':'i'].push({sd:0,n:esc(nl(pyLab(p,1)).replace(/^(دریافت|پرداخت)\s*/,'')),py:o?'پرداخت':'دریافت',off:0,e:['مبلغ چک '+fmt(chkV(p))+' تومان',bx],am:'امانی',av:0})}return}if(PG.sp.has(pi)){pvS+=a;GR.p.push({n:esc(nl(pyLab(p,1))),sdw:a,e:[],am:nm(a)});return}
-    const k=a>0?'دریافت':'پرداخت',off=p.m==='adj'&&p.why==='تخفیف'||p.m==='off',ds=off?'تخفیف':(esc(nl(pyLab(p,1)).replace(/^(دریافت|پرداخت)\s*/,''))||k)+invHold(p);if(a>0){inS+=a;if(off)offR=1}else outS-=a;
-    PY[a>0?'i':'o'].push({sd:a>0?1:-1,n:ds,py:k,off,e:[S.tn&&p.tn?'پیگیری '+esc(toFa(p.tn)):'',p.m==='chk'?[p.cbr?'شعبه '+esc(p.cbr):'',p.cac?'حساب '+esc(toFa(p.cac)):''].filter(Boolean).join('، '):'',p.pat?pyAtD(p).replace(/\s\S+$/,'')+' ساعت '+hm(p.pat):''],am:nm(a),av:Math.abs(a)})});
+    const k=a>0?'دریافت':'پرداخت',off=p.m==='adj'&&p.why==='تخفیف'||p.m==='off',ds=off?'تخفیف':(esc(nl(pyLab(p,1)).replace(/^(دریافت|پرداخت)\s*/,''))||k)+invHold(p);
+    const iban=S.wdi&&invDestination(p);
+    if(a>0){inS+=a;if(off)offR=1}else outS-=a;
+    PY[a>0?'i':'o'].push({sd:a>0?1:-1,n:ds,py:k,off,e:[iban?`شبای مقصد <bdi dir="ltr" class="wib">${iban.replace(/(.{4})(?=.)/g,'$1 ')}</bdi>`:'',S.tn&&p.tn?'پیگیری '+esc(toFa(p.tn)):'',p.m==='chk'?[p.cbr?'شعبه '+esc(p.cbr):'',p.cac?'حساب '+esc(toFa(p.cac)):''].filter(Boolean).join('، '):'',p.pat?pyAtD(p).replace(/\s\S+$/,'')+' ساعت '+hm(p.pat):''],am:nm(a),av:Math.abs(a)})});
   const disc=+t.disc||0;if(disc){PY.i.push({sd:1,n:'تخفیف',py:'دریافت',off:1,e:[],am:nm(disc),av:disc});offR=1}
   /* v107.8 (صاحب اپ: «ستون ردیف را خراب نکند، ولی درصد سود نهایی را بزند؛ در ردیف تخفیف بزند که چقدر از سود کم شده»):
      ردیف کالا همان می‌ماند (مبلغ و سود ثبت‌شده)؛ کنار ردیف «تخفیف» نوشته می‌شود که از سود کم شده و سود نهایی کالاها چند درصد شده است */
@@ -317,6 +319,7 @@ function invDoc(c,t,o){o=o||{};const PF=o.prof||invProf(t),S=o.S?invClean({...IN
     if(AM.length){const S=amnSum(AM),P=AM.length>4?[[`${DIA}<b>امانت نزد مغازه:</b> ${toFa(AM.length)} قلم از کالاهای این فاکتور (کنارشان «امانت نزد مغازه» نوشته شده)`,' ']]:AM.map((z,j)=>[`${j?'':DIA+'<b>امانت نزد مغازه:</b> '}${esc(amnNm(z.o,z.K))} <b class="wa">${amnQ(z.o,z.K)}</b>${j<AM.length-1?'،':''}`,' ']);
       if(AM.length>1)P.push([`جمع <b class="wa">${esc(amnSumTx(S))}</b>`,' · ']);P.push([AM.length>1?'این کالاها فروخته شد و تا تسویه حساب نزد مغازه امانت ماند':'این کالا فروخته شد و تا تسویه حساب نزد مغازه امانت ماند',' · ']);WL.push(...wPk(P))}}
   // v130.2 خواسته صاحب اپ: چاپ نوبت ثبت‌شده همان سند
+  if(t.collectDay)WL.unshift(DIA+'<b>'+esc(cashDesc(t))+'</b>');
   const delivery=t.delivery||(c.goldPickup&&pickupMatches(c,t)&&P.G+d.g>0?c.goldPickup:null);
   if(delivery)WL.unshift(DIA+'زمان تحویل آبشده <b>'+esc(pickupText(delivery))+'</b>');
   const WLH=4,WDH=WL.length?+(WL.length*WLH+1.6).toFixed(1):0,WDS=WL.length?`<div class="wds">${WL.map(l=>`<div class="wl">${l}</div>`).join('')}</div>`:'',HB0=ACH+LGH+WDH;
@@ -490,6 +493,23 @@ async function invImgLoad(t){if(!t)return;const K=[];[...(t.xr||[]),...(t.items|
     cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);INVIMG.set(k,cv.toDataURL('image/jpeg',.82))}catch(e){}}))}
 /* v125.2 (صاحب اپ، عکس فاکتور ۳۶۰۸: «حواله به «خانم داوودی» نوشته شده؛ اسم صاحب حساب هم باید نوشته شود»): ردیف حواله به واریزی (m:dep) نام صاحب حسابِ
    همان واریزی (و بانکش) را هم دارد؛ حواله به حساب مشتری دیگر (m:cust) فقط وقتی آن حساب یک شبا با صاحب حساب دیگر دارد (حساب درست معلوم است) */
+// v130.3 خواسته صاحب اپ: مقصد خود حواله؛ از بین حساب‌های متعدد حدس نزنیم.
+function invDestination(p){
+  let raw='';
+  if(p.m==='dep'||p.m==='wd'){
+    const e=depEnt(p);if(!e||e.del)return '';
+    const id=p.m==='wd'&&(/^wds(.+)\.[^.]+$/.exec(p.wk||'')||/^wd(.+)$/.exec(p.wk||''))?.[1];
+    const part=id&&entries.find(z=>!z.del&&String(z.id)===id&&String(famRoot(z))===String(famRoot(e)));
+    if(id&&!part)return '';
+    raw=part?.iban||e.iban||(e.splitOf!=null&&entries.find(z=>!z.del&&String(z.id)===String(e.splitOf))?.iban)
+  }else if((p.m==='cust'||p.m==='lnk'&&p.lm==='cust')&&pAmt(p)>0){
+    const c=CU().find(z=>String(z.id)===String(p.cuId));
+    if(!c||!cuSeen(c))return '';
+    const L=cuIbL(c);if(L.length===1)raw=L[0].d
+  }
+  const digits=toEn(String(raw||'')).replace(/[\s-]/g,'').replace(/^IR/i,'');
+  return /^\d{24}$/.test(digits)&&ibanOk('IR'+digits)?'IR'+digits:''
+}
 function invHold(p){try{let h='',b='';
   if(p.m==='dep'){const e=typeof depEnt==='function'?depEnt(p):null;if(!e)return '';h=holdOf(e);if(!h&&e.splitOf!=null)h=holdOf(entries.find(z=>String(z.id)===String(e.splitOf)));b=e.iban?(ibanBank(e.iban)||''):(e.bank||'');
     if(h&&nzName(h)===nzName(typeof depName==='function'?depName(p):''))h=''}

@@ -400,7 +400,9 @@ ACT.dueEdit=d=>{
     const fresh=dueFind(d.id);if(!fresh||!can('cuEd')||fresh.day!==a.day)return toast('حساب تغییر کرده؛ دوباره بررسی کنید',true);
     if(day&&day<todayISO())return toast('امروز یا تاریخ آینده را انتخاب کنید',true);
     const c=fresh.c;
-    c.collectBy=day?{day,orig:dueInfo(c,null,true)}:null;
+    const linked=c.collectBy?.tx!=null&&c.txs.find(t=>!t.del&&t.id===c.collectBy.tx);
+    if(linked){if(day)linked.collectDay=day;else delete linked.collectDay}
+    c.collectBy=day?{day,orig:dueInfo(c,null,true),...(linked?{tx:linked.id}:{})}:null;
     saveCu();logA('cust',day?'تعیین تاریخ تسویه':'حذف تاریخ تسویه',cuName(c)+(day?' · '+dates(day).fa:''),{cu:c.id});
     render();toast(day?'یادآوری تسویه ثبت شد':'یادآوری حذف شد');dueTick()
   };
@@ -522,10 +524,46 @@ function pickupError(c){
   if(!pickupAllowed(c)||f.cu!==c.id||f.prior!==JSON.stringify(c.goldPickup)||pickupWeight()!==f.weight)return 'حساب یا مانده تغییر کرده؛ نوبت تحویل را بازبینی یا حذف کنید';
   return pickupFuture(f.day,f.time)?'':'تاریخ و ساعت تحویل باید در آینده باشد'
 }
+// v130.3 خواسته صاحب اپ: موعد طلب پولی و تحویل طلا از مانده نهایی، مستقل از تاریخ خود سند
+const cashDesc=t=>t?.collectDay?'موعد دریافت طلب · '+dates(t.collectDay).fa:'';
+const balanceDesc=t=>[cashDesc(t),pickupDesc(t)].filter(Boolean).join(' · ');
+const cashRest=()=>svBalL()[0][3];
+function cashError(c){
+  const f=sv.cashPlan;if(!f)return '';
+  if(!pickupAllowed(c)||c.id!==f.cu||f.prior!==JSON.stringify(c.collectBy)||cashRest()!==f.rest)return 'مانده یا حساب تغییر کرده؛ تاریخ دریافت طلب را بازبینی کنید';
+  return f.day<todayISO()?'تاریخ دریافت طلب گذشته است':''
+}
+function balanceTile(gold,title,value,label,selected){
+  return `<button type="button" class="baldate ${gold?'gold':'money'}" data-act="${gold?'ckDelivery':'ckCollect'}">
+    <i>${ckIco(gold?'gd':'cash',gold)}</i><span><b>${title}</b><small>${esc(value)}</small></span>
+    <strong>${ic(selected?'edit':'cal')}${esc(label)}</strong></button>`
+}
+function checkoutDates(c,r,g){
+  let h='';
+  if(sv.cashPlan||r<0&&pickupAllowed(c)){
+    const day=sv.cashPlan?.day,prev=!day&&dueInfo(c)?.day;
+    h=balanceTile(false,'دریافت طلب',r<0?fmt(-r)+' تومان':'مانده تغییر کرد',day?dates(day).fa:prev?'حساب · '+dates(prev).fa:'تعیین تاریخ',!!day)
+  }
+  h+=checkoutPickup(c,g);
+  return h?`<div class="baldates">${h}</div>`:''
+}
+ACT.ckCollect=()=>{
+  const c=svCu(),rest=cashRest(),tg=ckTg(),draft=sv;
+  if(!pickupAllowed(c)||rest>=0){delete sv.cashPlan;svKeep();ckRe();return toast('مانده یا دسترسی تغییر کرده؛ تاریخ پیش‌نویس برداشته شد',true)}
+  const prior=JSON.stringify(c.collectBy),current=sv.cashPlan?.cu===c.id?sv.cashPlan.day:'',prev=dueInfo(c)?.day;
+  const choose=day=>{
+    if(sv!==draft||!pickupAllowed(svCu())||svCu().id!==c.id||JSON.stringify(svCu().collectBy)!==prior||cashRest()!==rest)return toast('حساب تغییر کرده؛ تاریخ را دوباره انتخاب کنید',true);
+    if(day&&day<todayISO()){toast('امروز یا تاریخ آینده را انتخاب کنید',true);return show()}
+    if(day)sv.cashPlan={day,rest,prior,cu:c.id};else delete sv.cashPlan;
+    svKeep();ckOpen(tg)
+  };
+  const show=()=>openCal(current||prev||todayISO(),choose,{title:'تاریخ دریافت طلب',sub:fmt(-rest)+' تومان'+(prev?' · موعد حساب '+dates(prev).fa:''),top:current?'<button class="cq" data-act="calPick" data-iso="">لغو تغییر تاریخ</button>':''});
+  show()
+};
 function checkoutPickup(c,w){
   if(!sv.pickPlan&&(!(w>0)||!pickupAllowed(c)))return '';
   const p=sv.pickPlan||pickupInfo(c)?.p;
-  return `<button class="pickcard ckdelivery" data-act="ckDelivery">${ic('cal')}<span>تحویل آبشده${w>0?' · '+wFmt(w)+' گرم':''}<small>${p?esc(pickupText(p)):'تعیین تاریخ و ساعت تحویل'}</small></span>${ic(p?'edit':'plus')}</button>`
+  return balanceTile(true,'تحویل آبشده',w>0?wFmt(w)+' گرم':'مانده تغییر کرد',p?(sv.pickPlan?'':'حساب · ')+pickupText(p):'تاریخ و ساعت',!!sv.pickPlan)
 }
 ACT.ckDelivery=()=>{
   const c=svCu(),weight=pickupWeight(),tg=ckTg();
@@ -535,31 +573,71 @@ ACT.ckDelivery=()=>{
   pickupForm()
 };
 ACT.pickupBack=()=>{const f=pickupDraft;pickupDraft=null;if(f?.draft===sv&&sv)ckOpen(f.tg);else closeSheet()};
+// v130.3 خواسته صاحب اپ: نماد اختصاصی پول و شمش در سند و انتخاب نوبت
+function promiseRow(t,gold,value,p,edit,other){
+  const tag=edit?'button':'div',action=gold?'pickupEdit':'invoiceDue',title=gold?'تحویل آبشده':'دریافت طلب';
+  return `<${tag} class="promrow ${gold?'gold pickcard':'money'}"${edit?` data-act="${action}" data-tx="${esc(t.id)}"`:''}>
+    <i>${ckIco(gold?'gd':'cash',gold)}</i><span><b>${title}${value?' · '+value:''}</b>
+    <small>${ic('cal')}${p?esc(dates(p.day).fa):gold?'تاریخ و ساعت تحویل':'تاریخ دریافت'}${p?.time?ic('clock')+esc(toFa(p.time)):''}${other?' · سند '+esc(toFa(other)):''}</small></span>
+    ${edit?`<strong>${ic(p?'edit':'plus')}${p?'ویرایش':'تعیین'}</strong>`:''}</${tag}>`
+}
+function invoiceDueInfo(c,t){
+  if(!pickupAllowed(c)||t.legacy||t.lk||t.bd||t.bl||t.pd)return null;
+  const a=dueInfo(c);if(!a||!(a.parts.r<0))return null;
+  const start=dueInfo(c,null,true)?.r;
+  if(!start||String(t.at0||t.at||t.id)<start)return null;
+  return {amount:-a.parts.r,day:a.day,prior:JSON.stringify(c.collectBy)}
+}
+function promiseRows(c,t){
+  const a=invoiceDueInfo(c,t),day=t.collectDay||a?.day;
+  const cash=a||day?promiseRow(t,false,a?fmt(a.amount)+' تومان':'',day?{day}:null,!!a):'';
+  const gold=pickupCard(c,t);
+  return cash||gold?`<div class="promrows">${cash}${gold}</div>`:''
+}
 function pickupCard(c,t){
-  const history=t.delivery?`<div class="pickcard">${ic('cal')} ${esc(pickupDesc(t))}</div>`:'';
-  if(!can('debt')||!can('cuEd'))return history;
+  const history=t.delivery?promiseRow(t,true,'',t.delivery,false):'';
+  if(!pickupAllowed(c))return history;
   const a=pickupInfo(c);if(!a||!a.docs.includes(t)||history&&a.t!==t)return history;
-  const text=a.p?pickupText(a.p)+(a.t!==t?' · سند '+toFa(a.t.no):''):'تعیین تاریخ و ساعت';
-  return `<button class="pickcard" data-act="pickupEdit" data-tx="${esc(t.id)}">${ic('cal')}<span><b>تحویل آبشده · ${wFmt(a.weight)} گرم</b><small>${esc(text)}</small></span>${ic('edit')}</button>`
+  return promiseRow(t,true,wFmt(a.weight)+' گرم',a.p,true,a.p&&a.t!==t?a.t.no:null)
 }
 let pickupDraft=null;
+ACT.invoiceDue=d=>{
+  const X=invGet();if(!X||String(X.t.id)!==String(d.tx))return;
+  const a=invoiceDueInfo(X.c,X.t);if(!a)return;
+  pickupDraft={money:true,cu:X.c.id,tx:X.t.id,amount:a.amount,prior:a.prior,day:X.t.collectDay||a.day||todayISO(),has:!!X.t.collectDay};
+  pickupForm()
+};
 ACT.pickupEdit=d=>{
-  const X=invGet();if(!X||String(X.t.id)!==String(d.tx)||!pickupCard(X.c,X.t))return;
-  const a=pickupInfo(X.c);
+  const X=invGet();if(!X||String(X.t.id)!==String(d.tx)||!pickupAllowed(X.c))return;
+  const a=pickupInfo(X.c);if(!a?.docs.includes(X.t)||X.t.delivery&&a.t!==X.t)return;
   pickupDraft={cu:X.c.id,tx:X.t.id,weight:a.weight,prior:JSON.stringify(X.c.goldPickup),day:a.day||todayISO(),time:a.p?.time||'',previous:a.p&&a.t!==X.t?a.t.no:null,has:!!a.p};
   pickupForm()
 };
 function pickupForm(){
-  const f=pickupDraft;
-  sheet(`<div class="sh-h"><b>تحویل آبشده · ${wFmt(f.weight)} گرم</b><button class="x" data-act="pickupBack">×</button></div><div class="pickform">
-    <button data-act="pickupDay">${ic('cal')} ${esc(dates(f.day).fa)}</button>
-    <label>${ic('clock')} ساعت تهران<input type="time" id="pickupTime" value="${esc(f.time)}"></label>
-    <small>${f.previous?'با ذخیره، نوبت سند '+toFa(f.previous)+' به این فاکتور منتقل می‌شود. ':''}این نوبت برای ماندهٔ حساب است. ثبت نوبت، موجودی یا مانده را تغییر نمی‌دهد.</small>
-    <button class="savepick" data-act="pickupSave">${ic('check')} ${f.draft?'اعمال در سند':'ذخیره نوبت'}</button>${f.has?`<button data-act="pickupRemove">${f.draft?'لغو تغییر نوبت':'حذف نوبت'}</button>`:''}</div>`)
+  const f=pickupDraft,g=!f.money,title=g?'تحویل آبشده':'دریافت طلب';
+  sheet(`<div class="sh-h promhead ${g?'gold':'money'}"><i>${ckIco(g?'gd':'cash',g)}</i><div><b>${title}</b><small class="shsub">${g?wFmt(f.weight)+' گرم':fmt(f.amount)+' تومان'}</small></div><button class="x" aria-label="بستن" data-act="pickupBack">×</button></div>
+  <div class="promform">
+    <button data-act="pickupDay"><i>${ic('cal')}</i>تاریخ ${g?'تحویل':'دریافت'}<b>${esc(dates(f.day).fa)}</b>${ic('chev')}</button>
+    ${g?`<label><i>${ic('clock')}</i>ساعت تهران<input type="time" dir="ltr" id="pickupTime" value="${esc(f.time)}"></label>`:''}
+    <small>${ic('info')}${f.previous?'نوبت سند '+esc(toFa(f.previous))+' به این فاکتور منتقل می‌شود.':'موعد در شرح سند و فاکتور درج می‌شود.'}</small>
+    <footer>${f.has?`<button data-act="pickupRemove">${ic('x')}${f.draft?'لغو تغییر':'حذف موعد'}</button>`:''}<button data-act="pickupSave">${ic('check')} ${f.draft?'اعمال در سند':'ذخیره موعد'}</button></footer>
+  </div>`)
 }
-ACT.pickupDay=()=>{const f=pickupDraft;f.time=$('pickupTime').value;openCal(f.day,day=>{f.day=day;pickupForm()},{title:'تاریخ تحویل آبشده'})};
+ACT.pickupDay=()=>{const f=pickupDraft;if(!f.money)f.time=$('pickupTime').value;openCal(f.day,day=>{f.day=day;pickupForm()},{title:f.money?'تاریخ دریافت طلب':'تاریخ تحویل آبشده'})};
 function pickupSet(remove){
   const f=pickupDraft;
+  if(f?.money){
+    const X=invGet(),a=X&&invoiceDueInfo(X.c,X.t);
+    if(!a||f.cu!==X.c.id||f.tx!==X.t.id||f.prior!==a.prior||f.amount!==a.amount)return toast('سند یا مانده تغییر کرده؛ دوباره بررسی کنید',true);
+    if(!remove&&f.day<todayISO())return toast('امروز یا تاریخ آینده را انتخاب کنید',true);
+    if(remove){delete X.t.collectDay;if(X.c.collectBy?.tx===X.t.id)X.c.collectBy=null}
+    else{
+      X.t.collectDay=f.day;
+      X.c.collectBy={day:f.day,orig:{r:dueInfo(X.c,null,true).r},tx:X.t.id}
+    }
+    saveCu();logA('cust',remove?'حذف تاریخ دریافت':'ثبت تاریخ دریافت',cuName(X.c)+(remove?'':' · '+dates(f.day).fa),{cu:f.cu,tx:f.tx});
+    pickupDraft=null;closeSheet();render();dueTick();toast(remove?'موعد حذف شد':'موعد ثبت شد');return
+  }
   if(f?.draft){
     const c=sv&&svCu(),time=$('pickupTime')?.value;
     if(f.draft!==sv||!pickupAllowed(c)||f.cu!==c.id||f.weight!==pickupWeight()||f.prior!==JSON.stringify(c.goldPickup))return toast('حساب تغییر کرده؛ نوبت را دوباره باز کنید',true);
