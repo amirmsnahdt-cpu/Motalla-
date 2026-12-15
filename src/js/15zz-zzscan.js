@@ -14,18 +14,19 @@ const scIn=k=>picCam()?`<label class="scbt">${ic('cam')}<span>دوربین</span
 const scHead=(t,s)=>`<div class="sh-h"><div><b>${t}</b><small class="shsub">${s}</small></div><button class="x" data-act="close" aria-label="بستن">×</button></div>`;
 /* پیش‌فرض‌های ردیف برای نوع کالا و کار */
 function scDefs(){const S=SCN,k=S.kd,sell=S.job==='sell';S.ay=sell?750:xrAy('buy',false,k==='آبشده'||k==='متفرقه'?k:'');
-  if(!sell||k==='آبشده'){S.ajP='';S.ajT=0;S.pp=sell?PROFIT_AB:''}else if(gdNoFee(k)){/* v130.9 خواسته صاحب اپ: اسکن متفرقه هم بدون اجرت خودکار */S.ajP='';S.ajT=0;S.pp=PROFIT_DEF()}
-  else{const f=gdFee(k),s=f&&+f.s||0;S.ajP=s>0&&s<=100?s:(s?'':(+ls.get('m_aj',0)||''));S.ajT=s>100?s:0;S.pp=PROFIT_DEF()}}
+  // v131.0 خواسته صاحب اپ: اجرت اسکن از فروش یا تنظیمات قبلی خوانده نمی‌شود
+  S.ajP='';S.ajT=0;S.pp=sell?(k==='آبشده'?PROFIT_AB:PROFIT_DEF()):''}
 /* v109.7 (خواسته صاحب اپ: «وزن از ترازو جالب نیست؛ باید ادیت شود و درست شود»): همه عددها قابل ویرایش‌اند — عیار، هر گرم ۱۸ (S.rt، پیش‌فرض قیمت روز)،
    اجرت ٪ و تومانی، سود ٪، و خود مبلغ نهایی (S.amT = مبلغ دستی؛ در فروش فرقش در «سود» می‌نشیند مثل ردیف سند: itCalc با amT/amN) */
 const scRt=()=>{const S=SCN,r=scNum(S&&S.rt);return r>0?r:(+rtRef0()||0)};
+// v131.0 خواسته صاحب اپ: پیش‌نمایش ترازو با همان گرد کردن و مالیات ردیف سند
 function scCalc(){const S=SCN,w=scNum(S.w),rate=scRt(),am=Math.round(scNum(S.amT));if(!(w>0)||!rate)return {w,rate,tot:0};
-  if(S.job!=='sell'){const g=Math.round(w*rate*(+S.ay||750)/750),tot=am>0?am:g;return {w,rate,tot,gold:g,aj:0,pr:0,fx:am>0}}
-  let C=null;try{C=itCalc({k:S.kd,w,ay:+S.ay||750,ajP:+S.ajP||0,ajT:+S.ajT||0,pp:+S.pp||0,...(am>0?{amT:am,amN:1}:{}),...(S.kd==='آبشده'?{ab:1}:{})},rate,false)}catch(_){}
-  return C?{w,rate,tot:+C.tot||0,gold:+C.gold||0,aj:+C.aj||0,pr:+C.pr||0,fx:am>0}:{w,rate,tot:0}}
+  if(S.job!=='sell'){const g=xrCalc({t:'buy',a:'gold',w,ay:S.ay,cat:S.kd},rate).amount,tot=am>0?am:g;return {w,rate,tot,gold:g,aj:0,pr:0,fx:am>0}}
+  let C=null;try{C=itCalc({k:S.kd,w,ay:+S.ay||750,ajP:+S.ajP||0,ajT:+S.ajT||0,pp:+S.pp||0,...(am>0?{amT:am}:{}),...(S.kd==='آبشده'?{ab:1}:{})},rate,S.doc&&cur==='sell'?!!sv?.tax:!!ls.get('m_tax',false))}catch(_){}
+  return C?{w,rate,tot:+C.tot||0,gold:+C.gold||0,aj:+C.aj||0,pr:+C.pr||0,tax:C.tax,fx:am>0}:{w,rate,tot:0}}
 function scBdH(){const S=SCN,C=scCalc(),sell=S.job==='sell';if(!(C.w>0))return 'وزن را بزنید تا قیمت حساب شود';if(!C.rate)return 'قیمت روز در دست نیست؛ «هر گرم ۱۸» را بزنید';
   if(!sell)return `${wFmt(C.w)} گرم × عیار ${toFa(+S.ay||750)} × ${fmt(C.rate)}${C.fx?' · مبلغ دستی':''}`;
-  const pb=C.gold+C.aj,pp=pb>0?Math.round(C.pr/pb*1e4)/100:0;return [`طلا ${fmt(C.gold)}`,C.aj?`اجرت ${fmt(C.aj)}`:'',`سود ${fmt(C.pr)}${C.fx?' ('+toFa(pp)+'٪)':''}`].filter(Boolean).join(' · ')}
+  const pb=C.gold+C.aj,pp=pb>0?Math.round(C.pr/pb*1e4)/100:0;return [`طلا ${fmt(C.gold)}`,C.aj?`اجرت ${fmt(C.aj)}`:'',`سود ${fmt(C.pr)}${C.fx?' ('+toFa(pp)+'٪)':''}`,C.tax?'مالیات '+fmt(C.tax):''].filter(Boolean).join(' · ')}
 const scRhH=()=>{const S=SCN,C=scCalc(),sell=S.job==='sell';return `<b>${sell?'قیمت فروش به مشتری':'مبلغ خرید از مشتری'}</b>${C.fx?`<button type="button" class="scvx" data-act="scTClr">مبلغ دستی · برگرد به حساب</button>`:'<small>قابل ویرایش</small>'}`};
 function scResW(){const S=SCN,C=scCalc(),sell=S.job==='sell';
   return `<div class="scvr ${sell?'r':'b'}"><div class="scvrh" id="scRh">${scRhH()}</div>
@@ -93,14 +94,15 @@ document.addEventListener('change',async ev=>{const t=ev.target;if(!t||!t.datase
   let d='';try{d=await shrink(f)}catch(_){toast('این عکس باز نشد؛ عکس دیگری انتخاب کنید',true);return}scRun(k,d)});
 /* ساخت سند: همان سند همیشگی باز می‌شود و ردیف با وزن (و عکس ترازو) آماده است؛ مشتری و ثبت نهایی در خود سند */
 ACT.scDoc=async()=>{const S=SCN;if(!S)return;const w=scNum(S.w);if(!(w>0)){toast('وزن را بزنید',true);const e=$('scW');if(e)e.focus();return}
+  if(!ayValid(S.ay)){toast('عیار باید عدد صحیح بین ۳۰۰ تا ۱۰۰۰ باشد',true);return}
   if(w>3000){toast('وزن بیش از ۳ کیلو است؛ عدد را بررسی کنید',true);return}
   if(S.wSrc==='ocr'&&!S.wOk){toast('عدد از روی عکس خوانده شده؛ اول آن را با عکس ترازو مقایسه و تأیید کنید',true);const b=document.querySelector('#sheet .scok');if(b){b.scrollIntoView({block:'center',behavior:'smooth'});b.classList.add('nd');setTimeout(()=>b.classList.remove('nd'),900)}return}
-  let key='';try{const k=newImgKey('xr');if(await imgPut(k,S.img))key=k}catch(_){}
-  S.rt0=S.rt;const sell=S.job==='sell',kd=S.kd,ph=key?{imgs:[key],img:key}:{},inDoc=S.doc&&cur==='sell'&&!!sv;SCN=null;closeSheet();if(!inDoc)ACT.svNew({fresh:1,...(sell?{}:{dk:'buy'})});
+  S.rt0=scRt();let key='';try{const k=newImgKey('xr');if(await imgPut(k,S.img))key=k}catch(_){}
+  const sell=S.job==='sell',kd=S.kd,ph=key?{imgs:[key],img:key}:{},inDoc=S.doc&&cur==='sell'&&!!sv;SCN=null;closeSheet();if(!inDoc)ACT.svNew({fresh:1,...(sell?{}:{dk:'buy'})});
   setTimeout(()=>{if(cur!=='sell'||!sv)return;sv.qa.d=sell?'sell':'buy';sv.qa.s='';sv.qa.q='';
     const rt=scNum(S.rt0)||0,rM=rt>0&&sv.rate&&Math.abs(rt-sv.rate)>=1?String(mzOf(rt)):'';if(rt>0&&!sv.rate){sv.rate=rt;sv.mz=mzOf(rt)}
-    if(sell){if(kd==='آبشده')ACT.dkF({id:'g:ab'});else ACT.qaK({k:kd});const a=sv.qa;a.w=String(w);if(+S.ay&&+S.ay!==750)a.ay=+S.ay;if(rM)a.mz=rM;if(+S.amT>0)a.amT=String(Math.round(+S.amT));if(kd!=='آبشده'&&kd!=='متفرقه'){a.ajP=S.ajP===''?'':+S.ajP||'';if(S.ajT)a.ajT=S.ajT}if(S.pp!=='')a.pp=+S.pp||0;Object.assign(a,ph);svKeep();qaRe()}
-    else{if(!sv.rate){const r=+rtRef0()||0;if(r){sv.rate=r;sv.mz=mzOf(r)}}const x=xrNew('buy','gold',{cat:kd,ay:S.ay,fl:'gold',fd:'buy'});x.w=String(w);if(rM)x.mz=rM;if(+S.amT>0)x.amT=String(Math.round(+S.amT));Object.assign(x,ph);xrStart(x)}
+    if(sell){if(kd==='آبشده')ACT.dkF({id:'g:ab'});else ACT.qaK({k:kd});const a=sv.qa;a.w=String(w);if(+S.ay&&+S.ay!==750)a.ay=+S.ay;if(rM){a.mz=rM;a.mzE=rt*MZK}if(kd!=='آبشده'&&kd!=='متفرقه'){a.ajP=S.ajP===''?'':+S.ajP||'';if(S.ajT)a.ajT=S.ajT}a.pp=+S.pp||0;if(+S.amT>0)stItAm(a).set(S.amT);Object.assign(a,ph);svKeep();qaRe()}
+    else{if(!sv.rate){const r=+rtRef0()||0;if(r){sv.rate=r;sv.mz=mzOf(r)}}const x=xrNew('buy','gold',{cat:kd,ay:S.ay,fl:'gold',fd:'buy'});x.w=String(w);if(rM){x.mz=rM;x.mzE=rt*MZK}if(+S.amT>0)x.amT=String(Math.round(+S.amT));Object.assign(x,ph);xrStart(x)}
     toast(svCu()?'ردیف با وزن ترازو آماده است؛ بررسی و «افزودن» را بزنید':'ردیف با وزن ترازو آماده است؛ مشتری را انتخاب و بررسی کنید')},inDoc?60:160)};
 /* ---------- رسید بانکی ---------- */
 /* متن رسید با همان tesseract خود برنامه (ocrWorker/ocrPrep، 15zv) خوانده می‌شود؛ جداکردن مبلغ، پیگیری، تاریخ و بانک با rcpParse (15zz-zzs2).

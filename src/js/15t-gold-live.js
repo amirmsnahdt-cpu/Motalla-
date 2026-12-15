@@ -61,12 +61,12 @@ const glCmCan=()=>can('goods')||isAdmin();
 /* v126.5 (خواسته صاحب اپ: «نرخ دلار و همه چیز درست گرفته شود؛ تابان گوهر دلار ۲۹۲,۶۰۰ بود ولی ردیف چیز دیگری زد»): نرخ پیش‌فرض ردیف سکه و ارز
    از نرخ زنده (تابان گوهر)، نه آخرین نرخی که روی همین گوشی زده شده. ارز: همان یک نرخ سرویس برای خرید و فروش.
    سکه: سرویس قیمت خرید را می‌فرستد → خرید = همان، فروش = خرید + فاصله فروش مغازه (glCm)؛ بدون فاصله، فروش سکه نرخ بازار ندارد.
-   فقط وقتی نرخ در ۶۰ دقیقه اخیر گرفته شده؛ وگرنه آخرین نرخ همین گوشی (m_px_). */
+   فقط وقتی نرخ در ۶۰ دقیقه اخیر گرفته شده؛ v131.0 نرخ قبلی فقط پیشنهاد قابل انتخاب است. */
 const xrMkF=()=>glOk()&&!!GL.x&&glMin()<=60;
 /* ارزی که مغازه خودش اضافه کرده (پوند، لیر، یوان…) با نامش از فیلد همان ارز در تابلوی تابان گوهر */
 const XAMK={'پوند':'Pound','لیر':'Lir','یوان':'Yuan','دلار':'Dollar','یورو':'Euro','درهم':'Derham'};
 function xrMk(a,t){if(!xrMkF())return 0;const z=SMXG[a],A=XA[a]||{};let b=z&&+GL.x[z]||0;if(!b&&A.k==='f'){const f=XAMK[clean(A.t||'')];if(f)b=Math.round(glT(f))}if(!b)return 0;if((XA[a]||{}).k==='c'&&t==='sell'){const m=glCm(z);return m?b+m:0}return b}
-const xrPg0=(a,t)=>xrMk(a,t)||+ls.get('m_px_'+a,0)||0;
+const xrPg0=(a,t)=>xrMk(a,t)||0;
 /* ردیف باز سکه/ارز که نرخش را کاربر نزده (x.pgA) با رسیدن نرخ تازه به‌روز می‌شود */
 function xrMkLive(){try{if(cur!=='sell'||!sv||sv.edit||!sv.qa)return;const x=sv.qa.x;if(!x||!x.pgA||x.a==='gold'||+x.amT)return;const v=xrMk(x.a,x.t);if(!v||v===+x.pg)return;x.pg=v;
   const I=$('stI'),S=stSteps(),c=S[Math.min(sv.qa.st||0,S.length-1)];if(I&&c&&c.k==='pg'&&document.activeElement!==I)I.value=v.toLocaleString('en-US');if(typeof stPaint==='function')stPaint()}catch(e){}}

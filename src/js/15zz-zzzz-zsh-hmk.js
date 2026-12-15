@@ -156,7 +156,7 @@ ACT.fvAdd=()=>{const S=SCN;if(!S||!S.R||!sv)return;const R=S.R.rows.filter(r=>r.
   let nw=0;R.forEach(r=>{const nm=clean(r.n||''),g=r.sd==='in'?(fvGood(nm)||nm):'',ab=/ابشده|آبشده/.test(nm);
     if(r.sd==='in'&&!goodsList().includes(g)){const c=cfgRec(1);c.gk={...(c.gk||{}),[g]:'ساخته'};addGoods(g);nw++}
     const o={t:r.sd,a:'gold',pul:false,w:n7R(+r.w),q:0,ay:+r.ay||750,pg:0,pgM:false,cat:r.sd==='in'?g:(ab?'آبشده':'متفرقه')};
-    if(r.sd==='out'&&nm)o.ds=nm;if(+r.p>0)o.ajP=Math.round(+r.p*100)/100;if(o.t==='in'&&gdNamed(o)){const fb=fbAj(o);if(fb>0)o.fb=fb;gdFeeKeep(o)}if(abIn(o))o.pid='P'+(nid++);
+    if(r.sd==='out'&&nm)o.ds=nm;if(+r.p>0)o.ajP=Math.round(+r.p*100)/100;/* v131.0 اجرت فاکتور همکار فی خرید نیست */if(abIn(o))o.pid='P'+(nid++);
     sv.xr.push(o)});
   if(nw)saveCu();svKeep();const n=R.length;SCN=null;closeSheet();setTimeout(()=>{try{if(cur==='sell')svRe();else render()}catch(_){render()}},60);
   toast(toFa(n)+' ردیف از فاکتور به سند اضافه شد'+(nw?'، '+toFa(nw)+' کالای تازه':''))};

@@ -60,6 +60,51 @@ try {
     }
     if(pair(s,new Map([[2,{src:'bank'}]])).length!==2)throw Error('wd mixed allocation');
   });
+  // v131.0 خواسته صاحب اپ: فی و اجرت دستی، مالیات و مانده پس از ذخیره و باز کردن سند
+  if(!STYLES)await page.evaluate(()=>{
+    const keep=sv,scan=SCN,c={id:'fee131',name:'آزمایشی',grp:'مشتری',txs:[]},cat='دستبند';
+    custs.push(c);
+    try{
+      sv=svBlank(c.id);sv.rate=24544000;
+      const x=xrNew('in','gold',{cat,w:5,ajP:8,fb:8,fs:9,ajT:5000});
+      const rateRow=xrNew('buy','gold',{cat:'متفرقه',w:5,ay:735,mzk:'g'});
+      const rateField=stMz(rateRow,stBuyF(rateRow)),initial=rateField.get();
+      for(const delta of [1,-1,0]){
+        rateField.set(initial+delta);
+        if(rateField.get()!==initial+delta||xrCalc(rateRow,sv.rate).amount!==5*(initial+delta))throw Error('exact purchase rate');
+      }
+      const fees=gdFeeSteps(x);
+      if(fees.length!==2||fees[0].get()!==8||fees[1].get()!==9)throw Error('explicit fees');
+      for(const f of fees)f.set('');
+      if('fb' in x||'fs' in x||gdFeeSteps(x).some(f=>f.get()!==''))throw Error('cleared fees returned');
+      if(stDecimal(fees[0],'۲۴٬۳۰۰٬۰۰۰')!=='24300000'||stDecimal(fees[1],'۸٫۵')!=='8.5')throw Error('fee input');
+      if(xrCalc(x,sv.rate).e!==5.4||xrCalc({...x,t:'out'},sv.rate).e!==-5.4||xrCalc(x,sv.rate).amount!==5000)throw Error('gold receipt');
+      for(const tax of [false,true])for(const field of ['ajP','ajT']){
+        sv.tax=tax;
+        const a={k:cat,w:4.36,ay:750,ajP:10,ajT:125000,lf:field,pp:7};
+        for(const v of [1,1300,130000000,130000000,120000000,100000000]){
+          stItAm(a).set(v);
+          const z=itCalc(qaIt(a),sv.rate,tax);
+          if(a.ajP!==10||a.ajT!==125000||z.aj!==10826184||z.tot!==v||z.tax<0||z.gold+z.aj+z.pr+z.tax!==v)throw Error('manual total changed fee or tax');
+        }
+        stItAm(a).set('');
+        if(a.pp!==7||a.amT||a.ajP!==10||a.ajT!==125000)throw Error('clear manual amount');
+      }
+      sv.tax=true;sv.items=[{k:cat,ay:750,w:1,amT:24544005,pp:7}];svFix();svFix();
+      if(svTot().total!==24544005)throw Error('legacy tax rounding');
+      SCN={job:'buy',kd:cat,rt:24544001,w:6.88,ay:735,ajP:16,ajT:100};scDefs();SCN.ay=735;
+      if(SCN.ajP||SCN.ajT||scCalc().tot!==xrCalc(xrNew('buy','gold',{cat,w:6.88,ay:735}),24544001).amount)throw Error('scale purchase');
+      sv.xr=[x,xrNew('buy','امامی',{q:2,pg:70000000,amT:139999999}),xrNew('sell','gold',{w:2,ay:750,cat:'قلک',pul:true,pp:0.5})];
+      sv.pays=[{m:'cash',amount:200000},{m:'cash',amount:-50000}];sv.disc=1000;
+      const A=svTot(),{t}=svDraftTx();t.id=131;c.txs.push(t);
+      if(svMoneyError()||txD(t).r!==-A.rest||txD(t).g!==7.4||A.paid!==150000||A.xs!==49333440||A.xb!==140004999)throw Error('mixed invoice '+JSON.stringify(A)+svMoneyError());
+      sv=invSv(c,t);
+      if(svMoneyError()||sv.xr[1].pg!==70000000||svTot().rest!==A.rest||svTot().tax!==A.tax)throw Error('invoice edit '+svMoneyError());
+      sv.disc=999999999;if(!svMoneyError())throw Error('discount limit');sv.disc=0;
+      sv.items[0].ajP=NaN;if(!svMoneyError())throw Error('invalid fee');sv.items[0].ajP=0;
+      sv.xr[0].fs=-1;if(!svMoneyError())throw Error('negative fee');
+    }finally{custs.splice(custs.indexOf(c),1);sv=keep;SCN=scan}
+  });
   // v130.3 مبلغِ فروش پولی با عبور از وزن گرد شده تغییر نکند.
   if(!STYLES)await page.evaluate(()=>{
     const keep=sv,{c,t}=invSample('ab'),iban='IR'+String(98-Number(BigInt('0120000000000000000000182700')%97n)).padStart(2,'0')+'0120000000000000000000';
@@ -75,9 +120,10 @@ try {
       // v130.9 خواسته صاحب اپ: بازتولید فروش با اجرت قبلی ۱۶٪، بدون تغییر اصل سند
       const old={k:'متفرقه',w:4.36,ay:750,ajP:16,ajT:0,pp:7};
       sv.items.push(old);
-      if(ajLast(old.k)||qaBlank().ajP||gdFee(old.k)||itCalc(old,24544000,false).tot!==132823095)throw Error('misc sale fee');
+      const fresh={...old,ajG:1000,amB:{},fb:9,fs:4};qaNewCharges(fresh);
+      if(fresh.ajP||fresh.ajG||fresh.amB||fresh.fb||fresh.fs||qaBlank().ajP||gdFee(old.k)||itCalc(old,24544000,false).tot!==132823095)throw Error('misc sale fee');
       old.ajP=0;old.ajT=240000;
-      if(ajLast(old.k)||qaBlank().ajT||!gdNoFee('متفرقه‌')||gdNoFee('دستبند'))throw Error('misc fixed fee');
+      if(qaBlank().ajT||!gdNoFee('متفرقه‌')||gdNoFee('دستبند'))throw Error('misc fixed fee');
       sv.items.pop();
       // v130.8 خواسته صاحب اپ: متفرقه ۶٫۸۸ گرم با مبلغ دستی، بدون فی تکراری کالا
       const misc=xrNew('buy','gold',{w:'6.88',amT:167000000,ay:750,cat:'متفرقه',fb:24300000});

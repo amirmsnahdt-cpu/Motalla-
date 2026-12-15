@@ -160,7 +160,8 @@ let BCF=null;
    اتیکت: جدول‌های میلی‌متری (نه flex)، ردیف‌ها با ارتفاع ثابت که همیشه جا می‌شوند: نام مغازه + جعبه سیاه عیار، نام کالا، وزن درشت + اجرت،
    بارکد Code128 تمام‌عرض (لبه‌های تیز)، شماره بارکد. اتیکت دمبلی: یک سر بارکد، سر دیگر نام/وزن/عیار. چه چیزی روی اتیکت بیاید و چند نسخه = پنجره چاپ. */
 const BCAY=[750,740,900,999];
-const bcBlank=()=>{const l=ls.get('m_bc_last',null)||{};return {id:null,code:'',k:l.k||'',w:'',ay:l.ay||750,ajM:l.ajM==='t'?'t':'p',ajP:l.ajP==null?'':l.ajP,ajT:l.ajM==='t'&&l.ajT?l.ajT:'',pp:l.pp==null?PROFIT_DEF():l.pp,ds:'',cx:0}};
+// v131.0 خواسته صاحب اپ: اتیکت جدید اجرت قبلی را به ارث نبرد.
+const bcBlank=()=>{const l=ls.get('m_bc_last',null)||{};return {id:null,code:'',k:l.k||'',w:'',ay:l.ay||750,ajM:l.ajM==='t'?'t':'p',ajP:'',ajT:'',pp:l.pp==null?PROFIT_DEF():l.pp,ds:'',cx:0}};
 ACT.bcNew=d=>{if(!can('debt')){toast('دسترسی این بخش برای حساب شما فعال نیست',true);return}BCF={...bcBlank(),code:d&&d.c?bcNorm(d.c):''};if(BCF.code)BCF.cx=1;closeSheet();setTimeout(bcFOpen,30)};
 ACT.bcEdit=d=>{const r=bcFind(d.c);if(!r)return;BCF={id:r.id,code:r.code,k:r.k,w:String(r.w||''),ay:r.ay||750,ajM:+r.ajT&&!+r.ajP?'t':'p',ajP:r.ajP||'',ajT:r.ajT||'',pp:r.pp==null?'':r.pp,ds:r.ds||'',cx:1};closeSheet();setTimeout(bcFOpen,30)};
 function bcFOpen(){sheet(bcFHTML());bcFBind();bcPvUpd(1);if(!BCF.k)return;setTimeout(()=>{const w=$('bcW');if(w&&!BCF.id&&!w.value)w.focus()},380)}
@@ -210,7 +211,7 @@ ACT.bcFSave=d=>{if(!BCF)return;bcFRead();const F=BCF,w=parseFloat(F.w)||0;
   let rec;if(F.id){rec=custs.find(c=>String(c.id)===String(F.id)&&c.sys==='bc');if(!rec)return}
   else{const code=F.code||bcNext();if(code.length<4){toast('بارکد دست‌کم ۴ نویسه باشد',true);return}if(bcFind(code)){toast('بارکد '+code+' قبلاً برای قطعه دیگری ثبت شده',true);return}
     rec={id:nid++,sys:'bc',name:'',txs:[],code,createdAt:ns(),at:ns(),by:ME?ME.name:''};custs.push(rec)}
-  Object.assign(rec,{k:F.k,w,ay,ajP:+F.ajP||0,ajT:+F.ajT||0,pp:F.pp===''?PROFIT_DEF():+F.pp||0,ds:F.ds,ed:ns()});addGoods(F.k);ls.set('m_bc_last',{k:F.k,ay,ajM:F.ajM,ajP:rec.ajP,ajT:F.ajM==='t'?rec.ajT:'',pp:rec.pp});saveCu();
+  Object.assign(rec,{k:F.k,w,ay,ajP:+F.ajP||0,ajT:+F.ajT||0,pp:F.pp===''?PROFIT_DEF():+F.pp||0,ds:F.ds,ed:ns()});addGoods(F.k);ls.set('m_bc_last',{k:F.k,ay,ajM:F.ajM,pp:rec.pp});saveCu();
   if(typeof logA==='function')try{logA('bc',(F.id?'ویرایش قطعه ':'قطعه تازه ')+rec.code+' · '+rec.k+' '+bcW(rec.w)+' گرم')}catch(_){}
   const code=rec.code;BCF=null;
   if(d&&d.p){closeSheet();toast('قطعه '+code+' ذخیره شد');setTimeout(()=>bcPrintOpen([code]),60);return}

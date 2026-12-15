@@ -8,7 +8,8 @@ const stS=(k,lab,u,type,get,set,o)=>({k,lab,u,type:k==='ay'?'dec':type,get,set,.
 /* v61.10: مثل نرخ بالای سند، خودش تشخیص می‌دهد عدد «مظنه» (هر مثقال) است یا «هر گرم ۱۸» (با مقایسه با نرخ بالای سند)
    و دیگری را زیرش می‌نویسد. ذخیره همیشه به صورت مظنه است (o.mz)؛ o.mzk فقط یادش می‌ماند کاربر به چه شکل زده (ذخیره نمی‌شود). */
 const stMzK=o=>o.mzk||rtK();
-const stMzV=(o,k)=>{const m=+o.mz;return k==='g'?(m?rOfMz(m):+sv.rate||0):(m||sv.mz||mzOf(sv.rate)||0)};
+// v131.0 خواسته صاحب اپ: نرخ دقیق هر ردیف تا آخر محاسبه حفظ شود، حتی اختلاف یک تومان.
+const stMzV=(o,k)=>{const m=mzX(o);return k==='g'?(m?m/MZK:+sv.rate||0):(m||sv.mz||mzOf(sv.rate)||0)};
 /* v61.25: در خرید طلا مظنه «مظنه خرید» است: مظنه روز × عیار/۷۵۰ (۷۳۵ / ۷۴۰) — مبلغ خرید تبدیل می‌شود، وزن نه.
    ذخیره همان مظنه ۱۸ است (o.mz)؛ فقط نمایش و ورود به شکل خرید. f = ضریب عیار */
 /* v61.60 (خواسته صاحب اپ): در خرید آبشده عیار روی وزن اثر می‌گذارد (وزن ۷۵۰) نه روی قیمت — مظنه همان مظنه روز می‌ماند */
@@ -18,33 +19,31 @@ const stMzV=(o,k)=>{const m=+o.mz;return k==='g'?(m?rOfMz(m):+sv.rate||0):(m||sv
 const stBuyF=x=>{if(!(x&&x.a==='gold'&&x.t==='buy'&&!x.pul&&x.cat!=='آبشده')||x.ayw)return 1;const a=+x.ay||750;return a>=700&&a<750?a/750:1};
 // v130.3 خواسته صاحب اپ: بازخوانی وزن گرد شده یا نرخ نمایشی نباید مبلغ دقیق را پاک کند.
 const stMz=(o,f)=>{f=f||1;const B=f!==1,k0=stMzK(o);return stS('mz',(k0==='g'?'هر گرم ':'مظنه ')+(B?'خرید':(k0==='g'?'۱۸':'')),'تومان','num',()=>Math.round((stMzV(o,stMzK(o))||0)*f)||'',v0=>{if(+v0===Math.round((stMzV(o,stMzK(o))||0)*f))return;const v=Math.round((+v0||0)/f);
-  const k=v?rtDetect(v,+sv.rate||+ls.get('m_rate',0)||0):stMzK(o);o.mzk=k;const m=v?(k==='mz'?v:mzOf(v)):0,h=+sv.mz||mzOf(sv.rate);const old=+o.mz||'';
-  o.mz=!m||Math.abs(m-h)<=Math.max(2,Math.ceil(MZK/f))||(k==='g'&&Math.abs(v-(+sv.rate||0))<=1)?'':m;/* v106.2: نرخ دقیقِ تایپ‌شده (بی‌گرد کردن) — ۱ گرم × ۲۴٬۸۰۰٬۰۰۰ دقیقاً همان مبلغ شود، نه ۲۴٬۷۹۹٬۹۹۹ */o.mzE=o.mz&&v0?(k==='mz'?(+v0)/f:(+v0)/f*MZK):'';if((+o.mz||'')!==old)o.amT=''},{mz:1})};
+  const k=v?rtDetect(v,+sv.rate||+ls.get('m_rate',0)||0):stMzK(o);o.mzk=k;const m=v?(k==='mz'?v:mzOf(v)):0,base=stMzV({},k);const old=mzX(o);
+  o.mz=!m||+v0===Math.round(base*f)?'':m;/* v106.2: نرخ دقیقِ تایپ‌شده (بی‌گرد کردن) — ۱ گرم × ۲۴٬۸۰۰٬۰۰۰ دقیقاً همان مبلغ شود، نه ۲۴٬۷۹۹٬۹۹۹ */o.mzE=o.mz&&v0?(k==='mz'?(+v0)/f:(+v0)/f*MZK):'';if(mzX(o)!==old)o.amT=''},{mz:1})};
 /* v61.25: پله «مبلغ» برای همه ردیف‌های پولی — پیش‌فرض مبلغ حساب‌شده؛ اگر عوض شود مبلغ ثابت می‌ماند و نرخ نهایی هر گرم/عدد از آن درمی‌آید */
-const stAmT=x=>stS('amT','مبلغ','تومان','num',()=>xrCalc(x,sv.rate).amount||'',v=>{v=Math.round(+v||0);if(x.a==='gold'&&(+x.am||!parseFloat(x.w))){x.am=v||'';x.amT='';return}const b=xrCalc({...x,amT:''},sv.rate).amount;x.amT=!v||v===b?'':v},{opt:1,need:()=>x.a==='gold'&&(x.t==='sell'||x.t==='buy')&&!parseFloat(x.w)&&!+x.am,msg:'وزن یا مبلغ را بزنید',...(x.a==='gold'&&!parseFloat(x.w)?{nopt:1,ph:'مبلغ (تومان) · وزن خالی است، مبلغ را بزنید'}:{})});
+const stAmT=x=>stS('amT','مبلغ','تومان','num',()=>xrCalc(x,sv.rate).amount||'',v=>{v=Math.round(+v||0);if(v&&v===xrCalc(x,sv.rate).amount)return;if(x.a==='gold'&&(+x.am||!parseFloat(x.w))){x.am=v||'';x.amT='';return}const b=xrCalc({...x,amT:''},sv.rate).amount;x.amT=!v||v===b?'':v},{opt:1,need:()=>x.a==='gold'&&(x.t==='sell'||x.t==='buy')&&!parseFloat(x.w)&&!+x.am,msg:'وزن یا مبلغ را بزنید',...(x.a==='gold'&&!parseFloat(x.w)?{nopt:1,ph:'مبلغ (تومان) · وزن خالی است، مبلغ را بزنید'}:{})});
 /* v61.27: پله «مبلغ» برای کالای فروش و آبشده — مبلغ عوض شود جمع ثابت می‌ماند (it.amT)؛ عوض کردن وزن/عیار/اجرت/سود مبلغ دستی را پاک می‌کند */
 /* v61.29: مبلغ دستی درصد سود را هم با مظنه و وزن همان ردیف دوباره حساب می‌کند (کمتر = سود کمتر، بیشتر = سود بیشتر)؛
    درصد تا دو رقم اعشار در a.pp می‌نشیند و مبلغ دقیق در a.amT می‌ماند */
-/* v115.3 (صاحب اپ: «سود و اجرت تومانی و درصدی جدا و روشن؛ هر رند کردنی روی همان که زدیم اثر بگذارد»): مبلغ دستی (گرد کردن) فرقش را به همان خانه‌ای
-   می‌دهد که کاربر آخر از همه زده است (a.lf: ajP اجرت ٪ / ajT اجرت تومانی / pp سود ٪ / ppT سود تومانی)؛ اگر هیچ‌کدام زده نشده: سود تومانی اگر هست،
-   بعد اجرت (وقتی سود صفر است)، بعد سود ٪ مثل قبل. S = اجرت + سود هدف (پیش از مالیات)؛ مبلغ دقیق در a.amT می‌ماند */
-function stItRnd(a,b,S,it){const g=b.gold,p=(+a.pp||0)/100,T=Math.round(+a.ppT||0),J=ajPT(it),aP=Math.round(g*J.P/100),aT=Math.round(J.T);
-  const f=a.lf&&(+a[a.lf]>0||a.lf==='pp')?a.lf:+a.ppT>0?'ppT':!(+a.pp>0)&&+a.ajT>0?'ajT':!(+a.pp>0)&&+a.ajP>0?'ajP':'pp';
+// v131.0 خواسته صاحب اپ: گرد کردن جمع فقط روی سود اعمال می‌شود، اجرت دستی ثابت می‌ماند.
+function stItRnd(a,b,S){const g=b.gold,p=(+a.pp||0)/100,T=Math.round(+a.ppT||0);
+  const f=a.lf==='ppT'||(a.lf!=='pp'&&T>0)?'ppT':'pp';
   const toPp=()=>{const base=g+b.aj;if(base>0){a.pp=Math.round((S-b.aj-T)/base*10000)/100;if(a.pp<0){a.pp=Math.round((S-b.aj)/base*10000)/100;a.ppT=''}}};
   if(f==='ppT'){const n=S-b.aj-Math.round((g+b.aj)*p);if(n>=0){a.ppT=String(n);return}a.ppT='';toPp();return}
-  if(f==='ajT'||f==='ajP'){const A=Math.round((S-g*p-T)/(1+p));if(f==='ajT'){const n=A-aP;if(n>=0){a.ajT=String(n);a.ajG='';return}}else if(g>0){const n=Math.round((A-aT)/g*10000)/100;if(n>=0){a.ajP=n;return}}}
   toPp()}
 const stItAm=a=>stS('amT','مبلغ','تومان','num',()=>{const c=itCalc(qaIt(a),sv.rate,sv.tax);return c.tot||''},v=>{/* v118.8 رفع باگ (ویدئوی صاحب اپ: مبلغ ۳۱۲,۰۰۰,۰۰۰ تایپ شد، اجرت «NaN/Infinity» و سود −۱۰۰٪ شد): این تابع با هر حرف تایپ‌شده اجرا می‌شود؛
      قبلاً هر حرف اجرت/سود را روی نتیجه حرف قبلی حساب می‌کرد («۳» تومان → سود −۱۰۰٪ → بقیه حرف‌ها روی همان خراب). حالا هر بار از همان اجرت/سودی که کاربر زده (amB) حساب می‌شود؛
      amB با عوض شدن وزن/عیار/نرخ/کالا یا زدن دوباره اجرت/سود (stLf) از نو گرفته می‌شود */
-  const AMK=['ajP','ajT','ajG','pp','ppT','amN0'],sig=[a.k,a.w,a.ay,a.mz,a.mzE,a.ab?1:0,sv.tax?1:0,sv.rate].join('|');
+  if(+v>0&&+v===itCalc(qaIt(a),sv.rate,sv.tax).tot)return;
+  const AMK=['pp','ppT','amN0'],sig=[a.k,a.w,a.ay,a.mz,a.mzE,a.ab?1:0,sv.tax?1:0,sv.rate].join('|');
   if(!a.amB||a.amB.sig!==sig)a.amB={sig,...Object.fromEntries(AMK.map(k=>[k,a[k]]))};else AMK.forEach(k=>{a[k]=a.amB[k]});
   v=Math.round(+v||0);const it={...qaIt(a),amT:0},b=itCalc(it,sv.rate,sv.tax);
   if(!v||v===b.tot){a.amT='';return}const t=sv.tax&&!it.ab;
   /* v115.8 (بررسی کامل حساب): با مالیات، مبلغ پیش از مالیات طوری انتخاب می‌شود که «پیش از مالیات + ۱۰٪ گرد‌شده» دقیقاً همان مبلغ تایپ‌شده شود
      (قبلاً گاهی ۱ تومان بیشتر/کمتر)؛ زیر بهای طلا مالیاتی نیست (itCalc مالیات منفی نمی‌گیرد) */
   let S=v-b.gold,ex=1;a.amN0=0;if(t&&S>0){S=Math.round(S/1.1);ex=0;for(const d of [0,1,-1,2,-2]){const s2=S+d;if(s2>=0&&b.gold+s2+Math.round(s2*0.1)===v){S=s2;ex=1;break}}}/* v61.46: مبلغ تایپ‌شده با مالیات است؛ پیش از مالیات نگه داشته می‌شود */
-  if(it.ab){const base=b.gold+b.aj;if(base>0)a.pp=Math.round((S-b.aj)/base*10000)/100}else stItRnd(a,b,S,it);/* عدد نامعتبر هیچ‌وقت در اجرت/سود نمی‌نشیند */if(['ajP','ajT','pp','ppT'].some(k=>a[k]!==''&&a[k]!=null&&!isFinite(+a[k])))AMK.forEach(k=>{a[k]=a.amB[k]});/* هیچ مبلغ پیش از مالیاتی دقیقاً به این عدد نمی‌رسد (پله‌های ۱٫۱ تومانی): خود مبلغ با مالیات نگه داشته می‌شود (amN0 → itCalc مالیات = باقی‌مانده) */if(ex)a.amT=b.gold+S;else{a.amT=v;a.amN0=1}},{opt:1});
+  if(it.ab){const base=b.gold+b.aj;if(base>0)a.pp=Math.round((S-b.aj)/base*10000)/100}else stItRnd(a,b,S);/* عدد نامعتبر هیچ‌وقت در اجرت/سود نمی‌نشیند */if(['ajP','ajT','pp','ppT'].some(k=>a[k]!==''&&a[k]!=null&&!isFinite(+a[k])))AMK.forEach(k=>{a[k]=a.amB[k]});/* هیچ مبلغ پیش از مالیاتی دقیقاً به این عدد نمی‌رسد (پله‌های ۱٫۱ تومانی): خود مبلغ با مالیات نگه داشته می‌شود (amN0 → itCalc مالیات = باقی‌مانده) */if(ex)a.amT=b.gold+S;else{a.amT=v;a.amN0=1}},{opt:1});
 /* پله‌های اجرت/سود: آخرین خانه‌ای که کاربر زده (a.lf) */
 const stLf=(a,k)=>v=>{if(stNv(v)!==stNv(a[k])){a.lf=k;a.amB=null}stCl(a,k)(v)};
 const stNv=x=>x===''||x==null||(typeof x==='string'&&!x.trim())?'':isNaN(+toEn(String(x)))?String(x):+toEn(String(x));
@@ -98,7 +97,7 @@ ACT.adjUnit=d=>{
   a.st=a.stMax=why?1:0;a.sq='';svKeep();qaRe()
 };
 function stSteps(){const a=sv.qa,K=stKind();
-  if(K==='it')return [...(a.pz||gdCnt(a.k)?[stS('cnt','تعداد','عدد','dec',()=>a.cnt,v=>a.cnt=v,{grp:1,...(a.pz?{pzc:1}:{opt:1}),...stCntN(a)})]:[]),stS('w',a.pz?'وزن کل':'وزن','گرم','dec',()=>a.w,v=>{stCl(a,'w')(v);if(+a.ajG)a.ajT=String(Math.round(+a.ajG*(parseFloat(toEn(String(v||'')))||0)))||''},{pzc:1}),stDsS(a),stS('ay','عیار','','int',()=>a.ay??750,stCl(a,'ay')),stMz(a),/* v61.60: اجرت درصدی و تومانی برای همه کالاها (ساخته، سایر/دست دوم، متفرقه، پارسیان) */stS('ajP','اجرت ٪','٪','dec',()=>a.ajP,stLf(a,'ajP'),{opt:1,kg:'aj'}),stS('ajT','اجرت تومان','تومان','num',()=>a.ajT,v=>{a.ajG='';stLf(a,'ajT')(v)},{kg:'aj',opt:1,...(+a.ajG?{ph:'فی فروش '+fmt(+a.ajG)+' تومان هر گرم'}:{})}),stS('pp','سود ٪','٪','dec',()=>a.pp,stLf(a,'pp'),{opt:1,kg:'pp'}),stS('ppT','سود تومان','تومان','num',()=>a.ppT,stLf(a,'ppT'),{opt:1,kg:'pp',ph:'سود ثابت تومانی · اختیاری'}),stItAm(a)];
+  if(K==='it')return [...(a.pz||gdCnt(a.k)?[stS('cnt','تعداد','عدد','dec',()=>a.cnt,v=>a.cnt=v,{grp:1,...(a.pz?{pzc:1}:{opt:1}),...stCntN(a)})]:[]),stS('w',a.pz?'وزن کل':'وزن','گرم','dec',()=>a.w,stCl(a,'w'),{pzc:1}),stDsS(a),stS('ay','عیار','','int',()=>a.ay??750,stCl(a,'ay')),stMz(a),/* v61.60: اجرت درصدی و تومانی برای همه کالاها (ساخته، سایر/دست دوم، متفرقه، پارسیان) */stS('ajP','اجرت ٪','٪','dec',()=>a.ajP,stLf(a,'ajP'),{opt:1,kg:'aj'}),stS('ajT','اجرت تومان','تومان','num',()=>a.ajT,stLf(a,'ajT'),{kg:'aj',opt:1}),stS('pp','سود ٪','٪','dec',()=>a.pp,stLf(a,'pp'),{opt:1,kg:'pp'}),stS('ppT','سود تومان','تومان','num',()=>a.ppT,stLf(a,'ppT'),{opt:1,kg:'pp',ph:'سود ثابت تومانی · اختیاری'}),stItAm(a)];
   if(K==='ab')return [...stPcS(a),stS('w','وزن آبشده','گرم','dec',()=>a.w,stCl(a,'w'),{...stPcN(a),pzc:1}),stDsS(a),...(a.sh===1?[]:[stS('ay','عیار','','int',()=>a.ay??750,stCl(a,'ay'))]),stMz(a),stS('pp','سود','٪','dec',()=>a.pp,stCl(a,'pp'),{opt:1}),stItAm(a),stS('lab','آزمایشگاه','','text',()=>a.lab,v=>a.lab=v,{opt:1,asy:1}),stS('ang','شماره انگ','','dig',()=>a.ang,v=>a.ang=v,{opt:1})];
   if(K==='xr'){const x=a.x,g=x.a==='gold',m=x.t==='sell'||x.t==='buy',pcx=abOutX(x),ab=x.cat==='آبشده'?[stS('lab','آزمایشگاه','','text',()=>x.lab,v=>x.lab=v,{opt:1,asy:1}),stS('ang','شماره انگ','','dig',()=>x.ang,v=>x.ang=v,{opt:1})]:[];
     /* خرید/فروش طلا (پولی و غیرپولی): مظنه، وزن، عیار، مبلغ. v61.56 (خواسته صاحب اپ): وزن و مبلغ جدا — پله وزن فقط گرم است (۱۰۰۰ = یک کیلو، نه مبلغ)؛
@@ -110,7 +109,7 @@ function stSteps(){const a=sv.qa,K=stKind();
     if(g)return [...(pcx?stPcS(x):[]),...(gdCnt(x.cat)&&!x.pul?[stS('cnt','تعداد','عدد','dec',()=>x.cnt,v=>x.cnt=v,{grp:1,opt:1,...stCntN(x)})]:[]),stS('w',x.cat==='آبشده'?'وزن ترازو':'وزن','گرم','dec',()=>x.w,v=>x.w=v,{...(pcx?stPcN(x):{}),...(x.pul||x.cat==='مانده قبلی'?{}:{pzc:1})}),stDsS(x),...(x.sh===1?[]:[stS('ay','عیار','','int',()=>x.ay??750,stAyX(x),x.t==='buy'&&!x.pul&&!x.pgM?{ayo:x}:{})]),
       /* v91.7: دریافت/تحویل طلا — اجرت و سود مثل فروش، فقط بدون مظنه (درصدها به طلا، اجرت تومانی به تومان)؛ آبشده فقط سود */
       ...(xrAjOn(x)?[...(x.cat==='آبشده'?[]:[stS('ajP','اجرت','٪','dec',()=>x.ajP,v=>x.ajP=v,{opt:1,ph:'اجرت ٪ · به طلا حساب می‌شود'}),stS('ajT','اجرت تومانی','تومان','num',()=>x.ajT,v=>x.ajT=v,{opt:1})]),stS('pp','سود','٪','dec',()=>x.pp,v=>x.pp=v,{opt:1,ph:'سود ٪ · به طلا حساب می‌شود'})]:[]),...ab,...gdFeeSteps(x)];
-    return [stS('q','تعداد',(XA[x.a]||{}).u||'','dec',()=>x.q,v=>x.q=v,{grp:1}),stDsS(x),...(m?[stS('pg','نرخ هر '+((XA[x.a]||{}).u||'واحد'),'تومان','num',()=>x.pg||xrPg0(x.a,x.t)||'',v=>{if(+v!==+x.pg){x.amT='';x.pgA=0}x.pg=v}),stAmT(x)]:[])]}
+    return [stS('q','تعداد',(XA[x.a]||{}).u||'','dec',()=>x.q,stCl(x,'q'),{grp:1}),stDsS(x),...(m?[stS('pg','نرخ هر '+((XA[x.a]||{}).u||'واحد'),'تومان','num',()=>x.pg||'',v=>{if(+v!==+x.pg){x.amT='';x.pgA=0}x.pg=v}),stAmT(x)]:[])]}
   /* v61.62 (خواسته صاحب اپ): مانده قبلی هم پله‌به‌پله مثل بقیه ردیف‌ها: مبلغ · طلا · هر مانده اضافه‌شده · «+ مانده دیگر» */
   if(K==='pv'){const p=a.pv,used=new Set(p.xs.map(z=>z.k)),av=[...FXS(),...COINS()].filter(k=>!used.has(k));
     return [stS('r','مبلغ','تومان','num',()=>p.r,v=>p.r=v?String(v):'',{opt:1,nopt:1}),stS('g','طلا','گرم','dec',()=>p.g,v=>p.g=v,{opt:1,nopt:1,ph:'طلا (گرم ۷۵۰)'}),
@@ -210,9 +209,14 @@ function stPick(s){const q=sv.qa.sq||'',qn=nzName(toEn(clean(q))),L0=s.opts(q),L
   if(s.tbl)return `<div class="bzsug cbl dkl stpg sktw">${s.tbl(L,v)}</div>`;/* v121.5: فهرست جدول‌وار (آبشده موجود) */
   let gh0=null;/* v115.4: سرتیتر گروه (مثلاً روز فروش) وقتی گزینه‌ها gh دارند */
   return `<div class="bzsug cbl dkl${L.some(o=>o.gh)?' stpg':''}">${L.map(o=>`${o.gh&&o.gh!==gh0?`<div class="stpgh">${esc(gh0=o.gh)}</div>`:''}<button type="button" class="bzsr dkrw${String(o.v)===String(v)?' on':''}" data-act="${o.act||'stPickV'}" data-v="${esc(o.v)}"><span class="av">${o.bk?bankBadge(o.bk):ic(o.ico||'check')}</span><span class="tx"><b>${esc(o.t)}</b><small class="${o.cls||''}">${esc(o.sub||'')}</small></span>${stPvH(o)}</button>`).join('')}</div>`}
-function stRead(){const a=sv.qa,S=stSteps(),s=S[Math.min(a.st||0,S.length-1)],I=$('stI');if(!s||!I||s.type==='pick')return;const t=I.value;if(s.tko){a.dq=t;return}
+// v131.0 خواسته صاحب اپ: فی تومانی با جداکنندهٔ هزارگان و فی درصدی اعشاری
+const stDecimal=(s,t)=>s.grp?grpIn(t):['fb','fs'].includes(s.k)&&/^\d{1,3}([,٬]\d{3}){2,}$/.test(toEn(t))?toEn(t).replace(/[,٬]/g,''):decIn(t);
+function stRead(){const a=sv.qa,S=stSteps(),s=S[Math.min(a.st||0,S.length-1)],I=$('stI');if(!s||!I||s.type==='pick')return;const t=I.value;
+  // عبور از خانهٔ بدون تغییر، مبلغ دستی یا سود منفی را بازنویسی نکند
+  if(I._stKey===s.k&&I._stInitial===t&&['num','dec','int','wam'].includes(s.type))return;
+  I._stInitial=null;if(s.tko){a.dq=t;return}
   if(s.type==='wam'){const v=toEn(t).replace(/,/g,'');s.set(+v>=1000?{am:Math.round(+v)}:decIn(v));return}
-  s.set(s.k==='ay'?+decIn(t):s.type==='num'?num(t):s.type==='dec'?decIn(s.grp?toEn(t).replace(/,/g,''):t):s.type==='int'?(+toEn(t).replace(/\D/g,'')||750):s.type==='dig'?toEn(t).replace(/\D/g,''):clean(t))}
+  s.set(s.k==='ay'?+decIn(t):s.type==='num'?num(t):s.type==='dec'?(s.grp?decIn(toEn(t).replace(/,/g,'')):stDecimal(s,t)):s.type==='int'?(+toEn(t).replace(/\D/g,'')||750):s.type==='dig'?toEn(t).replace(/\D/g,''):clean(t))}
 /* مقدار پله فعلی در ردیف پله‌ها همان لحظه نوشته می‌شود */
 function stPaint(){const P=$('stPv');if(P)numMorph('#stPv .stam .fz>b',()=>{const Q=$('stPv');if(Q)Q.innerHTML=stLive()+stRefHTML()});const a=sv.qa,S=stSteps();/* v61.57: همه پله‌ها تازه می‌شوند (مثلاً مبلغ که زده شود، پله وزن «از مبلغ: … گرم» را نشان می‌دهد) */document.querySelectorAll('#qa .stp').forEach((el,k)=>{const s=S[k],b=el.querySelector('b');if(!s||!b)return;const v=stFmt(s,s.get());b.innerHTML=v||(k===a.st?'…':'—');el.classList.toggle('dn',!!v&&k!==a.st)});stPackQ()
   if(S[a.st]&&S[a.st].mz){const l=document.querySelector('#qa .stp.on small');if(l)l.textContent=S[a.st].lab}}
@@ -221,8 +225,9 @@ function stPaint(){const P=$('stPv');if(P)numMorph('#stPv .stam .fz>b',()=>{cons
 function stSel(I,s){try{const n=I.value.length;if(s&&/^(int|num|dec|wam|dig)$/.test(s.type))I.setSelectionRange(0,n);else I.setSelectionRange(n,n)}catch(_){}}
 function stBind(){phPaint($('qa'));const I=$('stI'),a=sv.qa;if(!I)return;const S=stSteps(),s=S[Math.min(a.st||0,S.length-1)];
   if(s.type==='pick'){I.oninput=()=>{a.sq=I.value;const P=$('stPk');if(P)P.innerHTML=stPick(s)};/* v121.6: پله انتخابی با ent (تاریخ چک، بانک): Enter = همان متن نوشته‌شده */if(s.ent)I.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();ACT.stNext()}};return}
+  I._stKey=s.k;I._stInitial=I.value;
   I.onfocus=()=>setTimeout(()=>stSel(I,s),0);I.oninput=()=>{if(s.type==='num'){const pos=I.selectionStart||0,b=toEn(I.value.slice(0,pos)).replace(/\D/g,'').length,v=num(I.value);I.value=v?v.toLocaleString('en-US'):'';let p=0,d=0;while(p<I.value.length&&d<b){if(/\d/.test(I.value[p]))d++;p++}try{I.setSelectionRange(p,p)}catch(_){}}
-    else if(s.type==='wam'){const v=toEn(I.value).replace(/,/g,'');if(+v>=1000&&/^\d+$/.test(v))I.value=(+v).toLocaleString('en-US');else I.value=decIn(I.value)}else if(s.type==='dec')I.value=s.grp?grpIn(I.value):decIn(I.value);else if(s.type==='int')I.value=toEn(I.value).replace(/\D/g,'').slice(0,3);else if(s.type==='dig')I.value=toEn(I.value).replace(/\D/g,'');stRead();svKeep();stPaint();if(s.tko)tkPaint(s.tko,I.value);if(s.lbo)labPaint(s,I.value);if(s.asy&&typeof asyPaint==='function')asyPaint(I.value)};
+    else if(s.type==='wam'){const v=toEn(I.value).replace(/,/g,'');if(+v>=1000&&/^\d+$/.test(v))I.value=(+v).toLocaleString('en-US');else I.value=decIn(I.value)}else if(s.type==='dec')I.value=stDecimal(s,I.value);else if(s.type==='int')I.value=toEn(I.value).replace(/\D/g,'').slice(0,3);else if(s.type==='dig')I.value=toEn(I.value).replace(/\D/g,'');stRead();svKeep();stPaint();if(s.tko)tkPaint(s.tko,I.value);if(s.lbo)labPaint(s,I.value);if(s.asy&&typeof asyPaint==='function')asyPaint(I.value)};
   I.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();ACT.stNext()}};
   /* v61.94 (خواسته صاحب اپ): «بعدی» روی خود کیبورد — فلش‌های ⌃⌄ بالای کیبورد آیفون به این دو فیلد نامرئی می‌روند و پله را عوض می‌کنند؛
      در اندروید کلید «بعدی» کیبورد همان Enter است. فوکوس همیشه روی همان فیلد می‌ماند (کیبورد بسته و باز نمی‌شود). */
@@ -287,7 +292,7 @@ ACT.stNext=()=>{stRead();stTkC();const a=sv.qa,S=stSteps(),i=Math.min(a.st||0,S.
   /* v61.82 (خواسته صاحب اپ): در مانده قبلی «بعدی» بعد از آخرین مقدار به «+ دلار، سکه» نمی‌رود؛ همان «افزودن به سند» است */
   if(i>=S.length-1||(S[i+1]&&S[i+1].add0)){stFinish();return}
   /* برگشت برای ویرایش: بعد از «بعدی» به همان جایی می‌رود که بودید */
-  let nx=i+1;if(a.stMax>i){nx=a.stMax;for(let k=i+1;k<a.stMax;k++)if(!stOk(S[k])){nx=k;break}}
+  let nx=i+1;if(a.stMax>i){nx=Math.min(a.stMax,S.length-1);for(let k=i+1;k<nx;k++)if(!stOk(S[k])){nx=k;break}}
   a.st=Math.min(nx,S.length-1);a.stMax=Math.max(a.stMax||0,a.st);svKeep();stRe()};
 /* v69.2: تیک بالا — اول همه پله‌ها بررسی می‌شود؛ درست بود: دکمه سبز می‌شود و تیک کشیده می‌شود، بعد ثبت. اگر ثبت به هر دلیل انجام نشد، دکمه به حال قبل برمی‌گردد */
 ACT.stFin=()=>{stRead();stTkC();const S=stSteps(),miss=S.findIndex(s=>!stOk(s));if(miss>=0){sv.qa.st=miss;stRe();toast(S[miss].msg||S[miss].lab+' را بزنید',true);return}
