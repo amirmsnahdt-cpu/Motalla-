@@ -60,6 +60,24 @@ try {
     }
     if(pair(s,new Map([[2,{src:'bank'}]])).length!==2)throw Error('wd mixed allocation');
   });
+  // v131.3 تأیید تقویم با تیک سند، انصراف بدون دستکاری ورودی
+  if(!STYLES)await page.evaluate(async()=>{
+    const field=document.createElement('input');field.value='۱۳۷۵/۰۶/۱۵';
+    const open=()=>{cuBirthPicker(field);return $('birthWheel')};
+    const tap=(box,cls)=>new Promise(resolve=>{
+      box.addEventListener('close',resolve,{once:true});box.querySelector(cls).click()
+    });
+    let box=open();const btn=box.querySelector('.birthOK.sthok'),rect=btn.getBoundingClientRect();
+    if(!btn.getAttribute('aria-label')||btn.textContent.trim()||!btn.querySelector('path.ck')||Math.min(rect.width,rect.height)<44)throw Error('birthday confirm icon');
+    box.querySelectorAll('.birthRoll')[2].children[15].click();
+    await tap(box,'.birthX');
+    if(field.value!=='۱۳۷۵/۰۶/۱۵')throw Error('birthday cancel');
+    box=open();box.querySelectorAll('.birthRoll')[2].children[15].click();
+    await tap(box,'.birthOK');
+    if(field.value!=='۱۳۷۵/۰۶/۱۶')throw Error('birthday confirm');
+    await tap(open(),'.birthClear');
+    if(field.value)throw Error('birthday clear');
+  });
   // v131.2 خواسته صاحب اپ، اجرت هر عدد، مانده دوگانه و حفظ مبلغ سند قبلی
   if(!STYLES)await page.evaluate(()=>{
     const keep=sv,start=custs.length,ok=(v,k)=>{if(!v)throw Error('counted fee '+k)};

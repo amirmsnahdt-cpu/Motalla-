@@ -257,9 +257,14 @@ function cuBirthPicker(field){
   const values=iso?g2j(iso):[now[0]-30,1,1];
   const box=document.createElement('dialog');
   box.id='birthWheel';box.dir='rtl';box.setAttribute('aria-labelledby','birthTitle');
-  box.innerHTML=`<header><b id="birthTitle">${ic('cal')} تولد شمسی</b><button type="button" class="birthOK">${ic('check')} تأیید</button><button type="button" aria-label="انصراف" class="birthX">×</button></header>
+  // v131.3 خواسته صاحب اپ، تأیید مثل ثبت سند و تمرکز اولیه روی عنوان تقویم
+  box.innerHTML=`<header>
+      <b id="birthTitle" tabindex="-1" autofocus><span>${ic('birthday')}</span>تولد شمسی</b>
+      <button type="button" aria-label="انصراف" class="birthX">${ic('x')}</button>
+      <button type="button" class="birthOK sthok" aria-label="تأیید تاریخ تولد" title="تأیید تاریخ تولد">${DOC_TICK}</button>
+    </header>
     <div class="birthCols">${['سال','ماه','روز'].map(l=>`<div><small>${l}</small><div class="birthRoll" tabindex="0" role="spinbutton" aria-label="${l}"></div></div>`).join('')}</div>
-    <footer><output></output><button type="button" class="birthClear">${ic('trash')} پاک کردن</button></footer>`;
+    <footer><span class="birthDate">${ic('cal')}<output aria-label="تاریخ انتخاب‌شده"></output></span><button type="button" class="birthClear" aria-label="پاک کردن تاریخ تولد">${ic('trash')} پاک کردن</button></footer>`;
   const wheels=[...box.querySelectorAll('.birthRoll')],step=44;
   const label=(i,v)=>i===1?JM[v-1]:toFa(v);
   const low=[1200,1,1],max=i=>i===0?now[0]:i===1?(values[0]===now[0]?now[1]:12):values[0]===now[0]&&values[1]===now[1]?now[2]:jDays(values[0],values[1]);
@@ -323,7 +328,7 @@ function cuFormHTML(c){const isNew=!c.id;CUF={av:c.av||'',ids:Array.isArray(c.id
   <div class="f6g">${fr('cuNo','شماره مشتری',c.cno?toFa(c.cno):'',{ltr:1,im:'numeric',ph:'خودکار',hint:1,cls:'cunof'})}${fr('cuN','نام',c.name,{ac:1,ph:'نام و نام خانوادگی'})}
   ${fr('cuP','تلفن',c.phone,{ac:1,ltr:1,im:'tel',ph:'09xxxxxxxxx',hint:1,call:!isNew})}
   ${fr('cuM','کد ملی',c.nid,{ac:1,ltr:1,im:'numeric',ph:'۱۰ رقم',hint:1})}
-  ${fr('cuBirth',ic('cal')+' تولد شمسی',c.birthDate?toFa(g2j(c.birthDate).map((v,i)=>i?p2(v):v).join('/')):'',{ltr:1,im:'none',ph:'انتخاب تاریخ تولد'})}</div>
+  ${fr('cuBirth',ic('birthday')+' تولد شمسی',c.birthDate?toFa(g2j(c.birthDate).map((v,i)=>i?p2(v):v).join('/')):'',{ltr:1,im:'none',ph:'انتخاب تاریخ تولد'})}</div>
   ${sec('users','گروه')}
   <div class="f6g c9gf">${fr('cuG','گروه',g,{ac:1,ph:'بدون گروه · بزنید'})}</div>
   ${sec('eye','عکس کارت ملی',1)}

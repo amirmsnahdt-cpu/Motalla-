@@ -8889,13 +8889,21 @@ html[data-theme=dark] .sqhero{background:linear-gradient(125deg,#1d47a9,#112d6b)
 /* v130.8 خواسته صاحب اپ: انتخاب چرخشی سال، ماه و روز تولد */
 #birthWheel{position:fixed;inset:auto 0 0;margin:0 auto;width:min(100%,520px);max-width:100%;padding:14px 16px calc(12px + env(safe-area-inset-bottom));border:0;border-radius:26px 26px 0 0;background:var(--card);color:var(--ink);font:inherit}
 #birthWheel::backdrop{background:#09153072}
-#birthWheel :is(header,footer,button,header b){display:flex;align-items:center;gap:7px}
-#birthWheel :is(header b,output){margin-inline-end:auto}
-#birthWheel button{border:0;background:var(--seg);font:inherit;font-weight:700;color:var(--mut);border-radius:14px;min-height:44px;padding:0 12px}
-#birthWheel .birthOK{color:white;background:var(--blu)}
-#birthWheel .birthX{font-size:22px;width:44px;justify-content:center}
-#birthWheel .birthClear{color:var(--red);font-size:13px;background:none}
-#birthWheel output{color:var(--blu);font-weight:750}
+/* v131.3 خواسته صاحب اپ، تأیید با تیک سند و جداسازی پاک کردن از ثبت */
+#birthWheel :is(header,footer,header b,.birthDate,.birthClear){display:flex;align-items:center;gap:8px}
+#birthWheel :is(header b,.birthDate){margin-inline-end:auto}
+#birthWheel header b{font-size:16px;font-weight:900;outline:none}
+#birthTitle span{display:grid;place-items:center;width:36px;height:36px;border-radius:12px;background:var(--blu2);color:var(--blu)}
+#birthWheel button{border:0;min-height:44px;font:inherit;cursor:pointer}
+#birthWheel header button{display:grid;place-items:center;flex:none;width:46px;height:44px;padding:0;border-radius:14px}
+#birthWheel .birthOK svg{width:24px;height:24px}
+#birthWheel .birthX{color:var(--mut);background:var(--seg)}
+#birthWheel .birthX svg{stroke-width:2.5}
+#birthWheel button:active{filter:brightness(.91)}
+#birthWheel footer{border-top:1px solid var(--line);padding-top:8px}
+#birthWheel .birthDate{color:var(--blu);font-size:15px;font-weight:800}
+#birthWheel .birthClear{color:var(--red);font-size:13px;font-weight:750;background:transparent;padding:0 6px}
+#birthWheel footer svg{width:17px;height:17px}
 .birthCols{direction:ltr;display:grid;grid-template-columns:1fr 1.3fr 1fr;text-align:center;position:relative;margin:14px 0;color:var(--mut)}
 .birthCols:before{content:'';position:absolute;inset:auto 0 88px;height:44px;background:var(--blu2);border-radius:13px;pointer-events:none}
 .birthRoll{position:relative;box-sizing:border-box;height:220px;padding:88px 0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scroll-snap-type:y mandatory;scrollbar-width:none;mask-image:linear-gradient(transparent,#000 38%,#000 62%,transparent)}
