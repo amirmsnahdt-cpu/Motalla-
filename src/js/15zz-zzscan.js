@@ -14,7 +14,7 @@ const scIn=k=>picCam()?`<label class="scbt">${ic('cam')}<span>دوربین</span
 const scHead=(t,s)=>`<div class="sh-h"><div><b>${t}</b><small class="shsub">${s}</small></div><button class="x" data-act="close" aria-label="بستن">×</button></div>`;
 /* پیش‌فرض‌های ردیف برای نوع کالا و کار */
 function scDefs(){const S=SCN,k=S.kd,sell=S.job==='sell';S.ay=sell?750:xrAy('buy',false,k==='آبشده'||k==='متفرقه'?k:'');
-  if(!sell||k==='آبشده'){S.ajP='';S.ajT=0;S.pp=sell?PROFIT_AB:''}else if(k==='متفرقه'){S.ajP='';S.ajT=0;S.pp=PROFIT_DEF()}
+  if(!sell||k==='آبشده'){S.ajP='';S.ajT=0;S.pp=sell?PROFIT_AB:''}else if(gdNoFee(k)){/* v130.9 خواسته صاحب اپ: اسکن متفرقه هم بدون اجرت خودکار */S.ajP='';S.ajT=0;S.pp=PROFIT_DEF()}
   else{const f=gdFee(k),s=f&&+f.s||0;S.ajP=s>0&&s<=100?s:(s?'':(+ls.get('m_aj',0)||''));S.ajT=s>100?s:0;S.pp=PROFIT_DEF()}}
 /* v109.7 (خواسته صاحب اپ: «وزن از ترازو جالب نیست؛ باید ادیت شود و درست شود»): همه عددها قابل ویرایش‌اند — عیار، هر گرم ۱۸ (S.rt، پیش‌فرض قیمت روز)،
    اجرت ٪ و تومانی، سود ٪، و خود مبلغ نهایی (S.amT = مبلغ دستی؛ در فروش فرقش در «سود» می‌نشیند مثل ردیف سند: itCalc با amT/amN) */

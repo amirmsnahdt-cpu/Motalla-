@@ -72,6 +72,13 @@ try {
       w.set('60.2650');
       if(xrCalc(x,sv.rate).amount!==1500000000)throw Error('rounded weight overwrote fixed amount');
       w.set('61');if(xrCalc(x,sv.rate).amount!==61*sv.rate)throw Error('intentional edit ignored');
+      // v130.9 خواسته صاحب اپ: بازتولید فروش با اجرت قبلی ۱۶٪، بدون تغییر اصل سند
+      const old={k:'متفرقه',w:4.36,ay:750,ajP:16,ajT:0,pp:7};
+      sv.items.push(old);
+      if(ajLast(old.k)||qaBlank().ajP||gdFee(old.k)||itCalc(old,24544000,false).tot!==132823095)throw Error('misc sale fee');
+      old.ajP=0;old.ajT=240000;
+      if(ajLast(old.k)||qaBlank().ajT||!gdNoFee('متفرقه‌')||gdNoFee('دستبند'))throw Error('misc fixed fee');
+      sv.items.pop();
       // v130.8 خواسته صاحب اپ: متفرقه ۶٫۸۸ گرم با مبلغ دستی، بدون فی تکراری کالا
       const misc=xrNew('buy','gold',{w:'6.88',amT:167000000,ay:750,cat:'متفرقه',fb:24300000});
       sv.qa={x:misc};sv.rate=24300000;
