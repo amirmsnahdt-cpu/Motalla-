@@ -452,7 +452,12 @@ ACT.xrSave=()=>{xrRead();const x=sv.qa.x;if(!x)return;const C=xrCalc(x,sv.rate),
   /* v90.9: کالای تعدادی (غیر پارسیان) و فی خرید/فروش ردیف دریافت کالا؛ فی زده‌شده «فی فعلی» همان کالا می‌شود (15zz) */
   if(x.ga){o.ga=1;o.why=clean(x.why);if(!bdReasons().includes(o.why)){const c=cfgRec(1);c.adj=[...(c.adj||[]),o.why];saveCu()}}
   if(o.pul&&o.t==='sell'&&g&&+x.pp>0)o.pp=+x.pp;if(xrAjOn(o)){if(+x.ajP>0)o.ajP=+x.ajP;if(+x.pp>0)o.pp=+x.pp;if(+x.ajT>0)o.ajT=Math.round(+x.ajT)}
-  if(g&&!x.pz&&+x.cnt>0)o.cnt=+x.cnt;{const fb=+x.fb>0?+x.fb:(g&&gdNamed(x)?fbAj(x):0);if(g&&fb>0)o.fb=fb}if(g&&+x.fs>0)o.fs=+x.fs;gdFeeKeep(o);
+  if(g&&!x.pz&&+x.cnt>0)o.cnt=+x.cnt;
+  // v130.8 خواسته صاحب اپ: فی قدیمی روی پیش‌نویس طلای خام به سند تازه منتقل نشود.
+  if(g&&!GDNOFEE.includes(o.cat)){
+    const fb=+x.fb>0?+x.fb:(gdNamed(x)?fbAj(x):0);
+    if(fb>0)o.fb=fb;if(+x.fs>0)o.fs=+x.fs;gdFeeKeep(o)
+  }
   /* v96.1: آبشده ورودی = یک تکه با شناسه ثابت (pid)؛ آبشده خروجی می‌تواند به یک تکه وصل باشد (pc) — 15zz */if(abIn(o))o.pid=x.pid||'P'+(nid++);if(abOutX(o)&&x.pc)o.pc=x.pc;/* v96.4: مرجوعی وصل به کالای فروخته‌شده */if(o.cat==='مرجوعی'&&x.rf){o.rf=x.rf;if(+x.rfP>0){o.rfP=+x.rfP;if(x.rfI)o.rfI=x.rfI}}if(x.bc)o.bc=x.bc;/* v127.1 حواله طلا */if(g&&x.hv&&(x.t==='in'||x.t==='out')){o.hv=1;o.cuId=x.cuId;o.cuName=x.cuName||'';o.cat='حواله';o.pul=false}/* v126.7 امانت نزد مغازه (15zz-zzzz-zsg) */if(x.amn&&o.t==='sell'&&!o.pul)o.amn={...x.amn};
   if(x.i!=null)sv.xr[x.i]=o;else sv.xr.push(o);qaDone()};
 ACT.xrDel=()=>{const x=sv.qa.x;if(!x||x.i==null)return;const o=sv.xr.splice(x.i,1)[0];qaDone();toast('ردیف حذف شد','', 'بازگردانی',()=>{if(o){sv.xr.push(o);svKeep();svRe()}})};

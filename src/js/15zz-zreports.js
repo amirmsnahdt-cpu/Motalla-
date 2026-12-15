@@ -290,7 +290,7 @@ function rpLastMove(cut){const M=new Map(),set=(k,d)=>{if(k&&d&&(!M.has(k)||M.ge
 function rpFeeIn(cut){const M=new Map(),put=(k,o)=>{if(!k)return;let z=M.get(k);if(!z)M.set(k,z={f:[],p:[]});(o.f?z.f:z.p).push(o)};
   for(const c of custs){if(!c||c.del||c.sys)continue;for(const t of c.txs||[]){if(!t||t.del||t.type!=='inv'||(cut&&(!t.date||t.date>cut)))continue;const at=String(t.date||'')+'|'+String(t.at0||t.at||'');
     (t.xr||[]).forEach(x=>{if(!x||x.pul||rpPv(x)||!(x.t==='buy'||x.t==='in'))return;let k,q;if(x.a==='gold'){k=x.pz?'سکه پارسیان':!x.cat||x.cat==='تعویض'||x.cat==='مرجوعی'?'متفرقه':x.cat==='آبشده'&&x.sh===1?STK_SH:x.cat;q=x.pz&&+x.cnt?+x.cnt:xrWt(x)}else{k=x.a;q=parseFloat(x.q)||0}
-      if(!(q>0))return;const isW=x.a==='gold'&&!(x.pz&&+x.cnt);if(+x.fb>0&&x.a==='gold'&&!x.pz)put(k,{f:1,v:+x.fb,q,at});else if(x.t==='buy'&&+x.amount>0)put(k,{v:+x.amount/q,a:+x.amount,q,at,w:isW})})}}
+      if(!(q>0))return;const isW=x.a==='gold'&&!(x.pz&&+x.cnt);/* v130.8 خواسته صاحب اپ: فی ثابت قدیمی جای مبلغ واقعی خرید خام را نگیرد */if(+x.fb>0&&x.a==='gold'&&!x.pz&&!GDNOFEE.includes(k))put(k,{f:1,v:+x.fb,q,at});else if(x.t==='buy'&&+x.amount>0)put(k,{v:+x.amount/q,a:+x.amount,q,at,w:isW})})}}
   const R=new Map();M.forEach((z,k)=>{const L=z.f.length?z.f:z.p;if(!L.length)return;const last=L.reduce((a,b)=>b.at>a.at?b:a),f=!!z.f.length,tq=L.reduce((s,o)=>s+o.q,0);
     R.set(k,{f,w:!f&&!!L[0].w,a:f?L.reduce((s,o)=>s+o.v*o.q,0)/tq:L.reduce((s,o)=>s+o.a,0)/tq,l:last.v,n:L.length})});return R}
 const rpFeeTx=(o,v)=>o.f?(v<=100?toFa(String(Math.round(v*100)/100))+'٪':fmt(Math.round(v))+' تومان هر گرم'):(o.w?'هر گرم ':'هر عدد ')+fmt(Math.round(v));

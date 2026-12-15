@@ -250,6 +250,58 @@ const aCust=()=>'';
 /* ---- افتتاح / ویرایش حساب: هر فیلد از اطلاعات قبلی مشتری‌ها پیشنهاد می‌دهد ---- */
 let cuT='',cuEd=null;
 // v130.3 خواسته صاحب اپ: تاریخ تولد شمسی اختیاری؛ اعتبار روز اسفند بر اساس سال
+// v130.8 خواسته صاحب اپ: چرخ‌های تولد شمسی روی فرم موجود، بدون تغییر داده تا تأیید
+function cuBirthPicker(field){
+  if($('birthWheel'))return;
+  const now=g2j(todayISO()),iso=cuBirthISO(field.value);
+  const values=iso?g2j(iso):[now[0]-30,1,1];
+  const box=document.createElement('dialog');
+  box.id='birthWheel';box.dir='rtl';box.setAttribute('aria-labelledby','birthTitle');
+  box.innerHTML=`<header><b id="birthTitle">${ic('cal')} تولد شمسی</b><button type="button" class="birthOK">${ic('check')} تأیید</button><button type="button" aria-label="انصراف" class="birthX">×</button></header>
+    <div class="birthCols">${['سال','ماه','روز'].map(l=>`<div><small>${l}</small><div class="birthRoll" tabindex="0" role="spinbutton" aria-label="${l}"></div></div>`).join('')}</div>
+    <footer><output></output><button type="button" class="birthClear">${ic('trash')} پاک کردن</button></footer>`;
+  const wheels=[...box.querySelectorAll('.birthRoll')],step=44;
+  const label=(i,v)=>i===1?JM[v-1]:toFa(v);
+  const low=[1200,1,1],max=i=>i===0?now[0]:i===1?(values[0]===now[0]?now[1]:12):values[0]===now[0]&&values[1]===now[1]?now[2]:jDays(values[0],values[1]);
+  function paint(){
+    wheels.forEach((w,i)=>{
+      const hi=max(i);
+      values[i]=Math.min(hi,values[i]);
+      if(w.childElementCount!==hi-low[i]+1){
+        w.innerHTML=Array.from({length:hi-low[i]+1},(_,n)=>'<div>'+label(i,n+low[i])+'</div>').join('');
+        w.scrollTop=(values[i]-low[i])*step
+      }
+      w.setAttribute('aria-valuemin',low[i]);w.setAttribute('aria-valuemax',hi);
+      w.setAttribute('aria-valuenow',values[i]);w.setAttribute('aria-valuetext',label(i,values[i]));
+      w.querySelector('.chosen')?.classList.remove('chosen');w.children[values[i]-low[i]].classList.add('chosen')
+    });
+    box.querySelector('output').textContent=toFa(values[2])+' '+JM[values[1]-1]+' '+toFa(values[0])
+  }
+  function read(i){
+    const v=Math.max(low[i],Math.min(max(i),low[i]+Math.round(wheels[i].scrollTop/step)));
+    if(v!==values[i]){values[i]=v;paint()}
+  }
+  document.body.append(box);box.showModal();paint();
+  wheels.forEach((w,i)=>{
+    w.onscroll=()=>read(i);
+    w.onclick=e=>{if(e.target.parentNode===w){w.scrollTop=step*Array.prototype.indexOf.call(w.children,e.target);read(i)}};
+    w.onkeydown=e=>{
+      const delta={ArrowUp:-1,ArrowDown:1,PageUp:-10,PageDown:10}[e.key];
+      if(delta){e.preventDefault();w.scrollTop+=step*delta;read(i)}
+    }
+  });
+  box.onkeydown=e=>{if(e.key==='Escape')e.stopPropagation()};
+  box.onclose=()=>box.remove();
+  box.onclick=e=>{if(e.target===box&&e.clientY<box.getBoundingClientRect().top)box.close()};
+  box.querySelector('.birthX').onclick=()=>box.close();
+  function finish(v){field.value=v;field.dispatchEvent(new Event('input',{bubbles:true}));box.close()}
+  box.querySelector('.birthClear').onclick=()=>finish('');
+  box.querySelector('.birthOK').onclick=()=>{
+    wheels.forEach((w,i)=>read(i));
+    const v=values.map((n,i)=>i?p2(n):n).join('/');
+    if(cuBirthISO(v))finish(toFa(v))
+  }
+}
 function cuBirthISO(raw){
   const v=toEn(raw).trim();if(!v)return '';
   const m=/^(\d{4})(?:[./-](\d{1,2})[./-](\d{1,2})|(\d{2})(\d{2}))$/.exec(v);
@@ -271,7 +323,7 @@ function cuFormHTML(c){const isNew=!c.id;CUF={av:c.av||'',ids:Array.isArray(c.id
   <div class="f6g">${fr('cuNo','شماره مشتری',c.cno?toFa(c.cno):'',{ltr:1,im:'numeric',ph:'خودکار',hint:1,cls:'cunof'})}${fr('cuN','نام',c.name,{ac:1,ph:'نام و نام خانوادگی'})}
   ${fr('cuP','تلفن',c.phone,{ac:1,ltr:1,im:'tel',ph:'09xxxxxxxxx',hint:1,call:!isNew})}
   ${fr('cuM','کد ملی',c.nid,{ac:1,ltr:1,im:'numeric',ph:'۱۰ رقم',hint:1})}
-  ${fr('cuBirth',ic('cal')+' تولد شمسی',c.birthDate?toFa(g2j(c.birthDate).map((v,i)=>i?p2(v):v).join('/')):'',{ltr:1,im:'numeric',ph:'مثلاً ۱۳۷۵/۰۶/۱۵'})}</div>
+  ${fr('cuBirth',ic('cal')+' تولد شمسی',c.birthDate?toFa(g2j(c.birthDate).map((v,i)=>i?p2(v):v).join('/')):'',{ltr:1,im:'none',ph:'انتخاب تاریخ تولد'})}</div>
   ${sec('users','گروه')}
   <div class="f6g c9gf">${fr('cuG','گروه',g,{ac:1,ph:'بدون گروه · بزنید'})}</div>
   ${sec('eye','عکس کارت ملی',1)}
@@ -314,7 +366,9 @@ function cuBind(){phPaint($('sheet'));const N=$('cuN'),P=$('cuP'),M=$('cuM'),G=$
   /* v64.2: دکمه «تماس» کنار تلفن در مشخصات حساب (از سرتیتر حساب برداشته شد)؛ با تغییر شماره همراهش عوض می‌شود */
   const PC=$('cuPc');if(P&&PC)P.addEventListener('input',()=>{const v=toEn(P.value).replace(/\D/g,'');PC.href=v?telHref(v):'#';PC.classList.toggle('hide',v.length<11)});
   const birth=$('cuBirth');
-  birth.onblur=()=>{const iso=cuBirthISO(birth.value);if(iso)birth.value=toFa(g2j(iso).map((v,i)=>i?p2(v):v).join('/'))};
+  birth.readOnly=true;birth.setAttribute('aria-haspopup','dialog');
+  birth.closest('.f6r').onclick=e=>{e.preventDefault();cuBirthPicker(birth)};
+  birth.addEventListener('keydown',e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();e.stopImmediatePropagation();cuBirthPicker(birth)}});
   P.oninput=()=>{const v=toEn(P.value).replace(/\D/g,'').slice(0,11);P.value=v;const d=v&&custs.find(c=>!c.del&&!c.sys&&c.phone===v&&String(c.id)!==String(cuEd));h('cuPv',d?'این شماره برای «'+cuName(d)+'» ثبت شده':v.length===11?(phoneMsg(v)[0]):'',d||(v.length===11&&!phoneOk(v))?'bad':v.length===11?'ok':'')};
   M.oninput=()=>{const v=toEn(M.value).replace(/\D/g,'').slice(0,10);M.value=v;h('cuMv',v.length===10?(nidOk(v)?'کد ملی معتبر است':'کد ملی معتبر نیست'):'',v.length===10?(nidOk(v)?'ok':'bad'):'')};
   if(P.value)P.oninput();if(M.value)M.oninput();

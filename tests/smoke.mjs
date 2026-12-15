@@ -72,6 +72,12 @@ try {
       w.set('60.2650');
       if(xrCalc(x,sv.rate).amount!==1500000000)throw Error('rounded weight overwrote fixed amount');
       w.set('61');if(xrCalc(x,sv.rate).amount!==61*sv.rate)throw Error('intentional edit ignored');
+      // v130.8 خواسته صاحب اپ: متفرقه ۶٫۸۸ گرم با مبلغ دستی، بدون فی تکراری کالا
+      const misc=xrNew('buy','gold',{w:'6.88',amT:167000000,ay:750,cat:'متفرقه',fb:24300000});
+      sv.qa={x:misc};sv.rate=24300000;
+      const calc=xrCalc(misc,sv.rate);
+      if(stSteps().some(z=>['fb','fs'].includes(z.k))||calc.amount!==167000000||xrGramRates(misc,calc,sv.rate).final!==24273256)throw Error('misc fee');
+      sv.rate=24890000;sv.qa={x};
       if(!cuBirthISO('۱۳۷۵۰۶۱۵')||cuBirthISO('۱۴۰۰/۱۲/۳۰')!==null||cuBirthISO('۲۰۰۰/۰۱/۰۱')!==null)throw Error('birth');
       const p={m:'dep',entId:e.id,entName:e.name,amount:e.amount};
       t.pays=[p];

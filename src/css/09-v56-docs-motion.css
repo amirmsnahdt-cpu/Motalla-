@@ -8886,3 +8886,19 @@ html[data-theme=dark] .sqhero{background:linear-gradient(125deg,#1d47a9,#112d6b)
 .homePickup button b.today{padding:4px 8px}
 .homePickup p{text-align:center;color:var(--mut);padding:10px}
 .homeDates{display:flow-root;margin:0 -16px;padding:0 16px;background:var(--hero)}
+/* v130.8 خواسته صاحب اپ: انتخاب چرخشی سال، ماه و روز تولد */
+#birthWheel{position:fixed;inset:auto 0 0;margin:0 auto;width:min(100%,520px);max-width:100%;padding:14px 16px calc(12px + env(safe-area-inset-bottom));border:0;border-radius:26px 26px 0 0;background:var(--card);color:var(--ink);font:inherit}
+#birthWheel::backdrop{background:#09153072}
+#birthWheel :is(header,footer,button,header b){display:flex;align-items:center;gap:7px}
+#birthWheel :is(header b,output){margin-inline-end:auto}
+#birthWheel button{border:0;background:var(--seg);font:inherit;font-weight:700;color:var(--mut);border-radius:14px;min-height:44px;padding:0 12px}
+#birthWheel .birthOK{color:white;background:var(--blu)}
+#birthWheel .birthX{font-size:22px;width:44px;justify-content:center}
+#birthWheel .birthClear{color:var(--red);font-size:13px;background:none}
+#birthWheel output{color:var(--blu);font-weight:750}
+.birthCols{direction:ltr;display:grid;grid-template-columns:1fr 1.3fr 1fr;text-align:center;position:relative;margin:14px 0;color:var(--mut)}
+.birthCols:before{content:'';position:absolute;inset:auto 0 88px;height:44px;background:var(--blu2);border-radius:13px;pointer-events:none}
+.birthRoll{position:relative;box-sizing:border-box;height:220px;padding:88px 0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scroll-snap-type:y mandatory;scrollbar-width:none;mask-image:linear-gradient(transparent,#000 38%,#000 62%,transparent)}
+.birthRoll::-webkit-scrollbar{display:none}
+.birthRoll>div{height:44px;line-height:44px;scroll-snap-align:center;font-size:18px;cursor:pointer}
+.birthRoll .chosen{color:var(--blu);font-weight:800}

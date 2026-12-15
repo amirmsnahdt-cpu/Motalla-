@@ -17,7 +17,7 @@ const GDSK={'g:ab':'آبشده','g:abs':'آبشده','g:misc':'متفرقه','g:
 const STK_SH='آبشده شرطی';
 const gdKeyOf=(id,d)=>{id=String(id||'');/* v115.7 (صاحب اپ: «آبشده شرطی نباید موجودی آبشده با عیار را بدهد»): در همه فهرست‌ها (فروش و تحویل هم) موجودی خود آبشده شرطی */if(id==='g:abs')return STK_SH;return GDSK[id]||(id.slice(0,2)==='a:'||id.slice(0,2)==='k:'?id.slice(2):'')};
 const gdC=()=>cfgRec()||{};
-/* v110.5 (صاحب اپ: «فی خرید در سند آبشده نباید قرار بگیرد») آبشده فی ندارد (قیمتش هر گرم روز است) */const GDNOFEE=['آبشده','آبشده شرطی'],gdFee=k=>GDNOFEE.includes(k)?null:(gdC().gfee||{})[k]||null;
+/* v110.5 (صاحب اپ: «فی خرید در سند آبشده نباید قرار بگیرد») آبشده فی ندارد (قیمتش هر گرم روز است) *//* v130.8 خواسته صاحب اپ: متفرقه هم نرخ هر سند را دارد و فی ثابت کالا ندارد. */const GDNOFEE=['آبشده','آبشده شرطی','متفرقه'],gdFee=k=>GDNOFEE.includes(k)?null:(gdC().gfee||{})[k]||null;
 const gdCnt=k=>!!k&&(!!(gdC().gcnt||{})[k]||k==='سکه پارسیان');
 const feeTx=v=>!(+v>0)?'':+v<=100?toFa(String(Math.round(+v*100)/100))+'٪':fmt(Math.round(+v));
 const gdNamed=x=>!!(x&&x.a==='gold'&&!x.pul&&x.cat&&!GDNOFEE.includes(x.cat)&&goodsList().includes(x.cat));
@@ -71,10 +71,10 @@ function gdInfoHTML(){const k=GI.k,isX=!!XA[k],o=gdStockAll().get(k),f=gdFee(k)|
   const fld=(id,lab,v,ph,u)=>`<label class="gif" for="${id}"><span>${lab}</span><span class="gifv"><input id="${id}" class="ltr" inputmode="decimal" autocomplete="off" value="${esc(v===0||v?String(v):'')}" placeholder="${ph}"><i id="${id}u">${u||''}</i></span></label>`;
   return `<div class="sh-h"><div><b>فی، عکس و موجودی</b><small class="shsub">«${esc(XA[k]?XA[k].t:k)}»</small></div><button class="x" data-act="close" aria-label="بستن">×</button></div>
   ${gimPick('i')}<div class="gih">${ic('coin')}<span class="tx"><small>موجودی از روی سندها</small><b class="${o&&(isX?o.n<0:o.w<0)?'ng':''}">${st||'هنوز دریافتی ثبت نشده'}</b></span></div>
-  <div class="gil">فی (قیمت تمام‌شده و قیمت فروش)</div>
+${GDNOFEE.includes(k)?'':`  <div class="gil">فی (قیمت تمام‌شده و قیمت فروش)</div>
   <div class="gic">${fld('giB','فی خرید',+f.b||'','چقدر برای ما تمام شده',feeTx(f.b))}${fld('giS','فی فروش',+f.s||'','چقدر می‌خواهیم بفروشیم',feeTx(f.s))}</div>
   <small class="gin">عدد تا ۱۰۰ درصد حساب می‌شود (مثلاً ۷ = ۷٪)؛ بیشتر از آن تومان (هر ${isX?esc(XA[k].u||'عدد'):'گرم'}).</small>
-  <div class="gil">موجودی فعلی <i>اگر با انبار نمی‌خواند</i></div>
+`}  <div class="gil">موجودی فعلی <i>اگر با انبار نمی‌خواند</i></div>
   <div class="gic">${isX?'':fld('giW','وزن موجود','','مثلاً ۱۲۵.۴','گرم')}${isX||cn?fld('giN','تعداد موجود','','مثلاً ۱۲',isX?esc(XA[k].u||'عدد'):'عدد'):''}</div>
   <small class="gin">خالی بماند = همان موجودی سندها. اگر عدد بزنید، موجودی از همین لحظه با این عدد شروع می‌شود و سندهای بعدی رویش می‌نشیند.</small>
   ${isX||k==='سکه پارسیان'?'':`<label class="sw gisw"><input type="checkbox" id="giC"${cn?' checked':''} data-act="gdInfoCn"><span class="tr"></span><span class="sbt"><b>این کالا تعدادی است</b><small>در فروش و دریافت «تعداد» هم پرسیده می‌شود</small></span></label>`}
@@ -84,7 +84,7 @@ ACT.gdInfo=d=>{const k=d.k;if(!k)return;if(!can('goods')&&!can('stock')){toast('
 ACT.gdInfoCn=()=>{if(!GI)return;const keep={};['giB','giS','giW','giN'].forEach(id=>{const e=$(id);if(e)keep[id]=e.value});const c=$('giC');GI.cn=!!(c&&c.checked);$('sheet').innerHTML=gdInfoHTML();gdInfoBind();Object.keys(keep).forEach(id=>{const e=$(id);if(e){e.value=keep[id];if(e.oninput)e.oninput()}})};
 ACT.gdInfoSave=()=>{if(!GI)return;const k=GI.k,isX=!!XA[k],r=cfgRec(1),b=+giNum('giB')||0,s=+giNum('giS')||0,w=giNum('giW'),n=giNum('giN');
   if(b>0&&s>0&&(b<=100)===(s<=100)&&s<b){askWarn({t:'فی فروش از فی خرید کمتر است',h:'فی خرید <b>'+feeTx(b)+'</b> و فی فروش <b>'+feeTx(s)+'</b> زده شده؛ با این فی، فروش این کالا ضرر است.',ok:'اصلاح می‌کنم'});return}
-  r.gfee={...(r.gfee||{})};if(b||s)r.gfee[k]={b,s};else delete r.gfee[k];
+  if(!GDNOFEE.includes(k)){r.gfee={...(r.gfee||{})};if(b||s)r.gfee[k]={b,s};else delete r.gfee[k]}
   /* v120.6 عکس کالا */r.gimg={...(r.gimg||{})};if(GI.img)r.gimg[k]=GI.img;else delete r.gimg[k];
   if(!isX&&k!=='سکه پارسیان'){r.gcnt={...(r.gcnt||{})};if(GI.cn)r.gcnt[k]=1;else delete r.gcnt[k]}
   if(w!==''||n!==''){const o=gdStockAll().get(k)||{w:0,n:0};r.gstk={...(r.gstk||{}),[k]:{w:isX?0:(w!==''?+w||0:o.w),n:n!==''?+n||0:(isX||GI.cn?o.n:0),at:ns()}}}
