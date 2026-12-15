@@ -174,6 +174,12 @@ const invNoUsed=n=>custs.some(c=>(c.txs||[]).some(t=>t.type==='inv'&&!t.del&&Str
 const svKeep=()=>{hfObserve(sv);if(sv&&Array.isArray(sv.pays))sv.pays.forEach(p=>pyStamp(p));ls.set('m_svd',sv)};
 function svBlank(cu){const r=+ls.get('m_rate',0)||0;return{v:2,cuId:cu||'',date:todayISO(),rate:r,mz:+ls.get('m_mz',0)||mzOf(r),items:[],xr:[],tax:!!ls.get('m_tax',false),disc:0,pays:[],gconv:false,q:'',live:1}}
 const svFix=()=>{if(sv.gconv&&!sv.gcOld)sv.gconv=false;/* v88.7: سند قدیمی که مانده‌اش «به طلا» ثبت شده (t.gc) در ویرایش همان‌طور می‌ماند (gcOld) — قبلاً با اولین ویرایش تبدیل بی‌صدا حذف می‌شد و مانده مبلغ و طلا می‌پرید *//* v60.9: «مانده ریالی طلایی ثبت شود» فعلاً برداشته شده */if(!sv.xr)sv.xr=[];if(!sv.items)sv.items=[];if(!sv.pays)sv.pays=[];if(sv.mz==null)sv.mz=mzOf(sv.rate);if(!sv.qa)sv.qa=qaBlank();
+  // پیش‌نویس بازِ نسخهٔ قبل هم ممکن است اجرت کل داشته باشد.
+  const feeForm=sv.qa.x||sv.qa;
+  if(feeForm.ajEach==null&&(sv.qa.k||sv.qa.x&&xrAjOn(feeForm))){
+    if(+feeForm.cnt>0&&+feeForm.ajT>0)Object.assign(feeForm,ajEditFields(feeForm));
+    else feeForm.ajEach=ajByCount(feeForm)
+  }
   /* v61.46: مبلغ دستی قدیمی (با مالیات داخلش) یک بار به «پیش از مالیات» برگردانده می‌شود؛ جمع همان می‌ماند */
   sv.items.forEach(it=>{if(+it.amT>0&&!it.amN&&!it.amF){const c=itCalc(it,sv.rate,sv.tax);if(c.fx){
     // v131.0 مبلغ قدیمی در صورت ناممکن بودن تبدیل دقیق با مالیات، به همان شکل حفظ شود.
@@ -195,6 +201,43 @@ function svDraftHTML(c){const D=svDraft(c),P=typeof svtCuHTML==='function'?svtCu
 ACT.svDraftDel=()=>{const o=ls.get('m_svd',null);askConfirm('سند ثبت‌نشده دور ریخته شود؟','دور انداختن',()=>{ls.set('m_svd',null);render();toast('سند ثبت‌نشده دور ریخته شد','','برگرداندن',()=>{ls.set('m_svd',o);render()})})};
 /* اجرت: درصدی و تومانی با هم (ردیف‌های قدیمی فقط یکی از این دو را دارند) */
 const ajPT=it=>({P:it.ajP!=null?+it.ajP||0:(it.ajU==='p'?+it.aj||0:0),T:it.ajT!=null?+it.ajT||0:(it.ajU==='t'?+it.aj||0:0)});
+/* v131.2 خواسته صاحب اپ: در فرم، مبلغ هر عدد وارد می‌شود. در ردیف نهایی
+   ajT همیشه جمع است و ajUnit نرخ هر عدد را برای ویرایش و گزارش نگه می‌دارد.
+   در سندهای قبلی فقط جمع را داریم و بدون انتخاب کاربر دوباره ضرب نمی‌شود. */
+const ajPz=o=>!!o.pz||['پارسیان','سکه پارسیان'].includes(o.k||o.cat);
+const ajByCount=o=>o.ajEach??!ajPz(o);
+const ajCounted=o=>ajPz(o)||+o.cnt>0||gdCnt(o.k||o.cat);
+function ajFields(o){
+  const u=Math.round(+o.ajT||0);
+  return ajByCount(o)&&+o.cnt>0&&(u||ajPz(o))?{ajT:u*(+o.cnt),ajUnit:u}:{ajT:u}
+}
+function ajEditFields(o,T=+o.ajT||0){
+  if(o.ajUnit!=null)return {ajEach:true,ajT:o.ajUnit||''};
+  const legacy=+o.cnt>0&&T>0;
+  return {ajT:T||'',ajEach:!legacy&&!ajPz(o),...(legacy?{ajLegacy:true}:{})}
+}
+const ajBadCount=o=>o.cnt!=null&&o.cnt!==''&&(!Number.isSafeInteger(+o.cnt)||+o.cnt<0);
+function ajInputError(o){
+  if(ajBadCount(o)||o.cnt!==''&&o.cnt!=null&&+o.cnt===0&&!ajPz(o))return 'تعداد باید عدد صحیح و مثبت باشد';
+  if(ajByCount(o)&&ajCounted(o)&&(+o.ajT||ajPz(o))&&!(+o.cnt>0))return 'برای ضرب اجرت در تعداد، تعداد را وارد کنید';
+  if(!Number.isSafeInteger(+(o.ajT||0))||+o.ajT<0||!Number.isSafeInteger(ajFields(o).ajT))return 'اجرت هر عدد و جمع اجرت را بررسی کنید';
+  return ''
+}
+function ajExpr(o,total){
+  const u=o.ajEach?o.ajT:o.ajUnit;
+  return (u>0&&+o.cnt>0?qFmt(o.cnt)+' × '+fmt(u)+' = ':'')+fmt(total)+' تومان'
+}
+// معادل تومانی فقط برای نمایش با نرخ همان سند است و به مانده اضافه نمی‌شود.
+function xrCost(x,C,rate){
+  if(!xrAjOn(x)||!(+x.cnt>0||+x.ajP||+x.ajT||+x.pp))return null;
+  const w=xrWt(x),g=+(x.q750??C.q??Math.abs(C.e)),sum=Math.round(g*rate)+(+C.amount||0);
+  if(!(w>0&&g>0))return null;
+  return +rate>0&&Number.isSafeInteger(sum)?{g,sum}:{g}
+}
+function ajCostText(sum,w,cnt){
+  if(!(sum>0&&w>0))return '';
+  return ['فی تمام‌شده هر گرم: '+fmt(Math.round(sum/w))+' تومان',+cnt>0?'تمام‌شده هر عدد: '+fmt(Math.round(sum/cnt))+' تومان':''].filter(Boolean).join(' · ')
+}
 /* v98.9 (خواسته صاحب اپ: «برای سکه پارسیان و کالاهایی مثل دستبند بندی و چرم سود تومانی هم باشد»): سود کالا = درصد (pp) + مبلغ ثابت تومانی (ppT)، مثل اجرت که هر دو را دارد */
 const prLab=it=>[+it.pp?toFa(String(Math.round((+it.pp)*100)/100))+'٪':'',+it.ppT?fmt(Math.round(+it.ppT))+' تومان':''].filter(Boolean).join(' + ')||'۰٪';
 const ajLab=it=>{const J=ajPT(it);return [J.P?toFa(J.P)+'٪':'',J.T?fmt(J.T)+' تومان':''].filter(Boolean).join(' + ')||'۰'};
@@ -212,7 +255,7 @@ const ayMsg='عیار را بدون ممیز، بین ۳۰۰ و ۱۰۰۰ وار�
 const xrAy=(t,pul,cat)=>pul||cat==='آبشده'?750:cat==='تعویض'?740:cat==='مرجوعی'?750:t==='buy'?735:t==='out'&&cat==='متفرقه'&&!xrMelt()?740:750;
 /* v115.5 (صاحب اپ: «در حساب ذوب وزنی که کامل خارج شده باید باشد؛ ۱٫۵۶۰ خارج شده و بعد آبشده شرطی وارد مغازه می‌شود»): خروج متفرقه به حساب نوع «ذوب» با عیار ۷۵۰ = همان وزن کامل در حساب ذوب؛ عیار واقعی با برگشت «آبشده شرطی» معلوم می‌شود */
 const xrMelt=()=>{try{const c=typeof sv!=='undefined'&&sv&&svCu();return !!(c&&c.grp==='ذوب')}catch(_){return false}};
-function xrNew(t,a,o){const g=a==='gold',x={t,a,pul:false,w:'',q:'',ay:g?xrAy(t,o&&o.pul,o&&o.cat):0,pg:0,pgM:false,cat:g?(t==='in'||t==='out'?'آبشده':'متفرقه'):'',...(o||{})};if(!g&&!x.pg){x.pg=xrPg0(a,t);if(x.pg)x.pgA=1}return x}
+function xrNew(t,a,o){const g=a==='gold',x={t,a,pul:false,w:'',q:'',ay:g?xrAy(t,o&&o.pul,o&&o.cat):0,pg:0,pgM:false,cat:g?(t==='in'||t==='out'?'آبشده':'متفرقه'):'',...(o||{})};if(xrAjOn(x))x.ajEach=ajByCount(x);if(!g&&!x.pg){x.pg=xrPg0(a,t);if(x.pg)x.pgA=1}return x}
 /* خرید متفرقه = نرخ روز با عیار ۷۳۵، فروش متفرقه = عیار ۷۴۰؛ نرخ هر گرم با تغییر مظنه خودکار عوض می‌شود مگر دستی زده شده باشد */
 const fcs=id=>{const e=$(id);if(e)e.focus()};
 function xrCalc(x,rate){const g=x.a==='gold',money=x.t==='sell'||x.t==='buy';
@@ -224,7 +267,7 @@ function xrCalc(x,rate){const g=x.a==='gold',money=x.t==='sell'||x.t==='buy';
   const n=g&&money&&+x.am&&pg?Math.round(+x.am/unit/(AYW?AY:1)*1000)/1000:g?(parseFloat(x.w)||0):(parseFloat(x.q)||0),q0=g?Math.round(n*(+x.ay||750)/750*1000)/1000:n;
   /* v91.7 (خواسته صاحب اپ: «دریافت و پرداخت طلا هم اجرت و سود و درصد داشته باشد؛ فقط مظنه در کار نیست»): دریافت/تحویل طلا (نه پولی، نه مانده قبلی) —
      اجرت ٪ و سود ٪ بدون مظنه به «طلا» حساب می‌شود (اجرت روی وزن ۷۵۰، سود روی وزن + اجرت؛ مثل فروش) و اجرت تومانی به حساب تومانی می‌رود */
-  const J=xrAjOn(x),ajg=J?Math.round(q0*(+x.ajP||0)/100*1000)/1000:0,prg=J?Math.round((q0+ajg)*(+x.pp||0)/100*1000)/1000:0,q=J?Math.round((q0+ajg+prg)*1000)/1000:q0,ajT=J?Math.max(0,Math.round(+x.ajT||0)):0;
+  const J=xrAjOn(x),ajg=J?Math.round(q0*(+x.ajP||0)/100*1000)/1000:0,prg=J?Math.round((q0+ajg)*(+x.pp||0)/100*1000)/1000:0,q=J?Math.round((q0+ajg+prg)*1000)/1000:q0,ajT=J?Math.max(0,x.ajEach?ajFields(x).ajT:Math.round(+x.ajT||0)):0;
   /* v61.25: مبلغ دستی (x.amT) برای همه ردیف‌های پولی (خرید، تعویض، فروش متفرقه، سکه و ارز): مبلغ همان می‌ماند و نرخ نهایی هر گرم/عدد = مبلغ ÷ وزن (وزن تبدیل نمی‌شود) */
   /* v115.4 (صاحب اپ: «مرجوعی همان ردیف فروش را برعکس کند، با درصد و اجرت و مبلغی که دریافت شد»): مرجوعیِ وصل به کالای فروخته‌شده (x.rfP = مبلغ فروش ÷ وزن فروش)
      مبلغش را از همان فروش می‌گیرد، نه نرخ امروز؛ وزن کمتر = همان نسبت */
@@ -246,7 +289,7 @@ function xrCalc(x,rate){const g=x.a==='gold',money=x.t==='sell'||x.t==='buy';
 const xrAjOn=x=>x.a==='gold'&&(x.t==='in'||x.t==='out')&&!x.pul&&!x.hv&&!x.ga&&x.cat!=='مانده قبلی';
 /* مبلغ تومانی یک ردیف طلا/سکه در حساب مشتری: فروش و اجرتِ تحویل = طلبکار می‌شویم (منفی)، خرید و اجرتِ دریافت = بدهکار می‌شویم */
 const xrR=(x,am)=>x.t==='sell'||x.t==='out'?-(+am||0):(+am||0);
-const xrAjTx=(x,C)=>{if(!C||C.q0==null)return '';return [+x.ajP?'اجرت '+toFa(String(+x.ajP))+'٪'+(C.ajg?' ('+wFmt(C.ajg)+' گرم)':''):'',+x.pp?'سود '+toFa(String(+x.pp))+'٪'+(C.prg?' ('+wFmt(C.prg)+' گرم)':''):'',C.amount?'اجرت '+fmt(C.amount)+' تومان':''].filter(Boolean).join(' · ')};
+const xrAjTx=(x,C)=>{if(!C||C.q0==null)return '';return [+x.ajP?'اجرت '+toFa(String(+x.ajP))+'٪'+(C.ajg?' ('+wFmt(C.ajg)+' گرم)':''):'',+x.pp?'سود '+toFa(String(+x.pp))+'٪'+(C.prg?' ('+wFmt(C.prg)+' گرم)':''):'',C.amount?'اجرت '+ajExpr(x,C.amount):''].filter(Boolean).join(' · ')};
 /* v94.0 (خواسته صاحب اپ: «در سند شرح کالا هم باشد؛ مثلاً ربع سکه (قنات‌آبادی)، متفرقه دستبند کارتیر»): هر ردیف کالا/طلا/سکه/ارز یک شرح اختیاری ds دارد
    (ردیف‌های قدیمی کالا n متنی داشتند). dsOf = متن خام، dsH = کنار نام در ردیف‌های برنامه، dsP = «نام (شرح)» برای متن ساده */
 const dsOf=o=>o?clean(o.ds||(typeof o.n==='string'?o.n:'')||''):'';
@@ -354,9 +397,9 @@ function qaRead(){const a=sv.qa,g=id=>{const e=$(id);return e?e.value:undefined}
 // v131.0 خواسته صاحب اپ: هیچ سابقه یا تنظیم کالایی مجوز پرکردن ردیف تازه نیست.
 function qaNewCharges(a){
   Object.assign(a,{ajP:'',ajT:'',pp:PROFIT_DEF(),ppT:'',amT:''});
-  for(const key of ['ajG','amB','amN0','lf','fb','fs','mzE'])delete a[key]
+  for(const key of ['ajEach','ajLegacy','ajG','amB','amN0','lf','fb','fs','mzE'])delete a[key]
 }
-const qaIt=a=>({...(+a.mz?{mz:+a.mz}:{}),...(+a.mz&&+a.mzE&&Math.abs(a.mzE-a.mz)<=8?{mzE:+a.mzE}:{}),k:a.k,w:parseFloat(a.w)||0,ay:+a.ay||750,ajP:a.ab?0:parseFloat(a.ajP)||0,ajT:a.ab?0:+a.ajT||0,pp:parseFloat(a.pp)||0,...(!a.ab&&+a.ppT>0?{ppT:Math.round(+a.ppT)}:{}),...(a.pz?{pz:1,cnt:+a.cnt||0}:(+a.cnt>0?{cnt:+a.cnt}:{})),...(Array.isArray(a.imgs)&&a.imgs.length?{imgs:a.imgs.slice(),img:a.imgs[0]}:{}),...(+a.amT>0?{amT:Math.round(+a.amT),...(a.amN0?{amF:1}:{amN:1})}:{}),...(clean(a.ds||'')?{ds:clean(a.ds)}:{}),...(a.ab?{ab:1,...invLabContact(a),lab:a.lab||'',ang:a.ang||'',...(a.sh?{sh:a.sh,...(a.sht?{sht:a.sht}:{})}:{}),...(a.pc?{pc:a.pc}:{})}:{}),...(a.bc?{bc:a.bc}:{}),...(a.amn?{amn:{...a.amn}}:{})});
+const qaIt=a=>({...(+a.mz?{mz:+a.mz}:{}),...(+a.mz&&+a.mzE&&Math.abs(a.mzE-a.mz)<=8?{mzE:+a.mzE}:{}),k:a.k,w:parseFloat(a.w)||0,ay:+a.ay||750,ajP:a.ab?0:parseFloat(a.ajP)||0,...(a.ab?{ajT:0}:ajFields(a)),pp:parseFloat(a.pp)||0,...(!a.ab&&+a.ppT>0?{ppT:Math.round(+a.ppT)}:{}),...(a.pz?{pz:1,cnt:+a.cnt||0}:(+a.cnt>0?{cnt:+a.cnt}:{})),...(Array.isArray(a.imgs)&&a.imgs.length?{imgs:a.imgs.slice(),img:a.imgs[0]}:{}),...(+a.amT>0?{amT:Math.round(+a.amT),...(a.amN0?{amF:1}:{amN:1})}:{}),...(clean(a.ds||'')?{ds:clean(a.ds)}:{}),...(a.ab?{ab:1,...invLabContact(a),lab:a.lab||'',ang:a.ang||'',...(a.sh?{sh:a.sh,...(a.sht?{sht:a.sht}:{})}:{}),...(a.pc?{pc:a.pc}:{})}:{}),...(a.bc?{bc:a.bc}:{}),...(a.amn?{amn:{...a.amn}}:{})});
 function qaCalc(){const B=$('qB');if(!B)return;qaRead();const a=sv.qa;if(a.p){pyHint();return}if(a.x){xrHint();return}const it=qaIt(a),c=itCalc(it,sv.rate,sv.tax),pg=$('qPg'),w7=$('qW7');if(w7)w7.textContent=it.w?wFmt(Math.round(it.w*it.ay/750*1000)/1000)+' گرم':'—';if(pg)pg.textContent=sv.rate?fmt(Math.round(sv.rate*it.ay/750)):'—';
   B.innerHTML=!sv.rate?'<small>مظنه یا نرخ گرم را بالای سند بزنید</small>':!it.w?'<small>وزن را بزنید</small>':`<button type="button" class="d6bt" data-act="qaBrk"><span>مبلغ این کالا</span><b>${fmt(c.tot)}</b><i>جزئیات ${ic('back').replace('class="i"','class="i flip"')}</i></button>`}
 /* v60.8: جزئیات طلا/اجرت/سود پنهان؛ با زدن (یا نگه داشتن) روی مبلغ، در یک حباب کوچک مثل پیام نشان داده می‌شود */
@@ -399,9 +442,9 @@ function qaKbKeep(){const q=$('qa');if(!q)return;const I=$('stI');if(I&&!I.readO
   const F=[...q.querySelectorAll('input:not([type=file]):not(.stkb),textarea')].find(x=>!x.readOnly&&!x.disabled&&x.offsetParent);if(F)try{F.focus({preventScroll:true})}catch(_){F.focus()}}
 const qaRe=f=>{const q=$('qa');if(!q)return;const dir=qaDir,kb=qaKbOn();qaDir='';q.innerHTML=qaHTML();qaBind();/* v61.57: جستجوی تشخیص/کالا خودکار فوکوس نمی‌گیرد (کیبورد فقط با زدن دوم) — مگر کیبورد از قبل باز بوده (v61.95) */const e=f&&f!=='qK'&&$(f);if(e)e.focus({preventScroll:false});else if(kb)qaKbKeep();q.classList.remove('swap','bw');/* v128.0 خواسته صاحب اپ: باز شدن ابری انیمیشن جدا و بدون چیدمان تکراری دارد */if(!q.classList.contains('dkEntering')){void q.offsetWidth;q.classList.add('swap');if(dir==='bw')q.classList.add('bw')}if(typeof qaPin==='function')qaPin()};
 /* v92.9: بعد از افزودن، پنجره بسته می‌شود (کیبورد هم) و صفحه تا ردیف تازه می‌رود — دیگر فهرست تشخیص خودش دوباره باز نمی‌شود */const qaDone=()=>{const K=new Set([...document.querySelectorAll('#svRows [data-fk]')].map(e=>e.dataset.fk));{const q=$('qa'),ae=document.activeElement;if(q&&ae&&q.contains(ae)&&ae.blur)ae.blur()}dkOpen=false;sv.qa=qaBlank();svKeep();qaRe();svRe();if(typeof qaAfter==='function')qaAfter(K)};/* v61.2: بعد از افزودن، فهرست تشخیص بسته می‌ماند تا ردیف‌ها دیده شوند */
-ACT.qaK=d=>{qaRead();const a=sv.qa;a.k=d.k?clean(d.k):'';a.i=null;if(a.ab||a.k)Object.assign(a,{ab:0,lab:'',ang:'',mz:'',mzk:'',ay:750,pz:0,cnt:'',imgs:[],img:'',bc:''});qaNewCharges(a);
+ACT.qaK=d=>{qaRead();const a=sv.qa;a.k=d.k?clean(d.k):'';a.i=null;if(a.ab||a.k)Object.assign(a,{ab:0,lab:'',ang:'',mz:'',mzk:'',ay:750,pz:0,cnt:'',imgs:[],img:'',bc:''});qaNewCharges(a);a.ajEach=ajByCount(a);
   if(a.k)addGoods(a.k);a.q='';svKeep();qaRe(a.k?'qW':'qK')};
-ACT.qaAdd=()=>{qaRead();const a=sv.qa;if(!a.k){toast('کالا را انتخاب کنید',true);dkShow();return}if(a.ay!=null&&!ayValid(a.ay)){toast(ayMsg,true);return}const it0=qaIt(a);if(a.ab&&a.pc){const limit=stPcN(a);if(limit.need()){toast(limit.msg,true);return}}if(!it0.w){toast('وزن را بزنید',true);fcs('qW');return}
+ACT.qaAdd=()=>{qaRead();const a=sv.qa;if(!a.k){toast('کالا را انتخاب کنید',true);dkShow();return}if(a.ay!=null&&!ayValid(a.ay)){toast(ayMsg,true);return}const feeErr=!a.ab&&ajInputError(a);if(feeErr)return toast(feeErr,true);const it0=qaIt(a);if(a.ab&&a.pc){const limit=stPcN(a);if(limit.need()){toast(limit.msg,true);return}}if(!it0.w){toast('وزن را بزنید',true);fcs('qW');return}
   /* v90.9: ضرر، سود صفر، زیر فی خرید، نرخ پرت — پنجره خطا پیش از نشستن ردیف (15zz-warn) */
   if(warnGate('it|'+JSON.stringify(it0),itWarn(it0),()=>ACT.qaAdd()))return;
   /* v112.6: ردیف تازه فروش کالا بی‌عکس ثبت نمی‌شود (15zz-zzzh) */
@@ -409,9 +452,9 @@ ACT.qaAdd=()=>{qaRead();const a=sv.qa;if(!a.k){toast('کالا را انتخاب
   const old=a.i!=null?sv.items[a.i]:null,it={...it0,cat:it0.ab?'آبشده':old&&old.cat?old.cat:GK.includes(a.k)?a.k:'نو',n:old?old.n||'':''};
   if(a.i!=null){sv.items[a.i]=it;svAdd=a.i}else{sv.items.push(it);svAdd=sv.items.length-1;svUsed[it.k]=(svUsed[it.k]||0)+1}const ay=it.ay;qaDone();sv.qa.ay=ay};
 ACT.qaDel=()=>{const a=sv.qa;if(a.i==null)return;const k=sv.items.splice(a.i,1)[0];qaDone();toast('«'+(k&&k.k)+'» از سند حذف شد','', 'بازگردانی',()=>{if(k){sv.items.push(k);svKeep();svRe()}})};
-ACT.svItEdit=d=>{const it=sv.items[+d.i];if(!it)return;qaRead();const J=ajPT(it);sv.qa={...qaBlank(),mz:it.mz||'',mzE:it.mzE||'',k:it.k,w:String(it.w),ay:it.ay||750,ajP:J.P||'',ajT:J.T||'',pp:it.pp,ppT:it.ppT||'',amT:it.amT||'',amN0:it.amF||(+it.amT&&!it.amN)?1:0,pz:it.pz?1:0,cnt:it.cnt||'',imgs:xrPh(it),ds:dsOf(it),bc:it.bc||'',i:+d.i,...(it.amn?{amn:{...it.amn}}:{}),...(it.ab?{ab:1,...invLabContact(it),lab:it.lab||'',ang:it.ang||'',sh:it.sh||0,sht:it.sht,pc:it.pc||''}:{})};svKeep();qaRe('qW');const q=$('qa');if(q)q.scrollIntoView({behavior:'smooth',block:'center'})};
+ACT.svItEdit=d=>{const it=sv.items[+d.i];if(!it)return;qaRead();const J=ajPT(it);sv.qa={...qaBlank(),mz:it.mz||'',mzE:it.mzE||'',k:it.k,w:String(it.w),ay:it.ay||750,ajP:J.P||'',...ajEditFields(it,J.T),pp:it.pp,ppT:it.ppT||'',amT:it.amT||'',amN0:it.amF||(+it.amT&&!it.amN)?1:0,pz:it.pz?1:0,cnt:it.cnt||'',imgs:xrPh(it),ds:dsOf(it),bc:it.bc||'',i:+d.i,...(it.amn?{amn:{...it.amn}}:{}),...(it.ab?{ab:1,...invLabContact(it),lab:it.lab||'',ang:it.ang||'',sh:it.sh||0,sht:it.sht,pc:it.pc||''}:{})};svKeep();qaRe('qW');const q=$('qa');if(q)q.scrollIntoView({behavior:'smooth',block:'center'})};
 /* ----- ردیف طلا / سکه / ارز ----- */
-const xrStart=x=>{qaRead();/* v106.2: «پرداخت/دریافت طلا» از تسویه = فهرست همان کار؛ ردیف طلایی که از آن فهرست انتخاب شود وزنش = مانده طلا (فقط یک بار) */const gw=sv.qa.gw;if(gw){sv.qa.gw=null;if(x&&x.a==='gold'&&!x.pul&&x.t===gw.d&&!x.sh&&!(+x.w)&&gw.w>0)x.w=String(gw.w)}sv.qa.x=x;sv.qa.p=null;sv.qa.q='';svKeep();qaRe()};
+const xrStart=x=>{qaRead();if(xrAjOn(x))x.ajEach=ajByCount(x);/* v106.2: «پرداخت/دریافت طلا» از تسویه = فهرست همان کار؛ ردیف طلایی که از آن فهرست انتخاب شود وزنش = مانده طلا (فقط یک بار) */const gw=sv.qa.gw;if(gw){sv.qa.gw=null;if(x&&x.a==='gold'&&!x.pul&&x.t===gw.d&&!x.sh&&!(+x.w)&&gw.w>0)x.w=String(gw.w)}sv.qa.x=x;sv.qa.p=null;sv.qa.q='';svKeep();qaRe()};
 function xrHTML(){const x=sv.qa.x,g=x.a==='gold',m=x.t==='sell'||x.t==='buy',ed=x.i!=null,C=xrCalc(x,sv.rate),fl=x.fl||'';
   /* v61: پنجره از «تشخیص» باز شده → فقط همان نوع جنس، بدون انتخاب دوباره فروش/خرید/دریافت/تحویل */
   const KL=fl==='coin'?COINS():fl==='fx'?FXS():fl==='gold'||fl==='one'?[]:['gold',...Object.keys(XA).filter(k=>XA[k].k!=='o')];
@@ -441,12 +484,13 @@ function xrBind(){const x=sv.qa.x,keep=()=>{xrRead();svKeep();xrHint()},ent=e=>{
   ['xrL','xrN'].forEach(id=>{const el=$(id);if(el){el.oninput=keep;el.onkeydown=ent}});xrImgPaint();
   setTimeout(()=>{if(!$('ov').classList.contains('hide'))return;const f=$('xrW')||$('xrQ');if(f&&!f.value&&document.activeElement!==f)f.focus({preventScroll:true})},40)}
 // v131.0 خواسته صاحب اپ: تغییر کالا یا نوع معامله نباید فی و اجرت پنهان باقی بگذارد.
-function xrClearCharges(x){for(const k of ['fb','fs','ajP','ajT','pp','amT','am'])delete x[k]}
-ACT.xrT=d=>{xrRead();const x=sv.qa.x;if(x.t===d.t)return;xrClearCharges(x);const g=x.a==='gold',np=(d.t==='sell'||d.t==='buy')&&x.pul;if(g&&+x.ay===xrAy(x.t,x.pul,x.cat))x.ay=xrAy(d.t,np,x.cat);x.t=d.t;x.pul=np;svKeep();qaRe()};
+function xrClearCharges(x){for(const k of ['fb','fs','ajP','ajT','ajUnit','ajLegacy','ajEach','pp','amT','am'])delete x[k]}
+ACT.xrT=d=>{xrRead();const x=sv.qa.x;if(x.t===d.t)return;xrClearCharges(x);const g=x.a==='gold',np=(d.t==='sell'||d.t==='buy')&&x.pul;if(g&&+x.ay===xrAy(x.t,x.pul,x.cat))x.ay=xrAy(d.t,np,x.cat);x.t=d.t;x.pul=np;if(xrAjOn(x))x.ajEach=ajByCount(x);svKeep();qaRe()};
 ACT.xrA=d=>{xrRead();const x=sv.qa.x;if(x.a===d.a)return;const n=xrNew(x.t,d.a,{pul:x.pul,i:x.i,fl:x.fl,fd:x.fd});if(d.a==='gold'&&(x.t==='sell'||x.t==='buy')&&!sv.rate){toast('اول مظنه یا نرخ گرم را بالای سند بزنید',true)}sv.qa.x=n;svKeep();qaRe()};
-ACT.xrCat=d=>{xrRead();const x=sv.qa.x;if(x.cat===d.k)return;xrClearCharges(x);if(+x.ay===xrAy(x.t,x.pul,x.cat))x.ay=xrAy(x.t,x.pul,d.k);x.cat=d.k;svKeep();qaRe()};
+ACT.xrCat=d=>{xrRead();const x=sv.qa.x;if(x.cat===d.k)return;xrClearCharges(x);if(+x.ay===xrAy(x.t,x.pul,x.cat))x.ay=xrAy(x.t,x.pul,d.k);x.cat=d.k;x.cnt='';x.pz=0;if(xrAjOn(x))x.ajEach=ajByCount(x);svKeep();qaRe()};
 ACT.xrPgR=()=>{xrRead();const x=sv.qa.x;x.pgM=false;x.pg=0;svKeep();qaRe()};
 ACT.xrSave=()=>{xrRead();const x=sv.qa.x;if(!x)return;const C=xrCalc(x,sv.rate),g=x.a==='gold',m=x.t==='sell'||x.t==='buy';
+  const feeErr=xrAjOn(x)?ajInputError(x):g&&ajBadCount(x)?'تعداد باید عدد صحیح و مثبت باشد':'';if(feeErr)return toast(feeErr,true);
   /* v128.7 خواسته صاحب اپ: اصلاح طلا فقط روی مانده، با وزن مثبت و بدون اجرت */ if(x.ga&&!clean(x.why||'')){toast('علت کسر یا اضافه را انتخاب کنید',true);return}
   if((x.hv||x.ga)&&(!(C.q>0)||!Number.isFinite(C.q)||!(+x.ay>0&&+x.ay<=1000))){toast('وزن و عیار معتبر وارد کنید',true);return}
   if(x.hv&&String(x.cuId)===String(sv.cuId)){toast('طرف حواله باید حساب دیگری باشد',true);return}
@@ -454,13 +498,13 @@ ACT.xrSave=()=>{xrRead();const x=sv.qa.x;if(!x)return;const C=xrCalc(x,sv.rate),
   if(!C.n){toast(g?'وزن را بزنید':'تعداد را بزنید',true);const f=$('xrW')||$('xrQ');if(f)f.focus();return}if(g&&!ayValid(x.ay)){toast(ayMsg,true);fcs('xrY');return}
   if(m&&!C.pg){toast(g?'مظنه یا نرخ گرم را بالای سند بزنید':'نرخ هر واحد را بزنید',true);const f=g&&!x.pgM?$('svM'):$('xrG');if(f)f.focus();return}
   /* v90.9: «خیلی بالا می‌خرید» / «زیر نرخ روز می‌فروشید» / نرخ پرت — پنجره خطا (15zz-warn) */
-  if(warnGate('xr|'+JSON.stringify([x.t,x.a,x.pul,x.w,x.q,x.ay,x.pg,x.mz,x.am,x.amT,x.cat,x.ajP,x.pp]),xrWarn(x),()=>ACT.xrSave()))return;
+  if(warnGate('xr|'+JSON.stringify([x.t,x.a,x.pul,x.w,x.q,x.ay,x.pg,x.mz,x.am,x.amT,x.cat,x.ajP,x.ajT,x.cnt,x.ajEach,x.pp]),xrWarn(x),()=>ACT.xrSave()))return;
   /* v112.5 (صاحب اپ: «خرید از مشتری بدون عکس ثبت نشود»): ردیف تازه خرید طلا/سکه بی‌عکس ثبت نمی‌شود (15zz-zzzh) */
   if(bphGate(x,'xr'))return;labLearn(x);
   if(!g&&m)ls.set('m_px_'+x.a,x.pg);const o={t:x.t,a:x.a,pul:!!x.pul,w:g?C.n:0,q:g?0:C.n,ay:g?+x.ay:0,pg:x.pgM||!g?+x.pg:0,pgM:!!(g&&x.pgM),cat:g?x.cat||'متفرقه':''};if(x.lab)o.lab=x.lab;if(x.sw&&x.t==='buy')o.sw=1;if(g&&x.ayw&&x.t==='buy'&&!x.pul&&!x.pgM)o.ayw=1;if(clean(x.ds||''))o.ds=clean(x.ds);if(x.ang)o.ang=x.ang;if(x.sh)o.sh=x.sh;if(x.sht)o.sht=x.sht;if(x.pv)o.pv=x.pv;if(x.pz){o.pz=1;o.cnt=+x.cnt||0}if(x.img)o.img=x.img;if(Array.isArray(x.imgs)&&x.imgs.length){o.imgs=x.imgs.slice();o.img=x.imgs[0]}if(g&&m&&+x.am)o.am=Math.round(+x.am);if(m&&!(g&&+x.am)&&+x.amT)o.amT=Math.round(+x.amT);if(g&&m&&+x.mz){o.mz=+x.mz;if(+x.mzE&&Math.abs(x.mzE-x.mz)<=8)o.mzE=+x.mzE};
   // v131.0 فی واردشده با تأیید ردیف در تنظیمات عمومی کالا نوشته نمی‌شود.
   if(x.ga){o.ga=1;o.why=clean(x.why);if(!bdReasons().includes(o.why)){const c=cfgRec(1);c.adj=[...(c.adj||[]),o.why];saveCu()}}
-  if(o.pul&&o.t==='sell'&&g&&+x.pp>0)o.pp=+x.pp;if(xrAjOn(o)){if(+x.ajP>0)o.ajP=+x.ajP;if(+x.pp>0)o.pp=+x.pp;if(+x.ajT>0)o.ajT=Math.round(+x.ajT)}
+  if(o.pul&&o.t==='sell'&&g&&+x.pp>0)o.pp=+x.pp;if(xrAjOn(o)){if(+x.ajP>0)o.ajP=+x.ajP;if(+x.pp>0)o.pp=+x.pp;if(+x.ajT>0||ajPz(x)&&x.ajEach)Object.assign(o,ajFields(x))}
   if(g&&!x.pz&&+x.cnt>0)o.cnt=+x.cnt;
   // v130.8 خواسته صاحب اپ: فی قدیمی روی پیش‌نویس طلای خام به سند تازه منتقل نشود.
   if(g&&!gdNoFee(o.cat)){
@@ -469,7 +513,7 @@ ACT.xrSave=()=>{xrRead();const x=sv.qa.x;if(!x)return;const C=xrCalc(x,sv.rate),
   /* v96.1: آبشده ورودی = یک تکه با شناسه ثابت (pid)؛ آبشده خروجی می‌تواند به یک تکه وصل باشد (pc) — 15zz */if(abIn(o))o.pid=x.pid||'P'+(nid++);if(abOutX(o)&&x.pc)o.pc=x.pc;/* v96.4: مرجوعی وصل به کالای فروخته‌شده */if(o.cat==='مرجوعی'&&x.rf){o.rf=x.rf;if(+x.rfP>0){o.rfP=+x.rfP;if(x.rfI)o.rfI=x.rfI}}if(x.bc)o.bc=x.bc;/* v127.1 حواله طلا */if(g&&x.hv&&(x.t==='in'||x.t==='out')){o.hv=1;o.cuId=x.cuId;o.cuName=x.cuName||'';o.cat='حواله';o.pul=false}/* v126.7 امانت نزد مغازه (15zz-zzzz-zsg) */if(x.amn&&o.t==='sell'&&!o.pul)o.amn={...x.amn};
   if(x.i!=null)sv.xr[x.i]=o;else sv.xr.push(o);qaDone()};
 ACT.xrDel=()=>{const x=sv.qa.x;if(!x||x.i==null)return;const o=sv.xr.splice(x.i,1)[0];qaDone();toast('ردیف حذف شد','', 'بازگردانی',()=>{if(o){sv.xr.push(o);svKeep();svRe()}})};
-ACT.svXrEdit=d=>{const o=sv.xr[+d.i];if(!o)return;qaRead();xrStart({...o,w:o.w?String(o.w):'',q:o.q?String(o.q):'',i:+d.i});const q=$('qa');if(q)q.scrollIntoView({behavior:'smooth',block:'center'})};
+ACT.svXrEdit=d=>{const o=sv.xr[+d.i];if(!o)return;qaRead();xrStart({...o,...(xrAjOn(o)?{...ajEditFields(o),ajUnit:undefined}:{}),w:o.w?String(o.w):'',q:o.q?String(o.q):'',i:+d.i});const q=$('qa');if(q)q.scrollIntoView({behavior:'smooth',block:'center'})};
 /* ----- ردیف پول: دریافت یا پرداخت · نقد، کارتخوان، حواله (حساب‌های ما) یا حساب مشتری دیگر ----- */
 function pyLeft(p){const T=svTot(),r=T.total-svPaid(p.i),c=svCu();if(!r&&c&&!sv.items.length&&!(sv.xr||[]).length){const b=svCuBal(c).R-svPaid(p.i);return p.dir==='out'?Math.max(0,b):Math.max(0,-b)}return p.dir==='out'?Math.max(0,-r):Math.max(0,r)}
 function pyNew(m,o){const p={m,dir:'in',amount:0,q:'',tn:'',...(o||{})};if(m==='pos')p.dir='in';pyAcc(p);
@@ -601,7 +645,7 @@ const d6Cell=x=>{if(/مبلغ دستی/.test(x))return `<span class="d8c own"><b
   else if((m=x.match(/^(.*?)\s*([0-9۰-۹].*)$/))){l=m[1];v=m[2];if(!l)l=/عدد$/.test(v)?'تعداد':/گرم/.test(v)?'وزن':'مقدار'}
   else if((m=x.match(/^(آزمایشگاه|انگ|پیگیری)\s+(.+)$/))){l=m[1];v=m[2]}
   else return `<span class="d8c nt"><b>${x}</b></span>`;
-  return `<span class="d8c${l==='فی تمام‌شده هر گرم'?' gramFinal':''}${String(v).replace(/<[^>]*>/g,'').length>10?' w2':''}">${l?`<small>${l}</small>`:''}<b>${v}</b></span>`};
+  return `<span class="d8c${l.includes('تمام‌شده')?' gramFinal':''}${String(v).replace(/<[^>]*>/g,'').length>10?' w2':''}">${l?`<small>${l}</small>`:''}<b>${v}</b></span>`};
 const d6Spec=sub=>String(sub||'').split(' · ').map(x=>x.trim()).filter(Boolean).map(d6Cell).join('');
 /* اثر ردیف در یک قاب: برچسب طلبکاریم/بدهکاریم، عدد (در قاب جا می‌شود) و واحد */
 const d6Eff=(v,k)=>{if(!v)return '';k=k||'r';const n=balV(k,v);return `<span class="d6e ${v<0?'d':'c'}"><small>${ourLab(v)}</small><span class="fz"><b${fitS(n)}>${n}</b></span><i>${esc(k==='r'?'تومان':balU(k))}</i></span>`};
@@ -759,7 +803,8 @@ function svMoneyError(){
     if(!Number.isSafeInteger(+p.amount)||+p.amount===0)return 'مبلغ ردیف دریافت یا پرداخت '+fmt(i+1)+' را به تومان و بیشتر از صفر وارد کنید';
   }
   // v131.0 جلوگیری از محاسبه با مقدار خراب یا جمع ناامن ردیف‌ها
-  const invalidFee=row=>['ajP','ajT','fb','fs','ppT','amT'].some(k=>row[k]!=null&&(!Number.isFinite(+row[k])||+row[k]<0||+row[k]>Number.MAX_SAFE_INTEGER))||
+  const invalidFee=row=>ajBadCount(row)||(row.ajUnit!=null&&(!(row.cnt>0)||!Number.isSafeInteger(+row.ajUnit)||row.ajUnit<0||+row.ajT!==row.ajUnit*row.cnt))||
+    ['ajP','ajT','fb','fs','ppT','amT'].some(k=>row[k]!=null&&(!Number.isFinite(+row[k])||+row[k]<0||+row[k]>Number.MAX_SAFE_INTEGER))||
     (row.pp!=null&&!Number.isFinite(+row.pp));
   for(const [i,it] of sv.items.entries()){
     if(invalidFee(it))return 'اجرت، سود یا مبلغ کالای '+fmt(i+1)+' معتبر نیست';

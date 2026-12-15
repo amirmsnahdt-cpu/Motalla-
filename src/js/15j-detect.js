@@ -64,7 +64,7 @@ function dkFixed(d){const R=[];const fx=(id,t,ico,sub,cls,g)=>R.push({id,t,ico,s
   /* v61.62 (خواسته صاحب اپ): قلک — دقیقاً مثل پولی (طلا تحویل نمی‌شود، مبلغ و مانده طلا در حساب)، فقط با عنوان قلک */
   if(d==='sell'||d==='buy')fx('g:qlk','قلک','coin',d==='sell'?'فروش قلک · طلا تحویل نمی‌شود':'خرید قلک · طلا تحویل گرفته نمی‌شود','gd');
   xaSync();COINS().forEach(k=>fx('a:'+k,XA[k].t,'coin','سکه','gd','c'));
-  if(d==='sell'||d==='buy'||d==='swap')fx('g:pz','سکه پارسیان','coin',d==='sell'?'تعداد، وزن، اجرت و سود':'تعداد، وزن و مظنه خرید','gd','c');
+  if(['sell','buy','swap','in','out'].includes(d))fx('g:pz','سکه پارسیان','coin',d!=='buy'&&d!=='swap'?'تعداد، وزن، اجرت و سود':'تعداد، وزن و مظنه خرید','gd','c');
   /* v61.60 (خواسته صاحب اپ): پولی کردن سکه و ارز — جنس تحویل نمی‌شود؛ نرخ می‌گیرد، مبلغ و مانده همان جنس در حساب می‌ماند */
   if(d==='sell'||d==='buy')fx('p:c','پولی سکه','swap',d==='sell'?'سکه تحویل نمی‌شود · مبلغ و مانده سکه':'سکه تحویل گرفته نمی‌شود · مبلغ و مانده سکه','gd','c');
   FXS().forEach(k=>fx('a:'+k,XA[k].t,'usd','ارز','','f'));
@@ -223,7 +223,7 @@ ACT.dkF=d=>{qaRead();const a=sv.qa,D=a.d,[ty,v]=String(d.id).split(':');a.q='';a
     if(v==='ab'&&D==='sell'){qaNewCharges(a);delete a.sh;a.k='آبشده';a.ab=1;a.ay=750;a.pp=PROFIT_AB;a.mz='';a.mzk='';a.lab='';a.ang='';a.i=null;svKeep();qaRe('qW');return}
     if(v==='misc'&&D==='sell'){ACT.qaK({k:'متفرقه'});return}
     if(v==='pz'){if(D==='sell'){ACT.qaK({k:'سکه پارسیان'});Object.assign(sv.qa,{pz:1,cnt:'',ajP:'',ajT:''});svKeep();qaRe();return}
-      if(!dkRateOk())return;xrStart(xrNew(T,'gold',{cat:'پارسیان',pz:1,cnt:'',ay:BUY?735:750,fl:'gold',fd:D,...X}))/* v61.60: خرید پارسیان عیار ۷۳۵، مظنه خرید */;return}
+      if(BUY&&!dkRateOk())return;xrStart(xrNew(T,'gold',{cat:'پارسیان',pz:1,cnt:'',ay:BUY?735:750,fl:'gold',fd:D,...X}))/* v61.60: خرید پارسیان عیار ۷۳۵، مظنه خرید */;return}
     if(v==='pul'){if(!dkRateOk())return;xrStart(xrNew(D,'gold',{pul:true,pp:D==='sell'?PROFIT_AB:'',ay:750,fl:'gold',fd:D,cat:''}));return}
     if(v==='qlk'){if(!dkRateOk())return;xrStart(xrNew(D,'gold',{pul:true,pp:D==='sell'?PROFIT_AB:'',ay:750,fl:'gold',fd:D,cat:'قلک'}));return}
     if(BUY&&!dkRateOk())return;if(SW&&v==='misc'){xrStart(xrNew('buy','gold',{cat:'تعویض',ay:740,fl:'gold',fd:'swap'}));return}

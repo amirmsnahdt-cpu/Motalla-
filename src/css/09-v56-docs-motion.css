@@ -1002,7 +1002,7 @@ button.sssbtn svg{width:17px;height:17px}
 @media (prefers-reduced-motion:reduce){.c6l.anim .cbk{animation:none}}
 /* v61.24: کادر مبلغ خرید/تعویض قابل زدن (ویرایش مبلغ) */
 .stam.tap[data-act]{cursor:pointer;transition:transform .15s}.stam.tap[data-act]:active{transform:scale(.985)}
-.stam.tap[data-act] small::after{font-weight:600;}
+.stam.tap[data-act]>small::after{font-weight:600;}
 /* v61.28: پایین سند — کم‌جا، تفکیک روشن، رنگ هماهنگ (خواسته صاحب اپ):
    یک کارت سفید باریک: ردیف خانه‌های مانده (هر خانه کادر کم‌رنگ قرمز/آبی هم‌رنگ عددش: قرمز طلبکاریم، آبی بدهکاریم)
    + دکمه ثبت که کل پنلش هم‌رنگ جهت جمع سند است (قرمز طلبکاریم / آبی بدهکاریم / خاکستری بدون جمع). ارتفاع کل ≈ ۱۰۵px. */
@@ -2646,7 +2646,7 @@ button.py7b:active{background:color-mix(in srgb,var(--ink) 5%,transparent)}
 .stam{flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:3px 10px;padding:8px 12px 8px;border-radius:14px}
 .stam>small{flex:none;font-size:11px;line-height:1.5;padding:1px 9px;border-radius:999px;background:color-mix(in srgb,var(--mut) 12%,transparent)}
 .stam.d>small{background:color-mix(in srgb,var(--red) 11%,transparent)}.stam.c>small{background:color-mix(in srgb,var(--blu) 11%,transparent)}
-.stam.tap[data-act] small::after{content:"";display:inline-block;width:10px;height:10px;margin-inline-start:5px;vertical-align:-1px;opacity:.75;background:currentColor;
+.stam.tap[data-act]>small::after{content:"";display:inline-block;width:10px;height:10px;margin-inline-start:5px;vertical-align:-1px;opacity:.75;background:currentColor;
   -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 20h4L19 9l-4-4L4 16z'/%3E%3C/svg%3E") center/contain no-repeat;
   mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 20h4L19 9l-4-4L4 16z'/%3E%3C/svg%3E") center/contain no-repeat}
 .stam .fz{flex:1 1 0;--fmax:20px;text-align:left}.stam .fz>b{line-height:1.2}
@@ -8949,3 +8949,14 @@ html[data-theme=dark] .sqhero{background:linear-gradient(125deg,#1d47a9,#112d6b)
 .tradeRow b{display:block;font-size:14px}
 .tradeRow b small{font-size:10px}
 .tradeRow .i,.myTrade p{color:var(--mut)}
+/* v131.2 خواسته صاحب اپ، انتخاب مبنای اجرت زیر ورودی تومان */
+#qa .ajEach{display:flex;align-items:center;text-align:right;gap:8px;width:100%;min-height:44px;padding:7px 10px;border-radius:13px;border:1px solid #8794ab45;background:var(--card);color:var(--ink);font-size:13px;font-weight:800}
+#qa .ajEach i{display:grid;place-items:center;flex:none;width:21px;height:21px;border-radius:7px;border:1.6px solid var(--mut)}
+#qa .ajEach small{margin-inline-start:auto;color:var(--mut);font-weight:700}
+#qa .ajEach[aria-checked=true]{color:var(--blu);background:color-mix(in srgb,var(--blu) 8%,var(--card))}
+#qa .ajEach[aria-checked=true] i{border-color:var(--blu);background:var(--blu);color:white}
+#qa .stam .ajCost{display:flex;align-items:center;gap:8px;flex-basis:100%;margin-top:5px;border-top:1px solid var(--line);padding-top:6px;color:var(--ink);text-align:start}
+#qa .ajCost .i{flex:none;color:var(--mut);width:16px}
+#qa .ajCost span{flex:1;min-width:0}
+#qa .ajCost small{display:inline;font-size:10px;font-weight:700;color:var(--mut)}
+#qa .ajCost b{display:block;font-size:13px;font-weight:900;overflow-wrap:anywhere}

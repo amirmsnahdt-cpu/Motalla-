@@ -202,19 +202,19 @@ const dtT=v=>fmt(Math.round(+v||0))+' تومان';
    بقیه (مظنه، بهای طلا، مالیات، آزمایشگاه، انگ…) بعد از مبلغ */
 function itDet(it,rate,tax,saved){const c=saved&&it.tot!=null?{gold:+it.gold||0,aj:+it.ajv||0,pr:+it.prv||0,tax:+it.taxv||0,tot:+it.tot||0,fx:+it.amT>0?1:0}:itCalc(it,rate,tax),r=+it.mz?(+it.mz)/MZK:(+rate||0),ay=+it.ay||750,w=+it.w||0,J=ajPT(it);
   return ['تشخیص: فروش'+(it.sh===1?' شرطی':''),'شرح: '+esc(it.k||'کالا')+esc(dsP(it)),'وزن: '+wFmt(w)+' گرم',shAyL(it)||'عیار: '+toFa(ay),
-    !it.ab&&J.T?'فی: '+dtT(J.T):'',!it.ab&&J.P?'٪ اجرت: '+toFa(J.P)+'٪'+(c.aj?' = '+dtT(Math.round((c.gold||0)*J.P/100)):''):'',!it.ab&&!J.P&&!J.T?'اجرت: ۰':'',
+    !it.ab&&J.T?'اجرت تومانی: '+ajExpr(it,J.T):'',!it.ab&&J.P?'٪ اجرت: '+toFa(J.P)+'٪'+(c.aj?' = '+dtT(Math.round((c.gold||0)*J.P/100)):''):'',!it.ab&&!J.P&&!J.T?'اجرت: ۰':'',
     r?'قیمت طلا: '+dtT(r):'',r?'عیار قیمت: '+toFa(750):'','٪ سود: '+prLab(it)+(c.pr&&(+it.pp||!+it.ppT)?' = '+dtT(c.pr):''),
-    +it.cnt?'تعداد: '+qFmt(it.cnt)+' عدد':'','وزن ۷۵۰: '+wFmt(Math.round(w*ay/750*1000)/1000)+' گرم','مبلغ: '+dtT(c.tot),c.fx?'مبلغ دستی':'',
+    +it.cnt?'تعداد: '+qFmt(it.cnt)+' عدد':'','وزن ۷۵۰: '+wFmt(Math.round(w*ay/750*1000)/1000)+' گرم','مبلغ: '+dtT(c.tot),+it.cnt?ajCostText(c.tot,w,it.cnt):'',c.fx?'مبلغ دستی':'',
     r?'مظنه: '+fmt(Math.round(r*MZK))+' تومان':'',c.gold?'بهای طلا: '+dtT(c.gold):'',c.tax?'مالیات: '+dtT(c.tax):'',shEff(it),
     it.lab?'آزمایشگاه '+esc(it.lab):'',it.ang?'انگ '+esc(it.ang):''].filter(Boolean).join(' · ')}
 function xrDet(x,C,rate){const g=x.a==='gold',m=x.t==='sell'||x.t==='buy',u=g?'گرم':((XA[x.a]||{}).u||'واحد'),ay=+x.ay||750,q=C.q!=null?C.q:x.q750!=null?+x.q750:(g?Math.round((+C.n||0)*ay/750*1000)/1000:C.n),r=+x.mz?(+x.mz)/MZK:(+rate||0),aj=C.q0!=null;
-  const nm={sell:'فروش',buy:'خرید',in:'دریافت',out:'پرداخت (تحویل)'}[x.t]||x.t,kn=g?(x.ga?xrLab(x):x.hv?(x.t==='in'?'حواله طلا به «':'حواله طلا از «')+(x.cuName||'')+'»':x.cat||'متفرقه'):((XA[x.a]||{t:x.a}).t);
+  const cost=xrCost(x,C,rate),nm={sell:'فروش',buy:'خرید',in:'دریافت',out:'پرداخت (تحویل)'}[x.t]||x.t,kn=g?(x.ga?xrLab(x):x.hv?(x.t==='in'?'حواله طلا به «':'حواله طلا از «')+(x.cuName||'')+'»':x.cat||'متفرقه'):((XA[x.a]||{t:x.a}).t);
   /* قیمت طلا: با مظنه = هر گرم ۱۸ و عیار قیمت ۷۵۰؛ نرخ دستی هر گرم = همان نرخ با عیار خود ردیف */
   const pM=g&&(x.pgM||!r),rates=xrGramRates(x,C,rate),pr=rates?rates.raw:pM?+C.pg||0:r;
   return ['تشخیص: '+nm+(x.pul?' پولی':''),'شرح: '+esc(kn)+esc(dsP(x)),
     g?(x.pz&&+x.cnt?'وزن کل: ':'وزن: ')+wFmt(C.n)+' گرم':'مقدار: '+qFmt(C.n)+' '+u,g?(shAyL(x)||'عیار: '+toFa(ay)):'',
     /* v115.6 (صاحب اپ: «محاسبات ۷۴۰ باید در جزئیات باشه»): خروج متفرقه با عیار ۷۵۰ (حساب ذوب) — معادل همان وزن با عیار ۷۴۰ هم دیده شود */g&&x.t==='out'&&(x.cat||'متفرقه')==='متفرقه'&&ay===750&&+C.n?'با عیار ۷۴۰: '+wFmt(Math.round(C.n*740/750*1000)/1000)+' گرم ۷۵۰':'',
-    aj&&!m&&C.amount?'فی: '+dtT(C.amount):'',aj&&+x.ajP?'٪ اجرت: '+toFa(String(+x.ajP))+'٪'+(C.ajg?' = '+wFmt(C.ajg)+' گرم':''):'',
+    aj&&!m&&C.amount?'اجرت تومانی: '+ajExpr(x,C.amount):'',aj&&+x.ajP?'٪ اجرت: '+toFa(String(+x.ajP))+'٪'+(C.ajg?' = '+wFmt(C.ajg)+' گرم':''):'',
     m&&g&&pr?(rates?'فی خام هر گرم: ':'قیمت طلا: ')+dtT(pr):'',m&&g&&pr?'عیار قیمت: '+toFa(pM?ay:750):'',m&&!g?'فی هر '+u+': '+dtT(C.pg):'',
     x.pul&&x.t==='sell'&&+x.pp?'٪ سود: '+toFa(String(+x.pp))+'٪'+(C.prT?' = '+dtT(C.prT):''):'',aj&&+x.pp?'٪ سود: '+toFa(String(+x.pp))+'٪'+(C.prg?' = '+wFmt(C.prg)+' گرم':''):'',+x.cnt?'تعداد: '+qFmt(x.cnt)+' عدد':'',
     rates&&rates.manual&&rates.pp&&rates.raw&&rates.withProfit!==rates.final?'فی طبق درصد سود: '+dtT(rates.withProfit):'',
@@ -222,6 +222,9 @@ function xrDet(x,C,rate){const g=x.a==='gold',m=x.t==='sell'||x.t==='buy',u=g?'�
     g?'وزن ۷۵۰: '+wFmt(C.q0!=null?C.q0:q)+' گرم':'',
     m?'مبلغ: '+dtT(C.amount):'',!m&&C.amount&&!aj?'مبلغ: '+dtT(C.amount)+' '+ourLab(xrR(x,C.amount)):'',C.fx||(+x.amT>0&&!+x.am)?'مبلغ دستی':'',
     m&&g&&r&&!pM?'مظنه: '+fmt(Math.round(r*MZK))+' تومان':'',
+    cost?'وزن تمام‌شده: '+wFmt(cost.g)+' گرم':'',
+    cost?.sum?'معادل با نرخ سند: '+dtT(cost.sum)+' · '+ajCostText(cost.sum,C.n,x.cnt):'',
+    aj&&!m&&C.amount?'اثر بر تومان: '+dtT(C.amount)+' '+ourLab(xrR(x,C.amount)):'',
     C.e?'اثر بر '+(g?'طلا':esc((XA[x.a]||{t:x.a}).t))+': '+(g?wFmt(Math.abs(C.e))+' گرم ۱۸':qFmt(Math.abs(C.e))+' '+u)+' '+ourLab(C.e):'',shEff(x),
     x.lab?'آزمایشگاه '+esc(x.lab):'',x.ang?'انگ '+esc(x.ang):'',x.note?'توضیح: '+esc(x.note):''].filter(Boolean).join(' · ')}
 function pyDet(p,txId){const s=pyDet0(p,txId),w=pyAtTx(p);return w?(s?w+' · '+s:w):s}

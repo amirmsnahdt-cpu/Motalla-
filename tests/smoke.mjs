@@ -60,6 +60,55 @@ try {
     }
     if(pair(s,new Map([[2,{src:'bank'}]])).length!==2)throw Error('wd mixed allocation');
   });
+  // v131.2 خواسته صاحب اپ، اجرت هر عدد، مانده دوگانه و حفظ مبلغ سند قبلی
+  if(!STYLES)await page.evaluate(()=>{
+    const keep=sv,start=custs.length,ok=(v,k)=>{if(!v)throw Error('counted fee '+k)};
+    try{
+      const c={id:'fee142',grp:'همکار',name:'آزمایشی',txs:[]},cat='دستبند چرم';
+      custs.push(c);sv=svBlank(c.id);sv.rate=24544000;
+      const x=xrNew('in','gold',{cat,w:40.45,ay:750,cnt:380,ajP:9,ajT:400});
+      const C=xrCalc(x,sv.rate);
+      ok(C.amount===152000&&C.ajg===3.641&&C.e===44.091,'receipt');
+      ok(xrCalc({...x,ajT:400000},0).amount===152000000,'large fee');
+      ok(xrCalc({...x,t:'out'},0).e===-44.091,'out');
+      ok(xrCalc({...x,ay:735},0).q0===39.641,'purity');
+      const o={...x,...ajFields(x)};delete o.ajEach;sv.xr=[o];
+      ok(!svMoneyError()&&svTot().rest===-152000,'receipt balance');
+      const {t}=svDraftTx();t.id=142;c.txs.push(t);
+      ok(txD(t).r===152000&&txD(t).g===44.091,'customer balance');
+      const sum=1082321504,det=xrDet(t.xr[0],{...C,q:undefined},t.rate);
+      ok(xrCost(t.xr[0],t.xr[0],t.rate).sum===sum&&det.includes(fmt(sum))&&det.includes('تمام‌شده هر عدد')&&rpPctL(t).includes(fmt(152000)),'cost');
+      ok(!xrCost(o,C,0).sum,'no rate');
+      const print=invDoc(c,t);
+      ok(print.includes(fmt(152000))&&print.includes(qFmt(380)+' عدد'),'printed amount and quantity');
+      const parsian={...t.xr[0],pz:1,cat:'پارسیان',t:'buy',w:2,n:2,cnt:5,amount:50000000};
+      c.txs.push({...t,id:143,xr:[parsian]});
+      const fi=rpFeeIn().get('سکه پارسیان');
+      ok(fi.w&&fi.l===25000000,'parsian stock in grams');
+      c.txs.pop();
+      ok(Math.round(rpFeeIn().get(cat).l)===Math.round(sum/40.45),'stock cost per gram');
+      sv=invSv(c,t);
+      ok(svTot().rest===-152000&&ajEditFields(sv.xr[0]).ajT===400,'reload');
+      sv.xr.push({...o,t:'out'});
+      ok(!svTot().rest&&!svTot().ge,'opposite rows');
+      const old={...o,ajUnit:undefined,ajT:400};
+      ok(xrCalc(old,0).amount===400&&ajFields({...old,...ajEditFields(old)}).ajT===400,'old total');
+      const a={k:cat,w:2,ay:750,cnt:380,ajP:9,ajT:400,pp:7};
+      const sale=qaIt(a),calc=itCalc(sale,1000000,true);
+      ok(sale.ajT===152000&&calc.aj===332000&&calc.pr===163240&&calc.tax===49524&&calc.tot===2544764,'sale tax');
+      const edit={...sale,...ajEditFields(sale),amT:123456};
+      stCountSet(edit)('380');ok(edit.amT===123456,'unchanged manual total');
+      stCountSet(edit)('381');ok(!edit.amT&&qaIt(edit).ajT===152400,'recount');
+      ok(qaIt({...a,cnt:'',k:'متفرقه'}).ajT===400,'weight only');
+      for(const ajEach of [undefined,true,false]){
+        const pz={...a,pz:1,k:'سکه پارسیان',ajEach},price=ajEach?152000:400;
+        ok(qaIt(pz).ajT===price&&xrCalc(xrNew('in','gold',{...pz,cat:'پارسیان'}),0).amount===price,'parsian');
+        ok(qaIt({...pz,...ajEditFields(qaIt(pz))}).ajT===price,'parsian edit');
+      }
+      for(const cnt of [0.5,-1,Number.MAX_SAFE_INTEGER])ok(ajInputError({...a,cnt}),'unsafe');
+      sv.items=[{...sale,cnt:37}];ok(svMoneyError(),'stale total');
+    }finally{custs.splice(start);sv=keep;memoClear()}
+  });
   // v131.1 خواسته صاحب اپ: گروه مشتری، تاریخ دقیق، سند مختلط و کلید گزارش شخصی
   if(!STYLES)await page.evaluate(()=>{
     const today=todayISO(),later=isoAdd(today,2),start=custs.length,at=ns(),me=ME;

@@ -276,9 +276,9 @@ function rpAvgG(T,ff,tt){const D=T.filter(x=>x.date).sort((a,b)=>String(a.date).
   tot+=cur*(dd(prev,e0)+1);const n=dd(s0,e0)+1;return {v:Math.round(tot/n*1000)/1000,n}}
 /* «چاپ درصدها در ردیف جدا»: زیر هر سند، هر کالا با وزن، عیار، اجرت (٪ و تومانی) و سود */
 function rpPctL(t){if(!t||t.type!=='inv')return '';const L=[],P=v=>toFa(String(Math.round(v*100)/100))+'٪';
-  (t.items||[]).forEach(it=>{if(!it)return;const J=ajPT(it),a=[J.P?'اجرت '+P(J.P):'',J.T?'اجرت '+fmt(Math.round(J.T))+' تومان':'',+it.pp?'سود '+P(+it.pp):'',+it.ppT?'سود '+fmt(Math.round(+it.ppT))+' تومان':''].filter(Boolean);
+  (t.items||[]).forEach(it=>{if(!it)return;const J=ajPT(it),a=[J.P?'اجرت '+P(J.P):'',J.T?'اجرت '+ajExpr(it,J.T):'',+it.cnt?ajCostText(it.tot,it.w,it.cnt):'',+it.pp?'سود '+P(+it.pp):'',+it.ppT?'سود '+fmt(Math.round(+it.ppT))+' تومان':''].filter(Boolean);
     L.push([it.ab?'آبشده':(it.k||'کالا'),wFmt(+it.w||0)+' گرم',+it.ay&&+it.ay!==750?'عیار '+toFa(it.ay):'',...a].filter(Boolean).join(' · '))});
-  (t.xr||[]).forEach(x=>{if(!x||x.a!=='gold'||!(+x.ajP||+x.ajT||+x.pp))return;L.push([xrLab(x),wFmt(xrWt(x))+' گرم',+x.ajP?'اجرت '+P(+x.ajP):'',+x.ajT?'اجرت '+fmt(Math.round(+x.ajT))+' تومان':'',+x.pp?'سود '+P(+x.pp):''].filter(Boolean).join(' · '))});
+  (t.xr||[]).forEach(x=>{if(!x||x.a!=='gold'||!(+x.ajP||+x.ajT||+x.pp||+x.cnt&&xrAjOn(x)))return;const cost=xrCost(x,x,t.rate);L.push([xrLab(x),wFmt(xrWt(x))+' گرم',+x.ajP?'اجرت '+P(+x.ajP):'',+x.ajT?'اجرت '+ajExpr(x,x.ajT):'',cost?'وزن تمام‌شده '+wFmt(cost.g)+' گرم':'',cost?.sum?ajCostText(cost.sum,xrWt(x),x.cnt):'',+x.pp?'سود '+P(+x.pp):''].filter(Boolean).join(' · '))});
   return L.map(l=>`<div class="rpmp">${ic('ring')}<span>${esc(l)}</span></div>`).join('')}
 /* «در حواله، اسم شخص مقابل را بیاور»: حواله‌ها، کارتخوان/حواله بانکی، واریزی و طرف دوم حواله با نام طرف */
 function rpCpL(c,t){if(!t||t.type!=='inv')return '';const nm=id=>{const x=custs.find(z=>String(z.id)===String(id));return x?cuName(x):''},L=[];
@@ -291,8 +291,9 @@ function rpLastMove(cut){const M=new Map(),set=(k,d)=>{if(k&&d&&(!M.has(k)||M.ge
    کالای فی‌دار (فی خرید fb: تا ۱۰۰ = درصد، بیشتر = تومان هر گرم)؛ بقیه قیمت خرید هر گرم (وزن خام) یا هر عدد (سکه، ارز، غیر طلا) = مبلغ ÷ مقدار */
 function rpFeeIn(cut){const M=new Map(),put=(k,o)=>{if(!k)return;let z=M.get(k);if(!z)M.set(k,z={f:[],p:[]});(o.f?z.f:z.p).push(o)};
   for(const c of custs){if(!c||c.del||c.sys)continue;for(const t of c.txs||[]){if(!t||t.del||t.type!=='inv'||(cut&&(!t.date||t.date>cut)))continue;const at=String(t.date||'')+'|'+String(t.at0||t.at||'');
-    (t.xr||[]).forEach(x=>{if(!x||x.pul||rpPv(x)||!(x.t==='buy'||x.t==='in'))return;let k,q;if(x.a==='gold'){k=x.pz?'سکه پارسیان':!x.cat||x.cat==='تعویض'||x.cat==='مرجوعی'?'متفرقه':x.cat==='آبشده'&&x.sh===1?STK_SH:x.cat;q=x.pz&&+x.cnt?+x.cnt:xrWt(x)}else{k=x.a;q=parseFloat(x.q)||0}
-      if(!(q>0))return;const isW=x.a==='gold'&&!(x.pz&&+x.cnt);/* v130.8 خواسته صاحب اپ: فی ثابت قدیمی جای مبلغ واقعی خرید خام را نگیرد */if(+x.fb>0&&x.a==='gold'&&!x.pz&&!gdNoFee(k))put(k,{f:1,v:+x.fb,q,at});else if(x.t==='buy'&&+x.amount>0)put(k,{v:+x.amount/q,a:+x.amount,q,at,w:isW})})}}
+    (t.xr||[]).forEach(x=>{if(!x||x.pul||rpPv(x)||!(x.t==='buy'||x.t==='in'))return;let k,q;if(x.a==='gold'){k=x.pz?'سکه پارسیان':!x.cat||x.cat==='تعویض'||x.cat==='مرجوعی'?'متفرقه':x.cat==='آبشده'&&x.sh===1?STK_SH:x.cat;q=xrWt(x)}else{k=x.a;q=parseFloat(x.q)||0}
+      if(!(q>0))return;const isW=x.a==='gold';/* v131.2 ارزش موجودی طلا از جمله پارسیان بر حسب گرم است. *//* v130.8 خواسته صاحب اپ: فی ثابت قدیمی جای مبلغ واقعی خرید خام را نگیرد */if(+x.fb>0&&x.a==='gold'&&!x.pz&&!gdNoFee(k))put(k,{f:1,v:+x.fb,q,at});else if(x.t==='buy'&&+x.amount>0)put(k,{v:+x.amount/q,a:+x.amount,q,at,w:isW});
+      else if(isW&&+x.cnt>0){const cost=xrCost(x,x,t.rate);if(cost?.sum)put(k,{v:cost.sum/q,a:cost.sum,q,at,w:true})}})}}
   const R=new Map();M.forEach((z,k)=>{const L=z.f.length?z.f:z.p;if(!L.length)return;const last=L.reduce((a,b)=>b.at>a.at?b:a),f=!!z.f.length,tq=L.reduce((s,o)=>s+o.q,0);
     R.set(k,{f,w:!f&&!!L[0].w,a:f?L.reduce((s,o)=>s+o.v*o.q,0)/tq:L.reduce((s,o)=>s+o.a,0)/tq,l:last.v,n:L.length})});return R}
 const rpFeeTx=(o,v)=>o.f?(v<=100?toFa(String(Math.round(v*100)/100))+'٪':fmt(Math.round(v))+' تومان هر گرم'):(o.w?'هر گرم ':'هر عدد ')+fmt(Math.round(v));
