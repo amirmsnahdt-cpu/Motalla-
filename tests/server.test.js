@@ -822,3 +822,42 @@ test('چاپ دوباره سند ۴۱۰۸ پس از همگام‌سازی نسخ
   const repeat=await api('/api/invoice-number',{method:'POST',token:admin,body:{cu:id,tx:556,no:4108}});
   assert.deepEqual(repeat.j,first.j);
 });
+
+test('گزارش شخصی به ثبت‌کننده، روز سند و دسترسی مشتریان محدود است',async()=>{
+  const day='2026-03-20',id='my-trade-customer',perms=['debt','v2','v3','v4'];
+  const create=async username=>{
+    const body={username,name:'کاربر گزارش',perms,password:'secret123'};
+    const a=await api('/api/users',{method:'POST',token:admin,body});
+    assert.equal(a.status,200);
+    return a.j.user.id
+  };
+  const uid=await create('trader141');
+  const token=(await api('/api/login',{method:'POST',body:{username:'trader141',password:'secret123'}})).j.token;
+  const report=token=>api('/api/my-trades',{method:'POST',token,body:{day,customers:[id,id],uid:999}});
+  const t={type:'inv',date:day,by:'کاربر گزارش',items:[{tot:100}]};
+  const data={id,name:'آزمایشی',grp:'مشتری',txs:[
+    {...t,id:1,authorId:uid,by:'نام قدیمی',del:true},
+    {...t,id:2,by:'ویرایشگر',edOf:1},
+    {...t,id:3,authorId:999},
+    {...t,id:4,date:'2026-03-19'},
+    {...t,id:5,draft:true},
+    {...t,id:6},
+    {...t,id:7,lk:{cu:'other'}},
+    {...t,id:8,by0:'ثبت کننده دیگر'}
+  ]};
+  const sync=await api('/api/sync',{method:'POST',token:admin,body:{changes:[{coll:'custs',id,data}]}});
+  assert.equal(sync.status,200);
+  assert.equal((await report(viewer)).status,403);
+  assert.deepEqual((await report(token)).j.docs,[[id,'2'],[id,'6']]);
+  const changed={...data,txs:data.txs.map(t=>t.id===3?{...t,authorId:uid}:t)};
+  const edit=await api('/api/sync',{method:'POST',token,body:{changes:[{coll:'custs',id,base:data,data:changed}]}});
+  assert.equal(edit.j.rejected.length,1);
+  assert.deepEqual((await report(token)).j.docs,[[id,'2'],[id,'6']]);
+  await create('trader142');
+  const same=await report(token);
+  assert.deepEqual(same.j.docs,[[id,'2']]);
+  assert.equal(same.j.ambiguous,true);
+  const off=await api('/api/users/'+uid,{method:'PATCH',token:admin,body:{perms:[...perms,'x:myTrade']}});
+  assert.equal(off.status,200);
+  assert.equal((await report(token)).status,403);
+});

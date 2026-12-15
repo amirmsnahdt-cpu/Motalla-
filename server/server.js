@@ -384,6 +384,16 @@ function guardDoc(user, P, coll, theirs, merged) {
   /* v126.6: ساختن حساب تازه از نوعی که برای این کاربر بسته است (یا عوض کردن نوع حساب به آن) — کلید پنهان x:add.<کد>.
      «مشتری» و بی‌گروه این‌جا نیست: حسابی که ثبت واریزی خودش می‌سازد هم همین نوع است (آن را «ثبت واریزی» تعیین می‌کند؛ برنامه دکمه‌ها را می‌بندد) */
   if (coll === 'custs' && isObj(merged) && !merged.sys && !merged.del) {
+    // v131.1 خواسته صاحب اپ: شناسه ثبت‌کننده در گزارش شخصی قابل انتقال به همکار نیست.
+    if (Array.isArray(merged.txs)) {
+      const prior = new Map((Array.isArray(theirs?.txs) ? theirs.txs : []).filter(isObj).map(t => [sv(t.id), t]));
+      for (const t of merged.txs) {
+        if (!isObj(t) || t.type !== 'inv') continue;
+        const old = prior.get(sv(t.id));
+        if (old && !eq(old.authorId ?? null, t.authorId ?? null)) return 'ثبت‌کنندهٔ سند را نمی‌توان تغییر داد';
+        if (!old && t.authorId != null && t.edOf == null && sv(t.authorId) !== sv(user.id)) return 'ثبت سند به نام همکار مجاز نیست';
+      }
+    }
     if (!P.has('cuEd') && !eq(theirs?.goldPickup||null,merged.goldPickup||null)) return 'اجازهٔ تغییر نوبت تحویل ندارید';
     if (!P.has('cuEd') && !eq(theirs?.collectBy||null,merged.collectBy||null)) return 'اجازهٔ تغییر تاریخ تسویه ندارید';
     const g = sv(merged.grp).trim(), k = ADDK[g];
@@ -439,6 +449,37 @@ const printConflict = db.prepare(`SELECT 1 FROM docs d, json_each(d.data,'$.txs'
  AND CAST(json_extract(t.value,'$.no') AS INTEGER)=? AND NOT (d.id=? AND CAST(json_extract(t.value,'$.id') AS TEXT)=?)
  AND NOT coalesce(json_extract(t.value,'$.del'),0) AND json_extract(t.value,'$.lk') IS NULL
  AND NOT coalesce(json_extract(t.value,'$.bd'),0) LIMIT 1`);
+// v131.1 خواسته صاحب اپ: گزارش شخصی فقط برای صاحب نشست و گروه‌های مجاز.
+// فهرست شناسه‌های مجاز برمی‌گردد تا محاسبه و نمایش با ردیف‌های خود برنامه یکی باشد.
+const tradeCfg = db.prepare("SELECT json_extract(data,'$.gac') AS groups FROM docs WHERE coll='custs' AND deleted=0 AND json_extract(data,'$.sys')='cfg' AND NOT coalesce(json_extract(data,'$.del'),0) LIMIT 1");
+function myTradeIds(me, day, customers) {
+  const hidden = me.role === 'admin' ? {} : JSON.parse(tradeCfg.get()?.groups || '{}');
+  const unique = q.users.all().filter(u => u.name.trim() === me.name.trim()).length === 1;
+  const docs = [];
+  for (const id of new Set(customers.map(String))) {
+    const row = q.getDoc.get('custs',id);
+    if (!row || row.deleted) continue;
+    const c = JSON.parse(row.data);
+    if (!c || c.del || c.sys || c.grp === 'بانک' || !Array.isArray(c.txs)) continue;
+    const blocked = hidden[c.grp || '-'];
+    if (Array.isArray(blocked) && blocked.map(Number).includes(me.id)) continue;
+    const txs = new Map(c.txs.filter(isObj).map(t => [String(t.id), t]));
+    for (const t of txs.values()) {
+      if (t.date !== day || t.del || t.draft || t.lk || t.bd || t.pd || t.bl || !['inv','sell','buy'].includes(t.type)) continue;
+      let first = t;
+      const seen = new Set();
+      while (first && first.edOf != null && !seen.has(first)) {
+        seen.add(first);
+        first = txs.get(String(first.edOf));
+      }
+      if (first && seen.has(first)) continue;
+      const owner = first?.authorId ?? t.authorId;
+      const name = first?.by0 || first?.by || t.by0;
+      if (owner != null ? String(owner) === String(me.id) : unique && name && String(name).trim() === me.name.trim()) docs.push([id,String(t.id)]);
+    }
+  }
+  return { uid:me.id, docs, ambiguous:!unique };
+}
 function printNumber(me,b) {
   return tx(() => {
     if (b.ref) {
@@ -956,6 +997,12 @@ async function handle(req, res) {
     return bad(res,403,'دسترسی ندارید');
   }
   if (p === '/api/gold' && req.method === 'GET') { const g = await goldGet(); return g ? send(res, 200, g) : bad(res, 503, 'قیمت بازار الان در دسترس نیست'); }
+  if (p === '/api/my-trades' && req.method === 'POST') {
+    if (!hasPerm(me,'debt') || (me.role !== 'admin' && userPerms(me).includes('x:myTrade'))) return bad(res,403,'دسترسی گزارش شخصی فعال نیست');
+    const {day, customers} = await readBody(req, 250000);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || !Array.isArray(customers) || customers.length > 10000) return bad(res,400,'تاریخ یا فهرست حساب معتبر نیست');
+    return send(res,200,myTradeIds(me,day,customers));
+  }
   if (p === '/api/me' && req.method === 'GET') return send(res, 200, { user: pubUser(me), app: APP_VER });
   if (p === '/api/logout' && req.method === 'POST') { q.delSession.run(a.tokenHash); return send(res, 200, { ok: true }); }
   /* کلید ورود با اثر انگشت برای همین گوشی (نشست فعلی لازم است)؛ کلید قبلی همین گوشی جداگانه با revoke پاک می‌شود */

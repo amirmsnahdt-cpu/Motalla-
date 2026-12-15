@@ -60,6 +60,34 @@ try {
     }
     if(pair(s,new Map([[2,{src:'bank'}]])).length!==2)throw Error('wd mixed allocation');
   });
+  // v131.1 خواسته صاحب اپ: گروه مشتری، تاریخ دقیق، سند مختلط و کلید گزارش شخصی
+  if(!STYLES)await page.evaluate(()=>{
+    const today=todayISO(),later=isoAdd(today,2),start=custs.length,at=ns(),me=ME;
+    try{
+      for(const [i,day] of [today,today,later,'',today].entries()){
+        const t={id:100+i,type:'inv',no:100+i,ge:1.75,date:today,at,total:250,items:[{tot:450}],xr:[{t:'buy',a:'gold',amount:150}],disc:50,pays:[]};
+        const c={id:'follow'+i,name:'آزمایشی '+i,grp:i===4?'همکار':'مشتری',txs:[t]};
+        if(day){c.collectBy={day,orig:{r:at}};c.goldPickup={day,tx:t.id}}
+        custs.push(c)
+      }
+      memoClear();
+      const test=a=>String(a.c.id).startsWith('follow');
+      for(const rows of [pickupList().filter(test),dueList('r').filter(test)]){
+        if(rows.length!==4||rows[3].kind!=='none'||rows[2].day!==later||rows.some(a=>a.c.grp==='همکار'))throw Error('customer dates');
+        if((followByDay(rows,()=>'', '').match(/fday followHead/g)||[]).length!==3)throw Error('date sections');
+        followDay=today;if(rows.filter(a=>followMatch(a,'all')).length!==2)throw Error('exact date');followDay=''
+      }
+      if(homeDeadlines().some(a=>test(a)&&a.c.grp==='همکار'))throw Error('colleague alert');
+      const mixed={...custs[start],txs:[{...custs[start].txs[0],ge:-1}]};
+      if(dueInfo(mixed,{R:-250,G:-1},false,'g').day)throw Error('cash date applied to gold');
+      const trade=myTradeRows(today,new Set([JSON.stringify(['follow0','100'])]));
+      if(trade.length!==1||trade[0].s!==400||trade[0].b!==150)throw Error('personal trade totals');
+      ME={...me,role:'staff',perms:['debt','v2','v3','v4']};
+      if(!myTradeAllowed()||!myTradeActions().includes('data-act="myTrade"'))throw Error('own report without general reports');
+      ME.perms.push('x:myTrade');
+      if(myTradeAllowed()||myTradeActions().includes('data-act="myTrade"'))throw Error('hidden trade report');
+    }finally{custs.splice(start);ME=me;followDay='';memoClear()}
+  });
   // v131.0 خواسته صاحب اپ: فی و اجرت دستی، مالیات و مانده پس از ذخیره و باز کردن سند
   if(!STYLES)await page.evaluate(()=>{
     const keep=sv,scan=SCN,c={id:'fee131',name:'آزمایشی',grp:'مشتری',txs:[]},cat='دستبند';

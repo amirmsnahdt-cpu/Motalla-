@@ -28,6 +28,8 @@ function permX(a){a=Array.isArray(a)?a.slice():['add','edit','split','track','cl
 /* v124.0 (صاحب اپ: «بخش‌های داخل نوار ابزار پایین هم می‌خواهم دسترسی بدهم»): بخش‌های داخل هر زبانه = کلید «پنهان» x:…
    (نبودن کلید = می‌بیند؛ کاربرهای قبلی و کارمند تازه همه را می‌بینند تا مدیر خاموش کند؛ سرور فقط نگه می‌دارد). [کلید، عنوان، توضیح، زبانه] */
 const PXK=()=>[['x:dep','واریزی‌ها و لیست‌های روز','جمع و ردیف واریزی‌های خانه، صفحه لیست‌ها و جستجوی واریزی','home'],
+  // v131.1 خواسته صاحب اپ: مستقل از گزارش‌های عمومی
+  ['x:myTrade','خرید و فروش من','فقط سندهای ثبت‌شده توسط این کاربر، امروز و روزهای قبل','debt'],
   ['x:cuSum','جمع طلب و بدهی حساب‌ها','کارت جمع بالای فهرست و جمع‌های پنجره فیلتر','debt'],
   ['x:bkSum','جمع موجودی بانک‌ها','کارت جمع بالای زبانه بانک و جمع‌های فیلتر','bank'],
   ['x:hAll','کار همه همکاران','خاموش = فقط کارهای خود همین کاربر دیده می‌شود','hist'],
@@ -153,6 +155,7 @@ async function syncNow(){if(!TOKEN||!SY.boot)return;if(typeof whHeld==='function
 /* نقش یا دسترسی‌های این کاربر روی سرور عوض شد → فوراً در برنامه اعمال کن */
 function meUpdate(u){if(!ME||!u||u.id!==ME.id)return;const k=x=>JSON.stringify([x.role,(x.perms||[]).slice().sort()]);if(k(ME)===k(u)){if(ME.name!==u.name||(ME.av||'')!==(u.av||'')){ME={...ME,...u};rawSet('m_me',ME);user=ME.name;try{remoteRefresh()}catch(e){}}return}
   const was=ME.role,hadAtt=can('att'),hadPrintSettings=can('inv');ME={...ME,...u};rawSet('m_me',ME);user=ME.name;applyPerms();try{remoteRefresh()}catch(e){}
+  if(!myTradeAllowed()&&$('sheet')?.querySelector('.myTrade'))closeSheet();
   if(hadPrintSettings!==can('inv')){
     if(!can('inv')){
       pvaOff();$('pva')?.remove();PVA.pl='';IS=null;

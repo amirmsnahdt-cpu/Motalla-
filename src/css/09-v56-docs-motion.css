@@ -8902,3 +8902,50 @@ html[data-theme=dark] .sqhero{background:linear-gradient(125deg,#1d47a9,#112d6b)
 .birthRoll::-webkit-scrollbar{display:none}
 .birthRoll>div{height:44px;line-height:44px;scroll-snap-align:center;font-size:18px;cursor:pointer}
 .birthRoll .chosen{color:var(--blu);font-weight:800}
+
+/* v131.1 خواسته صاحب اپ: گروه‌بندی سررسیدها و انتخاب یک روز در گزارش مشتری */
+.duepage .fsearch [data-act="followCal"]{width:auto;padding-inline:10px;font-size:12px;min-height:42px}
+.duepage .fsearch [data-act="followCal"] span{display:inline}
+.duepage .followSelected,.duepage .followHead{display:flex;align-items:center;justify-content:space-between;gap:4px;flex-wrap:wrap}
+.duepage .followSelected{border-radius:14px;background:var(--card);border:1px solid #8794ab40}
+.followSelected button,.duepage .followHead b{display:flex;align-items:center;gap:5px}
+.followSelected button{min-height:44px;background:transparent;color:var(--blu);font:inherit;font-size:12px;font-weight:800;border:0;padding:0 10px}
+.duepage .followHead{font-size:12px;color:var(--blu);margin:7px 0 0;padding-block:6px 2px}
+.duepage .followHead.late{color:var(--red)}
+.duepage .followHead.today{color:var(--warn)}
+.duepage .followHead.none,.duepage .followHead small{color:var(--mut)}
+.duepage .followHead small{font-size:11px;font-weight:700}
+.duepage .followHead strong{margin-inline-start:auto;color:var(--ink);font-weight:850}
+.duepage .followHead.searching :is(strong,small),.duepage .rpls>[hidden]{display:none}
+/* v131.1 خواسته صاحب اپ: گزارش شخصی، کنار آخرین سند */
+.myTradeActions{order:-1;display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.myTradeActions .culast{min-height:40px;height:auto;padding:5px 10px;font-size:12px;border-radius:16px}
+.myTradeActions .culast>span{flex-direction:row;gap:5px}
+.myTradeActions .culast small{font-size:12px}
+.myTradeActions .culast b{border-radius:8px;font-size:12px;padding:2px 6px;background:var(--blu);color:white}
+.myTradeActions [data-act="myTrade"]{background:var(--blu);color:white}
+.myTrade{padding:10px 15px 20px;display:grid;gap:8px;color:var(--ink);font-size:13px}
+.myTrade button{font:inherit;font-weight:800;border:0;color:inherit;background:transparent;min-height:44px}
+.myTrade .i{width:18px;height:18px;flex-shrink:0}
+.tradeDays,.tradeTotals{display:grid;grid-template-columns:1fr auto auto;gap:5px}
+.tradeDays{border-radius:16px;background:var(--hair);padding:3px}
+.tradeDays button,.tradeTotals span,.tradeTitle,.myTrade .tradeRow{display:flex;align-items:center;gap:6px}
+.tradeDays button{border-radius:13px;justify-content:center;padding-inline:10px}
+.tradeDays button:first-child{color:var(--blu);background:var(--card)}
+.tradeDays button[aria-pressed=true]{background:var(--blu);color:white}
+.tradeTotals{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.myTrade .trade-b{color:var(--blu)}
+.myTrade .trade-s{color:var(--red)}
+.tradeTotals button{display:grid;gap:9px;padding:11px 9px;border-radius:17px;text-align:right;background:color-mix(in srgb,currentColor 7%,var(--card));border:1px solid color-mix(in srgb,currentColor 21%,transparent);container-type:inline-size}
+.tradeTotals button[aria-pressed=true]{border-color:currentColor;box-shadow:inset 0 0 0 1px currentColor}
+.tradeTotals small{margin-inline-start:auto;color:var(--mut);font-weight:700}
+.tradeTotals b{font-size:min(19px,10.8cqi);font-weight:900;overflow-wrap:anywhere}
+.tradeTitle{justify-content:space-between;min-height:32px}
+.tradeTitle button{color:var(--blu)}
+.myTrade .tradeRow{width:100%;text-align:right;padding:10px 8px;border:1px solid #8794ab38;border-radius:16px;font-weight:800;background:var(--card);overflow-wrap:anywhere}
+.tradeRow span:first-child{flex:1}
+.tradeRow span:first-child small{display:block;color:var(--mut);font-size:11px;margin-top:3px}
+.tradeRow span:nth-child(2){max-width:56%;text-align:left}
+.tradeRow b{display:block;font-size:14px}
+.tradeRow b small{font-size:10px}
+.tradeRow .i,.myTrade p{color:var(--mut)}
