@@ -8879,3 +8879,10 @@ html[data-theme=dark] .sqhero{background:linear-gradient(125deg,#1d47a9,#112d6b)
 .deadline button b{font-size:11px;padding:4px;border-radius:8px}
 .deadline button small{display:block;color:var(--mut);font-weight:600;line-height:1.8;font-size:12px}
 .deadline button>.i{width:16px;transform:rotate(180deg)}
+/* v130.7 خواسته صاحب اپ: فهرست تحویل در خانه */
+.homePickup summary span,.homePickup button b.today{color:#865208;background:#fff2d6}
+.homePickup button[data-act=homePickupReport]{position:sticky;top:0;background:var(--card);color:var(--blu);min-height:44px;z-index:1}
+.homePickup button[data-act=homePickupReport] .i:last-child{margin-inline-start:auto}
+.homePickup button b.today{padding:4px 8px}
+.homePickup p{text-align:center;color:var(--mut);padding:10px}
+.homeDates{display:flow-root;margin:0 -16px;padding:0 16px;background:var(--hero)}

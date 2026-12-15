@@ -138,6 +138,7 @@ try {
     const sample=invSample('ab'),printPickup=(delivery,pickMsg)=>invDoc(sample.c,{...sample.t,delivery},{S:{pickMsg}});
     if(!printPickup(c.goldPickup,'').includes('گالری')||printPickup(null,'آزمایش تحویل').includes('آزمایش تحویل')||!printPickup(c.goldPickup,'تحویل ویژه').includes('تحویل ویژه')||pickupText(c.goldPickup).includes(':'))throw Error('delivery note');
     if(!pickupInfo(c)?.p)throw Error('missing pickup');
+    if(rpOk('pickup')&&!dueHome().includes('homePickup'))throw Error('missing home delivery list');
     // v130.2 خواسته صاحب اپ: نوبت تسویه و اعتبارسنجی پیش از ثبت
     const oldSv=sv;
     custs.push(c);
