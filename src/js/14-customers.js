@@ -316,6 +316,7 @@ function cuBirthISO(raw){
   const [a,b,c]=j2g(y,mo,d),iso=a+'-'+p2(b)+'-'+p2(c);
   return iso<=todayISO()?iso:null
 }
+// v131.4 خواسته صاحب اپ، شماره حساب فقط برای گروه بانک، جدا از شماره کارت
 function cuFormHTML(c){const isNew=!c.id;CUF={av:c.av||'',ids:Array.isArray(c.idImgs)?c.idImgs.slice(0,2):[]};cuT=c.title||'';cuEd=c.id||null;let g=c.grp!=null?c.grp:'';if(isNew&&!cuAddOk(g)){const G=cuAddGs();if(G.length)g=G[0]}
   const fr=(id,lab,val,o={})=>`<div class="f6r${o.ac?' ac':''}${o.cls?' '+o.cls:''}"><label for="${id}">${lab}</label><div class="f6i">${o.pre?`<span class="f6pre">${o.pre}</span>`:''}<input id="${id}"${o.ltr?' class="ltr"':''}${o.im?` inputmode="${o.im}"`:''} value="${esc(val||'')}" placeholder="${o.ph||''}" autocomplete="off" enterkeyhint="${o.last?'done':'next'}">${o.bk?`<span class="f6bk" id="${id}b"></span>`:''}${o.call?`<a class="f6call${val?'':' hide'}" id="${id}c" href="${val?telHref(val):'#'}" aria-label="تماس">${ic('tel')}<span>تماس</span></a>`:o.ac?`<span class="f6ic">${ic('search')}</span>`:''}</div>${o.ac?`<div class="f6sug hide" id="${id}s" role="listbox"></div>`:''}${o.hint?`<small class="eh" id="${id}v"></small>`:''}</div>`;
   /* v61.97 (خواسته صاحب اپ): فرم مشتری از نو — سرتیتر با عکس و نام زنده، ردیف‌های یک‌خطی (برچسب و مقدار کنار هم)،
@@ -336,6 +337,7 @@ function cuFormHTML(c){const isNew=!c.id;CUF={av:c.av||'',ids:Array.isArray(c.id
   ${sec('bank','حساب بانکی',1)}
   <div class="f6g">${fr('cuBI','شبا',c.bk&&c.bk.iban?ibanGroups(dg(c.bk.iban)):'',{ltr:1,im:'numeric',ph:'۲۴ رقم',hint:1,pre:'IR',bk:1,cls:'f6ib'})}
   ${fr('cuBK','کارت',c.bk&&c.bk.card?grp4(c.bk.card):'',{ltr:1,im:'numeric',ph:'۱۶ رقم',hint:1,bk:1,cls:'f6ib'})}
+  ${fr('cuAcct',ic('bank')+' شماره حساب',c.bk?.acct||'',{ltr:1,im:'numeric',ph:'اختیاری',cls:'shopAcctField'})}
   ${fr('cuBH','صاحب حساب',c.bk?c.bk.holder:'',{ph:'اگر با نام مشتری فرق دارد'})}</div>
   ${sec('edit','یادداشت',1)}
   <div class="f6g">${fr('cuA','آدرس / توضیح',c.note,{ph:'آدرس، معرف، …',last:1})}</div>
@@ -349,7 +351,9 @@ let CU0='';const cuSnap=()=>{const S=$('sheet');return S?[...S.querySelectorAll(
 function cuAutoClose(){const S=$('sheet');if(!cuEd||!S||!S.querySelector('.cuf2')||!$('cuN'))return false;if(cuSnap()===CU0)return false;
   ACT.cuSave({id:cuEd});if(!$('ov').classList.contains('hide')){S.classList.remove('drag');S.classList.add('snap');S.style.transform='';setTimeout(()=>S.classList.remove('snap'),430)}return true}
 const cuHmTxt=(g,ph)=>[g?esc(g):'',ph&&/^09\d{9}$/.test(ph)?telP(ph):''].filter(Boolean).join(' · ')||'گروه و تلفن اینجا دیده می‌شود';
-function cuHero(){const n=$('cuHn'),m=$('cuHm'),N=$('cuN'),P=$('cuP'),G=$('cuG');if(n&&N)n.textContent=clean(N.value)||'مشتری تازه';if(m)m.innerHTML=cuHmTxt(G?clean(G.value):'',P?toEn(P.value).replace(/\D/g,''):'');const b=document.querySelector('#sheet .cuavi b');if(b&&N)b.textContent=userInit(clean(N.value)||'؟')}
+function cuHero(){
+  const acct=$('cuAcct');if(acct)acct.closest('.f6r').hidden=clean($('cuG').value)!=='بانک';
+  const n=$('cuHn'),m=$('cuHm'),N=$('cuN'),P=$('cuP'),G=$('cuG');if(n&&N)n.textContent=clean(N.value)||'مشتری تازه';if(m)m.innerHTML=cuHmTxt(G?clean(G.value):'',P?toEn(P.value).replace(/\D/g,''):'');const b=document.querySelector('#sheet .cuavi b');if(b&&N)b.textContent=userInit(clean(N.value)||'؟')}
 /* فهرست پیشنهاد زیر یک فیلد (مثل جستجوی آیفون): با تایپ باز می‌شود و با انتخاب بسته */
 /* v61.83: o.tap (خواسته صاحب اپ برای گروه مشتری): زدن اول = فقط فهرست (بدون کیبورد)، زدن دوم = کیبورد؛ زدن بیرون = بستن (kb2 در 15j) */
 function acList(inp,box,rows,pick,o){if(!inp||!box)return;const tap=o&&o.tap;const hide=()=>{box.classList.add('hide');box.innerHTML='';if(tap){inp._lo=false;if(document.activeElement!==inp)inp.readOnly=true}};
@@ -365,7 +369,7 @@ const sugRow=(i,av,b,sub,cls,v)=>`<button type="button" class="bzsr${cls?' '+cls
 function cuPeople(q,by){const nq=nzName(q),qd=toEn(q).replace(/\D/g,'');const P=bzPeople();
   if(by==='n'){if(!nq)return [];return P.filter(p=>p.k.includes(nq)).sort((a,b)=>(b.k.startsWith(nq)-a.k.startsWith(nq))||(b.n-a.n)||String(b.last).localeCompare(String(a.last))).slice(0,6)}
   if(qd.length<3)return [];return P.filter(p=>(by==='p'?p.phone:p.nid).includes(qd)).slice(0,6)}
-function cuBind(){phPaint($('sheet'));const N=$('cuN'),P=$('cuP'),M=$('cuM'),G=$('cuG'),h=(id,t,c)=>{const o=$(id);if(o){o.textContent=t;o.className='eh'+(c?' '+c:'')}};let L=[];
+function cuBind(){cuHero();phPaint($('sheet'));const N=$('cuN'),P=$('cuP'),M=$('cuM'),G=$('cuG'),h=(id,t,c)=>{const o=$(id);if(o){o.textContent=t;o.className='eh'+(c?' '+c:'')}};let L=[];
   /* v73.7 (خواسته صاحب اپ): شماره مشتری قابل تغییر؛ شماره تکراری همان لحظه گفته می‌شود */
   const NO=$('cuNo');if(NO){NO.oninput=()=>{const v=toEn(NO.value).replace(/\D/g,'').slice(0,7);NO.value=toFa(v);const o=v&&cuNoOwner(+v);h('cuNov',!v?'خالی بگذارید تا هنگام ثبت شماره بگیرد':o?'این شماره برای «'+cuName(o)+'» است':'',o?'bad':'')};NO.oninput()}
   /* v64.2: دکمه «تماس» کنار تلفن در مشخصات حساب (از سرتیتر حساب برداشته شد)؛ با تغییر شماره همراهش عوض می‌شود */
@@ -393,7 +397,7 @@ function cuBind(){phPaint($('sheet'));const N=$('cuN'),P=$('cuP'),M=$('cuM'),G=$
     if(nq&&!ex){GL.push(clean(q));R.push(sugRow(GL.length-1,ic('plus'),'گروه تازه «'+esc(clean(q))+'»','بعداً با جستجوی همین نام پیدا می‌شود','nw'))}
     return (nq||!A.length)&&!R.length?'':`<div class="c9gl">${R.join('')}</div>`},i=>{G.value=GL[+i]||'';G.blur();cuHero();const r=G.closest('.f6r');if(r&&!RM()&&r.animate)r.animate([{backgroundColor:'color-mix(in srgb,#2152d9 12%,transparent)'},{backgroundColor:'transparent'}],{duration:600,easing:'ease-out'})},{tap:1});
   G.addEventListener('input',cuHero);[N,P].forEach(el=>el.addEventListener('input',cuHero));
-  ['cuN','cuP','cuM','cuBirth','cuG','cuBI','cuBK','cuBH','cuA'].forEach((id,i,A)=>{const el=$(id);el.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();const nx=A.slice(i+1).map(x=>$(x)).find(x=>x&&x.offsetParent);if(nx)nx.focus();else el.blur()}})});CU0=cuSnap()}
+  ['cuN','cuP','cuM','cuBirth','cuG','cuBI','cuBK','cuAcct','cuBH','cuA'].forEach((id,i,A)=>{const el=$(id);el.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();const nx=A.slice(i+1).map(x=>$(x)).find(x=>x&&x.offsetParent);if(nx)nx.focus();else el.blur()}})});CU0=cuSnap()}
 ACT.cuEdit=d=>{const c=custs.find(x=>String(x.id)===String(d.id));if(!c)return;sheet(cuFormHTML(c));cuBind()};
 ACT.cuSave=d=>{const birthDate=cuBirthISO($('cuBirth').value);
   if(birthDate===null){toast('تاریخ تولد شمسی معتبر و تا امروز وارد کنید، مثل ۱۳۷۵/۰۶/۱۵',true);$('cuBirth').focus();return}
@@ -405,7 +409,10 @@ ACT.cuSave=d=>{const birthDate=cuBirthISO($('cuBirth').value);
   if(d.id==='new'){const O=CU().filter(x=>!x.del),dm=nidv&&O.find(x=>x.nid===nidv),dp=phone&&O.find(x=>x.phone===phone),dn=O.find(x=>nzName(x.name)===nzName(name)),hit=dm||dp||dn;
     if(hit&&warnGate('cu|'+[name,phone,nidv].join('|'),{kind:'warn',t:'این حساب قبلاً باز نشده؟',h:'حساب «<b>'+esc(cuName(hit))+'</b>»'+(hit.cno?' (شماره '+toFa(hit.cno)+')':'')+' با همین <b>'+(dm?'کد ملی':dp?'شماره تماس':'نام')+'</b> هست.<small>'+(dm||dp?'اگر همان شخص است حساب تازه باز نکنید؛ از همان حساب استفاده کنید.':'اگر شخص دیگری با همین نام است «حساب جدا باز شود» را بزنید؛ شماره مشتری جدا می‌گیرد. اگر همان شخص است از همان حساب استفاده کنید.')+'</small>',goT:'حساب جدا باز شود'},()=>ACT.cuSave(d)))return}
   {const o=d.id==='new'?null:custs.find(x=>String(x.id)===String(d.id));if((!o||cuAddK(o.grp)!==cuAddK(grp))&&!cuAddOk(grp)){toast(o?'عوض کردن نوع حساب به «'+(grp||'مشتری')+'» برای شما باز نیست':cuAddNo(grp),true);const G=$('cuG');if(G)G.focus();return}}
-  if(grp)addGroup(grp);const now=new Date().toISOString();let c;const bk=bI||bK?{iban:bI?'IR'+bI:'',card:bK,holder:bH||name,at:now}:null;
+  const isShop=grp==='بانک',acct=isShop?shopAccountInput($('cuAcct')):'';
+  if(acct===null)return;
+  if(grp)addGroup(grp);const now=new Date().toISOString();let c;
+  const bk=bI||bK||isShop&&(acct||bH)?{iban:bI?'IR'+bI:'',card:bK,holder:bH||(isShop?'':name),...(acct?{acct}:{}),at:now}:null;
   const ph={birthDate,av:CUF.av||'',idImgs:CUF.ids.filter(Boolean)};if(d.id==='new'){c={id:nid++,title:cuT,name,phone,nid:nidv,note,grp,...ph,...(bk?{bk}:{}),txs:[],createdAt:now,lastAt:now,by:who()};/* v128.4 خواسته صاحب اپ: شماره خودکار هنگام ثبت، نه هنگام باز کردن فرم */c.cno=noV||cuNoNext();custs.push(c);logA('cust','افتتاح حساب مشتری',cuName(c))}
   else{c=custs.find(x=>String(x.id)===String(d.id));if(!c)return;Object.assign(c,{title:cuT,name,phone,nid:nidv,note,grp,...ph,updatedAt:now,updatedBy:who()});if(bk)c.bk=bk;else delete c.bk;if(noV&&noV!==+c.cno){logA('cust','تغییر شماره مشتری',cuName(c)+' | '+toFa(c.cno||'—')+' ← '+toFa(noV));c.cno=noV}logA('cust','ویرایش مشخصات مشتری',cuName(c))}
   saveCu();closeSheet();if(d.id==='new'&&cuRet==='peer'){cuRet='';stPeerNew(c);toast('حساب «'+cuName(c)+'» باز شد');return}if(d.id==='new'&&cuRet==='sell'){cuRet='';svPick(c.id,{dk:1});toast('حساب «'+cuName(c)+'» باز شد و روی سند نشست');return}if(d.id==='new'){cuQ='';custId=c.id;go('cust');toast('حساب «'+cuName(c)+'» باز شد')}else{const v=$('view'),y=v.scrollTop;render();v.scrollTop=y;toast('مشخصات ذخیره شد')}};

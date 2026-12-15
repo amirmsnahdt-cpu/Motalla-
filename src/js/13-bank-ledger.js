@@ -108,12 +108,15 @@ function bkExtraHTML(un){const P=CH('pos');let h='';un=un||P.filter(c=>!chSrc(c)
 /* موجودی طلا و سکه مغازه (از منوی سه‌نقطه بانک) */
 const aBanks=()=>'';
 let acTmp={};
+// v131.4 خواسته صاحب اپ، نگهداری صاحب حساب و شماره حساب منبع با صفرهای اول
 function acFormHTML(s){const isNew=!s.id,bk=acTmp.bank;
   return `<div class="sh-h"><div><b>${isNew?'حساب جدید':'ویرایش حساب'}</b><small class="shsub">بانک از روی شبا یا شماره کارت خودکار تشخیص داده می‌شود</small></div><button class="x" data-act="close" aria-label="بستن">×</button></div>
   <div class="acpick" id="acPick">${BK_PICK.map(n=>`<button class="acp${bk===n?' on':''}" data-act="acPickB" data-b="${n}">${bankBadge(n,'lg')}<span>${n}</span></button>`).join('')}</div>
   <div class="bzw" style="animation:none"><div class="ef"><label for="acN">نام حساب</label><input id="acN" value="${esc(s.name||'')}" placeholder="نام حساب" autocomplete="off"></div>
   <div class="ef"><label for="acI">شماره شبا <i>(اختیاری)</i></label><div class="ibin"><input id="acI" inputmode="numeric" value="${esc(ibanGroups((s.iban||'').replace(/^IR/,'')))}" placeholder="شماره شبا (۲۴ رقم)" autocomplete="off"><span class="ibir">IR</span><span class="ibbk" id="acIb"></span></div></div>
   <div class="ef"><label for="acK">شماره کارت <i>(اختیاری)</i></label><input id="acK" class="ltr" inputmode="numeric" value="${esc(grp4(s.card||''))}" placeholder="۱۶ رقم" autocomplete="off"></div>
+  <div class="ef"><label for="acNum">${ic('bank')} شماره حساب <i>(اختیاری)</i></label><input id="acNum" dir="ltr" inputmode="numeric" value="${esc(s.acct||'')}" autocomplete="off"></div>
+  <div class="ef"><label for="acOwner">${ic('user')} نام صاحب حساب <i>(اختیاری)</i></label><input id="acOwner" value="${esc(s.holder||'')}" autocomplete="off"></div>
   ${isNew?`<div class="ef"><label for="acB">موجودی فعلی <i>(تومان، اختیاری)</i></label><input id="acB" class="ltr" inputmode="numeric" placeholder="۰" autocomplete="off"></div>`:''}</div>
   <button type="button" class="pmi aclk acownf${acTmp.own?' on':''}" data-act="acOwnF"><span class="bri">${ic('bank')}</span><span class="tx"><b>حساب مغازه</b><small>در صفحه بانک با مانده، و در انتخاب حواله سندها بیاید</small></span><i class="tg"></i></button>
   <button class="xgo" data-act="acSave" data-id="${s.id||'new'}">${ic('check')} ذخیره حساب</button>${isNew?'':`<button class="edel" data-act="acDel" data-id="${s.id}">${ic('trash')} حذف این حساب</button>`}`}
@@ -125,13 +128,16 @@ ACT.acNew=()=>{acTmp={bank:'',own:1};sheet(acFormHTML({}));acBindForm();setTimeo
 ACT.acEdit=d=>{const s=sources.find(x=>x.id==d.id);if(!s)return;acTmp={bank:acBank(s),own:isOwn(s)?1:0};sheet(acFormHTML(s));acBindForm()};
 ACT.acOwnF=()=>{acTmp.own=acTmp.own?0:1;const b=document.querySelector('#sheet .acownf');if(b)b.classList.toggle('on',!!acTmp.own)};
 ACT.acPickB=d=>{acTmp.bank=d.b;document.querySelectorAll('#acPick .acp').forEach(x=>x.classList.toggle('on',x.dataset.b===d.b))};
-ACT.acSave=d=>{let name=clean($('acN').value);const dI=dg($('acI').value).slice(0,24),card=dg($('acK').value).slice(0,16),bank=acTmp.bank||'';
+ACT.acSave=d=>{
+  const acct=shopAccountInput($('acNum')),holder=clean($('acOwner').value);
+  if(acct===null)return;
+  let name=clean($('acN').value);const dI=dg($('acI').value).slice(0,24),card=dg($('acK').value).slice(0,16),bank=acTmp.bank||'';
   if(!name)name=bank?bank+(card?' '+card.slice(-4):''):'';if(!name){toast('نام حساب را بنویسید یا بانک را انتخاب کنید',true);$('acN').focus();return}
   if(dI&&dI.length!==24){toast('شماره شبا باید ۲۴ رقم باشد',true);return}if(card&&card.length!==16){toast('شماره کارت باید ۱۶ رقم باشد',true);return}
   if(sources.some(x=>x.name===name&&String(x.id)!==String(d.id))){toast('حسابی با همین نام هست',true);return}
   const now=new Date().toISOString();let s;
-  if(d.id==='new'){s={id:nid++,name,bank,limit:0,count:0,iban:dI?'IR'+dI:'',card};/* v69.5 رفع باگ: تا حالا هیچ حسابی علامت نخورده بود (همه دیده می‌شدند)؛ با اولین حساب تازه فقط همان می‌ماند و بقیه ناپدید می‌شدند — حالا همه حساب‌هایی که دیده می‌شدند هم روشن می‌مانند */if(acTmp.own){if(!ownSet()){const t0=ns();sources.forEach(z=>{if(z.own==null){z.own=1;z.updatedAt=t0}})}s.own=1}else if(ownSet())s.own=0;const B=$('acB');if(B&&num(B.value)){s.bal=num(B.value);s.balAt=now}sources.push(s)}
-  else{s=sources.find(x=>x.id==d.id);if(!s)return;const old=s.name;Object.assign(s,{name,bank,iban:dI?'IR'+dI:'',card});if(acTmp.own!=null&&(ownSet()||!acTmp.own||!isOwn(s))){if(!ownSet())sources.forEach(z=>{if(z!==s&&z.own==null)z.own=1});s.own=acTmp.own?1:0}if(old!==name||1){let ch=false;Object.values(drafts).forEach(L=>(L||[]).forEach(pp=>{if(pp.src&&String(pp.src.id)===String(s.id)){pp.src={...pp.src,name,bank};ch=true}}));batches.forEach(b=>{if(b.closed)return;b.items.forEach(x=>{if(x.src===old){x.src=name;ch=true}})});if(ch){saveD();saveB()}}}
+  if(d.id==='new'){s={id:nid++,name,bank,limit:0,count:0,acct,holder,iban:dI?'IR'+dI:'',card};/* v69.5 رفع باگ: تا حالا هیچ حسابی علامت نخورده بود (همه دیده می‌شدند)؛ با اولین حساب تازه فقط همان می‌ماند و بقیه ناپدید می‌شدند — حالا همه حساب‌هایی که دیده می‌شدند هم روشن می‌مانند */if(acTmp.own){if(!ownSet()){const t0=ns();sources.forEach(z=>{if(z.own==null){z.own=1;z.updatedAt=t0}})}s.own=1}else if(ownSet())s.own=0;const B=$('acB');if(B&&num(B.value)){s.bal=num(B.value);s.balAt=now}sources.push(s)}
+  else{s=sources.find(x=>x.id==d.id);if(!s)return;const old=s.name;Object.assign(s,{name,bank,acct,holder,iban:dI?'IR'+dI:'',card});if(acTmp.own!=null&&(ownSet()||!acTmp.own||!isOwn(s))){if(!ownSet())sources.forEach(z=>{if(z!==s&&z.own==null)z.own=1});s.own=acTmp.own?1:0}if(old!==name||1){let ch=false;Object.values(drafts).forEach(L=>(L||[]).forEach(pp=>{if(pp.src&&String(pp.src.id)===String(s.id)){pp.src={...pp.src,name,bank};ch=true}}));batches.forEach(b=>{if(b.closed)return;b.items.forEach(x=>{if(x.src===old){x.src=name;ch=true}})});if(ch){saveD();saveB()}}}
   saveS();logA('src',d.id==='new'?'حساب بانکی جدید':'ویرایش حساب بانکی',name);closeSheet();const af=acTmp.after,rt=acTmp.ret;acTmp.after=null;acTmp.ret=null;if(d.id==='new'&&af){af(s);return}if(rt){rt(s);if(d.id==='new')toast('حساب «'+name+'» اضافه شد ✓');return}render();if(d.id==='new')toast('حساب «'+name+'» اضافه شد ✓')};
 ACT.acDel=d=>{const s=sources.find(x=>x.id==d.id);if(!s)return;askConfirm('حساب «'+s.name+'» حذف شود؟ (گزارش‌های قبلی دست نمی‌خورند)','حذف',()=>{sources=sources.filter(x=>x.id!=d.id);saveS();logA('src','حذف حساب بانکی',s.name);if(aSt&&aSt.srcId==d.id)aSt.srcId=(sources[0]||{}).id;closeSheet();const rt=acTmp&&acTmp.ret;if(rt){acTmp.ret=null;rt(null)}else render();toast('حذف شد')})};
 /* ---- v61.94 (خواسته صاحب اپ): «حساب بانک واحد» ----

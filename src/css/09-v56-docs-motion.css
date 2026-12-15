@@ -8951,12 +8951,7 @@ html[data-theme=dark] .sqhero{background:linear-gradient(125deg,#1d47a9,#112d6b)
 .tradeTitle{justify-content:space-between;min-height:32px}
 .tradeTitle button{color:var(--blu)}
 .myTrade .tradeRow{width:100%;text-align:right;padding:10px 8px;border:1px solid #8794ab38;border-radius:16px;font-weight:800;background:var(--card);overflow-wrap:anywhere}
-.tradeRow span:first-child{flex:1}
-.tradeRow span:first-child small{display:block;color:var(--mut);font-size:11px;margin-top:3px}
-.tradeRow span:nth-child(2){max-width:56%;text-align:left}
-.tradeRow b{display:block;font-size:14px}
-.tradeRow b small{font-size:10px}
-.tradeRow .i,.myTrade p{color:var(--mut)}
+
 /* v131.2 خواسته صاحب اپ، انتخاب مبنای اجرت زیر ورودی تومان */
 #qa .ajEach{display:flex;align-items:center;text-align:right;gap:8px;width:100%;min-height:44px;padding:7px 10px;border-radius:13px;border:1px solid #8794ab45;background:var(--card);color:var(--ink);font-size:13px;font-weight:800}
 #qa .ajEach i{display:grid;place-items:center;flex:none;width:21px;height:21px;border-radius:7px;border:1.6px solid var(--mut)}
@@ -8968,3 +8963,54 @@ html[data-theme=dark] .sqhero{background:linear-gradient(125deg,#1d47a9,#112d6b)
 #qa .ajCost span{flex:1;min-width:0}
 #qa .ajCost small{display:inline;font-size:10px;font-weight:700;color:var(--mut)}
 #qa .ajCost b{display:block;font-size:13px;font-weight:900;overflow-wrap:anywhere}
+/* v131.4 خواسته صاحب اپ، میانبر گزارش و نوع هر ردیف با آیکون سند */
+.myTradeActions .tradeShortcut{width:48px;height:44px;display:grid;place-items:center;flex:none;border:0;border-radius:15px;box-shadow:0 6px 14px -7px var(--blu)}
+.myTradeActions .tradeShortcut svg{width:25px;height:25px}
+.tradeIcon,.shopGlyph,.shopLogo{display:grid;place-items:center;flex:none;width:36px;height:36px;border-radius:12px;background:color-mix(in srgb,currentColor 10%,var(--card));font-style:normal}
+.tradeHead .tradeIcon,.trade-both,.shopGlyph,.shopLogo{color:var(--blu)}
+#sheet .tradeHead .tradeIcon{flex:none;width:42px;height:42px;border-radius:14px}
+#sheet .tradeHead .tradeIcon svg{width:24px;height:24px}
+#sheet .tradeHead .shsub,.tradeTitle b,.tradeTitle button,.tradePerson small,.tradeEmpty{display:flex;align-items:center;gap:4px}
+.tradeHead .shsub svg,.myTrade .tradePerson svg,.myTrade .tradeTitle button svg{width:14px;height:14px}
+.myTrade .tradeTitle b svg,.myTrade .tradeTitle button{color:var(--blu)}
+.tradeTotals .tradeIcon{width:30px;height:30px;border-radius:10px}
+.tradeTotals button[aria-pressed=true] .tradeIcon{background:currentColor}
+.tradeTotals button[aria-pressed=true] .tradeIcon svg{color:white}
+.tradeRow .tradePerson{flex:1;min-width:0}
+.tradeRow .tradePerson small{color:var(--mut);font-weight:650;font-size:11px;margin-top:3px;flex-wrap:wrap}
+.tradeRow .tradeValue{max-width:51%;text-align:left}
+.tradeRow .tradeValue b{display:block;font-size:14px}
+.tradeRow .tradeValue small{font-size:10px}
+.tradeRow>.i,.myTrade p{color:var(--mut)}
+.myTrade .tradeRow>.i{width:15px;height:15px}
+.tradeEmpty{justify-content:center;min-height:80px}
+@media(max-width:365px){.myTrade{padding-inline:7px}.tradeRow .tradeValue b{font-size:13px}.tradeRow .tradeIcon{width:32px;height:32px}.tradeTotals button{padding-inline:7px}}
+/* v131.4 دکمهٔ مستقل جزئیات، خارج از دکمهٔ انتخاب حساب */
+.shopAcctField[hidden]{display:none!important}
+#sheet .shopLine{position:relative;flex:none;min-width:0}
+#sheet .shopLine>:is(.ptm-br,.ckbr){padding-inline-end:54px}
+#sheet .ptm .shopLine.shopHead>.ptm-hd{box-sizing:border-box;padding-inline-end:52px;width:calc(100% + 6px)}
+#sheet .shopHead:has(>.ptm-hd[hidden]),html.kbo .ptm.pbl .shopHead,.ptm.pbl:has(.ptm-sq input:focus) .shopHead{display:none}
+#sheet .shopLine .shopInfo,#shopDetails button{display:grid;place-items:center;flex:none;width:44px;height:44px;padding:0;border:0;color:var(--blu);background:var(--blu2);border-radius:14px;cursor:pointer}
+#sheet .shopLine .shopInfo{position:absolute;inset-inline-end:5px;top:50%;transform:translateY(-50%);background:transparent}
+#sheet .shopHead .shopInfo{margin-top:-4px}
+#sheet .shopLine .shopInfo svg{padding:7px;width:34px;height:34px;box-sizing:border-box;border-radius:11px;background:var(--blu2);stroke-width:2.2}
+#shopDetails{position:fixed;inset:auto 0 0;margin:0 auto;width:min(100%,520px);box-sizing:border-box;max-width:100%;max-height:92dvh;overflow:auto;overscroll-behavior:contain;border:0;border-radius:26px 26px 0 0;padding:16px 16px calc(14px + env(safe-area-inset-bottom));background:var(--card);color:var(--ink);font:inherit}
+#shopDetails::backdrop{background:#09153080}
+#shopDetails header,.shopField,#shopDetails p{display:flex;gap:10px;align-items:center}
+#shopDetails header{padding-bottom:14px}
+#shopDetails .shopLogo{width:46px;height:46px;border-radius:16px}
+#shopDetails .bkav{display:grid;place-items:center}
+#shopDetails .shopClose{color:var(--mut);background:var(--seg)}
+#shopDetails :is(header,.shopField)>div{flex:1;min-width:0;overflow-wrap:anywhere}
+#shopDetails small{display:block;color:var(--mut);font-size:12px;font-weight:650}
+#shopTitle{font-size:16px;outline:none}
+.shopField{border-top:1px solid var(--line);min-height:64px;padding:6px 0}
+.shopField bdi{display:block;font-weight:850;font-size:15px;user-select:text;-webkit-user-select:text}
+.shopField bdi[dir=ltr]{font:700 clamp(12px,3.55vw,16px)/1.6 ui-monospace,monospace;text-align:right}
+.shopField .missing{color:var(--mut);font-size:13px}
+#shopDetails p,.shopField .bad{color:var(--red);font-size:14px}
+#shopDetails output{display:block;text-align:center;font-size:13px;font-weight:800;color:var(--blu)}
+#shopDetails output:not(:empty){padding:8px 0 2px}
+.shopField:has([data-copy-field="iban"]){gap:6px}
+.shopField:has([data-copy-field="iban"]) bdi{font-size:clamp(11px,calc((100vw - 124px)/19.5),16px)}

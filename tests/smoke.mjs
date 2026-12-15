@@ -60,6 +60,31 @@ try {
     }
     if(pair(s,new Map([[2,{src:'bank'}]])).length!==2)throw Error('wd mixed allocation');
   });
+  // v131.4 خواسته صاحب اپ، دو شعبه هم‌نام و جزئیات مستقل از انتخاب مقصد
+  if(!STYLES)await page.evaluate(async()=>{
+    const oldCK=CK,oldSv=sv,start=custs.length,count=sources.length;
+    try{
+      const body='012010'.padEnd(22,'0'),iban='IR'+String(98-Number(BigInt(body+'182700')%97n)).padStart(2,'0')+body;
+      const card=Array.from('0123456789',d=>'610433000000000'+d).find(luhn);
+      const bank={id:90001,grp:'بانک',name:'بانک ملت تست',txs:[],srcId:90003,bk:{iban,holder:'نمونه',acct:'001234567890'}};
+      const other={...bank,id:90002,srcId:null,bk:null};
+      const source={id:90003,bank:'ملت',card,iban};
+      sources.push(source);custs.push(bank,other);memoClear();
+      sv=svBlank(0);CK={m:'hav',amount:1234,tn:'0700',srcId:other.id};const before=JSON.stringify(CK);
+      if(Object.keys(shopBankDetails(other).fields).length)throw Error('bank details leaked by name');
+      const detail=shopBankDetails(bank);
+      if(detail.conflict||detail.fields.card!==card||detail.fields.acct!=='001234567890'||Object.values(detail.invalid).some(Boolean))throw Error('linked bank fields');
+      ACT.shopInfo({id:bank.id});
+      const box=$('shopDetails');
+      if(!box||box.querySelectorAll('[data-copy-field]').length!==4||!box.textContent.includes(bank.bk.acct))throw Error('shop dialog');
+      await new Promise(resolve=>{box.addEventListener('close',resolve,{once:true});box.querySelector('.shopClose').click()});
+      if(JSON.stringify(CK)!==before)throw Error('bank preview changed transfer');
+      source.iban='IR00'+body;
+      if(!shopBankDetails(bank).conflict||!shopBankDetails({...bank,bk:null}).invalid.iban)throw Error('unsafe bank fields');
+      CK.m='cash';if(shopBankLookup(bank.id))throw Error('wrong payment mode');
+      CK.m='pos';bank.del=1;if(shopBankLookup(bank.id))throw Error('deleted bank');
+    }finally{$('shopDetails')?.close();custs.splice(start);sources.splice(count);CK=oldCK;sv=oldSv;memoClear()}
+  });
   // v131.3 تأیید تقویم با تیک سند، انصراف بدون دستکاری ورودی
   if(!STYLES)await page.evaluate(async()=>{
     const field=document.createElement('input');field.value='۱۳۷۵/۰۶/۱۵';
@@ -149,6 +174,9 @@ try {
       if(dueInfo(mixed,{R:-250,G:-1},false,'g').day)throw Error('cash date applied to gold');
       const trade=myTradeRows(today,new Set([JSON.stringify(['follow0','100'])]));
       if(trade.length!==1||trade[0].s!==400||trade[0].b!==150)throw Error('personal trade totals');
+      const report=myTradeHTML({rows:trade,day:today,tab:''});
+      if(!report.includes('tradeIcon trade-both')||(report.match(/data-act="tradeDoc"/g)||[]).length!==1)throw Error('mixed trade badge');
+      for(const tab of ['b','s'])if(!myTradeHTML({rows:trade,day:today,tab}).includes('tradeIcon trade-'+tab))throw Error('trade badge '+tab);
       ME={...me,role:'staff',perms:['debt','v2','v3','v4']};
       if(!myTradeAllowed()||!myTradeActions().includes('data-act="myTrade"'))throw Error('own report without general reports');
       ME.perms.push('x:myTrade');

@@ -292,7 +292,8 @@ ACT.wdSave=()=>{wdRead();const c=svCu();if(!c||!WD)return;let X=Math.round(+WD.a
   const no=sv.edit.no,T=wdDocInfo(c),now=new Date().toISOString(),iban=WD.iban?'IR'+WD.iban:'',cn=clean(stripName(c.name||cuName(c)).replace(/[(（][^)）]*[)）]/g,' ')),holder=clean(WD.holder||''),name=cn||holder;/* v87.0 (خواسته صاحب اپ: «نام مشتری و صاحب حساب جدا و درست»): نام واریزی = مشتری، صاحب حساب جدا در holder (متن بانک با accName همان صاحب حساب را می‌نویسد) *//* v81.2 (خواسته صاحب اپ: «نام واریزی باید درست شود»): نام واریزی = صاحب حساب بانکی (کسی که پول به حسابش می‌رود)، وگرنه نام مشتری بدون توضیح داخل پرانتز؛ پیوند به مشتری در wd.cu می‌ماند */
   /* مشخصات بانکی مشتری: خودکار ذخیره می‌شود (دفعه بعد پر است) */
   const hni=WD.hnid&&nidOk(WD.hnid)?WD.hnid:'',hOwn=!holder||hnz(holder)===hnz(cn);
-  if(iban||WD.card){c.bk={iban,card:WD.card||'',holder:holder||cn,at:now};if(hni)c.bk.nid=hni;c.updatedAt=now;saveCu()}
+// v131.4 خواسته صاحب اپ، اطلاعات واریزی جای مشخصات ثبت‌شدهٔ بانک مغازه ننشیند
+  if(c.grp!=='بانک'&&(iban||WD.card)){c.bk={iban,card:WD.card||'',holder:holder||cn,at:now};if(hni)c.bk.nid=hni;c.updatedAt=now;saveCu()}
   /* v125.6: صاحب حساب خود مشتری است و حساب کد ملی ندارد = همین کد ملی در حساب مشتری هم می‌نشیند (روی کد ملی قبلی نمی‌نویسد) */
   if(hni&&hOwn&&!toEn(c.nid||'')){c.nid=hni;c.updatedAt=now;saveCu()}
   if(dateVal!==todayISO()){dateVal=todayISO();ls.set('m_date',dateVal)}
