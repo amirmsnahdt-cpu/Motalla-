@@ -778,8 +778,8 @@ function svCommit(){const c=svCu();let depOld=null,depOff=null;/* v98.6: بده�
   if(T.ge)t.ge=T.ge;if(Object.keys(T.xe).length)t.xe=T.xe;/* v126.8 عکس‌های امانت (15zz-zzzz-zsg) */if(amnPhK(sv).length)t.amnI=amnPhK(sv);/* v127.0 عکس فاکتور طرف حساب */if(fvPhK(sv).length)t.fvI=fvPhK(sv);
   if(sv.gconv&&T.rest>0&&sv.rate)t.gc={r:T.rest,g:Math.round(T.rest/sv.rate*1000)/1000};
   if(sv.pickPlan){
-    const {day,time}=sv.pickPlan;
-    t.delivery={day,time};c.goldPickup={day,time,tx:t.id};delete sv.pickPlan
+    const {day}=sv.pickPlan; // v130.6 خواسته صاحب اپ: تحویل فقط با تاریخ
+    t.delivery={day};c.goldPickup={day,tx:t.id};delete sv.pickPlan
   }else if(OLD?.delivery)t.delivery={...OLD.delivery};
   cwMark(c,t,OLD);/* v104.1: حواله مشتری به مشتری = در انتظار تأیید */
   for(const p of t.pays){if(p.m!=='cust'&&!p.bk||p.m==='pos')continue;/* v83.7: طرف مقابل = سند واقعی (15zt lnkMirror) */const x=lnkMirror(c,t,p,no,now);if(x)p.xfId=x.id}
@@ -806,7 +806,7 @@ function svDraftTx(){const c=svCu(),T=svTot(),items=sv.items.map(it=>{const c2=i
   if(T.ge)t.ge=T.ge;if(Object.keys(T.xe).length)t.xe=T.xe;if(sv.gconv&&T.rest>0&&sv.rate)t.gc={r:T.rest,g:Math.round(T.rest/sv.rate*1000)/1000};
   if(sv.cashPlan&&!cashError(c))t.collectDay=sv.cashPlan.day;
   else if(O?.collectDay)t.collectDay=O.collectDay;
-  if(sv.pickPlan&&!pickupError(c))t.delivery={day:sv.pickPlan.day,time:sv.pickPlan.time};
+  if(sv.pickPlan&&!pickupError(c))t.delivery={day:sv.pickPlan.day};
   else if(O?.delivery)t.delivery={...O.delivery};
   if(O){const c2={...c,txs:(c.txs||[]).filter(x=>x!==O)};return {c:c2,t}}return {c,t}}
 ACT.svPrint=async()=>{if(!sv)return;const e=!svCu()?'اول مشتری سند را انتخاب کنید':!svRows()?'سند هنوز ردیفی ندارد':svHasG()&&!sv.rate?'اول مظنه یا نرخ گرم را بزنید':'';if(e){toast(e,true);return}if(sv.qa&&(sv.qa.k||sv.qa.x||sv.qa.p||sv.qa.pv)&&$('stI'))stRead();

@@ -14,7 +14,9 @@
    body نباید class داشته باشد (pdfMake به آن class="__pb" می‌دهد و صفت تکراری SVG را خراب می‌کند)، و چیزی با position:absolute چیده نمی‌شود.
    کاغذ A4 افقی همان برگه است که همه میلی‌مترها و اندازه قلم‌هایش در ۱٫۴۱۴ ضرب شده (invScale)؛ «A4 عمودی» دو برگه A5 (نسخه مشتری و فروشگاه) روی یک کاغذ است. */
 const INVP=[['sale','فروش طلا','کالای ساخته، سکه و هر فروش دیگر'],['ab','آبشده','وقتی همه کالاهای سند آبشده است'],['buy','خرید','خرید از مشتری، بدون فروش'],['rcp','رسید','دریافت و پرداخت بدون کالا']];
-const INVD={paper:'b14',bg:'c',ink:'c',frame:'g',copy:0,
+// v130.6 خواسته صاحب اپ: پیام پایان سررسید برای تمام قالب‌ها
+const pickupNote=S=>toFa(S.pickMsg||'برای تحویل طلای آبشده از ساعت ۲۰ تا ۲۱ به گالری تشریف بیاورید.');
+const INVD={pickMsg:'',paper:'b14',bg:'c',ink:'c',frame:'g',copy:0,
   lp:'c',cal:1,ttl:'',cn:0,wd:0,
   ph:1,cno:0,nid:0,mz:1,g18:1,
   cw:'a',cay:'a',cw7:'n',clab:'n',cang:'n',crt:'a',cgv:'n',caj:'a',cpp:'a',cppT:'a',ctx:'a',
@@ -58,7 +60,7 @@ const WDTX='جهت پیگیری واریزی‌های انجام‌شده و د�
 function invClean(o){const r={};for(const k in INVD){const d=INVD[k],v=o?o[k]:undefined;
     if(INVE[k]||/^c(w|ay|w7|lab|ang|rt|gv|aj|pp|ppT|tx)$/.test(k))r[k]=(INVE[k]||['a','y','n']).includes(v)?v:d;
     else if(INVN[k]){const n=+v;r[k]=isFinite(n)&&v!==''&&v!=null?Math.min(INVN[k][1],Math.max(INVN[k][0],k==='fs'?Math.round(n):Math.round(n*10)/10)):d}
-    else if(typeof d==='string')r[k]=typeof v==='string'?clean(v).slice(0,k==='ttl'?28:k==='wdh'?40:k==='wdx'?90:170):d;
+    else if(typeof d==='string')r[k]=typeof v==='string'?clean(v).slice(0,k==='ttl'?28:k==='wdh'?40:k==='wdx'||k==='pickMsg'?90:170):d;
     else r[k]=v==null?d:(v?1:0)}
   return r}
 /* v92.2 (خواسته صاحب اپ: «سایز فاکتورهای فروش و خرید و باقی فرق می‌کند، باید یک اندازه باشد»): ظاهر برگه برای همه قالب‌ها یکی است.
@@ -321,7 +323,7 @@ function invDoc(c,t,o){o=o||{};const PF=o.prof||invProf(t),S=o.S?invClean({...IN
   // v130.2 خواسته صاحب اپ: چاپ نوبت ثبت‌شده همان سند
   if(t.collectDay)WL.unshift(DIA+'<b>'+esc(cashDesc(t))+'</b>');
   const delivery=t.delivery||(c.goldPickup&&pickupMatches(c,t)&&P.G+d.g>0?c.goldPickup:null);
-  if(delivery)WL.unshift(DIA+'زمان تحویل آبشده <b>'+esc(pickupText(delivery))+'</b>');
+  if(delivery?.day)WL.push(...wPk([[DIA+'تاریخ تحویل آبشده <b>'+esc(pickupText(delivery))+'</b>'],...pickupNote(S).split(/\s+/).map((w,i)=>[esc(w),i?' ':' · '])]));
   const WLH=4,WDH=WL.length?+(WL.length*WLH+1.6).toFixed(1):0,WDS=WL.length?`<div class="wds">${WL.map(l=>`<div class="wl">${l}</div>`).join('')}</div>`:'',HB0=ACH+LGH+WDH;
   /* v112.4 نوار عکس‌ها: فقط در برگه آخر، زیر حساب مشتری؛ تا ۶ عکس در یک ردیف (بیشتر = ۵ عکس + «n عکس دیگر»)؛ جدول، نه flex */
   /* v113.5 تیک «با عکس» در پیش‌نمایش چاپ: خاموش = همین فاکتور بدون نوار عکس (تعداد عکس‌ها در توضیح html می‌ماند تا تیک دیده شود) */

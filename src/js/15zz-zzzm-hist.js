@@ -157,9 +157,10 @@ function hsWhat(x,m,lab){const sm=String(x.summary||'').replace(/\btxs\b/g,'سن
    هر کار = خط ۱ «چه کاری» + دکمه «وارد نشده» (یک لمس = وارد سیستم شد)، خط ۲ «روی چه کسی · شناسه · کاربر · ساعت»، بعد حداکثر دو تغییر؛
    بقیه تغییرها با «N تغییر دیگر» در همان‌جا باز می‌شود (HS.op) — لمس ردیف همان سند/حساب را باز می‌کند */
 const hsLn=(z,m)=>`<span class="hs9y c-${z[0]}"><i>${esc(z[4])}${z[2]&&z[2]!==m.s?` <u>${esc(z[2])}</u>`:''}</i><span>${z[5]?`<s>${esc(z[5])}</s>`:''}${z[5]&&z[6]?'<em>←</em>':''}${z[6]?`<b>${esc(z[6])}</b>`:''}</span></span>`;
+const hsDetailLines=m=>m.L.length?m.L.map(z=>hsLn(z,m)):m.D.map(z=>`<span class="hs9y c-i">${z[0]?`<i>${esc(z[0])}</i>`:''}<span><b>${esc(z[1])}</b></span></span>` );
 function hsRowH(x,no){const m=hsMeta(x),E=HSEV[m.ev],id=String(x.id),dn=!x._s&&tlDone(x),pend=typeof SY!=='undefined'&&SY.pend&&(('audit|'+x.id) in SY.pend);
   const lab=m.ev==='o'?((EVT[x.type]||[])[0]||'سایر'):E[0],nw=hsNewMs(x),what=hsWhat(x,m,lab),op=HS.op.has(id);
-  const LL=m.L.length?m.L.map(z=>hsLn(z,m)):m.D.map(z=>`<span class="hs9y c-i">${z[0]?`<i>${esc(z[0])}</i>`:''}<span><b>${esc(z[1])}</b></span></span>` );
+  const LL=hsDetailLines(m);
   const sub=m.s&&m.s!==x.summary&&!what.includes(m.s)?m.s:'';
   const st=x._s?'':x.undone?'<em class="hs9a u">لغو شد</em>':pend?'<em class="hs9a q">در صف ارسال</em>':dn?`<em class="hs9a ok">${ic('check')}وارد شد</em>`:canAct('tlChk')?`<button type="button" class="hs9a w" data-act="tlChk" data-ev="${esc(x.id)}" aria-label="وارد سیستم حسابداری شد">${ic('clock')}وارد نشده</button>`:`<em class="hs9a w">${ic('clock')}وارد نشده</em>`;
   const focus=hsFocus(x,m),icon=m.tags.photo&&HS.kind==='photo'?'cam':m.tags.buy?'skBar':m.tags.sell?'tag':m.k==='doc'?'inv':m.k==='bank'?'bank':m.k==='acc'?'user':'list';
@@ -172,8 +173,24 @@ function hsRowH(x,no){const m=hsMeta(x),E=HSEV[m.ev],id=String(x.id),dn=!x._s&&t
   /* قد تقریبی ردیف برای وقتی بیرون از دید است (content-visibility): برگشت به همان‌جای اسکرول دقیق‌تر می‌شود */const est=130+(op?LL.length*22:0);
   return swW(inner,{r:R,l:Lf,data:{ev:x.id}}).replace('class="swr','style="contain-intrinsic-size:auto '+est+'px" class="swr')}
 /* باز و بسته کردن بقیه تغییرهای یک کار، بدون ساختن دوباره کل صفحه */
-ACT.hsOp=(d,e)=>{const id=String(d.ev),x=hsX(id);if(!x)return;HS.op.has(id)?HS.op.delete(id):HS.op.add(id);const r=e&&e.target&&e.target.closest&&e.target.closest('.hs9r'),w=r&&(r.closest('.swr')||r);
-  if(!w){render();return}const T=document.createElement('template');T.innerHTML=hsRowH(x,+r.dataset.no||0);const n=T.content.firstElementChild;if(n){const q=n.querySelector('.hs9new');if(q)q.classList.remove('hs9new');w.replaceWith(n)}else render()};
+// v130.6 خواسته صاحب اپ: دکمه و قاب کشویی در جای خود بمانند تا مرورگر لنگر پیمایش را گم نکند.
+ACT.hsOp=(d,e)=>{
+  const id=String(d.ev),x=hsX(id),view=$('view');
+  const btn=e?.target?.closest?.('.hffocus')||Array.from(view.querySelectorAll('.hffocus')).find(b=>b.dataset.ev===id);
+  if(!x||!btn||!btn.isConnected)return;
+  const row=btn.closest('.hs9r'),top=btn.getBoundingClientRect().top,open=!row.classList.contains('op');
+  const lines=hsDetailLines(hsMeta(x));
+  if(open){
+    HS.op.add(id);
+    const detail=document.createElement('div');detail.className='hs9x';detail.innerHTML=lines.join('');btn.after(detail)
+  }else{
+    HS.op.delete(id);row.querySelector('.hs9x')?.remove()
+  }
+  row.classList.toggle('op',open);btn.setAttribute('aria-expanded',String(open));
+  const label=btn.querySelector('em');if(label)label.textContent=open?'بستن':fmt(lines.length)+' مورد';
+  const drift=btn.getBoundingClientRect().top-top;
+  if(Math.abs(drift)>0.5)view.scrollTop+=drift
+};
 function hsPage(){hsInit();const all=hsRange(),base=hsFilt(all,1),C={all:base.length,n:0,e:0,d:0,todo:0};
   for(const x of base){C[hsMeta(x).ev]=(C[hsMeta(x).ev]||0)+1;if(!x._s&&!x.undone&&!tlDone(x))C.todo++}
   const L=hsFilt(all),need=hsNeed()&&!(HS.srv&&HS.srv.k===hsKey());if(need&&!HS.ld)setTimeout(hsFetch,0);

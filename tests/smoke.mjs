@@ -134,15 +134,18 @@ try {
   });
   if(!STYLES)await page.evaluate(async()=>{
     const t={id:88,type:'inv',ge:24.77,at:'2026-01-01'},c={id:'pickup-test',grp:'مشتری',txs:[t],goldPickup:{tx:88,day:todayISO(),time:'10:00'}};
+    // v130.6 چاپ شرطی پیام، بدون زمان تکی حتی روی سند قدیمی
+    const sample=invSample('ab'),printPickup=(delivery,pickMsg)=>invDoc(sample.c,{...sample.t,delivery},{S:{pickMsg}});
+    if(!printPickup(c.goldPickup,'').includes('گالری')||printPickup(null,'آزمایش تحویل').includes('آزمایش تحویل')||!printPickup(c.goldPickup,'تحویل ویژه').includes('تحویل ویژه')||pickupText(c.goldPickup).includes(':'))throw Error('delivery note');
     if(!pickupInfo(c)?.p)throw Error('missing pickup');
     // v130.2 خواسته صاحب اپ: نوبت تسویه و اعتبارسنجی پیش از ثبت
     const oldSv=sv;
     custs.push(c);
     try{
       sv=svBlank(c.id);sv.pays=[{m:'cash',amount:-33000000}];
-      const p=sv.pickPlan={cu:c.id,weight:24.77,day:isoAdd(todayISO(),1),time:'14:30',prior:JSON.stringify(c.goldPickup)};
+      const p=sv.pickPlan={cu:c.id,weight:24.77,day:todayISO(),prior:JSON.stringify(c.goldPickup)};
       const draft=svDraftTx().t;
-      if(pickupError(c)||!stmtDesc(draft).includes('۱۴:۳۰')||c.goldPickup.time!=='10:00'||!checkoutPickup(c,24.77).includes('ckDelivery'))throw Error('pickup draft');
+      if(pickupError(c)||!stmtDesc(draft).includes(dates(p.day).fa)||'time' in draft.delivery||pickupInfo(c).kind!=='today'||c.goldPickup.time!=='10:00'||!checkoutPickup(c,24.77).includes('ckDelivery'))throw Error('pickup draft');
       p.day=isoAdd(todayISO(),-1);if(!pickupError(c))throw Error('expired pickup');
       p.day=isoAdd(todayISO(),1);p.weight=1;if(!pickupError(c))throw Error('changed weight');
       p.weight=24.77;p.prior='';if(!pickupError(c))throw Error('concurrent pickup');
@@ -335,6 +338,22 @@ try {
       if (ctx?.c===a||ctx?.c===b) throw Error('اثر حواله یا اصلاح بر موجودی');
     });
     if ([a,b].some(c=>cuBal(c).R||cuBal(c).G)) throw Error('مانده نهایی حساب‌ها');
+  });
+  // v130.6 خواسته صاحب اپ: باز و بسته کردن جزئیات تاریخچه نباید ردیف یا موقعیت آن را عوض کند.
+  if(!STYLES)await page.evaluate(()=>{
+    closeSheet();
+    const x={id:'hs-stable',ts:new Date().toISOString(),user:who(),type:'cust',summary:'حساب آزمایشی',ch:[['n','c','نمونه',1,'حساب تازه','','نمونه']]};
+    audit.unshift(x);
+    try{
+      const v=$('view');
+      v.innerHTML='<div style="height:1500px"></div>'+hsRowH(x,1)+'<div style="height:1500px"></div>';
+      v.scrollTop=1200;
+      const b=v.querySelector('.hffocus'),top=b.getBoundingClientRect().top;
+      for(const open of [true,false]){
+        b.click();
+        if(!b.isConnected||!!v.querySelector('.hs9x')!==open||Math.abs(top-b.getBoundingClientRect().top)>1)throw Error('history scroll');
+      }
+    }finally{audit.shift()}
   });
   if (STYLES) fs.writeFileSync(STYLES, JSON.stringify(out));
 } catch (e) { fail.push(String(e && e.stack || e)); }

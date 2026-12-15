@@ -8852,3 +8852,30 @@ html[data-theme=dark] .sqhero{background:linear-gradient(125deg,#1d47a9,#112d6b)
 .wdgroup[open] summary u .i{transform:rotate(180deg)}
 .wditems{border-top:1px solid var(--hair);padding:0 6px 6px}
 .wdno{font-size:12px;font-weight:800;padding:7px;color:var(--blu);background:var(--seg);border-radius:10px;margin-top:6px}
+/* v130.6 خواسته صاحب اپ: موعدهای فشرده و فهرست بازشونده در خانه */
+.dateMark{width:24px;height:24px;flex:none;vertical-align:middle}
+.baldates{grid-template-columns:1fr}
+.baldate{grid-template-columns:auto minmax(0,1fr) auto;gap:8px;padding:8px;background:linear-gradient(to left,color-mix(in srgb,var(--accent) 5%,var(--card)),var(--card))}
+.baldate i{width:39px;height:39px;border-radius:13px}
+.baldate strong{grid-column:auto;min-height:36px;padding:4px 8px;max-width:126px}
+.baldate b,.promrow b{font-size:13px}
+.pickupHint,.deadline summary,.deadline button,.deadline i{display:flex;align-items:center;gap:8px}
+.pickupHint{background:var(--seg);border-radius:14px;padding:10px;font-size:12px;line-height:1.9;color:var(--ink)}
+.pickupHint b{display:block;color:var(--mut)}
+.pickupHint svg,.ivr .dateMark{color:#bc8427}
+#ivPickup{height:auto;line-height:1.8;min-height:86px;resize:vertical;font:inherit}
+#ivPickupDemo{overflow-wrap:anywhere}
+.deadline{margin:8px 0;background:var(--card);border-radius:18px;color:var(--ink);font-size:13px;overflow:hidden}
+.deadline summary,.deadline button{min-height:52px;padding:8px 10px;cursor:pointer;list-style:none}
+.deadline summary::-webkit-details-marker{display:none}
+.deadline summary b,.deadline button span{flex:1}
+.deadline summary span,.deadline em{padding:4px 7px;border-radius:9px;font-weight:750;font-size:12px;font-style:normal;color:var(--blu);background:var(--blu2)}
+.deadline em,.deadline .late{color:var(--red);background:color-mix(in srgb,var(--red) 9%,var(--card))}
+.deadline i{justify-content:center;background:var(--blu2);color:var(--blu);width:36px;height:36px;border-radius:12px;flex:none}
+.deadline .deadlineGold,.deadline summary i{color:#93560a;background:#fff2d6}
+.deadline[open] summary>.i{transform:rotate(180deg)}
+.deadline>div{max-height:42vh;overflow:auto}
+.deadline button{background:transparent;color:inherit;text-align:start;border:0;border-top:1px solid var(--hair);font:inherit;font-weight:750;width:100%}
+.deadline button b{font-size:11px;padding:4px;border-radius:8px}
+.deadline button small{display:block;color:var(--mut);font-weight:600;line-height:1.8;font-size:12px}
+.deadline button>.i{width:16px;transform:rotate(180deg)}
