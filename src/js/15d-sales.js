@@ -118,6 +118,19 @@ const PM={lnk:{t:'حواله دوطرفه',i:'swap'},dls:{t:'لیست واریز
    شماره بعدی = بزرگ‌ترین شماره صادرشده در هر کدام + ۱ (شماره‌های قبلی دست نمی‌خورند) */
 /* v128.6 خواسته صاحب اپ: چاپ و ثبت از یک شماره استفاده کنند؛ با قطع ارتباط شماره حدسی چاپ نشود. */ let printHigh=0;
 function svNumber(){return sv.edit?((svCu()?.txs||[]).find(x=>!x.del&&String(x.id)===String(sv.edit.tx))?.no||sv.edit.no):sv.printNo||invNext()}
+// v130.4 خواسته صاحب اپ: فقط تأیید شماره را با همان شناسه تکرار کنیم، نه ارسال به چاپگر را
+async function printConfirmRequest(body){
+  try{return await api('/api/invoice-number',body)}
+  catch(e){
+    if(!(e.status>=500&&e.status<600))throw e;
+    await new Promise(resolve=>setTimeout(resolve,450));
+    try{return await api('/api/invoice-number',body)}
+    catch(err){
+      if(err.status>=500)throw Error('سرور شماره سند را تأیید نکرد. چاپ انجام نشد؛ کمی بعد دوباره امتحان کنید');
+      throw err
+    }
+  }
+}
 async function confirmPrinted(c,t){
   if(!TOKEN||t.printRef||t.legacy||t.lk||t.bd||!t.no)return t;
   const id=t.id,cu=c.id;
@@ -127,7 +140,7 @@ async function confirmPrinted(c,t){
     if(!T)throw Error('سند تغییر کرده؛ دوباره آن را باز کنید');
     if(T.printRef)return T;
     if(noDupFix()){saveCu();continue}
-    const r=await api('/api/invoice-number',{cu,tx:id,no:T.no});
+    const r=await printConfirmRequest({cu,tx:id,no:T.no});
     if(r.reserved){printHigh=Math.max(printHigh,r.max);if(noDupFix(T)){saveCu();continue}}
     if(!r.ref||T.no!=r.no)break;
     T.printRef=r.ref;
@@ -146,7 +159,7 @@ async function prepareDraftNumber(){
     s.edit.no=saved.no;s.printRef=saved.printRef
   }else if(!s.printNo){
     if(!s.printRef){s.printRef=Array.from(crypto.getRandomValues(new Uint8Array(16)),v=>v.toString(16).padStart(2,'0')).join('');svKeep()}
-    const r=await api('/api/invoice-number',{ref:s.printRef,max:docNoMax()});
+    const r=await printConfirmRequest({ref:s.printRef,max:docNoMax()});
     if(s!==sv||s.edit||s.cuId!=c.id)return false;
     if(!Number.isSafeInteger(r.no))throw Error('شماره فاکتور تأیید نشد');
     s.printNo=r.no;printHigh=Math.max(printHigh,r.no)

@@ -428,6 +428,8 @@ const customerNumbers = db.prepare(`SELECT json_extract(data,'$.cno') AS n FROM 
 db.exec('CREATE TABLE IF NOT EXISTS invoice_print (no INTEGER PRIMARY KEY, ref TEXT UNIQUE NOT NULL)');
 const printMax = db.prepare('SELECT max(no) AS n FROM invoice_print');
 const printByRef = db.prepare('SELECT no FROM invoice_print WHERE ref=?');
+// v130.4 خواسته صاحب اپ: بازیابی رزرو همان سند حتی اگر همگام‌سازی شناسه چاپ را از ردیف حذف کرده باشد.
+const printByNo = db.prepare('SELECT ref FROM invoice_print WHERE no=?');
 const printAdd = db.prepare('INSERT INTO invoice_print(no,ref) VALUES(?,?)');
 const invoiceMax = db.prepare(`SELECT max(CAST(json_extract(t.value,'$.no') AS INTEGER)) AS n
  FROM docs d, json_each(d.data,'$.txs') t WHERE d.coll='custs' AND d.deleted=0
@@ -451,14 +453,33 @@ function printNumber(me,b) {
     }
     const id = String(b.cu), row = q.getDoc.get('custs',id);
     const c = row && !row.deleted && JSON.parse(row.data);
-    const t = c && (c.txs||[]).find(x=>String(x.id)===String(b.tx) && x.type==='inv' && !x.del);
-    if (!t || !+t.no || +t.no!==+b.no || printConflict.get(+t.no,id,String(t.id)))
+    const rows = Array.isArray(c?.txs) ? c.txs : [];
+    const t = rows.find(x=>x && String(x.id)===String(b.tx) && x.type==='inv' && !x.del);
+    if (!t || !Number.isSafeInteger(+t.no) || +t.no<=0 || +t.no!==+b.no || printConflict.get(+t.no,id,String(t.id)))
       throw Object.assign(new Error('شماره سند هنوز قطعی نیست؛ پس از همگام‌سازی دوباره چاپ کنید'),{code:409});
-    if (!t.printRef) {
-      if (db.prepare('SELECT 1 FROM invoice_print WHERE no=?').get(+t.no))
-        return {reserved:true,max:printMax.get().n};
-      t.printRef = 'saved:'+id+':'+t.id;
-      printAdd.run(+t.no,t.printRef);
+    const no = +t.no, held = printByNo.get(no);
+    const saved = x=>'saved:'+id+':'+x.id;
+    let ref = t.printRef;
+    if (held) {
+      // فقط همین سند یا زنجیره ویرایش آن اجازه استفاده از رزرو قبلی را دارد.
+      const seen = new Set();
+      let x = t;
+      while (x && !seen.has(x)) {
+        if (held.ref===x.printRef || held.ref===saved(x) || held.ref===saved(x)+':no:'+no) break;
+        seen.add(x);
+        x=x.edOf==null?null:rows.find(y=>y?.type==='inv' && y.del && +y.no===no && String(y.id)===String(x.edOf));
+      }
+      if (!x || seen.has(x)) return {reserved:true,max:printMax.get().n};
+      ref = held.ref;
+    } else {
+      // اگر در نسخه قدیمی شماره عوض شده، رزرو قبلی محفوظ بماند و فقط شماره فعلی تأیید شود.
+      if (typeof ref!=='string' || !ref || printByRef.get(ref)) ref=saved(t);
+      if (printByRef.get(ref)) ref=saved(t)+':no:'+no;
+      if (printByRef.get(ref)) throw Object.assign(new Error('رزرو چاپ با شماره سند سازگار نیست'),{code:409});
+      printAdd.run(no,ref);
+    }
+    if (t.printRef!==ref) {
+      t.printRef=ref;
       q.putDoc.run('custs',id,JSON.stringify(c),0,nextVer(),now(),me.name);
     }
     return {no:+t.no,ref:t.printRef};

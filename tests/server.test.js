@@ -789,3 +789,36 @@ test('تنظیمات چاپ فقط با مجوز inv و مستقل از تغیی
   const cfg=res.j.changes.find(x=>x.id===id).data;
   assert.equal(cfg.inv.all.pski,103);assert.equal(cfg.goods.length,1);
 });
+
+test('چاپ دوباره سند ۴۱۰۸ پس از همگام‌سازی نسخه فاقد شناسه چاپ', async () => {
+  const id='9104108',t={type:'inv',id:1799000000004108,no:4108,pays:[],items:[]};
+  const sync=async(base,data)=>{
+    const r=await api('/api/sync',{method:'POST',token:admin,body:{since:0,changes:[{coll:'custs',id,base,data}]}});
+    assert.deepEqual(r.j.rejected,[]);
+  };
+  const print=no=>api('/api/invoice-number',{method:'POST',token:admin,body:{cu:id,tx:t.id,no}});
+  const c={id,name:'نمونه چاپ',txs:[t]};
+  await sync(undefined,c);
+  const first=await print(4108);
+  assert.equal(first.status,200);
+  const printed={...c,txs:[{...t,printRef:first.j.ref}]};
+  await sync(printed,c);
+  const again=await print(4108);
+  const changed={...c,txs:[{...t,no:4109}]};
+  await sync(c,changed);
+  const mismatch=await print(4109);
+  assert.equal(mismatch.status,200);
+  assert.equal(mismatch.j.no,4109);
+  assert.notEqual(mismatch.j.ref,first.j.ref);
+  assert.deepEqual(again.j,first.j);
+  assert.equal((await print(4108)).status,409);
+  assert.deepEqual((await print(4109)).j,mismatch.j);
+  const other={...c,txs:[{...t,id:555}]};
+  await sync(changed,other);
+  const conflict=await api('/api/invoice-number',{method:'POST',token:admin,body:{cu:id,tx:555,no:4108}});
+  assert.equal(conflict.j.reserved,true);
+  const edited={...c,txs:[{...t,del:true},{...t,id:556,edOf:t.id}]};
+  await sync(other,edited);
+  const repeat=await api('/api/invoice-number',{method:'POST',token:admin,body:{cu:id,tx:556,no:4108}});
+  assert.deepEqual(repeat.j,first.j);
+});
