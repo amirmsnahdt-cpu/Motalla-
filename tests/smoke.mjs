@@ -47,6 +47,19 @@ try {
       return [...document.querySelectorAll('body *')].map(el => { const c = getComputedStyle(el); return el.tagName + '.' + el.className + '|' + props.map(p => c.getPropertyValue(p)).join(';'); });
     });
   }
+  // v130.5 خواسته صاحب اپ: نمایش یک ردیف با حفظ مبالغ مستقل دو سند.
+  if(!STYLES)await page.evaluate(()=>{
+    const iban='IR70'+'012'.padEnd(22,'0'),r={id:1,wd:{cu:23,no:4094},iban,payDate:todayISO(),amount:1620960000},
+      s={...r,id:2,wd:{cu:23,no:4107},amount:1145130000},before=JSON.stringify([r,s]);
+    const pair=(x,am=new Map())=>wdDisplayGroups([r,x],false,am);
+    const g=pair(s);
+    if(g.length!==1||sum(g[0])!==2766090000||g[0][1]!==s||before!==JSON.stringify([r,s]))throw Error('wd invoice breakdown');
+    const body='013'.padEnd(22,'0'),other='IR'+String(98-Number(BigInt(body+'182700')%97n)).padStart(2,'0')+body;
+    for(const patch of [{wd:{...s.wd,cu:24}},{wd:r.wd},{iban:other},{iban:''},{payDate:isoAdd(todayISO(),1)},{sentBid:1},{settled:1},{level:2},{splitOf:3}]){
+      if(pair({...s,...patch}).length!==2)throw Error('wd unsafe grouping '+JSON.stringify(patch));
+    }
+    if(pair(s,new Map([[2,{src:'bank'}]])).length!==2)throw Error('wd mixed allocation');
+  });
   // v130.3 مبلغِ فروش پولی با عبور از وزن گرد شده تغییر نکند.
   if(!STYLES)await page.evaluate(()=>{
     const keep=sv,{c,t}=invSample('ab'),iban='IR'+String(98-Number(BigInt('0120000000000000000000182700')%97n)).padStart(2,'0')+'0120000000000000000000';

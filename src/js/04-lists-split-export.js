@@ -41,14 +41,14 @@ function listBody(){const V=validated(),q=listQ.trim(),base=listMode==='day'?V.f
   if(listMode==='day'){
     if(!q)h+=`<div class="ingot"><div class="lb">جمع ${listFilter==='bad'?'ردیف‌های خطادار':listFilter==='ok'?'ردیف‌های سالم':'لیست'} — ${dates(dateVal).fa}</div><div class="v">${fmt(sum(L))}<small>تومان</small></div><div class="rule"></div><div class="row3"><div><small>تعداد</small><b>${fmt(L.length)}</b></div><div><small>تسویه‌شده</small><b>${fmt(doneCnt(L))} از ${fmt(L.length)}</b></div><div><small>خطادار</small><b class="${nBad?'r':''}">${fmt(nBad)}</b></div></div></div>`;
     if(!q&&dayDone(dateVal,V))h+=`<div class="msg ok">✓ این لیست کامل تسویه شده است.</div>`;
-    h+=swTip();L.forEach(r=>h+=slipHTML(r,q,H.get(r.id),false));
+    h+=swTip();h+=wdDisplayGroups(L).map(g=>wdGroupRow(g,r=>slipHTML(r,q,H.get(r.id),false))).join('');
     if(!q&&listFilter==='all')h+='<button class="link" style="color:var(--red)" data-act="clearDay">انتقال کل لیست این تاریخ به سطل بازیابی</button>';return h}
   /* همه لیست‌ها: گروه‌بندی بر اساس تاریخ */
   const by={};L.forEach(r=>(by[r.entryDate]=by[r.entryDate]||[]).push(r));const ks=Object.keys(by).sort().reverse();
   if(!q)h+=`<div class="ingot"><div class="lb">جمع همه لیست‌ها</div><div class="v">${fmt(sum(L))}<small>تومان</small></div><div class="rule"></div><div class="row3"><div><small>لیست‌ها</small><b>${fmt(ks.length)}</b></div><div><small>تسویه کامل</small><b>${fmt(ks.filter(k=>dayDone(k,V)).length)}</b></div><div><small>کل واریزی‌ها</small><b>${fmt(L.length)}</b></div></div></div>`;
   ks.forEach(k=>{const g=by[k],D=dates(k),gb=g.filter(r=>r.level===2).length,op=q||openGroups.has(k),dn=dayDone(k,V),dc=doneCnt(V.filter(r=>r.entryDate===k));
     h+=`<div class="dgrp${op?' open':''}${dn?' done':''}" data-g="${k}"><button class="h" data-act="tgl" data-g="${k}" aria-expanded="${op}"><span class="cal"><b>${toFa(D.jd)}</b><small>${JM[D.jm-1]}</small></span><span class="mid"><b>${relDay(k)}، ${D.fa}</b><small>${fmt(g.length)} واریزی${gb?`، <span style="color:var(--red)">${fmt(gb)} خطادار</span>`:''}</small><span class="tags">${dn?'<span class="pill okp">✓ تسویه کامل</span>':dc?`<span class="pill gd">${fmt(dc)} از ${fmt(V.filter(r=>r.entryDate===k).length)} تسویه</span>`:'<span class="pill g">در جریان</span>'}</span></span><span class="sum">${fmt(sum(g))}</span>${ic('chev').replace('class="i"','class="i chev"')}</button>
-    <div class="in">${g.map(r=>slipHTML(r,q,H.get(r.id),false)).join('')}</div></div>`});
+    <div class="in">${wdDisplayGroups(g).map(z=>wdGroupRow(z,r=>slipHTML(r,q,H.get(r.id),false))).join('')}</div></div>`});
   return h}
 function refreshList(fx){const l=$('lst');if(l){if(fx)srchSwap(l,listBody());else l.innerHTML=listBody()}const c=document.querySelector('.sbox .clr');if(c)c.classList.toggle('hide',!listQ)}
 function openSort(){sheet(`<div class="sh-h"><b>مرتب‌سازی لیست</b><button class="x" data-act="close" aria-label="بستن">×</button></div>${Object.entries(SORTS).map(([k,t])=>`<button class="opt${listSort===k?' on':''}" data-act="setSort" data-s="${k}">${ic(listSort===k?'check':'sort')}<span>${t}</span></button>`).join('')}`)}

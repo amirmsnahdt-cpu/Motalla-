@@ -34,11 +34,11 @@ function vLday(){const d=hubData(ldKey);ldX=null;
   <div class="ldst">${[['hold','تخصیص‌نیافته',d.un.length+d.bad.length],['send','آماده ارسال',d.none],['clock','در انتظار',d.pend],['check','تسویه شده',d.ok]].map(([k,t,v])=>`<div><i class="ldsi">${ic(k)}</i><small>${t}</small><b>${fmt(v)}</b></div>`).join('')}</div></div>
   <div class="fsearch ldq">${ic('search')}<input id="ldq" type="search" value="${esc(ldQ)}" placeholder="جستجو: نام، فاکتور، مبلغ، پیگیری" autocomplete="off" enterkeyhint="search">${ldQ?'<button class="x" data-act="ldQClr" aria-label="پاک کردن">×</button>':''}</div>`;
   const lq=toEn(ldQ.trim()).toLowerCase(),lqd=lq.replace(/\D/g,''),hit=(r,z)=>!lq||[fullName(r),toEn(r.code||''),z&&z.bi?z.bi.x.src:''].join(' ').toLowerCase().includes(lq)||(lqd.length>=2&&/^[\d\s,.\-\/+]+$/.test(lq)&&[String(r.amount),z&&z.bi?z.bi.x.tn:'',r.iban].some(v=>v&&String(v).includes(lqd)));let hits=0;
-  const rowsHTML=L=>{ROWDATE=false;ROWSRC=false;ROWTRK=true;ROWMOVE=can('split');try{return L.map(homeRow).join('')}finally{ROWSRC=true;ROWTRK=false;ROWMOVE=false}};
+  const rowsHTML=L=>{ROWDATE=false;ROWSRC=false;ROWTRK=true;ROWMOVE=can('split');try{return wdDisplayGroups(L).map(g=>wdGroupRow(g,homeRow)).join('')}finally{ROWSRC=true;ROWTRK=false;ROWMOVE=false}};
   const B=d.bad.filter(r=>hit(r));hits+=B.length;
   if(B.length)h+=`<div class="spsec bad"><div><b>${fmt(B.length)} واریزی خطادار</b><small>تا اصلاح نشوند تخصیص داده نمی‌شوند؛ برای اصلاح بزنید</small></div></div><div class="blist fcard">${rowsHTML(B)}</div>`;
   const U=d.un.filter(r=>hit(r));hits+=U.length;
-  if(U.length)h+=`<div class="spsec hubs"><div><b>تخصیص‌نیافته</b><small>${fmt(U.length)} واریزی · ${fmt(sum(U))} تومان · کشیدن به چپ: انتقال به یک منبع</small></div></div><div class="blist fcard">${rowsHTML(U)}</div>`;
+  if(U.length)h+=`<div class="spsec hubs"><div><b>تخصیص‌نیافته</b><small>${fmt(wdDisplayGroups(U).length)} ردیف · ${fmt(sum(U))} تومان · کشیدن به چپ: انتقال به یک منبع</small></div></div><div class="blist fcard">${rowsHTML(U)}</div>`;
   if(d.G.length)h+=`<div class="spsec"><div><b>منبع‌ها</b><small>برای باز و بسته شدن بزنید · «⋯» خروجی همان منبع</small></div></div>`;
   /* منبع‌هایی که هنوز کار دارند بالا، منبع‌های کاملاً تسویه‌شده پایین؛ داخل هر منبع هم تسویه‌شده‌ها پایین */
   const gDone=g=>g.c.ok===g.rows.length,RO={fail:0,pending:1,none:2,ok:3};

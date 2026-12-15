@@ -8836,3 +8836,19 @@ html[data-theme=dark] .sqhero{background:linear-gradient(125deg,#1d47a9,#112d6b)
 #sheet .sh-h.promhead>i:first-child{flex:0 0 39px}
 #sheet .promhead>div{text-align:start}
 .promform footer [data-act=pickupRemove]{color:var(--red)}
+/* v130.5 خواسته صاحب اپ: جمع واریزی‌های هم‌حساب و باز کردن سهم هر فاکتور */
+.wdgroup{margin:7px 0;border-radius:16px;border:1px solid var(--hair);background:var(--card);overflow:hidden}
+.wdgroup summary{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:6px 8px;align-items:center;text-align:start;padding:9px;cursor:pointer;list-style:none;color:var(--ink);font-size:13px}
+.wdgroup summary::-webkit-details-marker{display:none}
+.wdgroup summary i,.wdgroup summary em,.wdgroup summary u,.wdno{display:flex;align-items:center;gap:5px;font-style:normal;text-decoration:none}
+.wdgroup summary i{height:34px;justify-content:center;border-radius:11px;background:var(--seg);color:var(--blu)}
+.wdgroup summary small{color:var(--mut);font-weight:600;font-size:11px}
+.wdgroup summary span small,.wdgroup summary strong small{display:block}
+.wdgroup summary span{overflow-wrap:anywhere;line-height:1.55}
+.wdgroup summary strong{text-align:end;font-size:14px}
+.wdgroup summary em{grid-column:1/3;color:var(--mut);font-size:11px;font-weight:700}
+.wdgroup summary u{justify-self:end;font-size:12px;font-weight:800;color:var(--blu)}
+.wdgroup summary :is(u,em) .i,.wdno .i{height:16px;width:16px;flex:none}
+.wdgroup[open] summary u .i{transform:rotate(180deg)}
+.wditems{border-top:1px solid var(--hair);padding:0 6px 6px}
+.wdno{font-size:12px;font-weight:800;padding:7px;color:var(--blu);background:var(--seg);border-radius:10px;margin-top:6px}

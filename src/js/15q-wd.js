@@ -153,8 +153,35 @@ function docDelLock(c,t){if(!c||!t||t.del||t.type!=='inv'||t.lk||t.pd||t.bl||t.b
   /* v90.9: سندی که واریزیِ ارسال‌شده به بانک را پرداخت کرده حذف می‌شود — مبلغش «مانده» همان واریزی می‌شود (stlSync)، واریز بانکی دست نمی‌خورد؛ فقط مجوز ساخت مانده لازم است */
   for(const p of t.pays||[]){if(p.m!=='dep')continue;const e=entries.find(z=>String(z.id)===String(p.entId));if(e&&depBkFix(e)&&!remCan())return REMNO}return ''}
 /* صفحه مشتری: زیر کارت مانده حساب — کارت مسیر پرداخت + واریزی‌های در راه (هر کدام = باز کردن واریزی) */
+// v130.5 خواسته صاحب اپ: جمع در فهرست، سند و شناسه هر واریزی مستقل می‌ماند.
+function wdDisplayGroups(rows,byEntry=false,am=AM||allocMap()){
+  const groups=[],index=new Map();
+  for(const r of rows){
+    const cu=r.wd?.cu,day=PD(r),iban=toEn(String(r.iban||'')).replace(/\s/g,'').toUpperCase();
+    if(!cu||!Number.isSafeInteger(r.amount)||!r.wd.no||!day||!ibanOk(iban)||r.level===2||r.del||r.sentBid||r.splitOf!=null||r.pcs||r.full||r.settled||r.settles?.length||!(r.amount>0)){
+      groups.push([r]);continue
+    }
+    const a=am.get(r.id);
+    if(a?.sent){groups.push([r]);continue}
+    const k=JSON.stringify([String(cu),iban,day,byEntry?r.entryDate:'',a?.src||'',a?.rnd||0]);
+    if(!index.has(k)){const g=[];index.set(k,g);groups.push(g)}
+    index.get(k).push(r)
+  }
+  return groups.flatMap(g=>g.length>1&&new Set(g.map(r=>String(r.wd.no))).size!==g.length?g.map(r=>[r]):[g])
+}
+function wdGroupRow(group,draw,account=false,am=AM||allocMap()){
+  const r=group[0];if(group.length===1)return draw(r);
+  const a=am.get(r.id),value=sum(group),holder=holdOf(r);
+  const title=account?holder||'واریز به حساب مشتری':fullName(r);
+  const meta=[!account&&holder,ibanBank(r.iban)||r.bankShow||r.bank,'…'+toFa(r.iban.slice(-4)),payLab(PD(r))].filter(Boolean).join(' · ');
+  return `<details class="wdgroup"><summary><i>${ic('bank')}</i><span><b>${esc(title)}</b><small>${esc(meta)}</small></span><strong>${fmt(value)} <small>تومان</small></strong>
+    <em>${ic('inv')}${fmt(group.length)} فاکتور · ${a?.src?'تخصیص به '+esc(a.src):'تخصیص نخورده'}</em><u>جزئیات ${ic('chev')}</u></summary>
+    <div class="wditems">${group.map(x=>account?draw(x):`<div class="wdpart"><div class="wdno">${ic('inv')} فاکتور ${esc(toFa(x.wd.no))}</div>${draw(x)}</div>`).join('')}</div></details>`
+}
 function wdCuHTML(c){const L=wdPendL(c);if(!L.length)return '';const A=allocMap(),b=cuBal(c);let fr=0,al=0;L.forEach(o=>{let f=0;wdParts(o.e,o.S,A).forEach(q=>{if(q.fr)f+=q.a});o.fr=Math.min(f,o.S.pend);o.al=o.S.pend-o.fr;fr+=o.fr;al+=o.al});
-  const rows=L.map(({e,S,fr,al})=>`<button type="button" class="ppd ${al&&!fr?'a':'l'}" data-act="depGo" data-e="${e.id}"><i></i><b>${fmt(S.pend)}</b><small>سند ${toFa(e.wd.no)} · ${esc(payLab(PD(e))||dates(PD(e)).fa)}</small><em>${al&&fr?'بخشی تخصیص‌شده':al?'تخصیص‌شده':'تخصیص نخورده'}</em>${ic('back').replace('class="i"','class="i flip"')}</button>`).join('');
+  const V=vMap(),parts=L.map(o=>({...V.get(o.e.id),...o.e,amount:o.S.pend,part:o}));
+  const draw=({part:{e,S,fr,al}})=>`<button type="button" class="ppd ${al&&!fr?'a':'l'}" data-act="depGo" data-e="${e.id}"><i></i><b>${fmt(S.pend)}</b><small>سند ${toFa(e.wd.no)} · ${esc(payLab(PD(e))||dates(PD(e)).fa)}</small><em>${al&&fr?'بخشی تخصیص‌شده':al?'تخصیص‌شده':'تخصیص نخورده'}</em>${ic('back').replace('class="i"','class="i flip"')}</button>`;
+  const rows=wdDisplayGroups(parts,false,A).map(group=>wdGroupRow(group,draw,true,A)).join('');
   return ppCard(ppParts(b.R,fr+al,al),'مسیر پرداخت بدهی',rows)}
 /* پنجره تسویه: سطر «رفته برای واریز» زیر عدد مانده */
 /* v87.6 (خواسته صاحب اپ): در زمان ارسال به لیست — مانده کل · رفته به لیست · نرفته به لیست */
