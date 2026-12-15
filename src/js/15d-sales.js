@@ -158,7 +158,7 @@ function docNoMax(){let m=Math.max(1000,printHigh);const up=v=>{v=+v||0;if(v>m)m
   for(const z of sources)for(const x of z.led||[])up(x.no);for(const e of entries){up(e.sno);for(const b of e.buys||[])up(b.sno)}for(const e of trash||[])up(e.sno);return m}
 function invNext(){return docNoMax()+1}
 const invNoUsed=n=>custs.some(c=>(c.txs||[]).some(t=>t.type==='inv'&&!t.del&&String(t.no)===String(n)));
-const svKeep=()=>{if(sv&&Array.isArray(sv.pays))sv.pays.forEach(p=>pyStamp(p));ls.set('m_svd',sv)};
+const svKeep=()=>{hfObserve(sv);if(sv&&Array.isArray(sv.pays))sv.pays.forEach(p=>pyStamp(p));ls.set('m_svd',sv)};
 function svBlank(cu){const r=+ls.get('m_rate',0)||0;return{v:2,cuId:cu||'',date:todayISO(),rate:r,mz:+ls.get('m_mz',0)||mzOf(r),items:[],xr:[],tax:!!ls.get('m_tax',false),disc:0,pays:[],gconv:false,q:'',live:1}}
 const svFix=()=>{if(sv.gconv&&!sv.gcOld)sv.gconv=false;/* v88.7: سند قدیمی که مانده‌اش «به طلا» ثبت شده (t.gc) در ویرایش همان‌طور می‌ماند (gcOld) — قبلاً با اولین ویرایش تبدیل بی‌صدا حذف می‌شد و مانده مبلغ و طلا می‌پرید *//* v60.9: «مانده ریالی طلایی ثبت شود» فعلاً برداشته شده */if(!sv.xr)sv.xr=[];if(!sv.items)sv.items=[];if(!sv.pays)sv.pays=[];if(sv.mz==null)sv.mz=mzOf(sv.rate);if(!sv.qa)sv.qa=qaBlank();
   /* v61.46: مبلغ دستی قدیمی (با مالیات داخلش) یک بار به «پیش از مالیات» برگردانده می‌شود؛ جمع همان می‌ماند */
@@ -249,7 +249,7 @@ function svTot(){let gold=0,aj=0,pr=0,tax=0,w=0;for(const it of sv.items){const 
   return{gold,aj,pr,tax,w:Math.round(w*1000)/1000,sub,xs,xb,disc,total,paid,rest:total-paid,ge:Math.round(ge*1000)/1000,xe}}
 const svCu=()=>sv&&sv.cuId?custs.find(c=>!c.del&&(!c.sys||c.sys==='py')&&String(c.id)===String(sv.cuId))||null:null;
 const svHasG=()=>sv.items.length||(sv.xr||[]).some(x=>x.a==='gold'&&(x.t==='sell'||x.t==='buy')&&!x.pgM);
-function vSell(){xaSync();if(!sv){sv=ls.get('m_svd',null)||svBlank('')}svFix();glSync();svUsed=goodsUsed();const D=dates(sv.date);
+function vSell(){xaSync();if(!sv){sv=ls.get('m_svd',null)||svBlank('')}svFix();hfObserve(sv);glSync();svUsed=goodsUsed();const D=dates(sv.date);
   return `<div class="d6">${typeof svtHTML==='function'?svtHTML():''}
   <div class="d6hd"><button class="d6no" data-act="svCal"><small>${sv.items.length?'فاکتور':'سند'}</small><b><i class="dckl">کد</i>${toFa(svNumber())}</b>${svCnHTML()}<span>${ic('cal')}${esc(payLab(sv.date)||D.fa)}</span></button><button type="button" class="d6tx${sv.tax?' on':''}" id="svTx" data-act="svTax" aria-pressed="${!!sv.tax}"><i>${ic('check')}</i><span>مالیات</span><small>۱۰٪</small></button>
     ${rateHTML()}</div>
@@ -742,7 +742,7 @@ function svCommit(){const c=svCu();let depOld=null,depOff=null;/* v98.6: بده�
   for(const p of t.pays){if(p.m!=='cust'&&!p.bk||p.m==='pos')continue;/* v83.7: طرف مقابل = سند واقعی (15zt lnkMirror) */const x=lnkMirror(c,t,p,no,now);if(x)p.xfId=x.id}
   ghvCommit(c,t,no,now);/* v127.1 حواله طلا: سند طرف مقابل (15zz-zzzz-zsi) */
   (c.txs=c.txs||[]).push(t);c.lastAt=now;posDaySyncAll(1);saveCu();if(t.pays.some(p=>p.srcId!=null))saveS();ckDepApply(c,t,now,depOld,depOff);
-  logA('cust',(OLD?'ویرایش ':'')+invTitle(t),cuName(c)+(items.length?' | '+items.map(i=>i.k+' '+wFmt(i.w)+' گرم').join('، '):'')+(xr.length?' | '+xr.map(xrLab).join('، '):'')+' | جمع '+fmt(T.total)+' تومان'+(T.paid?' | دریافت/پرداخت '+fmt(T.paid):''),{cu:c.id,tx:t.id,bill:{...hsBill(t,OLD),film:dcCommit(sv)}});
+  logA('cust',(OLD?'ویرایش ':'')+invTitle(t),cuName(c)+(items.length?' | '+items.map(i=>i.k+' '+wFmt(i.w)+' گرم').join('، '):'')+(xr.length?' | '+xr.map(xrLab).join('، '):'')+' | جمع '+fmt(T.total)+' تومان'+(T.paid?' | دریافت/پرداخت '+fmt(T.paid):''),{cu:c.id,tx:t.id,bill:{...hsBill(t,OLD),film:dcCommit(sv),trace:hfObserve(sv,null,true)}});
   if(!(typeof rsWill==='function'&&rsWill(c,t))){const dR=Math.round((txD(t).r||0)-(OLD?txD(OLD).r||0:0)),wm=wdFit(c,no,R0,D0,{dR,own:Math.round(txD(t).r||0),auto:!!window.__docMk||!!window.__audbg});if(wm){if(window.__audbg)toastBg(wm);else setTimeout(()=>toast(wm),900)}}
   rsAfter(c,t);/* v110.6: حواله رسیددار = تسویه واریزی (15zz-zzzd) */
   return {c,t}}

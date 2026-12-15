@@ -136,3 +136,81 @@ function hsPhotoLog(out,a,b,k,nm,ref,l){
   const {add,del}=hsPicDiff(a,b);if(!add&&!del)return;
   hsP(out,a?'e':'n',k,nm,ref,k==='doc'?'عکس سند':'عکس رسید','',[add?fmt(add)+' عکس اضافه شد':'',del?fmt(del)+' عکس حذف شد':''].filter(Boolean).join(' · '),l)
 }
+
+/* v129.6 خواسته صاحب اپ: بازپخش تغییرات سند در همان نشست؛ فقط عملیات و مقادیر ردیف، بدون دادهٔ فرم‌ها و تصویر صفحه */ const hfDrafts=new WeakMap();
+function hfObserve(s,mode,commit){
+  try{
+    if(!s||!ME||(!commit&&cur!=='sell'))return;
+    const snap={cu:s.cuId,tax:!!s.tax,photos:hsPics(s).length};
+    for(const k of ['items','xr','pays'])snap[k]=(s[k]||[]).map(r=>{
+      const op=k==='items'?'sell':k==='xr'?dkOfX(r):pAmt(r)<0?'out':'in';
+      const name=k==='items'?r.k:k==='xr'?r.cat||XA[r.a]?.t:PM[r.m]?.t||r.m;
+      return JSON.stringify([op,String(name||'').slice(0,32),+r.w||0,+r.ay||0,Math.abs(+r.amT||+r.am||+r.amount||0),+r.pp||0,!!r.okAt])
+    });
+    let tr=hfDrafts.get(s);
+    if(!tr||tr.uid!==ME.id){tr={uid:ME.id,last:snap,steps:[]};hfDrafts.set(s,tr)}
+    const prev=tr.last,add=(op,lab,sub='')=>{
+      tr.steps.push([op,lab,sub,Date.now()]);
+      if(tr.steps.length>32){tr.steps.shift();tr.cut=true}
+    };
+    if(mode&&DK.some(d=>d[0]===mode))add(mode,'انتخاب عملیات');
+    if(prev.cu!==snap.cu)add('user',snap.cu?'انتخاب مشتری':'برداشتن مشتری');
+    if(prev.tax!==snap.tax)add('inv',snap.tax?'فعال کردن مالیات':'خاموش کردن مالیات');
+    for(const k of ['items','xr','pays']){
+      const a=prev[k],b=snap[k];let i=0,m=a.length,n=b.length;
+      while(i<m&&i<n&&a[i]===b[i])i++;
+      while(m>i&&n>i&&a[m-1]===b[n-1]){m--;n--}
+      for(;i<Math.max(m,n);i++){
+        const [op,name,w,ay,amt,pp,ok]=JSON.parse(i<n?b[i]:a[i]);
+        const label=i>=n?'حذف ردیف':i>=m?'افزودن ردیف':ok&&!JSON.parse(a[i])[6]?'تأیید واریز':'ویرایش ردیف';
+        add(op,label+' '+fmt(i+1),[name,w?wFmt(w)+' گرم':'',ay?'عیار '+fmt(ay):'',amt?fmt(amt)+' تومان':'',pp?'سود '+toFa(pp)+'٪':''].filter(Boolean).join(' · '))
+      }
+    }
+    const dp=snap.photos-prev.photos;
+    if(dp)add('cam',dp>0?'افزودن عکس':'حذف عکس',fmt(Math.abs(dp))+' عکس');
+    tr.last=snap;
+    if(commit){
+      hfDrafts.delete(s);
+      if(tr.steps.length)return {steps:tr.steps,cut:!!tr.cut}
+    }
+  }catch(e){if(s)hfDrafts.delete(s)}
+}
+function hfFrames(x){
+  const r=x.bill?.trace,m=hsMeta(x),live=Array.isArray(r?.steps)&&r.steps.length>0;
+  const rows=live?r.steps.slice(-32).filter(Array.isArray):m.L.slice(0,32).map(z=>['inv',z[4],[z[5],z[6]].filter(Boolean).join(' ← ')]);
+  if(live)rows.push(['check',x.bill.edit?'ذخیرهٔ تغییرات':'ثبت سند','سند '+toFa(x.bill.no),Date.parse(x.ts)]);
+  return {rows,live,cut:live?r.cut:m.L.length>32}
+}
+ACT.hfSim=d=>{
+  if(!can('hist'))return;
+  const x=hsRange().find(z=>String(z.id)===String(d.ev));if(!x)return;
+  const {rows,live,cut}=hfFrames(x);if(!rows.length)return;
+  const title=live?'شبیه‌سازی سند':'مرور تغییرات';
+  sheet(`<div class="sh-h"><div><b>${title}</b><small class="shsub">${live?'گام‌های این نشست · پخش فشرده':'فقط تغییرات ثبت‌شده · ترتیب اجرا مشخص نیست'}${cut?' · فهرست کوتاه شده':''}</small></div><button class="x" data-act="close">×</button></div>
+  <div id="hfplayer"><div class="hfscreen"><header>${ic('inv')}<b>${esc(hsTitle(x,hsMeta(x)))}</b>${esc(x.user)}</header>
+  <div class="simOps">${DK.map(([k,t,i])=>`<span data-op="${k}"><i>${ic(i)}</i>${t}</span>`).join('')}</div>
+  <div id="simRows"></div></div>
+  <div class="hfcontrols"><button data-act="hfToggle"></button><input id="simSeek" type="range" dir="ltr" min="0" max="${rows.length-1}" value="0" aria-label="مرحله"><b id="simCount"></b></div>
+  <button class="hffull" data-act="tlOpen" data-ev="${esc(x.id)}">${ic('list')} جزئیات فعالیت ${ic('chev')}</button></div>`);
+  const root=$('hfplayer'),bar=$('simSeek'),btn=root.querySelector('button');
+  let pos=0,playing=!RM()&&rows.length>1,timer;
+  function paint(){
+    clearTimeout(timer);
+    if(!root.isConnected||$('ov').classList.contains('hide'))return;
+    const op=rows[pos][0];
+    root.querySelectorAll('[data-op]').forEach(el=>el.classList.toggle('on',el.dataset.op===op));
+    $('simRows').innerHTML=rows.slice(Math.max(0,pos-2),pos+1).reverse().map(([k,l,v,at],idx)=>{
+      const item=DK.find(o=>o[0]===k),i=item?.[2]||(['cam','check','user'].includes(k)?k:'inv');
+      const facts=live&&item&&v&&!idx?String(v).split(' · '):[];
+      const fields=facts.length?`<div class="simFields">${facts.map(t=>`<strong>${esc(t)}</strong>`).join('')}</div>`:'';
+      return `<div>${ic(i)}<span><b>${esc([item?.[1],l].filter(Boolean).join(' · '))}</b>${fields||`<small>${esc(String(v||''))}</small>`}</span><time>${Number.isFinite(at)?hm(at):''}</time></div>`
+    }).join('');
+    bar.value=pos;$('simCount').textContent=fmt(pos+1)+' از '+fmt(rows.length);
+    if(pos===rows.length-1)playing=false;
+    btn.textContent=playing?'مکث':pos===rows.length-1?'تکرار':'پخش';
+    if(playing)timer=setTimeout(()=>{pos++;paint()},Math.max(700,Math.min(1800,8000/rows.length)))
+  }
+  bar.oninput=()=>{playing=false;pos=+bar.value;paint()};
+  root.toggle=()=>{if(pos===rows.length-1)pos=0;playing=!playing;paint()};paint()
+};
+ACT.hfToggle=()=>$('hfplayer')?.toggle();

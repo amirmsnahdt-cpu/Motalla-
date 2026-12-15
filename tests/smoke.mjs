@@ -53,6 +53,16 @@ try {
     const x={type:'cust',summary:'سند خرید ۱۲۳',detail:'حساب آزمایشی',user:'الف',bill:hsBill(t,null)};
     const edit={...x,bill:hsBill({...t,fvI:['c']},t)};
     const flag=hsMeta(x).tags;
+    const draft={items:[],xr:[],pays:[]},oldPage=cur;
+    try{
+      cur='sell';hfObserve(draft,'buy');
+      draft.xr.push({t:'buy',a:'gold',w:31,ay:750,note:'excluded'});hfObserve(draft);
+      draft.xr[0].w=30;hfObserve(draft);
+      draft.xr.pop();
+      const trace=hfObserve(draft,null,true);
+      if(trace.steps.length!==4||!trace.steps[2][1].includes('ویرایش')||!trace.steps[3][1].includes('حذف')||JSON.stringify(trace).includes('excluded'))throw Error('document replay');
+      if(hfObserve(draft,null,true))throw Error('stale steps');
+    }finally{cur=oldPage}
     if(!flag.buy||!flag.bill||!flag.photo||flag.doc||x.bill.add!==2)throw Error('invoice classification');
     if(hsMeta(edit).tags.bill||!hsMeta(edit).tags.photo||edit.bill.del!==1||edit.bill.add!==1)throw Error('photo replacement');
     if(!hsMeta({type:'cust',summary:'سند ۱۲۴'}).tags.doc)throw Error('new document');

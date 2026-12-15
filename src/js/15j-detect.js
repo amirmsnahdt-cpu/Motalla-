@@ -278,7 +278,7 @@ const dkRateOk=()=>{if(sv.rate)return true;toast('اول مظنه یا نرخ گ
 ACT.dkD=(d,event)=>{
   const btn=event?.target?.closest('.dkTiles button');
   if(btn){dkFly(btn,()=>ACT.dkD({d:d.d}));return}
-  qaRead();const a=sv.qa,k=d.d||'';a.d=k;a.s='';a.q='';a.pk='';a.gw=null;
+  qaRead();const a=sv.qa,k=d.d||'';a.d=k;a.s='';a.q='';a.pk='';a.gw=null;hfObserve(sv,k);
   if(dkBk()&&BKX[k]&&BKX[k][1]){pyStart(pyNew('bkx',{k,dir:BKX[k][1]>0?'out':'in',fl:1}));return}
   if(k==='add'||k==='sub'){pyStart(pyNew('adj',{dir:k==='add'?'in':'out',fl:1}));return}
   if(k==='ret'){if(!dkRateOk()){a.d='';svKeep();qaRe();return}a.d='';xrStart(xrNew('buy','gold',{cat:'مرجوعی',ay:750,fl:'gold',fd:k}));return}
