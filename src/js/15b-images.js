@@ -47,10 +47,15 @@ function galRefresh(){if(GAL&&GAL.ck){if($('sheet').querySelector('.ckw'))ckRe()
 const galFiles=c=>c.keys.map(k=>({key:k,...c.meta}));
 document.addEventListener('change',async ev=>{const t=ev.target;if(!t||!t.dataset||t.dataset.galadd==null)return;const F=[...(t.files||[])];t.value='';if(!F.length)return;const c=galCtx();if(!c||!c.ed){toast(c?'اجازه افزودن عکس ندارید':'ردیف این عکس دیگر باز نیست؛ ردیف را دوباره باز کنید و عکس را اضافه کنید',true);return}
   /* v72.0: اول پیش‌نمایش و تأیید نهایی، بعد ذخیره */
-  const D=await picPrep(F,c.meta);if(!D)return;const c2=galCtx();if(!c2||!c2.ed){toast('ردیف این عکس دیگر باز نیست؛ ردیف را دوباره باز کنید و عکس را اضافه کنید',true);return}
+  const target=GAL,row=GAL.k==='row'?phT():null,same=()=>GAL===target&&(!row||phT()===row);
+  const D=await picPrep(F,c.meta);if(!D)return;const c2=galCtx();if(!same()||!c2||!c2.ed){toast('ردیف این عکس دیگر باز نیست؛ ردیف را دوباره باز کنید و عکس را اضافه کنید',true);return}
   const K=c2.keys,NK=[];let n=0;for(const d of D){const k=newImgKey(c2.pre);if(await imgPut(k,d)){K.push(k);NK.push(k);n++}else{toast('حافظه پر است؛ عکس ذخیره نشد',true);break}}
-  if(n&&GAL.k==='row'){const x=phT();/* v109.4: رسید کارتخوان/حواله = بررسی مبلغ روی رسید (15zz-zzw)؛ بقیه مثل قبل */if(typeof prvFor==='function'&&prvFor(x)){const u=D[0],kk=NK[0];setTimeout(()=>prvRun(x,u,kk),400)}else if(typeof ocrRun==='function'&&ocrFor(x))setTimeout(()=>ocrRun(x,D[0]),400)}/* v85.0: خواندن مبلغ از رسید کارتخوان */
-  if(n){c2.set(K);/* v77.7: کلید عکس‌ها و واریزی در تاریخچه، تا جزئیات فعالیت خود عکس را نشان دهد */if(GAL.k!=='row')logA('edit',GAL.k==='amn'?'افزودن عکس امانت':GAL.k==='fv'?'افزودن عکس فاکتور طرف حساب':'افزودن رسید',c2.meta.name+' | '+fmt(n)+' عکس',{imgs:NK,...(GAL.eid!=null?{ids:[GAL.eid]}:{})});galRefresh();toast(n>1?fmt(n)+' عکس اضافه شد':'عکس اضافه شد');/* v108.8: بررسی خودکار رسید واریز بانکی */if(GAL&&GAL.k==='it'&&typeof rcvRun==='function'){const ei=GAL.eid,u=D.slice(0,n);setTimeout(()=>rcvRun(ei,NK,u),350)}/* v112.6: اثر عکس کالا برای «جستجو با عکس» (15zz-zzzi) */if(GAL&&GAL.k==='row'&&typeof phdAdd==='function')phdAdd(NK,D.slice(0,n));/* v112.5: دکمه «عکس و ثبت» خرید = بعد از عکس همان ردیف ثبت می‌شود */if(GAL&&GAL.k==='row'&&GAL.fin&&typeof bphDone==='function')setTimeout(bphDone,180)}});
+  if(!same()){toast('ردیف عوض شد. عکس به سند پیوست نشد',true);return}
+  if(n&&n===D.length&&prvFor(row)){
+    if(n===1)setTimeout(()=>prvRun(row,D[0],NK[0]),400);
+    else toast('عکس‌ها پیوست شدند. جمع مبالغ چند عکس را با ردیف بررسی کنید')
+  }
+  if(n){c2.set(K);/* v77.7: کلید عکس‌ها و واریزی در تاریخچه، تا جزئیات فعالیت خود عکس را نشان دهد */if(GAL.k!=='row')logA('edit',GAL.k==='amn'?'افزودن عکس امانت':GAL.k==='fv'?'افزودن عکس فاکتور طرف حساب':'افزودن رسید',c2.meta.name+' | '+fmt(n)+' عکس',{imgs:NK,...(GAL.eid!=null?{ids:[GAL.eid]}:{})});galRefresh();if(n===D.length&&GAL.k!=='it'&&!prvFor(row))toast(n>1?fmt(n)+' عکس اضافه شد':'عکس اضافه شد');/* v108.8: بررسی خودکار رسید واریز بانکی */if(n===D.length&&GAL&&GAL.k==='it'&&typeof rcvRun==='function'){const ei=GAL.eid,u=D.slice(0,n);setTimeout(()=>rcvRun(ei,NK,u),350)}/* v112.6: اثر عکس کالا برای «جستجو با عکس» (15zz-zzzi) */if(GAL&&GAL.k==='row'&&typeof phdAdd==='function')phdAdd(NK,D.slice(0,n));/* v112.5: دکمه «عکس و ثبت» خرید = بعد از عکس همان ردیف ثبت می‌شود */if(GAL&&GAL.k==='row'&&GAL.fin&&typeof bphDone==='function')setTimeout(bphDone,180)}});
 ACT.galIt=d=>{const e=entries.find(z=>String(z.id)===String(d.id));if(!e||!entBI(e)){toast('این واریزی هنوز ارسال نشده است',true);return}openGal({k:'it',eid:e.id})};
 /* v61.2: رسید تسویه‌های یک واریزیِ کامل با مشتری — یک پنجره با همه تسویه‌ها؛ هر تسویه عکس‌هایش و دکمه گالری/دوربین همان‌جا */
 let FSE=null;

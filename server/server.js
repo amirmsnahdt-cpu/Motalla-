@@ -502,6 +502,14 @@ function doSync(user, body) {
         q.putDoc.run(coll, id, null, 1, nextVer(), now(), user.name);
       } else {
         if (!isObj(ch.data)) continue;
+        // Two editors may change different fields, but a stale amount must never silently win.
+        if (coll === 'entries' && theirs && isObj(ch.base) && Object.hasOwn(ch.base,'amount') &&
+            Object.hasOwn(ch.data,'amount') && !eq(ch.data.amount,ch.base.amount) &&
+            !eq(theirs.amount,ch.base.amount) && !eq(ch.data.amount,theirs.amount)) {
+          rejected.push({coll,id,why:'مبلغ واریزی هم‌زمان تغییر کرد. مبلغ سرور حفظ شد. واریزی را دوباره بررسی کنید'});
+          touched.add(coll + '\u0000' + id);
+          continue;
+        }
         const merged = theirs ? merge3(ch.base === undefined ? null : ch.base, ch.data, theirs) : ch.data;
         if (isObj(merged)) merged.id = ch.data.id;
         // v78.8 امنیت: ردیف تازه تاریخچه همیشه به نام همان کسی ثبت می‌شود که فرستاده (کارمند نمی‌تواند به نام همکار فعالیت بسازد)

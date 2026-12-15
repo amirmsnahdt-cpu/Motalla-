@@ -47,6 +47,53 @@ try {
       return [...document.querySelectorAll('body *')].map(el => { const c = getComputedStyle(el); return el.tagName + '.' + el.className + '|' + props.map(p => c.getPropertyValue(p)).join(';'); });
     });
   }
+  if (!STYLES) await page.evaluate(async()=>{
+    const keep=sv,read=rcvOne;
+    try{
+      const {c,t}=invSample('ab'),item=t.items[0];
+      item.lab='آزمایشگاه نمونه تست';
+      const z=nzName(item.lab);
+      asyIx().Z.set(z,{T:[{t:'021-0000-0000'}]});
+      Object.assign(item,invLabContact(item));asyIx().Z.delete(z);
+      if(!invDoc(c,t).includes('021-0000-0000'))throw Error('missing phone');
+      item.lab='آزمایشگاه دیگر تست';
+      if(invDoc(c,t).includes('021-0000-0000'))throw Error('stale phone');
+      sv=svBlank();sv.pays=[{m:'cash',amount:-1000}];
+      if(svMoneyError())throw Error('valid payment');
+      sv.pays[0].amount=Number.MAX_SAFE_INTEGER+1;if(!svMoneyError())throw Error('overflow');
+      sv.pays=[];sv.rate=1000;sv.items=[{w:2,ay:750}];sv.disc=2100;
+      if(!svMoneyError())throw Error('discount');
+      sv.disc=0;sv.edit={tx:'missing'};if(!svMoneyError())throw Error('stale edit');
+      sv=svBlank();const x={m:'pos',amount:0,imgs:['test-photo']};sv.qa={p:x};
+      rcvOne=async()=>({t:'fill',a:4000,c:1});
+      await prvGo(x,'','test-photo');
+      if(x.amount||!$('wrnp'))throw Error('OCR silent fill');
+      x.amount=2000;ACT.warnGo();
+      if(x.amount!==2000||x.rv)throw Error('stale OCR');
+      warnClose(1);
+      rcvOne=async()=>({t:'ok',a:2000,c:1});
+      await prvGo(x,'','test-photo');
+      if(!prvOk(x)||$('wrnp'))throw Error('duplicate confirmation');
+      const it={id:'rcv-98',st:'pending',amount:4000,imgs:['first','second']};
+      const batch={id:'rcv-98',items:[it]};
+      batches.push(batch);entries.push({id:it.id,amount:4000});
+      try{
+        const part=(k,tn)=>({k,u:'',r:{t:'part',a:2000,ck:{tn,ib:1}}});
+        rcvDecide(it.id,[part('first','01234'),part('second','01234')]);
+        if(it.st==='ok'||!$('wrnp'))throw Error('repeated receipt');
+        warnClose(1);
+        rcvDecide(it.id,[part('first','01234'),part('second','01235')]);
+        if(it.st!=='ok'||$('wrnp')||!$('toast').classList.contains('show'))throw Error('two receipts');
+        rcvUndo();
+        if(it.st!=='pending')throw Error('undo receipt');
+        const stamp=rcvStamp(rcvQ(it.id));it.amount=5000;
+        rcvOk(it.id,{k:'second',stamp,r:{}},[],'man');
+        if(it.st==='ok')throw Error('stale bank receipt');
+        warnClose(1)
+      }finally{batches.pop();entries.pop();saveB()}
+      toastHide()
+    }finally{sv=keep;rcvOne=read}
+  });
   // v129.7 طلب و سررسید به تفکیک دورهٔ باز مانده
   if (!STYLES) await page.evaluate(()=>{
     const c={id:'due-test',grp:'مشتری',txs:[{id:1,type:'sell',amount:100,at:'2026-01-01'}]};

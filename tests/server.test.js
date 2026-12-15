@@ -752,3 +752,17 @@ test('فیلم سند خصوصی است و پیوست قبلی جایگزین ن
   assert.equal((await get(viewer)).status,404);
   assert.deepEqual(Buffer.from(await (await get(admin)).arrayBuffer()),bytes);
 });
+
+test('ویرایش همزمان مبلغ واریزی و حفظ ویرایش مستقل', async () => {
+  const id='test-amount-98', old={id,amount:2000,name:'نمونه'};
+  const put=async(data,base)=> (await api('/api/sync',{method:'POST',token:admin,body:{since:0,changes:[{coll:'entries',id,base,data}]}})).j;
+  await put(old,null);
+  await put({...old,amount:4000},old);
+  const conflict=await put({...old,amount:6000},old);
+  assert.match(conflict.rejected[0].why,/هم‌زمان/);
+  assert.equal(conflict.changes.find(x=>x.id===id).data.amount,4000);
+  const independent=await put({...old,name:'تازه'},old);
+  const row=independent.changes.find(x=>x.id===id).data;
+  assert.equal(row.amount,4000);
+  assert.equal(row.name,'تازه');
+});

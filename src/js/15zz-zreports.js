@@ -160,6 +160,7 @@ prof(){const M=new Map();let AJ=0,PR=0,TX=0,N=0,DS=0;
 function vRpt(){if(PARENT.cust==='rpt')PARENT.cust='custs';if(typeof rpOk==='function'&&!rpOk(RPT.k))return rpEmpty('دسترسی این گزارش برای حساب شما فعال نیست');const D=rpDef(RPT.k);if(!D||!RPF[RPT.k])return rpEmpty('گزارش پیدا نشد');let b='';try{b=RPF[RPT.k]()}catch(e){console.error(e);b=rpEmpty('این گزارش ساخته نشد')}/* v112.0 طراحی (صاحب اپ: «طبق حافظه طراحی بهتر و درست‌تر»): خلاصه گزارش (rpSum) داخل همان کارت سرِ گزارش می‌رود —
      یک کارت تیره با عنوان و عددهای اصلی، بعد جستجو و فیلتر، بعد فهرست. PDF/Excel در سرتیتر صفحه (hdGo) */
   let sm='';try{const T=document.createElement('template');T.innerHTML=b;const e=[...T.content.children].find(x=>x.classList&&x.classList.contains('rpsm'));if(e){sm=e.outerHTML;e.remove();b=T.innerHTML}}catch(e){}
+  if(RPT.k==='dues')return `<div class="rpw rpp duepage">${sm}${b}</div>`;
   return `<div class="rpw rpp">${rpHead(D[6]?'':D[2],sm)}${b}</div>`}
 /* ---- v102.7 تنظیم‌های «به انتخاب خودم» مثل کیمیا (صاحب اپ، عکس‌های مانده حساب و مدت / دفتر معین / موجودی اجناس / موجودی آبشده و متفرقه) ----
    هر گزارش: چند حالت آماده بالای صفحه (rpPre، همان دکمه‌های بخش‌بندی‌شده برنامه) + «به انتخاب خودم» = پنجره تنظیم (همان ردیف‌های cufr با تیک)
@@ -332,7 +333,7 @@ function rpExData(){const v=$('view'),W=v&&v.querySelector('.rpp');if(!W)return 
     if(e.matches('.rpmb>span')){const E=vals(e);R.push({t:rpTxt(e.querySelector(':scope>small')),s:'',v:E.join(' · '),e:E});return}
     if(e.matches('.rprw')){const E=vals(e.querySelector('.rpv'));R.push({t:rpTxt(e.querySelector('.rpt>b')),s:rpTxt(e.querySelector('.rpt>small')),v:E.join(' · ')||rpTxt(e.querySelector('.rpv')),e:E});return}
     const tx=e.querySelector('.tx'),am=e.querySelector('.am,.txa,.txv,.v'),cn=tx&&tx.querySelector('em.rpcn'),ti=rpTxt(tx&&tx.querySelector('b')),sm=tx&&tx.querySelector('small')?rpTxt(tx.querySelector('small')):'';R.push({t:cn?rpTxt(cn):ti,s:cn?ti+(sm?' · '+sm:''):sm,v:rpTxt(am)})});
-  const per=RPT.k==='dues'?dueKinds.find(k=>k[0]===dueFilter)[1]:(RPT.f||RPT.t)?rpPerTx():'',C=rpC(),at=C&&C.at?'مانده در پایان '+dates(C.at).fa:'',q=clean(RPT.q||'');
+  const per=RPT.k==='dues'?dueKinds.find(k=>k[0]===dueFilter)[1]+(dueAsset==='all'?'':' · '+dueAssets[dueAsset]):(RPT.f||RPT.t)?rpPerTx():'',C=rpC(),at=C&&C.at?'مانده در پایان '+dates(C.at).fa:'',q=clean(RPT.q||'');
   return {t:D[1]||'گزارش',d:D[2]||'',per,at,q,qn:q&&all?[shown,all]:null,S,R:R.filter(r=>r.h||r.t||r.v)}}
 const rpFile=X=>('گزارش '+X.t+' '+dates().fa).replace(/[\\/:*?"<>|]/g,'-');
 function rpPdfHTML(X){const n=X.R.filter(r=>!r.h).length;
@@ -353,7 +354,8 @@ ACT.rpXls=()=>{if(RPT.k==='sum'){smXls();return}const X=rpExData();if(!X||!X.R.l
   const ws=XLSX.utils.aoa_to_sheet(A.filter(x=>x!==null));ws['!cols']=[{wch:7},{wch:34},{wch:44},...Array.from({length:mx},()=>[{wch:18},{wch:22}]).flat()];for(const k in ws){const cl=ws[k];if(k[0]!=='!'&&cl&&typeof cl.v==='number'&&Math.abs(cl.v)>=1000)cl.z=Number.isInteger(cl.v)?'#,##0':'#,##0.###'}XLSX.utils.book_append_sheet(wb,ws,'گزارش');save(rpFile(X)+'.xlsx',XLSX.write(wb,{bookType:'xlsx',type:'array'}),'فایل Excel «'+X.t+'» آماده شد')};
 
 /* v129.7 خواسته صاحب اپ: سررسید طلب بر پایهٔ ماندهٔ تأییدشدهٔ کارت مشتری */ const dueKinds=[['all','همه'],['late','معوق'],['today','امروز'],['next','آینده'],['none','بی‌تاریخ']];
-let dueFilter='all';
+let dueFilter='all',dueAsset='all';
+const dueAssets={all:'همه',g:'طلا',r:'تومان'};
 function dueInfo(c,b,probe=false){
   if(!c||c.sys||c.del||RDX.has(c.grp)||!cuSeen(c))return null;
   b=b||cuBal(c);
@@ -411,13 +413,22 @@ ACT.dueIcs=d=>{
   dlFile(new File([body],'settlement-'+day+'.ics',{type:'text/calendar'}));toast('رویداد ساعت ۹ را در تقویم ذخیره کنید. تغییرات بعدی را در تقویم هم اعمال کنید.')
 };
 RPF.dues=function(){
-  xaSync();const all=dueList(),A=all.filter(a=>dueFilter==='all'||a.kind===dueFilter);
-  const sum=k=>A.reduce((s,a)=>s+Math.max(0,-a.parts[k]),0);
-  const rows=A.map(a=>rpRow({av:rpAv(a.c),t:esc(cuName(a.c)),s:esc([a.c.cno?'کد '+toFa(a.c.cno):'',dueDateText(a),a.wait?'حواله در انتظار تأیید':''].filter(Boolean).join(' · ')),v:a.keys.map(k=>rpVal(a.parts[k],esc(k==='r'?'تومان':k==='g'?'گرم':XA[k]?.t||k),k==='r'?fmt:k==='g'?wFmt:qFmt)).join(''),cls:'due-'+a.kind,at:` data-act="rpCu" data-id="${esc(a.c.id)}"`})).join('');
-  return rpSum([['حساب بدهکار',fmt(A.length)],['طلب تومانی',fmt(sum('r')),'r','تومان'],['طلب طلا',wFmt(sum('g')),'r','گرم']])+rpBar(false)+`<div class="duetabs">${dueKinds.map(([k,t])=>`<button data-act="dueTab" data-k="${k}" aria-pressed="${dueFilter===k}">${t}<b>${fmt(k==='all'?all.length:all.filter(a=>a.kind===k).length)}</b></button>`).join('')}</div>`+(rows?`<div class="rpls">${rows}</div>`:rpEmpty('در این گروه طلبی ندارید'))
+  xaSync();
+  const data=dueList(),all=data.filter(a=>dueAsset==='all'||a.keys.includes(dueAsset)),A=all.filter(a=>dueFilter==='all'||a.kind===dueFilter);
+  const sum=(k,L=A)=>L.reduce((s,a)=>s+Math.max(0,-a.parts[k]),0);
+  const dated=A.filter(a=>a.day&&a.parts.g<0);
+  const rows=A.map(a=>rpRow({av:a.parts.g<0?'<i class="rpav">'+ic('coin')+'</i>':rpAv(a.c),t:esc(cuName(a.c)),s:`<span class="duewhen">${ic('cal')} ${esc(dueDateText(a))}</span>${a.c.cno?' · کد '+toFa(a.c.cno):''}${a.wait?' · حواله در انتظار تأیید':''}`,v:a.keys.slice().sort((x,y)=>(y==='g')-(x==='g')).map(k=>`<span class="dueamt ${k==='g'?'metal':''}">${rpVal(a.parts[k],esc(k==='r'?'تومان':k==='g'?'گرم':XA[k]?.t||k),k==='r'?fmt:k==='g'?wFmt:qFmt)}</span>`).join(''),cls:'due-'+a.kind+(a.parts.g<0?' hasgold':''),at:` data-act="rpCu" data-id="${esc(a.c.id)}"`})).join('');
+  return `<div class="rpsm duebox">
+    <div><small>${ic('coin')} طلب طلا</small><b>${wFmt(sum('g'))}</b> <em>گرم</em></div>
+    <div><small>${ic('cash')} طلب تومانی</small><b>${fmt(sum('r'))}</b> <em>تومان</em></div>
+    <div><small>${ic('cal')} طلای تاریخ‌دار</small><b>${wFmt(sum('g',dated))}</b> <em>گرم</em></div>
+    <div><small>حساب بدهکار</small><b>${fmt(A.length)}</b></div></div>`+rpBar(false)+
+    `<div class="dueassets">${Object.entries(dueAssets).map(([k,t])=>`<button data-act="dueAsset" data-k="${k}" aria-pressed="${dueAsset===k}">${ic(k==='g'?'coin':k==='r'?'cash':'list')}${t}</button>`).join('')}</div>
+    <div class="duetabs">${dueKinds.map(([k,t])=>`<button data-act="dueTab" data-k="${k}" aria-pressed="${dueFilter===k}">${t}<b>${fmt(k==='all'?all.length:all.filter(a=>a.kind===k).length)}</b></button>`).join('')}</div>`+(rows?`<div class="rpls">${rows}</div>`:rpEmpty('در این گروه طلبی ندارید'))
 };
+ACT.dueAsset=d=>{dueAsset=d.k;render()};
 ACT.dueTab=d=>{dueFilter=d.k;render()};
-ACT.dueOpen=()=>{if(can('debt')&&rpOk('dues')){dueFilter='all';ACT.rpGo({k:'dues'})}};
+ACT.dueOpen=()=>{if(can('debt')&&rpOk('dues')){dueFilter=dueAsset='all';ACT.rpGo({k:'dues'})}};
 function dueHome(){
   if(!can('debt')||!rpOk('dues'))return '';
   const count=CU().filter(c=>c.collectBy?.day&&c.collectBy.day<=todayISO()&&dueInfo(c)?.day).length;

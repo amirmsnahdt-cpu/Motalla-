@@ -139,10 +139,11 @@ async function syncNow(){if(!TOKEN||!SY.boot)return;if(typeof whHeld==='function
       const j=r?sj(r):null;sent[pk]=j;changes.push({coll:c,id,base:SY.pend[pk]===null?null:JSON.parse(SY.pend[pk]),data:r?JSON.parse(j):null})}
     if(changes.length)setSync('busy');
     let res=await api('/api/sync',{since:SY.since,changes});try{if(res&&res.me)meUpdate(res.me)}catch(e){}try{if(res&&+res.v>APP_V){if(location.hostname==='raw.githack.com')checkUpdate(false);else updFound(+res.v)}}catch(e){}
+    const rejected=[...(res.rejected||[])];
     applyRemote(res,sent);try{chgNote(res.chg)}catch(e){}try{if(typeof chtCv==='function')chtCv(res.cv)}catch(e){}try{if(typeof atrCv==='function')atrCv(res.ar)}catch(e){}try{if(typeof staffTick==='function')staffTick()}catch(e){}
-    while(res.more){res=await api('/api/sync',{since:SY.since,changes:[]});applyRemote(res,{})}
+    while(res.more){res=await api('/api/sync',{since:SY.since,changes:[]});rejected.push(...(res.rejected||[]));applyRemote(res,{})}
     ckCheck(res.ck);
-    if(res.rejected&&res.rejected.length)toastBg(res.rejected[0].why||'این تغییر مجاز نبود');
+    if(rejected.length)toastBg((rejected.length>1?fmt(rejected.length)+' تغییر ذخیره نشد · ':'')+[...new Set(rejected.map(x=>x.why||'این تغییر مجاز نبود'))].slice(0,3).join(' · '));
     if(SY.rsy){SY.rsy=0;rawSet('m_rsy1',1)}/* v104.0: همگام‌سازی کامل یک‌باره انجام شد */
     SY.last=Date.now();rawSet('m_srv',1);setSync(pendN()?'busy':'ok','');flushImgs();try{if(typeof imgHeal==='function')imgHeal(res.iw)}catch(e){}
   }catch(e){if(e.status!==401&&e.status!==423)setSync(e.net?'off':'err',e.message)}

@@ -100,13 +100,13 @@ function rcvEval(q,text,P,F){const it=q.it,A=+it.amount||0,N=rcvNums(text),XA=rc
   const X=rcvFacts(q,text,P),ibBad=!!(ib&&!ibHit&&X.fI.length),tI=X.fI[0]||'',ck=k=>({ck:{am:k,ib:ib?(ibHit?1:ibBad?-1:0):null,nm:X.nm,bk:X.bk,fi:X.fI[0]||'',oi:X.oI[0]||'',tn:X.tn,sb:X.sb}});
   const G=q.b.closed?[]:q.b.items.map((x,j)=>({x,j})).filter(o=>o.j!==q.i&&o.x.st!=='ok'&&o.x.st!=='fail'&&rcvIbOf(o.x)&&rcvIbT(rcvIbOf(o.x),text));
   const S=A+G.reduce((s,o)=>s+(+o.x.amount||0),0);
-  if(G.length&&(has(S)||(has(A)&&G.every(o=>has(+o.x.amount)))))return {t:'grp',a:S,G:G.map(o=>o.j),ib:ibHit,c:1,...ck(1)};
+  if(G.length&&!ibBad&&(has(S)||(has(A)&&G.every(o=>has(+o.x.amount)))))return {t:'grq',a:S,G:G.map(o=>o.j),ib:ibHit,c:1,...ck(1)};
   /* مبلغ درست: فقط وقتی شبای مقصد یا نام صاحب حساب هم روی رسید هست خودکار تأیید می‌شود؛ وگرنه یک لمس کاربر */
   if(has(A))return {t:ibBad?'ibx':(ibHit||X.nm)?'ok':'amt',a:A,ib:ibHit,tI,c:1,...ck(1)};
   /* ocr2 عدد ریالیِ واریزی هست ولی «ریال/تومان» خوانده نشد → خودکار نه؛ یک لمس کاربر */
   if(am(A)===1){const o=XA.M.get(A*10)||XA.M.get(A);return {t:ibBad?'ibx':'amt',a:A,ib:ibHit,tI,c:.8,wu:o&&!o.g?'g':'u',...ck(1)}}
   /* مبلغ + یک گروه اضافه ته عدد: با شبای درست = همان مبلغ؛ بی شبا = پرسیدن */
-  if(rcvPre(N,A,XA.gu))return ibHit&&!ibBad?{t:'ok',a:A,ib:ibHit,tI,c:.9,pre:1,...ck(1)}:{t:'unk',a:0,ib:ibHit,tI,c:0,alt:1,...ck(0)};
+  if(rcvPre(N,A,XA.gu))return {t:'unk',a:0,ib:ibHit,tI,c:0,alt:1,...ck(0)};
   if(rcvAlt(F,A))return {t:'unk',a:0,ib:ibHit,tI,c:0,alt:1,...ck(0)};
   /* همان عدد با واحدِ دیگر: «تومان» کنار عددِ ده‌برابر = رسید ده برابر واریزی؛ «ریال» کنار عدد تومانی = یک‌دهم */
   let R=pc>=.6?pa:0;let rc=pc,uc=0;{const a=XA.M.get(A*10),b=XA.M.get(A),sg=o=>!!o&&!!o.g;if(a&&a.u.size===1&&a.u.has('t')&&sg(a)){R=A*10;rc=.9;uc=1}else if(b&&b.u.size===1&&b.u.has('r')&&sg(b)&&A>=10){R=Math.round(A/10);rc=.9;uc=1}}
@@ -159,19 +159,33 @@ async function rcvOne(u,ev,tick){let im;try{im=new Image();await new Promise((r,
   return best}
 const rcvQ=eid=>{const e=entries.find(z=>String(z.id)===String(eid));return e?entBI(e):null};
 /* شروع: بعد از افزودن عکس به رسید واریز بانکی (15b) */
-function rcvRun(eid,keys,urls){if(!keys||!keys.length||!can('track'))return;if(RCVB){RCVQ.push([eid,keys,urls]);return}RCVB=1;rcvGo(eid,keys,urls).catch(e=>{rcvPill('');if(typeof toastBg==='function')toastBg('بررسی رسید انجام نشد',true)}).finally(()=>{RCVB=0;const n=RCVQ.shift();if(n)rcvRun(...n)})}
+const rcvPending=new Set();
+function rcvStamp(q){
+  const ib=new Map(entries.map(e=>[String(e.id),e.iban]));
+  return JSON.stringify([q.b.id,q.i,q.b.items.map(x=>[x.id,x.amount,x.st,x.tn,x.name,ib.get(String(x.id))||x.iban,itImgs(q.b,x)])])
+}
+function rcvRun(eid,keys,urls){if(!keys||!keys.length||!can('track'))return;const tag=JSON.stringify([eid,keys]);if(rcvPending.has(tag))return;
+  if(RCVB){if(!RCVQ.some(a=>JSON.stringify(a.slice(0,2))===tag))RCVQ.push([eid,keys,urls]);return}rcvPending.add(tag);RCVB=1;rcvGo(eid,keys,urls).catch(e=>{rcvPill('');if(typeof toastBg==='function')toastBg('بررسی رسید انجام نشد',true)}).finally(()=>{rcvPending.delete(tag);RCVB=0;const n=RCVQ.shift();if(n)rcvRun(...n)})}
 function rcvPill(s,u){let p=$('rcvp');if(!s){if(p)p.remove();return}if(!p){p=document.createElement('div');p.id='rcvp';p.setAttribute('role','status');document.body.appendChild(p)}
   /* v123.4: عکسی که الان بررسی می‌شود، کنار نوار؛ زدن = بزرگ */p.innerHTML=`${u?`<button type="button" class="rcvpi" data-act="rcvZoom" data-z="${rcvZk(u)}" style="background-image:url(${u})" aria-label="دیدن عکس رسید"></button>`:''}<i class="rcvsp"></i><span>${s}</span>`}
-async function rcvGo(eid,keys,urls){const q0=rcvQ(eid);if(!q0)return;const nm=q0.it.name||'';const out=[];
+async function rcvGo(eid,keys,urls){const q0=rcvQ(eid);if(!q0)return;const stamp=rcvStamp(q0),nm=q0.it.name||'';const out=[];
   for(let i=0;i<keys.length;i++){const lab='بررسی رسید «'+esc(nm)+'»'+(keys.length>1?' · '+toFa(i+1)+' از '+toFa(keys.length):'');rcvPill(lab+'…',urls[i]);
     const r=await rcvOne(urls[i],(t,P,F)=>{const q=rcvQ(eid);return q?rcvEval(q,t,P,F):{t:'unk',a:0,c:0}},n=>rcvPill(lab+(n?' · چرخاندن عکس':'')+'…',urls[i]));out.push({k:keys[i],u:urls[i],r})}
-  rcvPill('');rcvDecide(eid,out)}
+  rcvPill('');const q=rcvQ(eid);if(!q||stamp!==rcvStamp(q)||!keys.every(k=>itImgs(q.b,q.it).includes(k)))return toastBg('واریزی یا عکس تغییر کرد. رسید را دوباره بررسی کنید');
+  rcvDecide(eid,out)}
 /* تصمیم: ثبت نتیجه هر عکس در it.rv، بعد تأیید / هشدار / سپردن به کاربر */
 function rcvDecide(eid,out){const q=rcvQ(eid);if(!q)return;const it=q.it,A=+it.amount||0,rv=it.rv&&typeof it.rv==='object'?it.rv:{},now=new Date().toISOString();
   out.forEach(o=>{rv[o.k]={t:o.r.t,a:o.r.a||0,at:now,by:who(),...(o.r.ck?{ck:o.r.ck}:{})}});const live=new Set(itImgs(q.b,it));Object.keys(rv).forEach(k=>{if(!live.has(k))delete rv[k]});it.rv=rv;saveB();/* v118.3: پنجره رسید (اگر باز است) نتیجه بررسی را همان لحظه نشان دهد */try{if(GAL&&GAL.k==='it'&&String(GAL.eid)===String(eid)&&$('sheet').querySelector('.galg'))$('sheet').innerHTML=galHTML(),galThumbs()}catch(e){}
   const best=out.reduce((b,o)=>!b||RCVP[o.r.t]>RCVP[b.r.t]?o:b,null),r=best.r;
-  const sum=Object.values(rv).filter(v=>['ok','part','man'].includes(v.t)).reduce((s,v)=>s+(v.t==='ok'?A:v.a),0);
-  if(r.t==='grp')return rcvOk(eid,best,r.G);
+  best.stamp=rcvStamp(q);
+  const verified=Object.values(rv).filter(v=>['ok','part','man'].includes(v.t));
+  const refs=verified.map(v=>rcvEn(v.ck?.tn||'').replace(/\D/g,'')).filter(Boolean);
+  if(new Set(refs).size<refs.length)return askWarn({kind:'err',t:'شماره پیگیری تکراری است',sub:'احتمال دارد یک رسید را دو بار اضافه کرده باشید. عکس‌ها را بررسی کنید',ok:'بررسی می‌کنم'});
+  const sum=verified.reduce((s,v)=>s+(+v.a||0),0);
+  if((out.length>1&&out.some(o=>!['ok','part'].includes(o.r.t)))||sum>A||verified.some(v=>!Number.isSafeInteger(+v.a)||+v.a<=0||v.t==='ok'&&+v.a!==A))
+    return askWarn({kind:'err',t:sum>A?'جمع رسیدها از مبلغ واریزی بیشتر است':'همهٔ رسیدها قابل تأیید نیستند',sub:'عکس‌ها و مبلغ هر رسید را بررسی کنید. وضعیت واریزی تغییر نکرد',ok:'بررسی می‌کنم'});
+  if(r.t==='part'&&sum===A&&verified.some(v=>v.ck?.ib!==1||!v.ck?.tn))
+    return askWarn({kind:'warn',t:'جمع رسیدها برابر مبلغ واریزی است',sub:esc(it.name||'')+' · '+fmt(A)+' تومان · مقصد یا پیگیری همهٔ رسیدها خوانا نیست. عکس‌ها را بررسی کنید',ok:'فعلاً نه',goT:'تأیید جمع رسیدها',go:()=>rcvOk(eid,best,[],'multiManual')});
   if(r.t==='ok'||(sum===A&&out.some(o=>o.r.t==='part')))return rcvOk(eid,best,[],r.t==='ok'?'':'multi');
   const img=rcvImH(best.u),exp=`<span>مبلغ واریزی</span><b>${fmt(A)} تومان</b><small>${rcvR(A)}</small>`,CK=rcvCkH(r,it);
   /* v118.3: مبلغ درست است ولی شبای مقصد و نام صاحب حساب روی رسید خوانده نشد → یک لمس کاربر (شبای مبدای مغازه دیگر «فرق دارد» نمی‌شود) */
@@ -184,22 +198,23 @@ function rcvDecide(eid,out){const q=rcvQ(eid);if(!q)return;const it=q.it,A=+it.a
   return askWarn({kind:'warn',ico:'info',t:r.rd||r.alt?'مبلغ رسید را مطمئن نخواندم':'مبلغ رسید خوانا نبود',sub:r.ib?'شبای مقصد روی رسید درست است؛ فقط مبلغ را روی عکس نگاه کنید':'عکس را نگاه کنید؛ اگر این مبلغ روی رسید هست تأیید کنید',h:`<div class="rcvc">${img}<div class="rcvg">${exp}${r.rd?`<span>خوانده شد · مطمئن نیست</span><b>${rcvR(r.rd)}</b>`:''}${it.tn?`<span>پیگیری</span><b class="ltr">${esc(it.tn)}</b>`:''}</div></div>${CK}`,ok:'فعلاً نه',goT:'روی رسید همین است · تأیید',goMain:1,go:()=>rcvOk(eid,best,[],'man')})}
 /* تأیید واریزی (و واریزی‌های گروه) + اعلام */
 function rcvOk(eid,best,G,how){const q=rcvQ(eid);if(!q)return;const b=q.b,now=new Date().toISOString(),L=[q.i,...(G||[])],prev=[];
+  if(!can('track')||!itImgs(b,q.it).includes(best.k)||best.stamp&&best.stamp!==rcvStamp(q))return toast('رسید یا واریزی تغییر کرده است. دوباره بررسی کنید',true);
   if(b.closed){toast('رسید درست است · لیست بسته شده و وضعیتش عوض نمی‌شود');return}
   for(const j of L){const x=b.items[j];if(!x)continue;prev.push({j,st:x.st,at:x.at,tn:x.tn||'',imgs:Array.isArray(x.imgs)?x.imgs.slice():null,img:x.img});
     if(j!==q.i){const K=itImgs(b,x);if(!K.includes(best.k)){K.push(best.k);x.imgs=K;x.img=true}}
     x.rv=x.rv&&typeof x.rv==='object'?x.rv:{};if(how==='man'||!x.rv[best.k]||x.rv[best.k].t==='unk'){const c0=x.rv[best.k]&&x.rv[best.k].ck;x.rv[best.k]={t:how==='man'?'man':'ok',a:+x.amount||0,at:now,by:who(),...(c0?{ck:c0}:{})}}
-    if(x.st!=='ok'){x.st='ok';x.at=now;x.okRc=how==='man'?'man':'auto'}
+    if(x.st!=='ok'){x.st='ok';x.at=now;x.okRc=how==='man'||how==='multiManual'?'man':'auto'}
     /* v118.3: شماره پیگیری خوانده‌شده از رسید، اگر خالی بود */if(j===q.i&&!x.tn&&best.r&&best.r.ck&&best.r.ck.tn)x.tn=best.r.ck.tn}
   saveB();const its=L.map(j=>b.items[j]).filter(Boolean),tot=its.reduce((s,x)=>s+(+x.amount||0),0);
-  logA('edit',how==='man'?'تأیید واریز با رسید (دستی)':'تأیید خودکار واریز با رسید',its.map(x=>x.name).join('، ')+' | '+fmt(tot)+' تومان',{ids:its.map(x=>x.id),imgs:[best.k]});
+  logA('edit',how==='man'||how==='multiManual'?'تأیید واریز با رسید (دستی)':'تأیید خودکار واریز با رسید',its.map(x=>x.name).join('، ')+' | '+fmt(tot)+' تومان',{ids:its.map(x=>x.id),imgs:[best.k]});
   if(typeof batchId!=='undefined'&&batchId===b.id&&typeof itemIdx!=='undefined'&&L.includes(itemIdx)&&$('itstp')){tmpSt='ok';try{itStPaint()}catch(e){}}
   try{galRefresh()}catch(e){}if(['ent','lday'].includes(cur)&&!$('itstp')){const v=$('view'),y=v.scrollTop;render();v.scrollTop=y}
-  const was=prev.every(p=>p.st==='ok');RCVU=was?null:{b:b.id,prev};const img=rcvImH(best.u);
-  askWarn({kind:'ok',ico:'check',t:was?'رسید درست است':how==='man'?'واریزی تأیید شد':its.length>1?'رسید درست است · '+toFa(its.length)+' واریزی تأیید شد':'رسید درست است · واریزی تأیید شد',sub:how==='multi'?'جمع رسیدها با مبلغ واریزی یکی است':'',
-    h:`<div class="rcvc">${img}<div class="rcvg">${its.map(x=>`<span>${esc(x.name||'')}</span><b>${fmt(+x.amount||0)} تومان</b><small>${rcvR(+x.amount||0)}${how!=='man'&&(x!==its[0]||(best.r&&best.r.ib))?' · شبای مقصد درست است':''}</small>`).join('')}</div></div>${best.r&&best.r.ck?rcvCkH(best.r,q.it):''}`,
-    ok:'عالی',...(was?{}:{goT:'لغو تأیید',go:rcvUndo}),auto:9000})}
+  const was=prev.every(p=>p.st==='ok');RCVU=was?null:{b:b.id,prev,stamp:rcvStamp(q)};
+  if(how==='multiManual'||how==='man'&&best.r?.t)return;
+  toast((was?'رسید تطبیق داده شد':its.length>1?fmt(its.length)+' واریزی تأیید شد':'واریزی تأیید شد')+' · '+fmt(tot)+' تومان',false,was?'':'لغو تأیید',was?null:rcvUndo)}
 let RCVU=null;
 function rcvUndo(){const u=RCVU;RCVU=null;if(!u)return;const b=batches.find(z=>z.id===u.b);if(!b||b.closed)return;
+  if(!can('track')||rcvStamp({b,i:u.prev[0].j})!==u.stamp)return toast('لیست تغییر کرده است. واریزی را دوباره باز کنید',true);
   u.prev.forEach(p=>{const x=b.items[p.j];if(!x)return;x.st=p.st;x.at=p.at;if('tn' in p){if(p.tn)x.tn=p.tn;else delete x.tn}if(p.j!==u.prev[0].j){if(p.imgs)x.imgs=p.imgs;else delete x.imgs;x.img=p.img}delete x.okRc});
   saveB();logA('edit','لغو تأیید خودکار رسید',b.items[u.prev[0].j]?b.items[u.prev[0].j].name:'',{});if(batchId===b.id&&$('itstp')){tmpSt=u.prev[0].st==='ok'?'ok':'pending';try{itStPaint()}catch(e){}}
   try{galRefresh()}catch(e){}if(['ent','lday'].includes(cur)&&!$('itstp')){const v=$('view'),y=v.scrollTop;render();v.scrollTop=y}toast('تأیید برداشته شد')}
@@ -220,7 +235,7 @@ function rcvGalHd(){if(!GAL||GAL.k!=='it'||typeof can!=='function'||!can('track'
   if(it.st==='ok')return `<button type="button" class="xgo xtop rcvhu" data-act="rcvUn" aria-label="لغو تأیید واریز">${ic('undo')}<span>لغو تأیید</span></button>`;
   return itImgs(q.b,it).length?`<button type="button" class="xgo xtop rcvho" data-act="rcvMan" aria-label="تأیید واریز">${ic('check')}<span class="l">تأیید واریز</span><span class="s">تأیید</span></button>`:''}
 ACT.rcvMan=async()=>{if(!GAL||GAL.k!=='it'||!can('track'))return;const eid=GAL.eid,q=rcvQ(eid);if(!q)return;const K=itImgs(q.b,q.it);if(!K.length){toast('اول عکس رسید را اضافه کنید',true);return}
-  const k=K[K.length-1],u=await imgGet(k).catch(()=>''),rv=q.it.rv||{};rcvOk(eid,{k,u:u||'',r:rv[k]&&rv[k].ck?{ck:rv[k].ck,a:rv[k].a}:{}},[],'man')};
+  const stamp=rcvStamp(q),k=K[K.length-1],u=await imgGet(k).catch(()=>''),rv=q.it.rv||{};rcvOk(eid,{k,stamp,u:u||'',r:rv[k]&&rv[k].ck?{ck:rv[k].ck,a:rv[k].a}:{}},[],'man')};
 ACT.rcvUn=()=>{if(!GAL||GAL.k!=='it'||!can('track'))return;const eid=GAL.eid,q0=rcvQ(eid);if(!q0||q0.b.closed||q0.it.st!=='ok')return;
   askWarn({kind:'warn',ico:'alert',t:'تأیید این واریز برداشته شود؟',sub:esc(q0.it.name||'')+' · '+fmt(+q0.it.amount||0)+' تومان',ok:'نه',goT:'بله · لغو تأیید',go:()=>rcvUn0(eid)})};
 function rcvUn0(eid){const q=rcvQ(eid);if(!q||q.b.closed||q.it.st!=='ok')return;
