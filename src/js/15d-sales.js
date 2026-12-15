@@ -715,7 +715,7 @@ function bindSell(){if(!sv)return;svBindCu();svCuBSync();phPaint($('svCu'));svBi
 /* v61.32: سند خودکار ثبت می‌شود (خواسته صاحب اپ): دکمه پایین «تسویه» است و پنجره تسویه را باز می‌کند؛
    هر دریافت (کارتخوان، حواله…) که در تسویه اضافه شود به همان سند برمی‌گردد. با بیرون رفتن از صفحه سند
    (دکمه برگشت، کشیدن، برگشت مرورگر) یا رفتن برنامه به پس‌زمینه، سند ثبت می‌شود؛ باز کردن دوباره فقط برای ویرایش است. */
-const svSig=()=>sv?JSON.stringify([sv.cuId,sv.date,+sv.rate||0,+sv.mz||0,sv.items,sv.xr,sv.pays,!!sv.tax,+sv.disc||0,sv.dk||'']):'';
+const svSig=()=>sv?JSON.stringify([sv.cuId,sv.date,+sv.rate||0,+sv.mz||0,sv.items,sv.xr,sv.pays,!!sv.tax,+sv.disc||0,sv.dk||'',...(sv.pickPlan?[sv.pickPlan]:[])]):'';
 const svRows=()=>!!(sv&&(sv.items.length||sv.pays.length||(sv.xr||[]).length));
 /* ردیف نیمه‌کاره‌ای که کامل است اول به سند اضافه می‌شود */
 function svFlush(){const a=sv.qa;if(a&&a.pv){if($('stI'))stRead();if(pvHas(a.pv)){ACT.pvSave();if(sv.qa.pv)return false}}if(a&&a.k&&parseFloat(a.w)){ACT.qaAdd();if($('wrnp')||sv.qa.k)return false/* v90.9: پنجره خطای همین ردیف باز شد؛ v120.4: ردیف ثبت نشد (مثلاً عکس لازم) → سند هم ثبت نمی‌شود تا ردیف گم نشود */}if(a&&a.x&&(parseFloat(a.x.w)||parseFloat(a.x.q))){ACT.xrSave();if(sv.qa.x)return false}if(a&&a.p&&(+a.p.amount>0)){ACT.pySave();if(sv.qa.p)return false}return true}
@@ -745,7 +745,8 @@ function svMoneyError(){
   if(!Number.isSafeInteger(+(sv.disc??0))||+sv.disc<0||+(sv.disc??0)!==T.disc)return 'تخفیف باید بین صفر و مبلغ فروش باشد';
   return ''
 }
-function svErr(){const c=svCu();if(!c)return 'مشتری سند انتخاب نشده';if(!svRows())return 'سند ردیفی ندارد';if(svHasG()&&!sv.rate)return 'مظنه یا نرخ گرم زده نشده';
+// v130.2 خواسته صاحب اپ: کنترل نوبت پیش از هر نوع ثبت
+function svErr(){const c=svCu();if(sv.pickPlan&&pickupError(c))return pickupError(c);if(!c)return 'مشتری سند انتخاب نشده';if(!svRows())return 'سند ردیفی ندارد';if(svHasG()&&!sv.rate)return 'مظنه یا نرخ گرم زده نشده';
   const me=svMoneyError();if(me)return me;const abErr=abDocError();if(abErr)return abErr;
   if(sv.pays.some(p=>p.m==='cust'&&String(p.cuId)===String(c.id)))return 'طرف حواله باید حساب دیگری باشد';
   for(const p of sv.pays)if((p.m==='cust'||p.bk)&&!CU().some(z=>String(z.id)===String(p.cuId)))return 'حساب «'+(p.cuName||'')+'» پیدا نشد';
@@ -763,6 +764,10 @@ function svCommit(){const c=svCu();let depOld=null,depOff=null;/* v98.6: بده�
   const t={id:nid++,type:'inv',dk:sv.dk||undefined,no,date:sv.date,rate:sv.rate,mz:sv.mz||0,items,xr,tax:!!sv.tax,disc:T.disc,sub:T.sub,total:T.total,pays:sv.pays.map(p=>{const q=pyStamp({...p});delete q.xfId;delete q._ld;return q}),at:now,by:who()};if(OLD?.printRef)t.printRef=OLD.printRef;else if(sv.printNo&&sv.printRef)t.printRef=sv.printRef;if(OLD){t.edOf=OLD.id;t.at0=OLD.at0||OLD.at;/* v103.4: سند زاده‌شده از واریزی پیوندش را با ویرایش از دست نمی‌دهد */if(OLD.dep!=null)t.dep=OLD.dep;else if(OLD.auto==='dep'&&OLD.entId!=null)t.dep=OLD.entId;if(OLD.by0||OLD.by)t.by0=OLD.by0||OLD.by;/* v103.0: ثبت‌کننده اول سند می‌ماند */t.cn=cnOf(c,OLD)||undefined}else t.cn=cnNext(c)
   if(T.ge)t.ge=T.ge;if(Object.keys(T.xe).length)t.xe=T.xe;/* v126.8 عکس‌های امانت (15zz-zzzz-zsg) */if(amnPhK(sv).length)t.amnI=amnPhK(sv);/* v127.0 عکس فاکتور طرف حساب */if(fvPhK(sv).length)t.fvI=fvPhK(sv);
   if(sv.gconv&&T.rest>0&&sv.rate)t.gc={r:T.rest,g:Math.round(T.rest/sv.rate*1000)/1000};
+  if(sv.pickPlan){
+    const {day,time}=sv.pickPlan;
+    t.delivery={day,time};c.goldPickup={day,time,tx:t.id};delete sv.pickPlan
+  }else if(OLD?.delivery)t.delivery={...OLD.delivery};
   cwMark(c,t,OLD);/* v104.1: حواله مشتری به مشتری = در انتظار تأیید */
   for(const p of t.pays){if(p.m!=='cust'&&!p.bk||p.m==='pos')continue;/* v83.7: طرف مقابل = سند واقعی (15zt lnkMirror) */const x=lnkMirror(c,t,p,no,now);if(x)p.xfId=x.id}
   ghvCommit(c,t,no,now);/* v127.1 حواله طلا: سند طرف مقابل (15zz-zzzz-zsi) */
@@ -776,6 +781,8 @@ function svDraftTx(){const c=svCu(),T=svTot(),items=sv.items.map(it=>{const c2=i
   const O=sv.edit&&c?(c.txs||[]).find(x=>String(x.id)===String(sv.edit.tx)):null;
   const t={id:'draft',type:'inv',dk:sv.dk||undefined,no:svNumber(),date:sv.date,rate:sv.rate,mz:sv.mz||0,items,xr,tax:!!sv.tax,disc:T.disc,sub:T.sub,total:T.total,pays:sv.pays.map(p=>{const q={...p};delete q._ld;return q}),at:ns(),by:who(),draft:1};if(O){t.at0=O.at0||O.at;t.edOf=O.id}if(amnPhK(sv).length)t.amnI=amnPhK(sv);/* v127.0 عکس فاکتور طرف حساب */if(fvPhK(sv).length)t.fvI=fvPhK(sv);
   if(T.ge)t.ge=T.ge;if(Object.keys(T.xe).length)t.xe=T.xe;if(sv.gconv&&T.rest>0&&sv.rate)t.gc={r:T.rest,g:Math.round(T.rest/sv.rate*1000)/1000};
+  if(sv.pickPlan&&!pickupError(c))t.delivery={day:sv.pickPlan.day,time:sv.pickPlan.time};
+  else if(O?.delivery)t.delivery={...O.delivery};
   if(O){const c2={...c,txs:(c.txs||[]).filter(x=>x!==O)};return {c:c2,t}}return {c,t}}
 ACT.svPrint=async()=>{if(!sv)return;const e=!svCu()?'اول مشتری سند را انتخاب کنید':!svRows()?'سند هنوز ردیفی ندارد':svHasG()&&!sv.rate?'اول مظنه یا نرخ گرم را بزنید':'';if(e){toast(e,true);return}if(sv.qa&&(sv.qa.k||sv.qa.x||sv.qa.p||sv.qa.pv)&&$('stI'))stRead();
   const error=svMoneyError();if(error)return toast(error,true);

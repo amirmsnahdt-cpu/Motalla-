@@ -364,6 +364,7 @@ const WZSW={on:0};
 const ckFormOk=()=>{const m=CK.m;return !((m==='dep'||m==='cust'&&ckOut())&&!CK.sel||(m==='hav'||m==='pos')&&(CK.pl||!ckBkL().length))};
 ACT.ckAll=()=>{ckRead();CK.pl=1;CK.sq='';ckRe('ckS')};
 ACT.ckAmt=d=>{const A=$('ckA');if(!A)return;if(CK&&CK.kt){CK.kt=0;ckTnP()}A.value=(+d.v).toLocaleString('en-US');CK.amount=+d.v;ckToneP();if(A.oninput&&!A.readOnly)A.oninput();const h=A.closest('.ckbig,.ptm-lcd,.ckscr');if(h&&!RM()&&h.animate)h.animate([{transform:'scale(1.03)'},{transform:'none'}],{duration:240,easing:'cubic-bezier(.2,.9,.25,1)'})};
+// v130.2 خواسته صاحب اپ: نوبت بر اساس مانده نهایی طلا مستقل از انتخاب تسویه تومانی
 function ckHTML(){if(CK&&CK.m==='amn')return amnCkPage();/* v126.9 صفحه امانت (15zz-zzzz-zsg) */const T=svTot(),c=svCu(),r=ckRest(),wp=c&&sv.edit&&typeof wdPend==='function'?wdPend(c,sv.edit.no):0,R=ckRows(),A=ckAcct(),tg=ckTg(),gw=ckGold(),TL={p:'مانده قبلی',d:A?'این سند':'مانده این سند',f:'مانده نهایی'}[tg];
   /* ریز مانده‌ها (قبلی · سند · نهایی، مبلغ و طلا)؛ خانه انتخاب‌شده پررنگ و با زدن هر خانه هدف تسویه عوض می‌شود */
   const L=svBalL(),gr=L.find(z=>z[0]==='g'),rr=L.find(z=>z[0]==='r')||['r',0,0,0];
@@ -386,7 +387,7 @@ function ckHTML(){if(CK&&CK.m==='amn')return amnCkPage();/* v126.9 صفحه ام
   const tl=!r&&!gw&&!ckXT().length&&!amnCkT(r).length?'':`<div class="ckt cko3${r<0?' out':''}">${[...(r?(r<0?CKO:CKT):[]),...(gw?[['gd',(gw>0?'دریافت طلا · ':'پرداخت طلا · ')+wFmt(Math.abs(gw))+' گرم',gw>0?'dIn':'dOut'],['gp','پولی کردن طلا · '+wFmt(Math.abs(gw))+' گرم','swap']]:[]),...ckXT(),.../* v126.9 امانت نزد مغازه (15zz-zzzz-zsg) */amnCkT(r)].map(([k,t,i])=>{const A2=ckIco(k,k.slice(0,2)==='x:'||k==='gd'?i==='dOut':r<0);return `<button class="ckti mi t-${ckIcT(k)} q-${k.replace(/:.*/,'')}" data-act="ckM" data-m="${k}"><i>${A2||ic(i)}</i><span>${(m=>m?`${m[1]}<small class="ckts">${m[2]}</small>`:t)(/^(.+?) · (.*[\d۰-۹].*)$/.exec(t))}</span></button>`}).join('')}</div>`;
   const bf=CK.m==='bfix';
   return `<div class="ckw${bf?'':' cko fix'}"><div class="sh-h"><div><b>${tg==='d'&&!A?'تسویه سند':tg==='p'?'تسویه مانده قبلی':'تسویه حساب'}</b><small class="shsub">${esc(c?cuName(c):'')}${r<0?' · مانده را به مشتری می‌پردازیم':''}</small></div><button class="x" data-act="close" aria-label="بستن">×</button></div>
-  ${card}${wdCkHTML()}${pz}
+  ${card}${bf?'':checkoutPickup(c,gr?.[3])}${wdCkHTML()}${pz}
   ${!CK.m&&c&&c.grp==='بانک'?bfxTile():''}${bf?bfxForm():tl}
   <button class="xgo cksave" data-act="ckSave">${ic('check')} پایان و ثبت سند${r>0?`<small>مانده ${fmt(r)} به حساب مشتری</small>`:''}</button></div>`}
 function ckRead(){const g=id=>{const e=$(id);return e?e.value:undefined};if($('ckA'))CK.amount=num(g('ckA'));if($('ckT'))CK.tn=toEn(g('ckT')||'').trim();if($('ckW'))CK.w=decIn(g('ckW'));if($('ckY'))CK.ay=+decIn(g('ckY'))||'';if($('ckQ'))CK.q=g('ckQ');if($('ckS'))CK.sq=g('ckS');if($('ckP'))CK.pg=num(g('ckP'));if($('ckNB'))CK.nbn=g('ckNB');if($('ckDs'))CK.ds=clean(g('ckDs'))}
@@ -464,7 +465,7 @@ ACT.ckDel=d=>{const L=d.k==='xr'?sv.xr:sv.pays;if(d.k!=='xr'&&L[+d.i]&&L[+d.i].m
 /* v80.4 رفع باگ: اگر فرم یک روش (حواله، نقد، کارتخوان…) باز و مبلغ پر بود و «پایان و ثبت» زده می‌شد، آن ردیف بی‌صدا دور ریخته
    می‌شد. حالا اول همان ردیف (با همان بررسی‌ها) اضافه می‌شود و بعد سند ثبت؛ اگر چیزی کم باشد پیام می‌دهد و پنجره می‌ماند */
 let ckFin=0;
-ACT.ckSave=()=>{ckRead();if(CK&&CK.m==='bfix'){bfxRead();if(CK.bt!==''&&CK.bt!=null){ckFin=1;try{bfxApply()}finally{ckFin=0}return}}if(CK&&CK.m&&(+CK.amount>0||+CK.w>0)){ckFin=1;try{ACT.ckAdd()}finally{ckFin=0}return}closeSheet();setTimeout(()=>{if(cur==='sell'){if(typeof svFinish==='function')svFinish();else back()}},60)};
+ACT.ckSave=()=>{ckRead();if(sv?.pickPlan&&pickupError(svCu()))return toast(pickupError(svCu()),true);if(CK&&CK.m==='bfix'){bfxRead();if(CK.bt!==''&&CK.bt!=null){ckFin=1;try{bfxApply()}finally{ckFin=0}return}}if(CK&&CK.m&&(+CK.amount>0||+CK.w>0)){ckFin=1;try{ACT.ckAdd()}finally{ckFin=0}return}closeSheet();setTimeout(()=>{if(cur==='sell'){if(typeof svFinish==='function')svFinish();else back()}},60)};
 /* ثبت تسویه‌های «حواله به فروشنده واریزی» روی همان واریزی‌ها (بعد از ساخته شدن سند) */
 /* v61.75 (خواسته صاحب اپ): حواله دوطرفه — تسویه روی واریزی به حساب همین مشتری پیوند دارد (cuId، مثل ثبت دستی با انتخاب مشتری؛
    اثرش فقط در سند است، byInv)، عکس‌های ردیف سند همان عکس‌های تسویه‌اند، و با ویرایش سند وضعیت/عکس/پیگیری تسویه قبلی می‌ماند (old) */

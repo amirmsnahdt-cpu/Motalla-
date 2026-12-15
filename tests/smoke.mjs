@@ -97,6 +97,19 @@ try {
   if(!STYLES)await page.evaluate(async()=>{
     const t={id:88,type:'inv',ge:24.77,at:'2026-01-01'},c={id:'pickup-test',grp:'مشتری',txs:[t],goldPickup:{tx:88,day:todayISO(),time:'10:00'}};
     if(!pickupInfo(c)?.p)throw Error('missing pickup');
+    // v130.2 خواسته صاحب اپ: نوبت تسویه و اعتبارسنجی پیش از ثبت
+    const oldSv=sv;
+    custs.push(c);
+    try{
+      sv=svBlank(c.id);sv.pays=[{m:'cash',amount:-33000000}];
+      const p=sv.pickPlan={cu:c.id,weight:24.77,day:isoAdd(todayISO(),1),time:'14:30',prior:JSON.stringify(c.goldPickup)};
+      const draft=svDraftTx().t;
+      if(pickupError(c)||!stmtDesc(draft).includes('۱۴:۳۰')||c.goldPickup.time!=='10:00'||!checkoutPickup(c,24.77).includes('ckDelivery'))throw Error('pickup draft');
+      p.day=isoAdd(todayISO(),-1);if(!pickupError(c))throw Error('expired pickup');
+      p.day=isoAdd(todayISO(),1);p.weight=1;if(!pickupError(c))throw Error('changed weight');
+      p.weight=24.77;p.prior='';if(!pickupError(c))throw Error('concurrent pickup');
+      delete sv.pickPlan;if(checkoutPickup(c,0))throw Error('settled pickup');
+    }finally{sv=oldSv;custs.splice(custs.indexOf(c),1);memoClear()}
     c.txs.push({type:'gout',weight:4,at:'2026-01-02'});
     if(pickupInfo(c).weight!==20.77)throw Error('partial delivery');
     t.del=true;c.txs.push({...t,id:89,edOf:88,del:false});

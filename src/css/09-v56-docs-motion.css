@@ -8805,3 +8805,6 @@ html[data-theme=dark] .sqhero{background:linear-gradient(125deg,#1d47a9,#112d6b)
 .sqarchive .sqold,.sqlist button.sqold{--sc:var(--mut);color:var(--mut);background:var(--seg)}
 .sqold .skph,.sk2c .zr .sk2i{filter:grayscale(.8);opacity:.7}
 .sqarchive .sqold>.i{color:var(--blu)}
+/* v130.2 خواسته صاحب اپ: دسترسی به تاریخ تحویل زیر مانده نهایی */
+#sheet .cko .ckdelivery{flex:none;padding:6px 12px;margin:2px 0;font-size:13px}
+.ckdelivery small{line-height:1.55;font-size:12px}

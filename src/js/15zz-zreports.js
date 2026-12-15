@@ -512,9 +512,33 @@ function pickupInfo(c){
   const kind=!day?'none':day<today||day===today&&p.time<pickupClock()?'late':day===today?'today':'next';
   return {c,weight,docs,t:scheduled||docs[docs.length-1],p,day,kind}
 }
+// v130.2 خواسته صاحب اپ: نوبت در تسویه به پیش‌نویس همان مشتری متصل و همراه سند قطعی شود.
+const pickupDesc=t=>t?.delivery?'تحویل آبشده · '+pickupText(t.delivery):'';
+const pickupWeight=()=>svBalL().find(z=>z[0]==='g')?.[3]||0;
+const pickupAllowed=c=>c&&!c.del&&!c.sys&&!RDX.has(c.grp)&&cuSeen(c)&&can('debt')&&can('cuEd');
+const pickupFuture=(day,time)=>/^([01]\d|2[0-3]):[0-5]\d$/.test(time)&&(day>todayISO()||day===todayISO()&&time>pickupClock());
+function pickupError(c){
+  const f=sv.pickPlan;if(!f)return '';
+  if(!pickupAllowed(c)||f.cu!==c.id||f.prior!==JSON.stringify(c.goldPickup)||pickupWeight()!==f.weight)return 'حساب یا مانده تغییر کرده؛ نوبت تحویل را بازبینی یا حذف کنید';
+  return pickupFuture(f.day,f.time)?'':'تاریخ و ساعت تحویل باید در آینده باشد'
+}
+function checkoutPickup(c,w){
+  if(!sv.pickPlan&&(!(w>0)||!pickupAllowed(c)))return '';
+  const p=sv.pickPlan||pickupInfo(c)?.p;
+  return `<button class="pickcard ckdelivery" data-act="ckDelivery">${ic('cal')}<span>تحویل آبشده${w>0?' · '+wFmt(w)+' گرم':''}<small>${p?esc(pickupText(p)):'تعیین تاریخ و ساعت تحویل'}</small></span>${ic(p?'edit':'plus')}</button>`
+}
+ACT.ckDelivery=()=>{
+  const c=svCu(),weight=pickupWeight(),tg=ckTg();
+  if(!pickupAllowed(c)||weight<=0){delete sv.pickPlan;svKeep();ckRe();return toast('نوبت پیش‌نویس برداشته شد؛ مانده یا دسترسی را بررسی کنید',true)}
+  const a=pickupInfo(c),p=sv.pickPlan?.cu===c.id?sv.pickPlan:a?.p;
+  pickupDraft={draft:sv,tg,cu:c.id,weight,prior:JSON.stringify(c.goldPickup),day:p?.day||todayISO(),time:p?.time||'',previous:a?.p&&a.t.id!==sv.edit?.tx?a.t.no:null,has:!!sv.pickPlan};
+  pickupForm()
+};
+ACT.pickupBack=()=>{const f=pickupDraft;pickupDraft=null;if(f?.draft===sv&&sv)ckOpen(f.tg);else closeSheet()};
 function pickupCard(c,t){
-  if(!can('debt')||!can('cuEd'))return '';
-  const a=pickupInfo(c);if(!a||!a.docs.includes(t))return '';
+  const history=t.delivery?`<div class="pickcard">${ic('cal')} ${esc(pickupDesc(t))}</div>`:'';
+  if(!can('debt')||!can('cuEd'))return history;
+  const a=pickupInfo(c);if(!a||!a.docs.includes(t)||history&&a.t!==t)return history;
   const text=a.p?pickupText(a.p)+(a.t!==t?' · سند '+toFa(a.t.no):''):'تعیین تاریخ و ساعت';
   return `<button class="pickcard" data-act="pickupEdit" data-tx="${esc(t.id)}">${ic('cal')}<span><b>تحویل آبشده · ${wFmt(a.weight)} گرم</b><small>${esc(text)}</small></span>${ic('edit')}</button>`
 }
@@ -527,18 +551,31 @@ ACT.pickupEdit=d=>{
 };
 function pickupForm(){
   const f=pickupDraft;
-  sheet(`<div class="sh-h"><b>تحویل آبشده · ${wFmt(f.weight)} گرم</b><button class="x" data-act="close">×</button></div><div class="pickform">
+  sheet(`<div class="sh-h"><b>تحویل آبشده · ${wFmt(f.weight)} گرم</b><button class="x" data-act="pickupBack">×</button></div><div class="pickform">
     <button data-act="pickupDay">${ic('cal')} ${esc(dates(f.day).fa)}</button>
     <label>${ic('clock')} ساعت تهران<input type="time" id="pickupTime" value="${esc(f.time)}"></label>
     <small>${f.previous?'با ذخیره، نوبت سند '+toFa(f.previous)+' به این فاکتور منتقل می‌شود. ':''}این نوبت برای ماندهٔ حساب است. ثبت نوبت، موجودی یا مانده را تغییر نمی‌دهد.</small>
-    <button class="savepick" data-act="pickupSave">${ic('check')} ذخیره نوبت</button>${f.has?'<button data-act="pickupRemove">حذف نوبت</button>':''}</div>`)
+    <button class="savepick" data-act="pickupSave">${ic('check')} ${f.draft?'اعمال در سند':'ذخیره نوبت'}</button>${f.has?`<button data-act="pickupRemove">${f.draft?'لغو تغییر نوبت':'حذف نوبت'}</button>`:''}</div>`)
 }
-ACT.pickupDay=()=>{const f=pickupDraft;f.time=$('pickupTime').value;openCal(f.day,day=>{f.day=day;pickupForm()})};
+ACT.pickupDay=()=>{const f=pickupDraft;f.time=$('pickupTime').value;openCal(f.day,day=>{f.day=day;pickupForm()},{title:'تاریخ تحویل آبشده'})};
 function pickupSet(remove){
-  const f=pickupDraft,X=invGet(),a=X&&pickupInfo(X.c);
+  const f=pickupDraft;
+  if(f?.draft){
+    const c=sv&&svCu(),time=$('pickupTime')?.value;
+    if(f.draft!==sv||!pickupAllowed(c)||f.cu!==c.id||f.weight!==pickupWeight()||f.prior!==JSON.stringify(c.goldPickup))return toast('حساب تغییر کرده؛ نوبت را دوباره باز کنید',true);
+    if(remove)delete sv.pickPlan;
+    else{
+      if(!pickupFuture(f.day,time))return toast('تاریخ و ساعتی در آینده انتخاب کنید',true);
+      sv.pickPlan={cu:f.cu,prior:f.prior,weight:f.weight,day:f.day,time}
+    }
+    svKeep();ACT.pickupBack();return
+  }
+  const X=invGet(),a=X&&pickupInfo(X.c);
   if(!a||!f||!can('debt')||!can('cuEd')||X.c.id!==f.cu||X.t.id!==f.tx||!a.docs.includes(X.t)||a.weight!==f.weight||JSON.stringify(X.c.goldPickup)!==f.prior)return toast('سند یا مانده تغییر کرده است. نوبت را دوباره باز کنید',true);
   const time=$('pickupTime')?.value;
   if(!remove&&(!time||f.day<todayISO()||f.day===todayISO()&&time<=pickupClock()))return toast('تاریخ و ساعتی در آینده انتخاب کنید',true);
+  if(remove)delete a.t.delivery;
+  else X.t.delivery={day:f.day,time};
   X.c.goldPickup=remove?null:{day:f.day,time,tx:f.tx};
   saveCu();logA('cust',remove?'حذف نوبت تحویل آبشده':'ثبت نوبت تحویل آبشده',cuName(X.c)+(remove?'':' · '+pickupText(X.c.goldPickup)),{cu:f.cu,tx:f.tx});
   pickupDraft=null;closeSheet();render();toast(remove?'نوبت حذف شد':'نوبت تحویل ثبت شد')

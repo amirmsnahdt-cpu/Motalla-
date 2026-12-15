@@ -316,7 +316,9 @@ function invDoc(c,t,o){o=o||{};const PF=o.prof||invProf(t),S=o.S?invClean({...IN
   {const AM=[];its.forEach(it=>{if(amnOn(it))AM.push({o:it,K:'it'})});xs.forEach(x=>{if(amnOn(x)&&amnOk(x,'xr'))AM.push({o:x,K:'xr'})});
     if(AM.length){const S=amnSum(AM),P=AM.length>4?[[`${DIA}<b>امانت نزد مغازه:</b> ${toFa(AM.length)} قلم از کالاهای این فاکتور (کنارشان «امانت نزد مغازه» نوشته شده)`,' ']]:AM.map((z,j)=>[`${j?'':DIA+'<b>امانت نزد مغازه:</b> '}${esc(amnNm(z.o,z.K))} <b class="wa">${amnQ(z.o,z.K)}</b>${j<AM.length-1?'،':''}`,' ']);
       if(AM.length>1)P.push([`جمع <b class="wa">${esc(amnSumTx(S))}</b>`,' · ']);P.push([AM.length>1?'این کالاها فروخته شد و تا تسویه حساب نزد مغازه امانت ماند':'این کالا فروخته شد و تا تسویه حساب نزد مغازه امانت ماند',' · ']);WL.push(...wPk(P))}}
-  if(c.goldPickup&&pickupMatches(c,t)&&P.G+d.g>0)WL.unshift(DIA+'زمان تحویل آبشده <b>'+esc(pickupText(c.goldPickup))+'</b>');
+  // v130.2 خواسته صاحب اپ: چاپ نوبت ثبت‌شده همان سند
+  const delivery=t.delivery||(c.goldPickup&&pickupMatches(c,t)&&P.G+d.g>0?c.goldPickup:null);
+  if(delivery)WL.unshift(DIA+'زمان تحویل آبشده <b>'+esc(pickupText(delivery))+'</b>');
   const WLH=4,WDH=WL.length?+(WL.length*WLH+1.6).toFixed(1):0,WDS=WL.length?`<div class="wds">${WL.map(l=>`<div class="wl">${l}</div>`).join('')}</div>`:'',HB0=ACH+LGH+WDH;
   /* v112.4 نوار عکس‌ها: فقط در برگه آخر، زیر حساب مشتری؛ تا ۶ عکس در یک ردیف (بیشتر = ۵ عکس + «n عکس دیگر»)؛ جدول، نه flex */
   /* v113.5 تیک «با عکس» در پیش‌نمایش چاپ: خاموش = همین فاکتور بدون نوار عکس (تعداد عکس‌ها در توضیح html می‌ماند تا تیک دیده شود) */
