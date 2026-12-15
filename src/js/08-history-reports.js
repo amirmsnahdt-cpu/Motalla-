@@ -187,7 +187,7 @@ async function dayReport(iso,G0,FS0,T0,R0){const G=G0||dayGroups(iso),D=dates(is
 /* v61.33: آیفون/آیپد — چاپ داخل صفحه برنامه (پشت پنجره پیش‌نمایش) در Safari گاهی هیچ کاری نمی‌کند یا برگه سفید می‌دهد؛
    برگه در یک صفحه جدا باز می‌شود و همان‌جا پنجره چاپ می‌آید (از آن‌جا «Save to Files» یا اشتراک PDF). دکمه چاپ هم بالای آن صفحه هست. */
 function printWin(html){let w=null;try{w=window.open('','_blank')}catch(e){}if(!w)return false;
-  const base=location.href.replace(/[^/]*$/,''),bar='<div class="pb0" style="position:sticky;top:0;z-index:9;display:flex;gap:8px;justify-content:center;padding:10px;background:#f4f5f8;border-bottom:1px solid #e3e6ec;font-family:Vazirmatn,Tahoma,sans-serif"><button onclick="window.print()" style="font:inherit;font-weight:800;font-size:15px;padding:10px 22px;border:0;border-radius:12px;background:#2152d9;color:#fff">چاپ / ذخیره PDF</button><button onclick="window.close()" style="font:inherit;font-size:15px;padding:10px 16px;border:0;border-radius:12px;background:#e6ebf5;color:#2152d9">بستن</button></div><style>@media print{.pb0{display:none!important}}</style>';
+  const base=location.href.replace(/[^/]*$/,''),bar='<div class="pb0" style="position:sticky;top:0;z-index:9;display:flex;gap:8px;justify-content:center;padding:10px;background:#f4f5f8;border-bottom:1px solid #e3e6ec;font-family:Vazirmatn,Tahoma,sans-serif"><button id="iosPrint" disabled style="font:inherit;font-weight:800;font-size:15px;padding:10px 22px;border:0;border-radius:12px;background:#2152d9;color:#fff">آماده‌سازی…</button><button onclick="window.close()" style="font:inherit;font-size:15px;padding:10px 16px;border:0;border-radius:12px;background:#e6ebf5;color:#2152d9">بستن</button></div><style>@media print{.pb0{display:none!important}}</style>';
   /* v61.71 (خواسته صاحب اپ): پنجره چاپ آیفون — برگه روی صفحه گوشی کامل و کوچک‌شده دیده می‌شود (فقط روی صفحه؛ چاپ اندازه واقعی)،
      و چاپ خودکار بعد از بار شدن فونت‌ها و عکس‌ها (نه با تأخیر ثابت) تا PDF ناقص یا با فونت پیش‌فرض نشود */
   const pw=/@page\{size:A5;/.test(html)?'132mm':/@page\{size:A4;/.test(html)?'190mm':'194mm';
@@ -197,8 +197,15 @@ function printWin(html){let w=null;try{w=window.open('','_blank')}catch(e){}if(!
   try{w.document.open();w.document.write(h);w.document.close()}catch(e){try{w.close()}catch(_){}return false}
   const z=()=>{try{const d=w.document,g=d.querySelector('.pg'),W=g?g.scrollWidth:794,k=Math.min(1,(w.innerWidth-16)/(W+8)),st=d.getElementById('pvz');if(st)st.textContent='@media screen{body{margin:0!important;padding:0 8px 24px!important;overflow-x:hidden}.pg,section.pg{width:'+pw+'!important;max-width:none!important;zoom:'+k+';margin:10px auto 0!important}}'}catch(e){}};
   z();try{w.addEventListener('resize',z)}catch(e){}
-  const go=()=>{try{z();w.print()}catch(e){}},ready=()=>{const f=w.document.fonts&&w.document.fonts.ready;(f?Promise.race([f,new Promise(r=>setTimeout(r,2500))]):Promise.resolve()).then(()=>setTimeout(go,250))};
-  try{if(w.document.readyState==='complete')ready();else w.addEventListener('load',ready)}catch(e){}
+  let started=false;
+  const ready=async()=>{if(started)return;started=true;
+    const d=w.document,btn=d.getElementById('iosPrint');
+    try{await prStable(d)}catch(e){if(btn){btn.textContent='تلاش دوباره';btn.disabled=false;btn.onclick=()=>{started=false;ready()}}return}
+    if(w.closed)return;
+    if(btn){btn.textContent='چاپ / ذخیره PDF';btn.disabled=false;btn.onclick=()=>w.print()}
+    w.print()
+  };
+  if(w.document.readyState==='complete')ready();else w.addEventListener('load',ready,{once:true});
   return true}
 function printFrame(html,done){const o=$('prf');if(o)o.remove();const f=document.createElement('iframe');f.id='prf';f.setAttribute('aria-hidden','true');f.style.cssText='position:fixed;left:-10000px;top:0;width:800px;height:600px;border:0;opacity:0;pointer-events:none';
   f.onload=()=>{const d=f.contentDocument,w=f.contentWindow;let ran=false;const go=()=>{if(ran)return;ran=true;try{if(done)w.addEventListener('afterprint',done);w.focus();w.print()}catch(e){toast('چاپ در این برنامه ممکن نیست؛ از «اشتراک» استفاده کنید',true)}};
@@ -209,7 +216,12 @@ function printFrame(html,done){const o=$('prf');if(o)o.remove();const f=document
 function printReport(){const html=window.__pv||withCtx(reportHTML),doc=new DOMParser().parseFromString(html,'text/html');doc.querySelectorAll('.pb').forEach(b=>b.remove());
   /* v116.2 تعداد نسخه پیش‌نمایش: برگه‌های آماده (section.sht) پشت سر هم تکرار می‌شوند */
   if(PVCP>1&&window.__pv&&/<section class="sht"/.test(html)){const K=[...doc.body.querySelectorAll(':scope > section.sht')];for(let i=1;i<Math.min(PVCPM,PVCP);i++)K.forEach(k=>doc.body.appendChild(k.cloneNode(true)))}
-  if(isIOS()&&printWin('<!doctype html>'+doc.documentElement.outerHTML))return;
+  if(isIOS()){
+    const style=doc.createElement('style');style.textContent='html{-webkit-text-size-adjust:100%}';doc.head.appendChild(style);
+    const css=doc.querySelector('section.sht')?prShtCSS(html,'i'):'';
+    if(css)doc.head.insertAdjacentHTML('beforeend',css);
+    if(printWin('<!doctype html>'+doc.documentElement.outerHTML))return
+  }
   /* v90.6: «برگه‌های آماده» (هر صفحه یک section.sht هم‌اندازه کاغذ، مثل فاکتور) در یک iframe جدا چاپ می‌شوند، نه داخل #printArea:
      آنجا سبک‌های خود برنامه روی نام کلاس‌های کوتاه برگه می‌نشست و چیدمان را به هم می‌ریخت. عنوان صفحه (نام فایل PDF) مثل پایین موقتاً عوض می‌شود. */
   if(/<section class="sht"/.test(html)){const t0=window.__docT||(window.__docT=document.title),tt=(doc.title||'').trim();if(tt)document.title=tt;setTimeout(()=>{document.title=t0},60000);/* v99.3 «تنظیم جای چاپ» برای کامپیوتر/مرورگر: فقط روی برگه‌ای که به چاپگر می‌رود */

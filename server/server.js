@@ -377,6 +377,7 @@ function guardDoc(user, P, coll, theirs, merged) {
   /* v126.6: ساختن حساب تازه از نوعی که برای این کاربر بسته است (یا عوض کردن نوع حساب به آن) — کلید پنهان x:add.<کد>.
      «مشتری» و بی‌گروه این‌جا نیست: حسابی که ثبت واریزی خودش می‌سازد هم همین نوع است (آن را «ثبت واریزی» تعیین می‌کند؛ برنامه دکمه‌ها را می‌بندد) */
   if (coll === 'custs' && isObj(merged) && !merged.sys && !merged.del) {
+    if (!P.has('cuEd') && !eq(theirs?.collectBy||null,merged.collectBy||null)) return 'اجازهٔ تغییر تاریخ تسویه ندارید';
     const g = sv(merged.grp).trim(), k = ADDK[g];
     if (k && P.has('x:add.' + k) && (!theirs || ADDK[sv(theirs.grp).trim()] !== k)) return 'ساختن حساب از نوع «' + g + '» برای حساب شما مجاز نیست';
   }

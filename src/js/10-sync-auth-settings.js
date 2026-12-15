@@ -34,7 +34,7 @@ const PXK=()=>[['x:dep','واریزی‌ها و لیست‌های روز','جم�
   ['x:dash','داشبورد ترازوی مغازه','ترازو، بانک و صندوق، طلب‌های چند روزه و نمودار فروش','rep'],
   ...(typeof RPL!=='undefined'?RPL.filter(r=>r[0]!=='hist').map(r=>['x:r.'+r[0],r[1],r[2],'rep','r']):[])];
 const secOk=k=>isAdmin()||!(ME&&permX(ME.perms).includes(k));
-const rpOk=k=>k==='hist'?can('hist'):(can('rep')&&secOk('x:r.'+k));
+const rpOk=k=>k==='dues'?can('debt')&&can('rep')&&secOk('x:r.bal')&&secOk('x:r.dues'):k==='hist'?can('hist'):(can('rep')&&secOk('x:r.'+k));
 const myPerms=()=>!ME?[]:ME.role==='admin'?PERMS.map(p=>p[0]):permX(ME.perms);
 const can=p=>isAdmin()||myPerms().includes(p);
 /* هر کار ← دسترسی لازم (کارهای مدیر: 'admin') */

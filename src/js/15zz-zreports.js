@@ -44,6 +44,7 @@ const rpDays=iso=>Math.max(0,Math.round((new Date(todayISO()+'T12:00:00')-new Da
 const rpN=v=>toFa(String(v));
 /* ---------- تعریف گزارش‌ها: [کلید، عنوان، توضیح، آیکون، رنگ، گروه، بازه دارد؟] ---------- */
 const RPL=[
+  ['dues','طلب از مشتریان','ماندهٔ بدهکاران به ترتیب سررسید','bell','r','a',0],
   ['sum','خلاصه وضعیت','موجودی، طلب و بدهی به طلا و تومان؛ کل وضعیت و مانده سود','gauge','g','a',0],
   ['bal','مانده حساب و مدت','مانده هر حساب و از چند روز پیش باز است','users','v','a',0],
   ['amn','امانت مشتریان','کالای فروخته‌شده‌ای که تا تسویه نزد مغازه امانت مانده','amn','a','a',0],
@@ -83,7 +84,7 @@ function vReports(){if(PARENT.cust==='reports')PARENT.cust='custs';const ic2=k=>
   /* v124.0: داشبورد و هر گزارش با دسترسی خودش */if(!dash&&!RV.length)return `<div class="rpw"><div class="cgn">${ic('padlock')}<b>گزارشی برای حساب شما باز نیست</b><small>مدیر از «کاربران و دسترسی‌ها» گزارش‌هایی را که می‌بینید روشن می‌کند.</small></div></div>`;
   return `<div class="rpw rdw${RD.re?' noan':''}">${RV.some(z=>z[0]==='hist')?rpDaily():''}${RV.length?'<div class="rdall">گزارش‌ها به تفکیک موضوع</div>':''}${RPG.filter(([g])=>RV.some(z=>z[5]===g)).map(([g,gt])=>`<details class="rqgroup"><summary>${ic2(({a:'user',g:'skBar',s:'inv',x:'gear'})[g])}<b>${gt}</b><small>${fmt(RV.filter(z=>z[5]===g).length)} گزارش</small>${ic('chev')}</summary><div class="eqcard rpq">${EQG(RV.filter(z=>z[5]===g).map(z=>EQT('rpGo',z[3],RPS[z[0]]||z[1],RPTN[z[4]]||'b',` data-k="${z[0]}" title="${esc(z[1]+' · '+z[2])}" aria-label="${esc(z[1])}"`)))}</div></details>`).join('')}${typeof smHubHTML==='function'&&RV.some(z=>z[0]==='sum')?smHubHTML():''}${dash}</div>`}
 ACT.rpGo=d=>{const k=d.k;if(k!=='stkp'&&typeof rpOk==='function'&&!rpOk(k)){toast('دسترسی این گزارش برای حساب شما فعال نیست',true);return}if(k==='stkp'){STK.f='all';STK.q='';meRet='reports';closeSheet();go('stock');return}
-  if(k==='hist'){histTab='ev';go('audit');return}
+  if(k==='dues'&&RPT.k!==k)RPT.q='';if(k==='hist'){histTab='ev';go('audit');return}
   if(RPT.k!==k){RPT.s='all';RPT.o='a';RPT.q=''}RPT.k=k;const D=rpDef(k);TITLES.rpt=D?D[1]:'گزارش';go('rpt')};
 /* پنجره بازه تاریخ — همان شکل و رفتار «بازه تاریخ» گردش حساب (stmRangeHTML): خلاصه بالا، بازه‌های آماده با تعداد، بازه دلخواه با تقویم */
 const rpCnt=(f,t)=>{const s0=[RPT.f,RPT.t];RPT.f=f;RPT.t=t;let n=0;try{n=rpDocs(1).filter(z=>rpPrim(z.t)).length}catch(_){}RPT.f=s0[0];RPT.t=s0[1];return n};
@@ -331,7 +332,7 @@ function rpExData(){const v=$('view'),W=v&&v.querySelector('.rpp');if(!W)return 
     if(e.matches('.rpmb>span')){const E=vals(e);R.push({t:rpTxt(e.querySelector(':scope>small')),s:'',v:E.join(' · '),e:E});return}
     if(e.matches('.rprw')){const E=vals(e.querySelector('.rpv'));R.push({t:rpTxt(e.querySelector('.rpt>b')),s:rpTxt(e.querySelector('.rpt>small')),v:E.join(' · ')||rpTxt(e.querySelector('.rpv')),e:E});return}
     const tx=e.querySelector('.tx'),am=e.querySelector('.am,.txa,.txv,.v'),cn=tx&&tx.querySelector('em.rpcn'),ti=rpTxt(tx&&tx.querySelector('b')),sm=tx&&tx.querySelector('small')?rpTxt(tx.querySelector('small')):'';R.push({t:cn?rpTxt(cn):ti,s:cn?ti+(sm?' · '+sm:''):sm,v:rpTxt(am)})});
-  const per=(RPT.f||RPT.t)?rpPerTx():'',C=rpC(),at=C&&C.at?'مانده در پایان '+dates(C.at).fa:'',q=clean(RPT.q||'');
+  const per=RPT.k==='dues'?dueKinds.find(k=>k[0]===dueFilter)[1]:(RPT.f||RPT.t)?rpPerTx():'',C=rpC(),at=C&&C.at?'مانده در پایان '+dates(C.at).fa:'',q=clean(RPT.q||'');
   return {t:D[1]||'گزارش',d:D[2]||'',per,at,q,qn:q&&all?[shown,all]:null,S,R:R.filter(r=>r.h||r.t||r.v)}}
 const rpFile=X=>('گزارش '+X.t+' '+dates().fa).replace(/[\\/:*?"<>|]/g,'-');
 function rpPdfHTML(X){const n=X.R.filter(r=>!r.h).length;
@@ -350,3 +351,88 @@ ACT.rpXls=()=>{if(RPT.k==='sum'){smXls();return}const X=rpExData();if(!X||!X.R.l
   const A=[['گزارش '+X.t+' — مطلا'],['تاریخ گزارش',dates().fa],X.per?['بازه',X.per]:null,X.at?['مانده',X.at]:null,X.q?['جستجو',X.q+(X.qn?' — '+X.qn[0]+' ردیف از '+X.qn[1]+'؛ جمع‌ها برای همه ردیف‌هاست':'')]:null,[],...X.S.map(([l,v,u])=>[l,rpNumOf(v)!=null&&!/[\/:]/.test(v)?rpNumOf(v):v,u||'']),[],['ردیف','شرح','جزئیات',...Array.from({length:mx},(_,j)=>j?['مقدار '+toFa(j+1),'واحد '+toFa(j+1)]:['مقدار','واحد / توضیح']).flat()]];
   let i=0;X.R.forEach(r=>{if(r.h){A.push(['',r.h]);return}A.push([++i,r.t,r.s,...(r.e&&r.e.length?r.e:[r.v]).flatMap(tx=>{const nv=rpNumOf(tx);return nv!=null?[nv,clean(toEn(tx).replace(/[-−]?\d[\d,]*(\.\d+)?/,''))]:[tx,'']})])});
   const ws=XLSX.utils.aoa_to_sheet(A.filter(x=>x!==null));ws['!cols']=[{wch:7},{wch:34},{wch:44},...Array.from({length:mx},()=>[{wch:18},{wch:22}]).flat()];for(const k in ws){const cl=ws[k];if(k[0]!=='!'&&cl&&typeof cl.v==='number'&&Math.abs(cl.v)>=1000)cl.z=Number.isInteger(cl.v)?'#,##0':'#,##0.###'}XLSX.utils.book_append_sheet(wb,ws,'گزارش');save(rpFile(X)+'.xlsx',XLSX.write(wb,{bookType:'xlsx',type:'array'}),'فایل Excel «'+X.t+'» آماده شد')};
+
+/* v129.7 خواسته صاحب اپ: سررسید طلب بر پایهٔ ماندهٔ تأییدشدهٔ کارت مشتری */ const dueKinds=[['all','همه'],['late','معوق'],['today','امروز'],['next','آینده'],['none','بی‌تاریخ']];
+let dueFilter='all';
+function dueInfo(c,b,probe=false){
+  if(!c||c.sys||c.del||RDX.has(c.grp)||!cuSeen(c))return null;
+  b=b||cuBal(c);
+  const W=cuWait(c),parts={r:b.R-W.v,g:b.G,...b.X},keys=Object.keys(parts).filter(k=>parts[k]<0);
+  if(!keys.length)return null;
+  let day='';
+  const stamp=c.collectBy;
+  if(probe||stamp?.day&&/^\d{4}-\d{2}-\d{2}$/.test(stamp.day)){
+    /* وعدهٔ یک دورهٔ بسته نباید برای بدهی تازه دوباره فعال شود. */ const open={},orig={},pending=new Map();
+    for(const z of W.L)pending.set(z.t,(pending.get(z.t)||0)+z.a);
+    const list=(c.txs||[]).filter(t=>!t.del).sort((a,b)=>String(a.at0||a.at||a.date||'').localeCompare(String(b.at0||b.at||b.date||'')));
+    for(const t of list){
+      const d=txD(t),v={r:d.r-(pending.get(t)||0),g:d.g,...d.x};
+      for(const k of keys){
+        const prev=open[k]||0;
+        open[k]=Math.round((prev+(v[k]||0))*1000)/1000;
+        if(prev>=0&&open[k]<0)orig[k]=String(t.at0||t.at||t.id)
+      }
+    }
+    if(probe)return orig;
+    const active=keys.some(k=>orig[k]&&orig[k]===stamp.orig?.[k]);
+    if(active)day=stamp.day;
+
+  }
+  const now=todayISO(),kind=!day?'none':day<now?'late':day===now?'today':'next';
+  return {c,parts,keys,day,kind,wait:!!W.v}
+}
+const dueDateText=a=>a.day?(a.kind==='late'?'معوق · ':a.kind==='today'?'امروز · ':'')+dates(a.day).fa:'بدون تاریخ تسویه';
+const dueList=()=>CU().map(c=>dueInfo(c)).filter(Boolean).sort((a,b)=>(a.day||'9999').localeCompare(b.day||'9999')||a.parts.r-b.parts.r);
+function dueCard(c,b){
+  const a=dueInfo(c,b);if(!a||!can('debt')||(!can('cuEd')&&!a.day))return '';
+  return `<div class="duecard ${a.kind}"><button data-act="dueEdit" data-id="${esc(c.id)}">${ic('cal')}<span><b>${a.day?'تاریخ تسویه طلب':'تعیین تاریخ تسویه'}</b><small>${a.day?esc(dueDateText(a)):'یادآوری برای ماندهٔ این حساب'}</small></span>${ic('chev')}</button>${a.day?`<button data-act="dueIcs" data-id="${esc(c.id)}">${ic('bell')} تقویم گوشی</button>`:''}</div>`
+}
+function dueFind(id){return can('debt')&&dueInfo(CU().find(c=>String(c.id)===String(id)))}
+ACT.dueEdit=d=>{
+  const a=dueFind(d.id);if(!a)return;
+  if(!can('cuEd'))return ACT.dueIcs(d);
+  const choose=()=>openCal(a.day||todayISO(),day=>set(day));
+  const set=day=>{
+    const fresh=dueFind(d.id);if(!fresh||!can('cuEd')||fresh.day!==a.day)return toast('حساب تغییر کرده؛ دوباره بررسی کنید',true);
+    if(day&&day<todayISO())return toast('امروز یا تاریخ آینده را انتخاب کنید',true);
+    const c=fresh.c;
+    c.collectBy=day?{day,orig:dueInfo(c,null,true)}:null;
+    saveCu();logA('cust',day?'تعیین تاریخ تسویه':'حذف تاریخ تسویه',cuName(c)+(day?' · '+dates(day).fa:''),{cu:c.id});
+    render();toast(day?'یادآوری تسویه ثبت شد':'یادآوری حذف شد');dueTick()
+  };
+  if(!a.day)return choose();
+  sheet(`<div class="sh-h"><b>تسویه · ${esc(cuName(a.c))}</b><button class="x" data-act="close">×</button></div><div class="dcbody"><button id="dueMove">${ic('cal')} تغییر تاریخ · ${esc(dates(a.day).fa)}</button><button id="dueDelete">${ic('x')} حذف یادآوری</button></div>`);
+  $('dueMove').onclick=choose;$('dueDelete').onclick=()=>{closeSheet();set('')}
+};
+ACT.dueIcs=d=>{
+  const a=dueFind(d.id);if(!a?.day)return;
+  const day=a.day.replace(/-/g,''),id=String(a.c.id).replace(/[^a-z0-9_-]/gi,''),ts=new Date().toISOString().replace(/[-:]|\.\d+/g,'');
+  const body=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Motalla//Collection//FA','BEGIN:VEVENT','UID:collect-'+id+'@talayemotalla.ir','DTSTAMP:'+ts,'DTSTART;TZID=Asia/Tehran:'+day+'T090000','DTEND;TZID=Asia/Tehran:'+day+'T091500','SUMMARY:پیگیری تسویه حساب '+String(a.c.cno||'').replace(/\D/g,''),'BEGIN:VALARM','TRIGGER:PT0S','ACTION:DISPLAY','DESCRIPTION:پیگیری تسویه','END:VALARM','END:VEVENT','END:VCALENDAR',''].join('\r\n');
+  dlFile(new File([body],'settlement-'+day+'.ics',{type:'text/calendar'}));toast('رویداد ساعت ۹ را در تقویم ذخیره کنید. تغییرات بعدی را در تقویم هم اعمال کنید.')
+};
+RPF.dues=function(){
+  xaSync();const all=dueList(),A=all.filter(a=>dueFilter==='all'||a.kind===dueFilter);
+  const sum=k=>A.reduce((s,a)=>s+Math.max(0,-a.parts[k]),0);
+  const rows=A.map(a=>rpRow({av:rpAv(a.c),t:esc(cuName(a.c)),s:esc([a.c.cno?'کد '+toFa(a.c.cno):'',dueDateText(a),a.wait?'حواله در انتظار تأیید':''].filter(Boolean).join(' · ')),v:a.keys.map(k=>rpVal(a.parts[k],esc(k==='r'?'تومان':k==='g'?'گرم':XA[k]?.t||k),k==='r'?fmt:k==='g'?wFmt:qFmt)).join(''),cls:'due-'+a.kind,at:` data-act="rpCu" data-id="${esc(a.c.id)}"`})).join('');
+  return rpSum([['حساب بدهکار',fmt(A.length)],['طلب تومانی',fmt(sum('r')),'r','تومان'],['طلب طلا',wFmt(sum('g')),'r','گرم']])+rpBar(false)+`<div class="duetabs">${dueKinds.map(([k,t])=>`<button data-act="dueTab" data-k="${k}" aria-pressed="${dueFilter===k}">${t}<b>${fmt(k==='all'?all.length:all.filter(a=>a.kind===k).length)}</b></button>`).join('')}</div>`+(rows?`<div class="rpls">${rows}</div>`:rpEmpty('در این گروه طلبی ندارید'))
+};
+ACT.dueTab=d=>{dueFilter=d.k;render()};
+ACT.dueOpen=()=>{if(can('debt')&&rpOk('dues')){dueFilter='all';ACT.rpGo({k:'dues'})}};
+function dueHome(){
+  if(!can('debt')||!rpOk('dues'))return '';
+  const count=CU().filter(c=>c.collectBy?.day&&c.collectBy.day<=todayISO()&&dueInfo(c)?.day).length;
+  return `<div class="duecard ${count?'late':''}"><button data-act="dueOpen">${ic(count?'bell':'cal')}<b>${count?fmt(count)+' حساب سررسید امروز و معوق':'پیگیری طلب مشتریان'}</b>${ic('chev')}</button></div>`
+}
+function dueTick(){
+  if(!ME||!TOKEN||!can('debt')||!rpOk('dues'))return;
+  const day=todayISO(),key='m_collect_'+ME.id,seen=ls.get(key,{}),ids=CU().filter(c=>c.collectBy?.day<=day&&dueInfo(c)?.day).map(c=>String(c.id)+'/'+c.collectBy.day);
+  const fresh=ids.filter(id=>seen.day!==day||!seen.ids?.includes(id));if(!fresh.length)return;
+  const msg=fmt(ids.length)+' حساب با سررسید امروز یا معوق';
+  if(document.hidden){
+    if(!tlNtOk()||!navigator.serviceWorker?.controller)return;
+    navigator.serviceWorker.ready.then(r=>r.showNotification(msg,{tag:'collect-'+day})).catch(()=>{})
+  }else toast(msg,'','دیدن طلب‌ها',ACT.dueOpen);
+  ls.set(key,{day,ids})
+}
+setTimeout(dueTick,4500);setInterval(dueTick,60000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(dueTick,1000)});

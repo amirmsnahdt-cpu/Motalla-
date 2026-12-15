@@ -14,6 +14,16 @@ function pageSpec(html){/* v97.5: اندازه دلخواه «size:210mm 140mm»
   return{a4,land,mmW:land?sh:sw,mmH:land?sw:sh,mv,mh}}
 /* v90.6 «برگه‌های آماده»: برگه‌ای که خودش صفحه‌هایش را چیده (هر صفحه یک <section class="sht"> دقیقاً هم‌اندازه کاغذ، مثل فاکتور) بریده نمی‌شود:
    هر section یک صفحه کامل PDF است، بدون حاشیه سفید و بدون جست‌وجوی جای برش — رنگ کاغذ و قاب تا لبه می‌رود و چیدمان همان پیش‌نمایش می‌ماند. */
+/* v129.7 خواسته صاحب اپ: تثبیت فونت و اندازه‌ها پیش از چاپ اول آیفون */ async function prStable(d){
+  const frame=()=>new Promise(resolve=>{const t=setTimeout(resolve,150);requestAnimationFrame(()=>{clearTimeout(t);resolve()})});
+  d.body.getBoundingClientRect();
+  if(d.fonts){
+    await Promise.all([...d.fonts].filter(f=>/Vazirmatn/i.test(f.family)).map(f=>f.load()));
+    await d.fonts.ready
+  }
+  await Promise.all([...d.images].map(im=>im.decode?im.decode().catch(()=>{}):im.complete?null:new Promise(r=>{im.onload=im.onerror=r})));
+  await frame();d.body.getBoundingClientRect();await frame()
+}
 async function pdfMake(html,title,keep){
   const Q=pageSpec(html),SHM=/<section class="sht"/.test(html);if(SHM){Q.mv=0;Q.mh=0}
   const mmW=Q.mmW,mmH=Q.mmH,PX=96/25.4,
@@ -22,7 +32,7 @@ async function pdfMake(html,title,keep){
   try{
     await new Promise(r=>{f.onload=r;f.srcdoc=html.replace(/<head>/i,'<head><base href="'+base+'">').replace(/<button class="pb"[^>]*>.*?<\/button>/,'')});
     const d=f.contentDocument;
-    await Promise.all([d.fonts&&d.fonts.ready,...[...d.images].filter(i=>!i.complete).map(i=>new Promise(r=>{i.onload=i.onerror=r}))]);
+    if(isIOS())await prStable(d);else await Promise.all([d.fonts&&d.fonts.ready,...[...d.images].filter(i=>!i.complete).map(i=>new Promise(r=>{i.onload=i.onerror=r}))]);
     await new Promise(r=>setTimeout(r,120));
     /* سبک‌ها: @page و دکمه‌ها کنار؛ همه url(...)ها (فونت‌ها، لوگو) data: می‌شوند تا داخل SVG کار کنند */
     let css=[...d.querySelectorAll('style')].map(s=>s.textContent).join('\n').replace(/@page\{[^}]*\}/g,'').replace(/@media print\{/g,'@media all{');
@@ -54,11 +64,17 @@ async function pdfMake(html,title,keep){
       pages.push([y0,Math.min(y1,total)]);y0=y1;
       /* فاصله سفید پیش از بخش تازه (حاشیه section) صفحه جدا نمی‌سازد */const nx=EL.map((e,i)=>RC[i]).filter(r=>r.h&&!r.abs&&r.t>=y0-1).reduce((m,r)=>Math.min(m,r.t),Infinity);if(isFinite(nx)&&nx>y0&&nx-y0<H*.5&&![...force].some(y=>y>y0&&y<nx))y0=Math.floor(nx)}
     /* body به div تبدیل می‌شود؛ قاعده‌های body (فونت، رنگ، اندازه) روی همان div بنشینند */css=css.replace(/(^|[}\s,;])(html|body)(?=\s*[{,.:#\[\s])/g,'$1.__pb');
+    if(isIOS())css=css.replace(/font-display:\s*swap/g,'font-display:block')+' .__pb{-webkit-text-size-adjust:100%}';
     const cssE=pdfEsc(css),imgs=[];
     const draw=async(svg,hp)=>{const im=new Image();await new Promise((res,rej)=>{im.onload=res;im.onerror=()=>rej(new Error('svg'));im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)});
       /* فونت‌های داخل SVG کمی بعد از onload آماده می‌شوند (سافاری و کروم)؛ اگر زود کشیده شود با فونت پیش‌فرض کش می‌شود */
+      if(isIOS()&&im.decode)await im.decode().catch(()=>{});
       {const c0=document.createElement('canvas');c0.width=c0.height=4;c0.getContext('2d').drawImage(im,0,0,4,4);await new Promise(r=>setTimeout(r,imgs.length?250:700))}
       const cv=document.createElement('canvas');cv.width=W*S;cv.height=hp*S;const x=cv.getContext('2d');
+      if(isIOS()&&!imgs.length){
+        /* رسم آزمایشی در اندازهٔ کامل برای گرم شدن فونت‌های SVG در WebKit */ x.drawImage(im,0,0,W,hp,0,0,cv.width,cv.height);x.getImageData(0,0,1,1);
+        await new Promise(r=>setTimeout(r,240))
+      }
       for(let k=0;k<2;k++){x.fillStyle='#fff';x.fillRect(0,0,cv.width,cv.height);x.drawImage(im,0,0,W,hp,0,0,cv.width,cv.height);if(!k)await new Promise(r=>setTimeout(r,60))}
       /* v104.4 (خواسته صاحب اپ: «کیفیت چاپ و رنگ‌ها بهتر شود»): JPEG خط‌ها و نوشته‌های رنگی ریز (قرمز، آبی، طلایی روی کرم) را مات می‌کرد
          (رنگ نیم‌وضوح ذخیره می‌شود). برگه‌های فاکتور: برای چاپ (اندروید و چاپ مستقیم) نسخه بی‌افت PNG نگه داشته می‌شود و داخل PDF عکس

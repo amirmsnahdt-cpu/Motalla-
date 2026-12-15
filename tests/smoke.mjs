@@ -47,6 +47,19 @@ try {
       return [...document.querySelectorAll('body *')].map(el => { const c = getComputedStyle(el); return el.tagName + '.' + el.className + '|' + props.map(p => c.getPropertyValue(p)).join(';'); });
     });
   }
+  // v129.7 طلب و سررسید به تفکیک دورهٔ باز مانده
+  if (!STYLES) await page.evaluate(()=>{
+    const c={id:'due-test',grp:'مشتری',txs:[{id:1,type:'sell',amount:100,at:'2026-01-01'}]};
+    c.collectBy={day:todayISO(),orig:dueInfo(c,null,true)};
+    c.txs.push({id:2,type:'pin',amount:40,at:'2026-01-02'});
+    if(dueInfo(c).kind!=='today'||dueInfo(c).parts.r!==-60)throw Error('partial payment');
+    c.txs.push({id:3,type:'pin',amount:60,at:'2026-01-03'});
+    if(dueInfo(c))throw Error('settled account');
+    c.txs.push({id:4,type:'sell',amount:10,at:'2026-01-04'});
+    if(dueInfo(c).day)throw Error('old due date');
+    c.txs=[{id:5,type:'gout',weight:3.308},{id:6,type:'buy',amount:12}];
+    if(dueInfo(c).keys.join()!=='g'||dueInfo(c).parts.g!==-3.308)throw Error('separate gold debt');
+  });
   // v129.1 شمارش مستقل ثبت و ویرایش، جایگزینی عکس و پاسخ‌های پل چاپ
   if (!STYLES) await page.evaluate(async () => {
     const t={no:123,xr:[{t:'buy',imgs:['a']}],fvI:['b']};

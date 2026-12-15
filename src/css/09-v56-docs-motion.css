@@ -8736,3 +8736,17 @@ html[data-theme=dark] .sqhero{background:linear-gradient(125deg,#1d47a9,#112d6b)
 .simFields{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
 .simFields strong{padding:5px 8px;border-radius:9px;font-size:12px;background:var(--blu2);color:var(--ink)}
 .simFields strong:last-child{color:var(--blu)}
+/* v129.7 سررسید طلب مشتری */
+.duecard{display:flex;align-items:center;margin:9px 0;border-radius:16px;background:var(--blu2);color:var(--blu);padding:3px;gap:3px}
+.duecard button,.duetabs button{display:flex;align-items:center;gap:8px;min-height:44px;background:transparent;border:0;font:inherit;font-size:12px;color:inherit;font-weight:800;cursor:pointer;border-radius:13px;padding:7px 10px;text-align:start}
+.duecard button:first-child{flex:1}
+.duecard button+button{background:var(--card)}
+.duecard span,.duecard button>b{flex:1}
+.duecard small{display:block;font-size:11px;color:var(--mut);margin-top:3px}
+.duecard.late,.duecard.today{background:var(--warn2);color:var(--warn)}
+.duetabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+.duetabs button{background:var(--card);color:var(--ink);flex-direction:column;justify-content:center;gap:2px;padding:5px 1px;font-size:11px}
+.duetabs button[aria-pressed=true]{background:var(--blu);color:white}
+.duetabs b{font-size:14px}
+.rprw.due-late .rpt small{color:var(--red)}
+.rprw.due-today .rpt small{color:var(--warn)}
