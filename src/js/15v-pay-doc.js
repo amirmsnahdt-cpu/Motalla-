@@ -132,14 +132,30 @@ function pyLockR(x){const rootId=famRoot(x),xr=validated().find(z=>z.id===rootId
 const pyPcFree=x=>{const rid=famRoot(x);return famOf(x).filter(r=>r.id!==rid&&!r.sentBid&&r.amount>0)};
 function pyAddOk(x){if(!x||!can('edit'))return false;const rootId=famRoot(x);if(x.id!==rootId||x.full)return false;
   if(!(x.amount>0)||pyLockR(x))return can('split')&&pyPcFree(x).length>0;return true}
+// v131.8 خواسته صاحب اپ، ماندهٔ همان سند کنار رسید مشتری. مبلغ حواله از قبل در txD حساب شده است.
+// عکس‌ها فقط مدرک پرداخت‌اند؛ مبلغ را از تعداد عکس یا از ماندهٔ بانکی واریزی حدس نمی‌زنیم.
+function pyInvoice(z){
+  const ref=z.byInv;
+  if(!ref)return null;
+  const c=custs.find(q=>String(q.id)===String(ref.cu));
+  return c&&!c.del&&cuSeen(c)?(c.txs||[]).find(t=>String(t.id)===String(ref.tx)&&!t.del&&!t.draft):null
+}
+function pyInvoiceRest(e,z,t=pyInvoice(z)){
+  if(!t||t.type!=='inv'||t.auto||stlBkC(z)||!can('debt')||z.del||z.id==null||!(z.amount>0))return '';
+  const row=(t.pays||[]).find(p=>p.m==='dep'&&String(p.entId)===String(e.id)&&String(p.stlId)===String(z.id));
+  if(!row||pAmt(row)!==+z.amount)return '';
+  const r=Math.round(txD(t).r);
+  if(!Number.isFinite(r)||r>0)return '';
+  return `<span class="pyRest${r?' due':''}"><span>${ic('inv')}مانده سند ${esc(toFa(t.no||''))}</span><b>${fmt(Math.abs(r))} <small>تومان</small></b></span>`
+}
 function entPay(x){const F=famOf(x),e=entries.find(z=>z.id===x.id)||x,S=e.settles||[],ed=can('edit'),A=allocMap(),sent=F.some(r=>r.sentBid),tot=(+e.amount||0)+(x.id===famRoot(x)?F.filter(r=>r.id!==e.id).reduce((a,r)=>a+(+r.amount||0),0):0);
   const open=!x.full&&x.amount>0&&!(x.sentBid&&stOf(x.id)==='ok'),canAdd=ed&&open;if(!S.length&&!tot)return '';
   const SC=S.filter(z=>!stlBkC(z)),cOk=SC.filter(z=>z.st!=='wait').reduce((a,z)=>a+(+z.amount||0),0),cW=SC.filter(z=>z.st==='wait').reduce((a,z)=>a+(+z.amount||0),0);
   const bk=F.length>1?F.map(r=>({r,s:famSrc(r,A)})):[{r:x,s:famSrc(x,A)}],bOk=bk.filter(o=>o.s&&o.s.sent&&o.s.st==='ok').reduce((a,o)=>a+(+o.r.amount||0),0),bAll=Math.max(0,tot-cOk-cW);/* bAll شامل تسویه‌های بانکی هم هست (SC فقط مشتری) */
   const DP=depDocPay(x),dp=DP?DP.paid:0,T2=tot+dp;
   const pc=v=>T2?Math.max(0,Math.min(100,v/T2*100)).toFixed(2)+'%':'0%';
-  const cuRow=(z,i)=>{const w=z.st==='wait',n=stImgs(z).length,dt=z.byInv&&(()=>{const c=custs.find(q=>String(q.id)===String(z.byInv.cu)),t=c&&(c.txs||[]).find(q=>String(q.id)===String(z.byInv.tx)&&!q.del);return t?invTitle(t):''})(),sub=[dt||'',!dt&&z.cuId?'حساب مشتری':!dt?'بدون حساب':'',z.tn?'پیگیری '+esc(toFa(z.tn)):''].filter(Boolean).join(' · ');
-    return swW(`<div class="py7r ${w?'w':'k'}${pyFlash!=null&&String(pyFlash)===String(z.id)?' nw':''}"><button class="py7b" data-act="pyOpen" data-i="${i}" aria-label="${z.byInv?'دیدن سند ':''}${esc(z.name||'')}">${(bc=>bc?`<span class="py7a bk">${bkAvH(bc)||ic('bank')}</span>`:`<span class="py7a">${esc(userInit(z.name||'؟'))}</span>`)(stlBkC(z))}<span class="tx"><b>${esc(z.name||'—')}</b><small>${sub}</small></span><span class="py7v">${stlBkC(z)?'<em class="py9t b">بانک</em>':'<em class="py9t c">مشتری</em>'}<b>${fmt(z.amount)}<i>تومان</i></b><small>${w?'در انتظار تأیید':'تأیید شد'}</small></span></button>${n||can('track')?`<button class="py7c${n?' on':''}" data-act="galSt" data-i="${i}" aria-label="رسیدهای تسویه">${ic(n?'cam':'plus')}${n>1?`<em>${toFa(n)}</em>`:''}</button>`:''}</div>`,
+  const cuRow=(z,i)=>{const w=z.st==='wait',n=stImgs(z).length,t=pyInvoice(z),rest=pyInvoiceRest(e,z,t),dt=t?invTitle(t):'',sub=[rest?'':dt||'',!dt&&z.cuId?'حساب مشتری':!dt?'بدون حساب':'',z.tn?'پیگیری '+esc(toFa(z.tn)):''].filter(Boolean).join(' · ');
+    return swW(`<div class="py7r${rest?' withRest':''} ${w?'w':'k'}${pyFlash!=null&&String(pyFlash)===String(z.id)?' nw':''}"><button class="py7b" data-act="pyOpen" data-i="${i}" aria-label="${z.byInv?'دیدن سند ':''}${esc(z.name||'')}">${(bc=>bc?`<span class="py7a bk">${bkAvH(bc)||ic('bank')}</span>`:`<span class="py7a">${esc(userInit(z.name||'؟'))}</span>`)(stlBkC(z))}<span class="tx"><b>${esc(z.name||'—')}</b><small>${sub}</small></span><span class="py7v">${stlBkC(z)?'<em class="py9t b">بانک</em>':'<em class="py9t c">مشتری</em>'}<b>${fmt(z.amount)}<i>تومان</i></b><small>${w?'در انتظار تأیید':'تأیید شد'}</small></span></button>${n||can('track')?`<button class="py7c${n?' on':''}" data-act="galSt" data-i="${i}" aria-label="رسیدهای تسویه">${ic(n?'cam':'plus')}${n>1?`<em>${toFa(n)}</em>`:''}</button>`:''}${rest}</div>`,
       {r:[...(ed&&w?[['stlOk','تأیید','check','#178049']]:ed?[['stlUnok','لغو تأیید','undo','#6b7385']]:[]),['pyCp','کپی','copy','#b8862b']],l:ed?[...(w?[['stlAmtEd','ویرایش مبلغ','edit','#3b6fd6']]:[]),['stlDelI',w?'رد':'حذف',w?'undo':'trash','#d23c48']]:[],data:{i,k:'c',e:x.id}})};
   /* v69.6 (خواسته صاحب اپ: «همه نحوه تسویه‌ها در یک لیست، ولی نوعشان جدا؛ واریزی دو بار نخورد»):
      یک فهرست برای همه: تسویه از مشتری، هر بخش واریز بانکی (ارسال‌شده یا نه) و مانده. کارت جدای «واریز بانکی» دیگر نیست.

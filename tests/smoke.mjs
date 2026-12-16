@@ -60,6 +60,48 @@ try {
     }
     if(pair(s,new Map([[2,{src:'bank'}]])).length!==2)throw Error('wd mixed allocation');
   });
+  // v131.8 خواسته صاحب اپ، ماندهٔ سند در ردیف تسویه مستقل از سهم بانک، تعداد رسید و سندهای دیگر
+  if(!STYLES)await page.evaluate(()=>{
+    const saved={sv,CK,GAL},nc=custs.length,ne=entries.length;
+    try{
+      const D=todayISO(),at=ns();
+      const p={m:'dep',amount:2090000000,entId:902,stlId:84,entName:'مقصد آزمایشی'};
+      const t={id:901,no:4098,type:'inv',total:2250000000,ge:90.398,pays:[p,{m:'cash',amount:50000000}],items:[],xr:[],date:D,at};
+      const c={id:937,cno:937,name:'مشتری آزمایشی با نام خانوادگی طولانی',grp:'مشتری',txs:[t],lastAt:at};
+      const z={id:84,name:c.name,cuId:c.id,st:'wait',date:D,amount:p.amount,byInv:{cu:c.id,tx:t.id}};
+      const e={id:902,name:'مقصد آزمایشی',amount:2497000000,code:'4095',card:'',iban:'',bank:'',title:'',payDate:D,entryDate:D,settles:[z],createdBy:who(),updatedBy:who(),updatedAt:at};
+      custs.push(c);entries.push(e);memoClear();
+      const ok=(v,k)=>{if(!v)throw Error('partial payment '+k)};
+      const box=document.createElement('div'),html=()=>{
+        box.innerHTML=entPay(validated().find(x=>x.id===e.id));
+        return box.querySelector('.py7r .pyRest')
+      };
+      c.txs.push({id:951,type:'sell',amount:7500000,date:D});
+      z.imgs=['first','second','third'];
+      const before=JSON.stringify([e,c]),row=html();
+      ok(row?.textContent.includes(fmt(110000000))&&row.textContent.includes(toFa(t.no)),'invoice amount');
+      ok(box.querySelector('.py7r.b .py7v')?.textContent.includes(fmt(407000000)),'bank share');
+      GAL={k:'st',eid:e.id,sid:z.id};
+      box.innerHTML=galHTML();
+      ok(box.querySelector('.pyRest')?.textContent===row.textContent,'gallery balance');
+      ok(JSON.stringify([e,c])===before,'gallery mutated payment');
+      z.st='ok';z.imgs=[];ok(html()?.textContent.includes(fmt(110000000)),'approval counted twice');
+      t.pays.push({m:'cash',amount:110000000});ok(html()?.querySelector('b')?.textContent.startsWith(fmt(0)),'paid in full');t.pays.pop();
+      t.gc={r:40000000};ok(html()?.textContent.includes(fmt(70000000)),'conversion');delete t.gc;
+      t.del=true;ok(!html(),'deleted document');delete t.del;
+      ok(!pyInvoiceRest(e,{...z,id:12})&&!pyInvoiceRest(e,{...z,byInv:null}),'wrong link');
+      c.grp='بانک';ok(!pyInvoiceRest(e,z),'bank');c.grp='مشتری';c.txs.pop();
+      sv=svBlank(c.id);sv.rate=24891000;sv.edit={tx:t.id,no:t.no};
+      sv.xr=[xrNew('sell','gold',{w:'90.398',am:t.total,ay:750,pul:true})];
+      sv.pays=t.pays.slice();CK={tg:'f',m:''};GAL=null;
+      sheet(ckHTML());
+      const tiles=[...$('sheet').querySelectorAll('.cko3 .ckti')];
+      ok(tiles.length>=8&&ckRest()===110000000,'checkout');
+      for(let i=2;i<tiles.length;i++)ok(tiles[i].offsetTop-tiles[i-2].offsetTop-tiles[i-2].offsetHeight>=6,'overlap');
+    }finally{
+      closeSheet();custs.splice(nc);entries.splice(ne);sv=saved.sv;CK=saved.CK;GAL=saved.GAL;memoClear()
+    }
+  });
   // v131.7 خواسته صاحب اپ، ماندهٔ روی کارت و شمارندهٔ فیلتر یکی باشند. واریز فروشنده دوباره باز نشود.
   if(!STYLES)await page.evaluate(()=>{
     const saved={F:cuF,q:cuQ,dt:cuDt,me:ME,g:GACM},accounts=custs.splice(0),payments=entries.splice(0);

@@ -9014,3 +9014,29 @@ html[data-theme=dark] .sqhero{background:linear-gradient(125deg,#1d47a9,#112d6b)
 #shopDetails output:not(:empty){padding:8px 0 2px}
 .shopField:has([data-copy-field="iban"]){gap:6px}
 .shopField:has([data-copy-field="iban"]) bdi{font-size:clamp(11px,calc((100vw - 124px)/19.5),16px)}
+
+/* v131.8 خواسته صاحب اپ، ارتفاع هر ردیف روش‌های تسویه را بلندترین دکمه تعیین کند. */
+#sheet .ckw.cko .ckt.cko3{grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-auto-rows:max-content;gap:10px;padding-block:8px 16px}
+#sheet .ckw.cko .cko3 .ckti.mi{min-width:0;height:auto}
+#sheet .ckw.cko .cko3 .ckti.mi span{min-width:0;white-space:normal;overflow-wrap:anywhere}
+@media(max-height:700px){
+  #sheet>.ckw.cko.fix{overflow-y:auto;overscroll-behavior:contain}
+  #sheet .ckw.cko .ckt.cko3{min-height:110px}
+}
+/* v131.8 خواسته صاحب اپ، ماندهٔ سند از ماندهٔ بانک و وضعیت تأیید جدا باشد. */
+.py7r.withRest{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 4px}
+.py7r.withRest .py7b{padding:10px;gap:8px}
+.py7r.withRest .py7b .tx small:empty{display:none}
+.py7r.withRest .pyRest{margin:0 9px 9px}
+@media(max-width:370px){
+  .py7r.withRest .py7a{width:30px;height:30px}
+  .py7r.withRest .py7v b{font-size:14px}
+}
+.pyRest{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 8px;padding:6px 9px;border-radius:10px;background:var(--seg);font-size:12px;color:var(--mut);font-weight:700}
+.pyRest>span,.pyRest>b{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.pyRest svg{width:15px;height:15px}
+.pyRest>b{font-size:14px;font-weight:850;font-variant-numeric:tabular-nums}
+.pyRest>b small{color:inherit;font-weight:600;font-size:11px}
+.pyRest.due{background:color-mix(in srgb,var(--red) 7%,var(--card))}
+.pyRest.due>b{color:var(--red)}
+#sheet>.pyRest{margin:8px 0 12px;padding:10px 12px}
