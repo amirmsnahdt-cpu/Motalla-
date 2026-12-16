@@ -118,8 +118,9 @@ let CDSU='';
 function cdsPaint(s,k){const e=$('cdsS');if(!e)return;e.className='cdss'+(k?' '+k:'')+(CDSU?' hasv':'');
   const th=CDSU?`<span class="cdsv${k?'':' run'}"><img src="${CDSU}" alt=""><i></i></span>`:(k?'':'<i class="rcvsp"></i>');e.innerHTML=s?th+'<span>'+s+'</span>':'';e.hidden=!s}
 document.addEventListener('change',async e=>{const I=e.target;if(!I||!I.matches||!I.matches('input[data-cds]'))return;const f=I.files&&I.files[0];I.value='';if(!f||!WD)return;
-  if(CDS){toast('عکس قبلی هنوز در حال خواندن است');return}CDS=1;let url;try{url=await shrink(f)}catch(_){CDS=null;toast('عکس باز نشد',true);return}
-  CDSU=url;cdsPaint('در حال اسکن کارت…');let r;try{r=await cdsRun(url)}catch(_){r=null}CDS=null;if(!WD)return;wdRead();
+  if(CDS){toast('عکس قبلی هنوز در حال خواندن است');return}// v132.3 خواسته صاحب اپ، نتیجهٔ دیرهنگام اسکن جای شبای انتخاب‌شده از سابقه ننشیند
+  const target=WD;CDS=1;let url;try{url=await shrink(f)}catch(_){CDS=null;toast('عکس باز نشد',true);return}
+  if(WD!==target){CDS=null;return}CDSU=url;cdsPaint('در حال اسکن کارت…');let r;try{r=await cdsRun(url)}catch(_){r=null}CDS=null;if(WD!==target)return;wdRead();
   if(!r||(!r.iban&&!r.card)){cdsPaint('شبا یا کارتی در عکس پیدا نشد؛ کارت را صاف، نزدیک و بدون نور براق بگیرید یا دستی بزنید'+(WD.iban||WD.card?' · اطلاعات قبلی دست نخورد':''),'bad');return}
   /* ocr2 یک عکس = یک حساب: فیلدی که این عکس نخواند و از عکس قبلی مانده بود، اگر با کارت/شبای تازه نمی‌خواند (کارت یا شبای دیگری است، یا بانکش فرق دارد)
      پاک می‌شود؛ اگر دستی زده شده بود می‌ماند و هشدار داده می‌شود. جلوی کارت و بعد پشت همان کارت (شبا) همدیگر را کامل می‌کنند. */

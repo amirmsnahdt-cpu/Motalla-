@@ -60,6 +60,37 @@ try {
     }
     if(pair(s,new Map([[2,{src:'bank'}]])).length!==2)throw Error('wd mixed allocation');
   });
+  // v132.3 خواسته صاحب اپ، جستجوی شبا و انتخاب حساب در فرم واریز، بدون آمیختن مشتری‌های هم‌نام
+  if(!STYLES)await page.evaluate(()=>{
+    const nc=custs.length,ne=entries.length,keep={sv,WD,CK};
+    const ib=(bank,s)=>{const body=bank+String(s).padStart(19,'0');return 'IR'+String(98-Number(BigInt(body+'182700')%97n)).padStart(2,'0')+body};
+    const a=ib('012',19857),b=ib('017',16759),z=ib('015',2222),name='مشتری نمونه',holder='سارا نمونه';
+    const c={id:9391,name,grp:'مشتری',txs:[],bk:{iban:a,holder:'مریم نمونه',card:'6104330000000007',at:'2026-01-02T00:00:00Z'}};
+    const ok=(v,k)=>{if(!v)throw Error('customer IBAN '+k)};
+    try{
+      custs.push(c,{id:9392,name,txs:[]},{id:9393,name,txs:[]});
+      const add=(id,cuId,iban,more={})=>entries.push({id,cuId,name,iban,entryDate:'2026-03-01',holder,settles:[],...more});
+      add(10,c.id,b,{holder:'گیرنده قبلی',hnid:'1234567891',card:'1111111111111111'});
+      add(11,null,b,{wd:{cu:c.id,no:1},entryDate:'2026-03-02'});
+      add(12,9392,z);add(13,c.id,z,{del:true});add(14,c.id,z,{splitOf:11});add(15,null,z);
+      add(16,c.id,'IR00'+z.slice(4));memoClear();
+      const L=cibHistory(c).filter(cibValid),row=L.find(o=>'IR'+o.d===b);
+      ok(L.length===2&&row?.n===2&&row.h===holder&&!row.ni&&!row.cd,'owner, dedup and scope');
+      ok(!wdBank(custs.at(-1))&&wdBank(c).d===a.slice(2),'no match by name');
+      for(const q of ['سارا ۷۵۹','ملی','سارا نمونه',name,toFa(ibanSp(b)),b])ok(cibMatch(c,q)(row),'query '+q);
+      ok(!cibMatch(c,'سارا ملت')(row)&&cibMatch(c,'ملت ۰۰۰۷')(L.find(o=>o.d===a.slice(2))),'same bank');
+      const before=JSON.stringify([entries,c]);
+      sv=svBlank(c.id);CK={tg:'f'};WD={cu:c.id,max:3000000,amount:1500000,pay:todayISO(),...wdRecipient(c,wdBank(c))};
+      wdShow();ACT.wdHis();$('wdQ').value='سارا';$('wdQ').oninput();
+      ok($('wdHits').querySelectorAll('button').length===1,'live search');
+      ACT.wdUseIb({id:9392,ib:z.slice(2)});ok(WD.iban===a.slice(2),'cross customer');
+      ACT.wdUseIb({id:c.id,ib:row.d});
+      ok(WD.iban===row.d&&WD.holder===holder&&!WD.card&&!WD.hnid&&WD.amount===1500000&&WD.pay===todayISO(),'selection');
+      ok(JSON.stringify([entries,c])===before,'selection must not post');
+      cibRemember(c,b);c.bk={iban:b,holder,at:ns()};CIBC=null;
+      ok(cibHistory(c).some(o=>o.past&&o.d===a.slice(2)),'profile history');
+    }finally{closeSheet();sv=keep.sv;WD=keep.WD;CK=keep.CK;custs.splice(nc);entries.splice(ne);CIBC=null;memoClear()}
+  });
   // v131.8 خواسته صاحب اپ، ماندهٔ سند در ردیف تسویه مستقل از سهم بانک، تعداد رسید و سندهای دیگر
   if(!STYLES)await page.evaluate(()=>{
     const saved={sv,CK,GAL},nc=custs.length,ne=entries.length;

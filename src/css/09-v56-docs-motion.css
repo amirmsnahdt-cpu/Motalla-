@@ -9077,3 +9077,29 @@ html[data-theme=dark] .sqhero{background:linear-gradient(125deg,#1d47a9,#112d6b)
 .hsDocTitle .i{width:16px;height:16px}
 .hsDocTitle small{margin-inline-start:auto;color:var(--mut);font-size:11px}
 .hfrow .hffocus em{white-space:nowrap;flex:none}
+/* v132.3 خواسته صاحب اپ، جستجوی شباهای همان مشتری و انتخاب مقصد در فرم واریز */
+#sheet .cibSearch{margin:4px 3px;min-height:46px;min-width:0}
+#sheet .cibSearch input{min-width:0;flex:1;font-size:16px}
+#sheet .cibNone{padding:14px 6px;text-align:center;color:var(--mut);font-weight:700;font-size:13px}
+#sheet [data-cib-row][hidden],#sheet #wdPast[hidden],#sheet #cibNone[hidden]{display:none}
+.wdw .wdHis,.wdw .wdHit{appearance:none;border:0;background:transparent;font-family:inherit;display:flex;align-items:center;width:100%;text-align:right;gap:9px;color:var(--blu);min-height:44px}
+.wdw .wdHis{padding:8px 12px;border-radius:14px;background:var(--blu2);font-size:14px;margin:6px 0}
+.wdw .wdHis em{background:var(--card);font-style:normal;border-radius:10px;padding:1px 7px;font-size:12px;font-weight:800}
+.wdw .wdHis>.i:last-child{margin-inline-start:auto}
+.wdw .wdHis[aria-expanded=true]>.i:last-child{transform:rotate(180deg)}
+#wdPast{padding:7px 0 0}
+#wdHits{max-height:min(32dvh,258px);overflow-y:auto;overscroll-behavior:contain;margin:10px 0}
+.wdw .wdHit{padding:9px 6px;border-bottom:1px solid var(--hair);font-size:14px}
+.wdw .wdHit.on{background:var(--blu2);border-radius:14px;border-color:transparent}
+
+.wdw .wdHit>span:nth-child(2){flex:1;min-width:0;display:grid;grid-template-columns:minmax(0,1fr);gap:3px}
+.wdw .wdHit b,.wdw .wdHit small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wdw .wdHit b{color:var(--ink)}.wdw .wdHit small{font-size:11.5px;font-weight:600;color:var(--mut)}
+.wdw .wdHit bdi{font-size:clamp(11px,3.35vw,13.5px);font-weight:750;white-space:nowrap;letter-spacing:0;font-variant-numeric:tabular-nums}
+.wdw .wdHit>.i:last-child{flex:none;width:17px}
+.wdw .wdHit:not(.on)>.i:last-child{transform:rotate(90deg)}
+.wdw .wdHit:active{background:var(--blu2)}
+.wdw .wdibr{position:relative}
+.wdw .wdibr .wdLogo{position:absolute;inset-inline-end:12px;top:7px;display:flex;align-items:center;gap:5px;font-size:12px;color:var(--mut)}
+.wdw .wdibr .wdLogo .bkb{width:24px;height:24px}
+.wdw .wdibr .f6i.ibin #wdI{font-size:clamp(12px,4vw,16px)!important}

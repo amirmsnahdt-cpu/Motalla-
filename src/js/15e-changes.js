@@ -129,5 +129,6 @@ function chgCuH(c){if(!can('chg')||!c)return '';const ids=entries.filter(e=>!e.d
       <div class="cgin">${A.slice(0,30).map(g=>chgCard(g,EM,{day:1,noCu:1})).join('')}</div>${A.length>30?`<small class="cgss">${toFa(String(A.length-30))} ویرایش قدیمی‌تر در صفحه «تغییرات شبا و مبلغ»</small>`:''}</div>`};
   return draw()}
 /* صفحه حساب مشتری: یک ردیف باریک «حساب‌های بانکی» (شبای تازه‌ترین، تعداد) → همان پنجره cuIbs با شباهای قبلی و سابقه تغییر */
-function cuIbBtn(c){if(!c||c.grp==='بانک'||typeof cuIbL!=='function')return '';const L=cuIbL(c);if(!L.length)return '';const o=L[0],bk=ibBk(o);
-  return `<button type="button" class="cuibb" data-act="cuIbs" data-id="${c.id}">${bankBadge(bk)||`<i class="c6ibx">${ic('bank')}</i>`}<span class="tx"><b>حساب‌های بانکی</b><small>${esc([bk?'بانک '+bk:'',ibTail(o),ibHold(o,c)].filter(Boolean).join(' · '))}${L.length>1?' · +'+toFa(String(L.length-1))+' حساب':''}${isAdmin()?' · سابقه شبا':''}</small></span>${ic('back').replace('class="i"','class="i flip"')}</button>`}
+// v132.3 خواسته صاحب اپ، دسترسی به جستجوی سابقهٔ شبا از حساب همین مشتری
+function cuIbBtn(c){const L=cibHistory(c);if(!L.length)return '';const o=L[0],bk=ibBk(o);
+  return `<button type="button" class="cuibb" data-act="cuIbs" data-id="${c.id}">${bankBadge(bk)||`<i class="c6ibx">${ic('bank')}</i>`}<span class="tx"><b>حساب‌های بانکی و سابقه شبا</b><small>${esc([bk?'بانک '+bk:'',ibTail(o),ibHold(o,c)].filter(Boolean).join(' · '))}${L.length>1?' · +'+toFa(String(L.length-1))+' حساب':''}</small></span>${ic('back').replace('class="i"','class="i flip"')}</button>`}
