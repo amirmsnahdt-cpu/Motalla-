@@ -638,6 +638,33 @@ try {
       }
     }finally{audit.shift()}
   });
+  // v131.6 خواسته صاحب اپ، رنگ واقعی قاب و باز شدن دوبارهٔ گزارش بعد از فیلتر محدود
+  if(!STYLES)await page.evaluate(()=>{
+    closeSheet();
+    const day=todayISO(),at=ns(),start=custs.length,oldList=cbLst;
+    try{
+      const add=(id,grp,total,ge=0)=>custs.push({id,cno:id,name:'نمونه '+id,grp,lastAt:at,
+        txs:[{id,no:id,type:'inv',total,ge,date:day,at,items:[],xr:[],pays:[]}]});
+      add(81001,'مشتری',100);
+      add(81002,'همکار',200,-2);
+      add(81003,'',0,-1);
+      add(81004,'بانک',300);
+      memoClear();
+      const v=$('view');
+      cbLst=1;
+      v.innerHTML='<div id="cures"><div class="c6l c6lb cuL"><span class="c6v c6vb">'+
+        [0,40,100].map(wa=>cbCell('r',100,0,wa,100,wa)).join('')+'</span></div></div>';
+      const tiles=[...v.querySelectorAll('.cbk.kr.c.pp')];
+      const style=e=>{const s=getComputedStyle(e);return [s.backgroundColor,s.boxShadow,s.color].join('|')};
+      if(tiles.length!==3||new Set(tiles.map(style)).size!==1)throw Error('payout colors');
+      dueColleagues=false;dueFilter='late';dueAsset='g';followDay=day;RPT.q='جستجوی قبلی';
+      ACT.rpGo({k:'dues'});
+      const rows=[...v.querySelectorAll('.duepage [data-act="rpCu"]')].map(e=>e.dataset.id);
+      for(const id of ['81001','81002','81003','81004']){
+        if(rows.filter(x=>x===id).length!==(id==='81004'?0:1))throw Error('reopened dues '+id)
+      }
+    }finally{cbLst=oldList;custs.splice(start);memoClear()}
+  });
   if (STYLES) fs.writeFileSync(STYLES, JSON.stringify(out));
 } catch (e) { fail.push(String(e && e.stack || e)); }
 finally { if (browser) await browser.close(); srv.kill(); fs.rmSync(DATA, { recursive: true, force: true }); }
