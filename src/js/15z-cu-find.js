@@ -38,8 +38,7 @@ function cuTxHTML(TX){if(!TX.length)return '';const N=liteCap(TX.length,cuN,8),L
   return `${cuDt||cuQDate(cuQ)?'':`<div class="c6gh">در گردش حساب‌ها · ${fmt(TX.length)} ردیف</div>`}${h}${TX.length>N?`<button class="btn sec cutxm" data-act="cuTxMore">نمایش بیشتر (${fmt(TX.length-N)} ردیف دیگر)</button>`:''}`}
 const cuDtChip=qd=>cuDt?`<div class="fdate">${ic('cal')} ${esc(relDay(cuDt))}، ${esc(dates(cuDt).fa)}<button data-act="cuDtClr" aria-label="حذف">×</button></div>`:qd?`<div class="fdate">${ic('cal')} سندهای ${esc(dates(qd).fa)}</div>`:'';
 const cuReList=()=>{const r=$('cures');if(r)srchSwap(r,cuListHTML())};
-// v131.5 خواسته صاحب اپ، روزهای تقویم همین گروه و مانده
-ACT.cuCal=()=>{const M=new Set();for(const c of cuFilterData().eligible)for(const t of c.txs||[])if(!t.del&&!t.draft&&t.date)M.add(t.date);
+ACT.cuCal=()=>{const M=new Set();for(const c of CU())for(const t of c.txs||[])if(!t.del&&!t.draft&&t.date)M.add(t.date);
   openCal(cuDt||todayISO(),iso=>{cuDt=iso;cuN=60;render();$('view').scrollTop=0},{title:'جستجوی تاریخ',sub:'روزهای نقطه‌دار سند دارند',q:[[-2,'پریروز'],[-1,'دیروز'],[0,'امروز']],marks:M})};
 ACT.cuDtClr=()=>{cuDt='';cuN=60;render()};
 ACT.cuTxMore=()=>{if(!liteDone())cuN+=100;cuReList()};
