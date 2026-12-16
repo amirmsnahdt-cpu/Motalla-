@@ -177,13 +177,16 @@ try {
       const ref={e:e.id,sid:z.id},payment={m:'hav',amount:70000000,allocFrom:ref,bk:1,cuName:'بانک نمونه'};
       const child={id:952,type:'inv',no:4099,at,date:D,total:0,pays:[payment]};
       c.txs.push(child);
-      ok(html()?.textContent.includes(fmt(30000000))&&box.querySelector('.pyFollow button')?.textContent.includes(fmt(70000000)),'partial separate document');
+      ok(html()?.textContent.includes(fmt(30000000))&&box.querySelector('.py7l > .pyDest .py7b')?.textContent.includes(fmt(70000000)),'partial separate document');
       ok(pyAllocationError(c,[{...payment,amount:30000001}])&&!pyAllocationError(c,[{...payment,amount:30000000}]),'child limit');
       ok(pyAllocationError(c,[{...p,amount:1080000001}],t.id)&&!pyAllocationError(c,[{...p,amount:1080000000}],t.id),'source limit');
       ok(pyEditMax(e,z,pyEditLink(e,z))===1080000000,'edit cap');
       const third={...child,id:953,no:4100,pays:[{m:'dep',entId:903,amount:30000000,allocFrom:ref}]};
       c.txs.push(third);
-      ok(html()?.querySelector('b').textContent.startsWith(fmt(0))&&box.querySelectorAll('.pyFollow button').length===2&&!box.querySelector('.pyNext'),'split complete');
+      // v132.8 خواسته صاحب اپ، هر مقصد کنار پرداخت اول، بدون تکرار ماندهٔ صفر یا مبلغ در جمع
+      ok(!html()&&box.querySelectorAll('.py7l > .pyDest').length===2&&!box.querySelector('.pyNext,.py7r .py7r,.pyFollow'),'split complete');
+      ok(box.querySelector('.pyDest [data-act="pyDestGal"]')?.dataset.tx===String(child.id)&&box.querySelector('.pyDest.w .py7v')?.textContent.includes(fmt(30000000)),'destination receipt and status');
+      ok(box.querySelector('.py7k .k')?.textContent.includes(fmt(1050000000)),'no duplicate total');
       third.del=true;ok(html()?.textContent.includes(fmt(30000000)),'undo second destination');
       child.del=true;ok(html()?.textContent.includes(fmt(100000000)),'undo first destination');
       c.txs.splice(-2);t.pays.push(cash);t.total=2250000000;z.amount=p.amount=2090000000;p.allocBase=z.allocBase=2200000000;

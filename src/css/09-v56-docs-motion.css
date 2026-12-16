@@ -9185,3 +9185,12 @@ html[data-theme=dark] .sqhero{background:linear-gradient(125deg,#1d47a9,#112d6b)
 .pyFollow button small{color:var(--mut);font-weight:650;font-size:11px}
 .pyFollow button strong{font-size:13px;color:var(--blu);font-weight:850}
 .pyFollow button>svg{width:14px;height:14px;color:var(--mut);flex:none}
+
+/* v132.8 خواسته صاحب اپ، فاصلهٔ یکسان کادرهای پرداخت و شمارهٔ خوانای هر سند در گوشی کوچک */
+.py7l>.pyDest{margin-bottom:10px}
+.py7l :is(.pyDest,.pyOrigin) .py7b{gap:6px;padding-inline:9px}
+.py7l :is(.pyDest,.pyOrigin) .tx small{white-space:normal;overflow-wrap:anywhere;line-height:1.45}
+@media(max-width:375px){
+  .py7l :is(.pyDest,.pyOrigin) .py7a{width:32px;height:32px}
+  .py7l :is(.pyDest,.pyOrigin) .tx small{font-size:11.5px}
+}

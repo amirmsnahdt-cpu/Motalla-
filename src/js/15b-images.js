@@ -11,6 +11,8 @@ const picCam=()=>!!(window.AndroidBridge&&AndroidBridge.camera&&(()=>{try{return
 const picMulti=()=>!/MotallaAndroid/.test(navigator.userAgent)||!!(window.AndroidBridge&&AndroidBridge.multiPick);
 /* صاحب عکس‌ها: {k:'it',eid} = رسید واریز بانکی یک واریزی، {k:'st',eid,sid} = رسید یک تسویه مشتری */
 function galCtx(){if(!GAL)return null;/* v126.8 عکس‌های امانت نزد مغازه (15zz-zzzz-zsg) */if(GAL.k==='amn')return amnGalCtx();/* v127.0 عکس فاکتور طرف حساب (15zz-zzzz-zsh) */if(GAL.k==='fv')return fvGalCtx();/* v61.47: عکس ردیف کالای سند (در حال ویرایش) و دیدن عکس ردیف ثبت‌شده */
+  // v132.8 خواسته صاحب اپ، رسید مستقل سند مقصد
+  if(GAL.k==='dest')return pyDestGalCtx();
   if(GAL.k==='row'){const x=typeof phT==='function'&&phT();if(!x)return null;return{keys:xrPh(x),ed:true,pre:'xr',set:K=>{x.imgs=K;x.img=K[0]||'';if(!GAL.ck)svKeep()},meta:{name:phName(x),holder:phName(x),amount:phAmt(x),tn:x.tn||'',src:'',date:sv.date,kind:phRc(x)?'rc':'row'}}}
   if(GAL.k==='view')return{keys:(GAL.keys||[]).slice(),ed:false,pre:'xr',set:()=>{},meta:{name:GAL.name||'عکس کالا',holder:GAL.name||'',amount:0,tn:'',src:'',date:'',kind:'row'}};const e=entries.find(z=>String(z.id)===String(GAL.eid));if(!e)return null;const now=()=>new Date().toISOString();
   if(GAL.k==='it'){const q=entBI(e);if(!q)return null;/* رسید حتی بعد از تأیید و بایگانی لیست هم اضافه می‌شود؛ وضعیت واریز در لیست بسته تغییر نمی‌کند */
