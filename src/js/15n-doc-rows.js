@@ -200,8 +200,9 @@ ACT.depGo=d=>{closeSheet();ACT.openEnt({id:isNaN(+d.e)?d.e:+d.e})};
 const dtT=v=>fmt(Math.round(+v||0))+' تومان';
 /* v102.8 (خواسته صاحب اپ، به ترتیب ستون‌های کیمیا): تشخیص · شرح · وزن · عیار · فی · ٪ اجرت · قیمت طلا · عیار قیمت · ٪ سود · تعداد · وزن ۷۵۰ · مبلغ؛
    بقیه (مظنه، بهای طلا، مالیات، آزمایشگاه، انگ…) بعد از مبلغ */
+// v132.6 خواسته صاحب اپ، وزن داخلی متفرقه جدا از وزن فروش در جزئیات ردیف
 function itDet(it,rate,tax,saved){const c=saved&&it.tot!=null?{gold:+it.gold||0,aj:+it.ajv||0,pr:+it.prv||0,tax:+it.taxv||0,tot:+it.tot||0,fx:+it.amT>0?1:0}:itCalc(it,rate,tax),r=+it.mz?(+it.mz)/MZK:(+rate||0),ay=+it.ay||750,w=+it.w||0,J=ajPT(it);
-  return ['تشخیص: فروش'+(it.sh===1?' شرطی':''),'شرح: '+esc(it.k||'کالا')+esc(dsP(it)),'وزن: '+wFmt(w)+' گرم',shAyL(it)||'عیار: '+toFa(ay),
+  return [scrapText(it),'تشخیص: فروش'+(it.sh===1?' شرطی':''),'شرح: '+esc(it.k||'کالا')+esc(dsP(it)),'وزن: '+wFmt(w)+' گرم',shAyL(it)||'عیار: '+toFa(ay),
     !it.ab&&J.T?'اجرت تومانی: '+ajExpr(it,J.T):'',!it.ab&&J.P?'٪ اجرت: '+toFa(J.P)+'٪'+(c.aj?' = '+dtT(Math.round((c.gold||0)*J.P/100)):''):'',!it.ab&&!J.P&&!J.T?'اجرت: ۰':'',
     r?'قیمت طلا: '+dtT(r):'',r?'عیار قیمت: '+toFa(750):'','٪ سود: '+prLab(it)+(c.pr&&(+it.pp||!+it.ppT)?' = '+dtT(c.pr):''),
     +it.cnt?'تعداد: '+qFmt(it.cnt)+' عدد':'','وزن ۷۵۰: '+wFmt(Math.round(w*ay/750*1000)/1000)+' گرم','مبلغ: '+dtT(c.tot),+it.cnt?ajCostText(c.tot,w,it.cnt):'',c.fx?'مبلغ دستی':'',
@@ -211,7 +212,7 @@ function xrDet(x,C,rate){const g=x.a==='gold',m=x.t==='sell'||x.t==='buy',u=g?'�
   const cost=xrCost(x,C,rate),nm={sell:'فروش',buy:'خرید',in:'دریافت',out:'پرداخت (تحویل)'}[x.t]||x.t,kn=g?(x.ga?xrLab(x):x.hv?(x.t==='in'?'حواله طلا به «':'حواله طلا از «')+(x.cuName||'')+'»':x.cat||'متفرقه'):((XA[x.a]||{t:x.a}).t);
   /* قیمت طلا: با مظنه = هر گرم ۱۸ و عیار قیمت ۷۵۰؛ نرخ دستی هر گرم = همان نرخ با عیار خود ردیف */
   const pM=g&&(x.pgM||!r),rates=xrGramRates(x,C,rate),pr=rates?rates.raw:pM?+C.pg||0:r;
-  return ['تشخیص: '+nm+(x.pul?' پولی':''),'شرح: '+esc(kn)+esc(dsP(x)),
+  return [scrapText(x),'تشخیص: '+nm+(x.pul?' پولی':''),'شرح: '+esc(kn)+esc(dsP(x)),
     g?(x.pz&&+x.cnt?'وزن کل: ':'وزن: ')+wFmt(C.n)+' گرم':'مقدار: '+qFmt(C.n)+' '+u,g?(shAyL(x)||'عیار: '+toFa(ay)):'',
     /* v115.6 (صاحب اپ: «محاسبات ۷۴۰ باید در جزئیات باشه»): خروج متفرقه با عیار ۷۵۰ (حساب ذوب) — معادل همان وزن با عیار ۷۴۰ هم دیده شود */g&&x.t==='out'&&(x.cat||'متفرقه')==='متفرقه'&&ay===750&&+C.n?'با عیار ۷۴۰: '+wFmt(Math.round(C.n*740/750*1000)/1000)+' گرم ۷۵۰':'',
     aj&&!m&&C.amount?'اجرت تومانی: '+ajExpr(x,C.amount):'',aj&&+x.ajP?'٪ اجرت: '+toFa(String(+x.ajP))+'٪'+(C.ajg?' = '+wFmt(C.ajg)+' گرم':''):'',

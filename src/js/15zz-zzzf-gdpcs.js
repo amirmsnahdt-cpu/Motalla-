@@ -6,11 +6,12 @@
    ۲) «گردش این کالا»: آخرین حرکت‌ها (+ ورود / − خروج) با مشتری، روز و شماره سند؛ زدن ردیف = دیدن همان سند.
    فقط نمایش؛ حساب موجودی همان gdStockAll است (همان کلید هر ردیف، همان مبنای cfg.gstk). */
 const GPU=k=>XA[k]||gCat(k)==='سایر';/* کالای شمارشی (بدون وزن) */
+// v132.6 خواسته صاحب اپ، اتصال گردش متفرقه به سند مبدأ
 function gdMoves(k){if(!k||k==='آبشده'||(typeof STK_SH!=='undefined'&&k===STK_SH))return [];const L=[];
   /* v129.0 خواسته صاحب اپ: گردش کالا و مانده انبار یک منبع داشته باشند. */ gdStockAll('',(key,w,n,at,date,ctx)=>{
     if(key!==k||!ctx)return;
     const {c,t,o,i}=ctx,v=GPU(k)?n:w;if(!v)return;
-    L.push({at,date,s:v>0?1:-1,w:Math.abs(w),n:Math.abs(n),cu:cuName(c),cuId:c.id,tx:t.id,no:t.no,ds:dsOf(o),ay:+o.ay||0,i,ph:xrPh(o)})
+    L.push({at,date,s:v>0?1:-1,w:Math.abs(w),n:Math.abs(n),move:ctx.move,cu:ctx.move?stockCaption(ctx.move,v>0):cuName(c),cuId:c.id,tx:t.id,no:t.no,ds:dsOf(o),ay:+o.ay||0,i,ph:xrPh(o)})
   },true);
   return L.sort((a,b2)=>a.at<b2.at?-1:a.at>b2.at?1:0)}
 /* تکه‌های موجود (FIFO) */
@@ -26,7 +27,7 @@ function skHistory(k){
   const cutoff=gdC().gstk?.[k]?.at,U=GPU(k),rows=[];
   if(!cutoff)return rows;
   gdStockAll('',(key,w,n,at,date,ctx)=>{
-    if(key!==k||at>String(cutoff)||!ctx||(U?n:w)<=0)return;
+    if(key!==k||at>String(cutoff)||!ctx||ctx.move||(U?n:w)<=0)return;
     const {c,t,o}=ctx;
     if(!['buy','in'].includes(o.t)||!cuSeen(c))return;
     rows.push({old:o.t==='buy'?'خرید':'دریافت',at,date:date||t.date,cu:cuName(c),cuId:c.id,tx:t.id,no:t.no,
@@ -51,17 +52,18 @@ function skPanel(k,tab,P,M,ab){
   const hint=ab&&M.some(p=>p.estimated)?'<p class="sqhint">خروج‌های بدون تکهٔ مشخص به‌صورت تخمینی از قدیمی‌ترین ورودی‌ها کم شده‌اند.</p>':'';
   const item=p=>{
     const d=moving?delta(p):p.av,cls=moving?d>0?'in':'out':'piece',full=U?p.n:p.w;
-    const desc=[p.old,moving?(d>0?'ورود':'خروج'):p.base?'اصلاح دستی':'',p.sh?'شرطی':!U&&p.ay?'عیار '+toFa(String(p.ay))+(ab&&!ayValid(p.ay)?' · نیاز به بررسی':''):'',p.lab,p.ang?'انگ '+toFa(String(p.ang)):'',p.ds].filter(Boolean).join(' · ');
+    const desc=[p.old,p.move?.n?qFmt(p.move.n)+' عدد · '+wFmt(p.move.w)+' گرم':p.move?.by,moving?(d>0?'ورود':'خروج'):p.base?'اصلاح دستی':'',p.sh?'شرطی':!U&&p.ay?'عیار '+toFa(String(p.ay))+(ab&&!ayValid(p.ay)?' · نیاز به بررسی':''):'',p.lab,p.ang?'انگ '+toFa(String(p.ang)):'',p.ds].filter(Boolean).join(' · ');
     const info=[p.date?payLab(p.date):'',p.no?'سند '+toFa(String(p.no)):''].filter(Boolean).join(' · ');
     const note=p.unknown?'خروج بدون تکه مشخص':p.over?'بیش از وزن تکه':bad.has(p)?'مانده منفی پس از خروج':p.estimated?'تخمینی':'';
     const name=p.base?'موجودی اولیه':p.cu||'سند انبار';
-    return `<${p.base?'div':`button type="button" data-act="gdMvGo" data-cu="${esc(String(p.cid??p.cuId))}" data-tx="${esc(String(p.tx))}"`} class="sqitem ${p.old?'sqold':cls}">
+    const local=p.base||p.move&&!p.no;
+    return `<${local?'div':`button type="button" data-act="gdMvGo" data-cu="${esc(String(p.cid??p.cuId))}" data-tx="${esc(String(p.tx))}"`} class="sqitem ${p.old?'sqold':cls}">
     ${!moving&&p.ph?.length?skPhH(p.ph,name):`<span class="sqicon">${ic(moving?d>0?'dIn':'dOut':p.base?'edit':'skBox')}</span>`}
     <span class="sqmid"><b>${esc(name)}</b><small>${esc(info)}</small><span>${esc(desc)}</span>${note?`<em>${note}</em>`:''}</span>
-    <span class="sqqty"><strong>${amt(d,moving)}</strong>${!moving&&p.av<full-.0004?`<small>از ${fmtV(full)}</small>`:''}</span>${p.base?'':ic('chev')}</${p.base?'div':'button'}>`
+    <span class="sqqty"><strong>${amt(d,moving)}</strong>${!moving&&p.av<full-.0004?`<small>از ${fmtV(full)}</small>`:''}</span>${local?'':ic('chev')}</${local?'div':'button'}>`
   };
   const past=moving?[]:skHistory(k);
-  return head+warning+hint+`<div class="sqcaption"><b>${moving?'گردش':U?'ردیف‌های موجود':'تکه‌های موجود'} ${esc(XA[k]?.t||k)}</b><small>${moving?fmt(rows.length)+' حرکت':P.some(p=>!p.base)?'لمس ردیف برای دیدن سند':''}</small></div>
+  return head+warning+hint+`<div class="sqcaption"><b>${moving?'گردش':U?'ردیف‌های موجود':'تکه‌های موجود'} ${esc(XA[k]?.t||k)}</b><small>${moving?fmt(rows.length)+' حرکت':P.some(p=>!p.base&&(!p.move||p.no))?'لمس ردیف برای دیدن سند':''}</small></div>
   <div class="sqlist">${rows.map(item).join('')||`<p class="sqhint">${moving?'گردشی ثبت نشده است':'موردی در انبار باقی نمانده است'}</p>`}</div>`+(past.length?`
   <div class="sqoldhead">${ic('sort')} سوابق خرید و دریافت · ${fmt(past.length)} ردیف</div>
   <div class="sqlist sqarchive"><p>مقدار اولیه پیش از آخرین اصلاح · خارج از موجودی فعلی</p>${past.map(item).join('')}</div>`:'')

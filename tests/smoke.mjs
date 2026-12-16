@@ -668,6 +668,25 @@ try {
       // v129.0 وزن ترازو، عیار صحیح و کسر از موجودی
       config.gstk={};
       sv=svBlank(c.id);sv.rate=25500000;
+      // v132.6 خواسته صاحب اپ، انتقال با وزن ترازو، مستقل از معادل ۷۵۰ و ماندهٔ مشتری
+      doc(1,[gold('in',20,{pid:'M1',ay:748}),gold('in',4,{cat:'متفرقه'})]);
+      const row={...qaBlank(),k:'آبشده',ab:1,ay:748,w:'18.7',pc:'M1'};
+      memoClear();
+      check(!qaIt(row).scrap&&scrapBalance(row)===1.3,'فروش معمولی بدون انتقال');
+      row.scrap={whole:20,w:1.3};row.w='18.5';
+      check(qaIt(row).scrap.w===1.5,'محاسبه مانده پس از تغییر فروش');
+      row.scrap={w:1.3};
+      const line=qaIt(row),scrapSale=doc(2,[],[line]);memoClear();
+      check(abBase('').find(p=>p.key==='M1').av===.2&&gdStockAll().get('متفرقه').w===5.3,'وزن واقعی و مانده تکه');
+      check(gdPieces('متفرقه').P.some(p=>p.av===1.3&&p.tx===scrapSale.id),'پیوند گردش متفرقه با سند');
+      check(movRows('متفرقه').some(p=>p.d===1.3&&p.tx===scrapSale.id),'گردش وزن متفرقه');
+      check(itCalc(line,sv.rate,false).tot===itCalc({...line,scrap:undefined},sv.rate,false).tot,'انتقال در مبلغ فروش اثر ندارد');
+      sv.edit={tx:scrapSale.id};sv.items=[{...line,scrap:{w:1.5}}];
+      check(!abDocError(),'ویرایش بدون کسر تکراری');
+      sv.items[0].scrap.w=1.501;check(abDocError(),'کنترل سقف تکه در ویرایش');
+      scrapSale.del=true;memoClear();
+      check(abBase('').find(p=>p.key==='M1').av===20&&gdStockAll().get('متفرقه').w===4,'برگشت در حذف سند');
+      c.txs=[];sv=svBlank(c.id);sv.rate=25500000;memoClear();
       const x=xrNew('buy','gold',{cat:'آبشده',w:'31',pid:'T1'});
       sv.qa={x};const steps=stSteps(),ay=steps.find(s=>s.k==='ay');
       check(ay&&!steps.some(s=>s.k==='w75')&&x.ay===750,'وزن معادل نباید ورودی باشد');

@@ -561,6 +561,39 @@ function printNumber(me,b) {
     return {no:+t.no,ref:t.printRef};
   });
 }
+// v132.6 خواسته صاحب اپ، سند و ماندهٔ منتقل‌شده با هم و روی آخرین موجودی بررسی می‌شوند.
+const book=require('./stock-book');
+const stockDocs=db.prepare("SELECT data FROM docs WHERE coll='custs' AND deleted=0 AND id<>?");
+const stockView={cuName:c=>c.name,xrPh:()=>[],toEn:s=>String(s).replace(/[۰-۹٠-٩]/g,d=>String(d.charCodeAt(0)%16)),
+  nzName:s=>String(s).trim().replace(/ي/g,'ی').replace(/ك/g,'ک').replace(/\u200c/g,' ').toLowerCase()};
+function guardScrap(user,id,before,after){
+  if(before?.sys==='stockMove')return 'انتقال ثبت‌شده قابل بازنویسی نیست';
+  const single=after?.sys==='stockMove';
+  if(single&&(before||!hasPerm(user,'stock')||!isObj(after.move)||after.del||after.move.by!==user.name||
+      after.move.sht||after.txs?.length))return 'ثبت انتقال موجودی مجاز نیست';
+  if(!single&&(after?.sys||after?.del||!Array.isArray(after?.txs)))return '';
+  const prior=new Map((Array.isArray(before?.txs)?before.txs:[]).filter(isObj).map(t=>[String(t.id),t]));
+  const rows=single?[after.move]:[],pieces=new Set();
+  for(const t of after.txs||[]){
+    if(t?.type!=='inv'||t.del)continue;
+    const old=prior.get(String(t.id))||prior.get(String(t.edOf));
+    if(!before?.del&&!old?.del&&old&&eq(old.items,t.items)&&eq(old.xr,t.xr)&&(old.at0||old.at)===(t.at0||t.at))continue;
+    for(const list of [t.items,t.xr])if(Array.isArray(list))for(const o of list)if(o?.pc)pieces.add(String(o.pc));
+    const moves=book.scrapRecords(t);
+    if(!moves.length)continue;
+    if(!hasPerm(user,'doc')&&!(old&&hasPerm(user,'docEd')))return 'اجازه ثبت انتقال در سند ندارید';
+    rows.push(...moves)
+  }
+  if(!rows.length&&!pieces.size)return '';
+  const accounts=stockDocs.all(id).map(r=>JSON.parse(r.data));accounts.push(after);
+  const cfg=accounts.find(c=>c.sys==='cfg'&&!c.del)||{};
+  const kind=k=>{
+    const xa=(Array.isArray(cfg.xa)?cfg.xa:[]).find(x=>x?.k===k);
+    if(xa?.c==='f'||['USD','EUR','AED'].includes(k))return 'fx';
+    return xa||['امامی','بهار','نیم','ربع','گرمی'].includes(k)||cfg.gk?.[k]==='سایر'?'count':'weight'
+  };
+  return book.stockIssue(accounts,cfg,rows,stockView,kind,pieces)
+}
 function doSync(user, body) {
   const access = accountAccess(user);
   // تغییر مجوز، حتی بدون تغییر سند، باید نسخهٔ ذخیره‌شده روی گوشی را هم عوض کند.
@@ -602,7 +635,7 @@ function doSync(user, body) {
       const cur = q.getDoc.get(coll, id), theirs = cur && !cur.deleted ? JSON.parse(cur.data) : null;
       const deleting = ch.data === null || ch.data === undefined;
       // v132.4 خواسته صاحب اپ، منع تغییر مجوزها و حساب بسته از راه همگام‌سازی
-      const why = coll==='custs' && (ch.data?.sys==='gacHidden' || access.blocked(theirs) ||
+      const why = coll==='custs' && (ch.data?.sys==='gacHidden' || deleting && theirs?.sys==='stockMove' || access.blocked(theirs) ||
         (user.role!=='admin' && deleting && theirs?.sys==='cfg'))
         ? 'این حساب یا دسترسی آن برای شما بسته است' : deny(user, coll, deleting, theirs, ch.data);
       if (why) { rejected.push({ coll, id, why }); touched.add(coll + '\u0000' + id); continue; }
@@ -638,7 +671,7 @@ function doSync(user, body) {
         )) {
           rejected.push({coll,id,why:'تغییر حساب بسته یا دسترسی همکاران مجاز نیست'});touched.add(coll+'\u0000'+id);continue;
         }
-        const g = guardDoc(user, P, coll, theirs, merged); if (g) { rejected.push({ coll, id, why: g }); touched.add(coll + '\u0000' + id); continue; }
+        const g = guardDoc(user, P, coll, theirs, merged) || (coll==='custs' && guardScrap(user,id,theirs,merged)); if (g) { rejected.push({ coll, id, why: g }); touched.add(coll + '\u0000' + id); continue; }
         if (coll === 'custs' && !merged.sys) assignNumber(merged, theirs);
         logChanges(user, coll, id, theirs, merged, splitIds);
         if (coll === 'custs' && theirs && txGone(theirs, merged).length) q.keepOldDoc.run(coll, id, cur.data, now(), user.name, 'tx-removed');

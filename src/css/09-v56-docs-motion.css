@@ -9152,3 +9152,26 @@ html[data-theme=dark] .sqhero{background:linear-gradient(125deg,#1d47a9,#112d6b)
   @keyframes shopCopied{0%{transform:scale(.96);opacity:.65}55%{transform:scale(1.015)}100%{transform:scale(1);opacity:1}}
 }
 @media (prefers-reduced-motion:reduce){#shopDetails .shopField button.cpdone{animation:none}}
+
+/* v132.6 خواسته صاحب اپ، انتقال ماندهٔ ترازو به متفرقه در خود ردیف */
+.scpLine,.scpLaunch,#scpForm label,.scpPath,.scpPath span,.scpLine button{display:flex;align-items:center;gap:9px}
+.scpLine,.scpLaunch{width:100%;margin:6px 0 10px;padding:4px 6px;border:1px solid var(--line);border-radius:16px;background:var(--card);color:var(--ink)}
+.scpLine button,.scpLaunch{font:inherit;font-weight:800;font-size:14px;min-height:44px;text-align:right}
+.scpLine button{padding:3px 6px;border:none;background:none;color:inherit}
+.scpLine button:first-child{flex:1}
+.scpLine i,.scpLine button:last-child{flex:none;display:grid;place-items:center;width:44px;background:var(--blu2);border-radius:13px;color:var(--blu)}
+.scpLine i{width:32px;height:32px;background:var(--seg);color:var(--mut)}
+.scpLine small{display:block;color:var(--mut);font-weight:750;font-size:13px}
+.scpLine.on{border-color:var(--ok);background:var(--ok2)}
+.scpLine.on i{background:var(--ok);color:var(--card)}
+.scpLine.on small{color:var(--ok)}
+.scpLaunch{color:var(--blu);background:var(--blu2);border:none;justify-content:center;padding:10px}
+#scpForm{display:grid;gap:14px;padding-top:12px}
+.scpPath{justify-content:space-between;border-radius:16px;background:var(--blu2);padding:14px;color:var(--blu);font-weight:800}
+#scpForm label{font-size:14px;font-weight:750;border-radius:18px;padding:12px;box-shadow:var(--bfr)}
+#scpForm input{flex:1;min-width:0;width:0;text-align:center;border:0;background:none;color:var(--blu);font:inherit;font-size:22px;outline:none}
+#scpForm>small{font-size:13px;color:var(--mut);line-height:1.75}
+#scpRest>small{grid-column:1/-1;color:var(--mut)}
+@media(prefers-reduced-motion:no-preference){.scpLine.on i{animation:kcpop .28s ease-out}.scpLaunch:active,.scpLine button:active{transform:scale(.97)}}
+#scpForm label:focus-within{box-shadow:var(--bfr2)}
+@media(max-width:360px){#qa .stw:has(.scpLine) .st3:has(.stcalc) .stnx:not(.go)>span{display:inline}#qa .stw:has(.scpLine) .st3 .stnx:not(.go){padding-inline:7px;gap:2px}}

@@ -63,6 +63,7 @@ ACT.capShrOk=()=>{if(!isAdmin()){toast('فقط مدیر می‌تواند درص
   const r=cfgRec(1);r.shr={};L.forEach(c=>{r.shr[c.id]=Math.round((+CAPS.get(c.id)||0)*100)/100});r.updatedAt=new Date().toISOString();saveCu();logA('cust','تقسیم سهم شرکا',L.map(c=>cuName(c)+' '+r.shr[c.id]+'٪').join(' | '));CAPS=null;closeSheet();render();toast('تقسیم سهم ثبت شد')};
 /* ---------- گردش موجودی (کیمیا: «نقدی» یا هر جنس) ---------- */
 const movCnt=k=>k!=='cash'&&!!(XA[k]||gCat(k)==='سایر'||k==='سکه');
+// v132.6 خواسته صاحب اپ، انتقال داخلی در گردش هر دو کالا دیده می‌شود
 function movRows(k){const R=[];
   if(k==='cash'){const s=cashSrc();if(!s)return null;if(s.bal!=null)R.push({date:s.balAt?rpIso(new Date(s.balAt)):'',at:String(s.balAt||''),d:+s.bal||0,lb:'موجودی اولیه صندوق',base:1});
     for(const c of custs){if(!c||c.del||c.sys)continue;for(const t of c.txs||[]){if(!t||t.del||t.type!=='inv'||(s.balAt&&String(t.at||'')<s.balAt))continue;(t.pays||[]).forEach(p=>{if(!p)return;const ca=s.cash&&p.m==='cash'&&p.srcId==null;if(!(ca||p.srcId!=null&&p.bdl==null&&String(p.srcId)===String(s.id)))return;const a=+p.amount||0;
@@ -71,7 +72,7 @@ function movRows(k){const R=[];
     acLed(s).forEach(x=>{const sg=(LT[x.type]||{}).sg||0;if(!sg)return;R.push({date:x.date||String(x.at||'').slice(0,10),at:String(x.at||''),d:sg*(+x.amount||0),no:x.no,lb:(LT[x.type]||{}).t+(x.note?' · '+clean(x.note):'')})})}
   else{const U=movCnt(k),b=(gdC().gstk||{})[k];
     gdStockAll('',(k2,w,n,at,dt,cx)=>{if(k2!==k)return;const v=U?n:w;if(!v)return;const o=cx&&cx.o,tr=!dt;
-      R.push({date:dt||(at?rpIso(new Date(at)):''),at,d:v,cu:cx?cuName(cx.c):'',cuId:cx&&cx.c.id,tx:cx&&cx.t.id,no:cx&&cx.t.no,cn:cx?cnOf(cx.c,cx.t):null,lb:tr?(v>0?'ثبت عیار · ورود':'ثبت عیار · خروج'):o&&o.a?xrLab(o):'فروش · '+(o&&o.ab?'آبشده':(o&&o.k)||'کالا'),ds:o?dsOf(o):''})});
+      R.push({date:dt||(at?rpIso(new Date(at)):''),at,d:v,cu:cx?.move&&!cx.t.no?cx.move.by:cx?cuName(cx.c):'',cuId:cx&&!cx.c.sys?cx.c.id:null,tx:cx&&!cx.c.sys?cx.t.id:null,no:cx&&cx.t.no,cn:cx?cnOf(cx.c,cx.t):null,lb:cx?.move?stockCaption(cx.move,v>0):tr?(v>0?'ثبت عیار · ورود':'ثبت عیار · خروج'):o&&o.a?xrLab(o):'فروش · '+(o&&o.ab?'آبشده':(o&&o.k)||'کالا'),ds:o?dsOf(o):''})});
     if(b&&b.at){const bv=U?+b.n||0:+b.w||0,before=R.filter(r=>r.at<=String(b.at)).reduce((s,r)=>s+r.d,0);R.push({date:rpIso(new Date(b.at)),at:String(b.at),d:bv-before,lb:'اصلاح موجودی · موجودی دستی '+(U?qFmt(bv):wFmt(bv)),base:1})}}
   return R.sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:a.at<b.at?-1:a.at>b.at?1:0)}
 RPF.mov=function(){const C=RPC.mov,k=C.k||'cash',R=movRows(k),U=movCnt(k),u=k==='cash'?'تومان':U?((XA[k]||{}).u||'عدد'):'گرم',f3=v=>k==='cash'?fmt(Math.round(v)):U?qFmt(v):wFmt(Math.round(v*1000)/1000),nm=k==='cash'?'نقدی (صندوق)':(stkAll().find(o=>o.k===k)||{t:k}).t;

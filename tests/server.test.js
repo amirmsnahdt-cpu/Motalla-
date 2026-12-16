@@ -920,3 +920,33 @@ test('شرح‌های پیشنهادی فقط با مجوز متناظر حذف 
   assert.deepEqual((await sync(undo,[restore])).rejected,[]);
   assert.deepEqual((await sync(admin)).changes.find(c=>c.data?.sys==='cfg').data.dsHidden,before.dsHidden);
 });
+
+// v132.6 خواسته صاحب اپ، دو گوشی نمی‌توانند یک مانده را دوبار مصرف کنند.
+test('انتقال در همان سند، کنترل تکه و مجوز انبار',async()=>{
+  const send=async(data,token=admin,base)=>{
+    const r=await api('/api/sync',{method:'POST',token,body:{changes:[{coll:'custs',id:data.id,data,base}]}});
+    assert.equal(r.status,200);return r.j.rejected
+  };
+  const date='2026-03-05',at=date+'T12:15:00.000Z',pc='bar-test-1';
+  const c=(id,items,xr=[])=>({id,name:'آزمایش',txs:[{type:'inv',id:id+'-inv',date,at,items,xr,pays:[]}]});
+  const bar={a:'gold',t:'in',cat:'آبشده',ay:748,w:20,pid:pc};
+  assert.deepEqual(await send(c('stock-input',[],[bar,{...bar,pid:'bar-test-2'},{a:'امامی',t:'in',q:1}])),[]);
+  const sale={k:'آبشده',ab:1,pc,ay:748,w:18.7,scrap:{w:1.3}};
+  assert.equal((await send(c('too-much',[{...sale,scrap:{w:1.301}}]))).length,1);
+  assert.equal((await send(c('negative',[{...sale,scrap:{w:-1}}]))).length,1);
+  const a=c('sale-test',[sale]);
+  assert.deepEqual(await send(a),[]);
+  assert.deepEqual(await send(a),[]);
+  assert.equal((await send(c('late-transfer',[{...sale,w:1}]))).length,1);
+  assert.equal((await send(c('late-sale',[{...sale,w:1,scrap:undefined}]))).length,1);
+  const b=c(a.id,[{...sale,w:18,scrap:{w:2}}]);
+  assert.deepEqual(await send(b,admin,a),[]);
+  const move={date,at,from:'امامی',n:1,w:8.125,countOnly:true,by:'مدیر'};
+  const one={id:'coin-transfer',sys:'stockMove',move,txs:[]};
+  const body={username:'warehouseTest',password:'secret123',name:'آزمون',perms:['doc','debt']};
+  assert.equal((await api('/api/users',{method:'POST',token:admin,body})).status,200);
+  const login=await api('/api/login',{method:'POST',body});
+  assert.equal((await send({...one,move:{...move,by:body.name}},login.j.token)).length,1);
+  assert.deepEqual(await send(one),[]);
+  assert.equal((await send({...one,id:'extra-coin'})).length,1);
+});
