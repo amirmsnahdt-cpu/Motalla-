@@ -27,16 +27,19 @@ const stAmT=x=>stS('amT','مبلغ','تومان','num',()=>xrCalc(x,sv.rate).amo
 /* v61.29: مبلغ دستی درصد سود را هم با مظنه و وزن همان ردیف دوباره حساب می‌کند (کمتر = سود کمتر، بیشتر = سود بیشتر)؛
    درصد تا دو رقم اعشار در a.pp می‌نشیند و مبلغ دقیق در a.amT می‌ماند */
 // v131.0 خواسته صاحب اپ: گرد کردن جمع فقط روی سود اعمال می‌شود، اجرت دستی ثابت می‌ماند.
-function stItRnd(a,b,S){const g=b.gold,p=(+a.pp||0)/100,T=Math.round(+a.ppT||0);
+// v132.2 خواسته صاحب اپ، مبلغ دستی با جمع سود محاسبه و با نرخ هر عدد به فرم برگردانده شود
+function stItRnd(a,b,S){const g=b.gold,p=(+a.pp||0)/100,T=ppFields(a).ppT;
   const f=a.lf==='ppT'||(a.lf!=='pp'&&T>0)?'ppT':'pp';
-  const toPp=()=>{const base=g+b.aj;if(base>0){a.pp=Math.round((S-b.aj-T)/base*10000)/100;if(a.pp<0){a.pp=Math.round((S-b.aj)/base*10000)/100;a.ppT=''}}};
-  if(f==='ppT'){const n=S-b.aj-Math.round((g+b.aj)*p);if(n>=0){a.ppT=String(n);return}a.ppT='';toPp();return}
+  const toPp=()=>{const base=g+b.aj;if(base>0){a.pp=Math.round((S-b.aj-ppFields(a).ppT)/base*10000)/100;if(a.pp<0){a.pp=Math.round((S-b.aj)/base*10000)/100;a.ppT=''}}};
+  if(f==='ppT'){const n=S-b.aj-Math.round((g+b.aj)*p);const cnt=a.ppEach?+a.cnt:1;
+    if(n>=0&&cnt>0&&n%cnt===0){a.ppT=String(n/cnt);return}
+    if(n<0)a.ppT='';toPp();return}
   toPp()}
 const stItAm=a=>stS('amT','مبلغ','تومان','num',()=>{const c=itCalc(qaIt(a),sv.rate,sv.tax);return c.tot||''},v=>{/* v118.8 رفع باگ (ویدئوی صاحب اپ: مبلغ ۳۱۲,۰۰۰,۰۰۰ تایپ شد، اجرت «NaN/Infinity» و سود −۱۰۰٪ شد): این تابع با هر حرف تایپ‌شده اجرا می‌شود؛
      قبلاً هر حرف اجرت/سود را روی نتیجه حرف قبلی حساب می‌کرد («۳» تومان → سود −۱۰۰٪ → بقیه حرف‌ها روی همان خراب). حالا هر بار از همان اجرت/سودی که کاربر زده (amB) حساب می‌شود؛
      amB با عوض شدن وزن/عیار/نرخ/کالا یا زدن دوباره اجرت/سود (stLf) از نو گرفته می‌شود */
   if(+v>0&&+v===itCalc(qaIt(a),sv.rate,sv.tax).tot)return;
-  const AMK=['pp','ppT','amN0'],sig=[a.k,a.w,a.cnt,ajByCount(a),a.ay,a.mz,a.mzE,a.ab?1:0,sv.tax?1:0,sv.rate].join('|');
+  const AMK=['pp','ppT','amN0'],sig=[a.k,a.w,a.cnt,ajByCount(a),!!a.ppEach,a.ay,a.mz,a.mzE,a.ab?1:0,sv.tax?1:0,sv.rate].join('|');
   if(!a.amB||a.amB.sig!==sig)a.amB={sig,...Object.fromEntries(AMK.map(k=>[k,a[k]]))};else AMK.forEach(k=>{a[k]=a.amB[k]});
   v=Math.round(+v||0);const it={...qaIt(a),amT:0},b=itCalc(it,sv.rate,sv.tax);
   if(!v||v===b.tot){a.amT='';return}const t=sv.tax&&!it.ab;
@@ -58,8 +61,8 @@ const stCl=(o,k)=>v=>{if(stNv(v)!==stNv(o[k]))o.amT='';o[k]=v};
 const stAyX=x=>v=>{const n=+v;if(n!==(+x.ay||0))x.amT='';x.ay=n};
 // v131.2 خواسته صاحب اپ: فقط تغییر مؤثر در جمع اجرت، مبلغ دستی را آزاد می‌کند.
 const stCountSet=o=>v=>{
-  const before=ajFields(o).ajT;o.cnt=v;
-  if(before!==ajFields(o).ajT){o.amT='';o.amB=null}
+  const before=ajFields(o).ajT,profit=ppFields(o).ppT;o.cnt=v;
+  if(before!==ajFields(o).ajT||profit!==ppFields(o).ppT){o.amT='';o.amB=null}
 };
 const stAjLabel=o=>ajCounted(o)&&ajByCount(o)?'اجرت هر عدد':'اجرت تومانی';
 function stAjEachH(o){
@@ -73,7 +76,17 @@ ACT.stAjEach=()=>{
   if(before!==ajFields(o).ajT){o.amT='';o.amB=null}
   svKeep();stRe()
 };
-const stCntN=o=>({need:()=>ajBadCount(o)||ajByCount(o)&&(+o.ajT>0||ajPz(o))&&!(+o.cnt>0),msg:'تعداد را به صورت عدد صحیح و بیشتر از صفر وارد کنید'});
+// v132.2 خواسته صاحب اپ، سود تومانی تیک جدا دارد و سود درصدی عوض نمی‌شود
+function stPpEachH(o){
+  if(!ajCounted(o)||o.ab)return '';
+  return `<button type="button" class="ajEach" role="checkbox" aria-checked="${!!o.ppEach}" data-act="stPpEach"><i>${o.ppEach?ic('check'):''}</i><span>سود تومانی در تعداد ضرب شود</span><small>${o.ppEach?qFmt(+o.cnt||0)+' عدد':'مبلغ کل'}</small></button>`
+}
+ACT.stPpEach=()=>{
+  const a=sv.qa;if(stKind()!=='it'||!ajCounted(a))return;
+  stRead();a.ppEach=!a.ppEach;a.amT='';a.amB=null;
+  svKeep();stRe()
+};
+const stCntN=o=>({need:()=>ajBadCount(o)||o.ppEach&&!(+o.cnt>0)||ajByCount(o)&&(+o.ajT>0||ajPz(o))&&!(+o.cnt>0),msg:'تعداد را به صورت عدد صحیح و بیشتر از صفر وارد کنید'});
 /* v94.2 (خواسته صاحب اپ: «شرح کالا در همان قالب پله‌ها باشد؛ مثلاً بعد از وزن بیاید و نوشته شود»): «شرح» یک پله معمولیِ اختیاری است، درست بعد از وزن (سکه و ارز: بعد از تعداد)؛
    با «بعدی» خالی هم رد می‌شود. (خط جدای زیر سرتیتر و پله دُمِ نسخه ۹۴.۰ برداشته شد) */
 const stDsS=o=>stS('ds','شرح','','text',()=>o.ds,v=>o.ds=clean(v||''),{opt:1,ph:tkPz(o)?'جستجو یا نام تازه':'جستجو یا شرح تازه',tko:o});/* v120.5: شرح = چند نام جدا با چیپ، فیلد فقط جستجو/نام تازه (15zz-zzzs؛ پارسیان: فهرست آزمایشگاه‌ها) */
@@ -114,7 +127,7 @@ ACT.adjUnit=d=>{
   a.st=a.stMax=why?1:0;a.sq='';svKeep();qaRe()
 };
 function stSteps(){const a=sv.qa,K=stKind();
-  if(K==='it')return [...(ajCounted(a)?[stS('cnt','تعداد','عدد','dec',()=>a.cnt,stCountSet(a),{grp:1,...(a.pz?{pzc:1}:{opt:1}),...stCntN(a)})]:[]),stS('w',a.pz?'وزن کل':'وزن','گرم','dec',()=>a.w,stCl(a,'w'),{pzc:1}),stDsS(a),stS('ay','عیار','','int',()=>a.ay??750,stCl(a,'ay')),stMz(a),/* v61.60: اجرت درصدی و تومانی برای همه کالاها (ساخته، سایر/دست دوم، متفرقه، پارسیان) */stS('ajP','اجرت ٪','٪','dec',()=>a.ajP,stLf(a,'ajP'),{opt:1,kg:'aj'}),stS('ajT',stAjLabel(a),'تومان','num',()=>a.ajT,stLf(a,'ajT'),{kg:'aj',opt:1}),stS('pp','سود ٪','٪','dec',()=>a.pp,stLf(a,'pp'),{opt:1,kg:'pp'}),stS('ppT','سود تومان','تومان','num',()=>a.ppT,stLf(a,'ppT'),{opt:1,kg:'pp',ph:'سود ثابت تومانی · اختیاری'}),stItAm(a)];
+  if(K==='it')return [...(ajCounted(a)?[stS('cnt','تعداد','عدد','dec',()=>a.cnt,stCountSet(a),{grp:1,...(a.pz?{pzc:1}:{opt:1}),...stCntN(a)})]:[]),stS('w',a.pz?'وزن کل':'وزن','گرم','dec',()=>a.w,stCl(a,'w'),{pzc:1}),stDsS(a),stS('ay','عیار','','int',()=>a.ay??750,stCl(a,'ay')),stMz(a),/* v61.60: اجرت درصدی و تومانی برای همه کالاها (ساخته، سایر/دست دوم، متفرقه، پارسیان) */stS('ajP','اجرت ٪','٪','dec',()=>a.ajP,stLf(a,'ajP'),{opt:1,kg:'aj'}),stS('ajT',stAjLabel(a),'تومان','num',()=>a.ajT,stLf(a,'ajT'),{kg:'aj',opt:1}),stS('pp','سود ٪','٪','dec',()=>a.pp,stLf(a,'pp'),{opt:1,kg:'pp'}),stS('ppT',a.ppEach?'سود هر عدد':'سود تومان','تومان','num',()=>a.ppT,stLf(a,'ppT'),{opt:1,kg:'pp',ph:a.ppEach?'سود هر عدد به تومان':'سود ثابت تومانی · اختیاری'}),stItAm(a)];
   if(K==='ab')return [...stPcS(a),stS('w','وزن آبشده','گرم','dec',()=>a.w,stCl(a,'w'),{...stPcN(a),pzc:1}),stDsS(a),...(a.sh===1?[]:[stS('ay','عیار','','int',()=>a.ay??750,stCl(a,'ay'))]),stMz(a),stS('pp','سود','٪','dec',()=>a.pp,stCl(a,'pp'),{opt:1}),stItAm(a),stS('lab','آزمایشگاه','','text',()=>a.lab,v=>a.lab=v,{opt:1,asy:1}),stS('ang','شماره انگ','','dig',()=>a.ang,v=>a.ang=v,{opt:1})];
   if(K==='xr'){const x=a.x,g=x.a==='gold',m=x.t==='sell'||x.t==='buy',pcx=abOutX(x),ab=x.cat==='آبشده'?[stS('lab','آزمایشگاه','','text',()=>x.lab,v=>x.lab=v,{opt:1,asy:1}),stS('ang','شماره انگ','','dig',()=>x.ang,v=>x.ang=v,{opt:1})]:[];
     /* خرید/فروش طلا (پولی و غیرپولی): مظنه، وزن، عیار، مبلغ. v61.56 (خواسته صاحب اپ): وزن و مبلغ جدا — پله وزن فقط گرم است (۱۰۰۰ = یک کیلو، نه مبلغ)؛
@@ -185,6 +198,7 @@ function stLive(){const a=sv.qa,K=stKind(),D=[];let am=0,finalCost='';stLive.bk=
   if(K==='it'||K==='ab'){const it=qaIt(a),c=sv.rate||+it.mz?itCalc(it,sv.rate,sv.tax):null;am=c&&c.tot||0;
     if(it.w)D.push(wFmt(it.w)+' گرم'+(K==='ab'&&it.ay!=750?' (۷۵۰: '+wFmt(Math.round(it.w*it.ay/750*1000)/1000)+')':''));D.push(c&&c.fx?'<b class="own">مبلغ دستی</b>':stMzTx(a));
     if(+it.ajUnit)D.push('اجرت '+ajExpr(it,it.ajT));
+    if(+it.ppUnit)D.push('سود '+ppExpr(it));
     if(+it.cnt&&c&&it.w)finalCost=stAjCost(c.tot,it.w,it.cnt);
     /* v115.3: بهای طلا، اجرت و سود هر کدام جدا (درصد و تومان جدا) */if(c&&c.gold&&K==='it'){const J=ajPT(it),f=v=>fmt(Math.round(v)),P=[];P.push(`<span class="stbg"><i>طلا</i>${f(c.gold)}</span>`);
       if(c.aj)P.push(`<span class="stbg aj"><i>${J.P?'اجرت '+toFa(String(Math.round(J.P*100)/100))+'٪'+(J.T?' + '+fmt(Math.round(J.T))+' ت':''):'اجرت تومانی'}</i>${f(c.aj)}</span>`);
@@ -212,7 +226,7 @@ function stHTML(){const a=sv.qa,S=stSteps(),n=S.length;/* v125.9: فهرست آ�
   const canFin=S.every(s=>s.need&&s.need()?false:s.wOr||s.opt||s.type==='int'||stFmt(s,s.get()));
   return `<div class="stw">${stHead(T.D,T.it,1,{ed,cam:bphNeed(bphCur())})}${adjTabs(a)}<div class="stps strw" style="--k:${Math.min(n,4)};--k2:${Math.min(n,6)};--k3:${Math.min(n,3)}">${seg}</div>
     <div class="fsearch sm st3">${cur.type==='pick'?ic('search'):''}${inp}${cur.pzc?pzcBtnH():''}${/* v119.2 (صاحب اپ، عکس «آبشده موجود»): پله انتخابی هم دکمه «بعدی» دارد — بدون انتخاب از فهرست هم می‌شود رفت */''}${last&&typeof bphNeed==='function'&&bphNeed(bphCur())?bphBtn(ed,bphCur()):`<button type="button" class="stnx${last?' go':''}" data-act="stNext">${last?ic('check')+'<span>'+(ed?'ذخیره':'افزودن')+'</span>':'<span>بعدی</span>'+ic('back').replace('class="i"','class="i flip"')}</button>`}${stPhIn()}</div>
-    ${cur.type==='pick'?`<div id="stPk">${stPick(cur)}</div>`:''}${cur.tko?`<div class="stlb" id="stTk">${tkH(cur.tko,a.dq||'')}</div>`:''}${cur.lbo?`<div class="stlb" id="stLb">${labH(cur,val)}</div>`:''}${cur.asy&&typeof asyH==='function'?`<div class="stas" id="stAs">${asyH(val)}</div>`:''}${cur.ayo?ayoH(cur.ayo):''}${cur.k==='ajT'?stAjEachH(a.x||a):''}
+    ${cur.type==='pick'?`<div id="stPk">${stPick(cur)}</div>`:''}${cur.tko?`<div class="stlb" id="stTk">${tkH(cur.tko,a.dq||'')}</div>`:''}${cur.lbo?`<div class="stlb" id="stLb">${labH(cur,val)}</div>`:''}${cur.asy&&typeof asyH==='function'?`<div class="stas" id="stAs">${asyH(val)}</div>`:''}${cur.ayo?ayoH(cur.ayo):''}${cur.k==='ajT'?stAjEachH(a.x||a):cur.k==='ppT'?stPpEachH(a):''}
     <div class="stlv" id="stPv">${stLive()}${stRefHTML()}</div>
     ${stPhRow()}
     ${ed?`<div class="stft"><button type="button" class="stdel" data-act="stDel" aria-label="حذف ردیف">${ic('trash')}<span>حذف</span></button></div>`:''}

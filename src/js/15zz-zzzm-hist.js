@@ -14,7 +14,8 @@ function hsP(out,ev,k,s,r,f,o,n,l){if(out.length>=HSMAX)return;o=hsS(o);n=hsS(n)
 /* خلاصه اثر یک سند */
 function hsEff(t){try{const d=txD(t),P=[];if(Math.round(d.r))P.push(hsM(d.r));if(Math.abs(+d.g||0)>=.0005)P.push(hsG(d.g));if(d.x)for(const k in d.x)if(+d.x[k])P.push(qFmt(Math.abs(d.x[k]))+' '+((XA[k]||{}).s||k)+' '+(d.x[k]>0?'بدهکاریم':'طلبکاریم'));return P.join(' · ')||'بدون اثر بر مانده'}catch(e){return ''}}
 const hsDT=t=>{try{return t.type==='inv'?invTitle(t).replace(/\s*[\d۰-۹]+\s*$/,'').trim()||'سند':({buy:'خرید',sell:'فروش',pin:'دریافت',pout:'پرداخت',gin:'دریافت طلا',gout:'تحویل طلا',xf:'انتقال',cv:'تبدیل'})[t.type]||'سند'}catch(e){return 'سند'}};
-function hsRowsL(t){if(!t||t.type!=='inv')return [];try{return stmtLines(t).map(L=>{const[ty,nm,q,u,,,,,amt]=L,qq=+q?(u==='گرم'?wFmt(q):qFmt(q))+' '+(u||''):'';return hsS([String(nm||'').startsWith(ty)?'':ty,nm,qq].filter(Boolean).join(' ')+(+amt?' · '+fmt(Math.abs(amt)):''))})}catch(e){return []}}
+// v132.2 خواسته صاحب اپ، در پنجرهٔ سند مبلغ انتهای شرح بلند قطع نشود
+function hsRowsL(t,full=false){if(!t||t.type!=='inv')return [];try{return stmtLines(t).map(L=>{const[ty,nm,q,u,,,,,amt]=L,qq=+q?(u==='گرم'?wFmt(q):qFmt(q))+' '+(u||''):'';const text=[String(nm||'').startsWith(ty)?'':ty,nm,qq].filter(Boolean).join(' ')+(+amt?' · '+fmt(Math.abs(amt)):'');return full?text:hsS(text)})}catch(e){return []}}
 /* ردیف‌های دو نسخه یک سند: آنچه کم شد، آنچه اضافه شد (هم‌نوع و هم‌نام = یک ردیف «ویرایش») */
 function hsRowDiff(a,b){const A=hsRowsL(a),B=hsRowsL(b),cnt=new Map();B.forEach(x=>cnt.set(x,(cnt.get(x)||0)+1));const del=[];A.forEach(x=>{const n=cnt.get(x)||0;if(n)cnt.set(x,n-1);else del.push(x)});
   const cnt2=new Map();A.forEach(x=>cnt2.set(x,(cnt2.get(x)||0)+1));const add=[];B.forEach(x=>{const n=cnt2.get(x)||0;if(n)cnt2.set(x,n-1);else add.push(x)});
@@ -158,19 +159,55 @@ function hsWhat(x,m,lab){const sm=String(x.summary||'').replace(/\btxs\b/g,'سن
    بقیه تغییرها با «N تغییر دیگر» در همان‌جا باز می‌شود (HS.op) — لمس ردیف همان سند/حساب را باز می‌کند */
 const hsLn=(z,m)=>`<span class="hs9y c-${z[0]}"><i>${esc(z[4])}${z[2]&&z[2]!==m.s?` <u>${esc(z[2])}</u>`:''}</i><span>${z[5]?`<s>${esc(z[5])}</s>`:''}${z[5]&&z[6]?'<em>←</em>':''}${z[6]?`<b>${esc(z[6])}</b>`:''}</span></span>`;
 const hsDetailLines=m=>m.L.length?m.L.map(z=>hsLn(z,m)):m.D.map(z=>`<span class="hs9y c-i">${z[0]?`<i>${esc(z[0])}</i>`:''}<span><b>${esc(z[1])}</b></span></span>` );
+// v132.2 خواسته صاحب اپ، جزئیات خود سند در همان ردیف تاریخچه، حتی اگر رخداد فقط عکس باشد.
+const hsIsDoc=(x,m)=>!!(x.bill||m.k==='doc'||x.tx!=null&&x.cu!=null||m.L.some(z=>z[1]==='doc'));
+function hsDocPanel(x,m){
+  const line=(k,v)=>`<span class="hs9y c-i"><i>${esc(k)}</i><span><b>${esc(v)}</b></span></span>`;
+  if(!hsIsDoc(x,m))return hsDetailLines(m).join('');
+  let changes=m;
+  // برای سند ویرایش‌شده فقط نسخهٔ مربوط به همین رخداد را بخوان، نه آخرین سند هم‌شماره.
+  const link=x.cu!=null&&x.tx!=null?['c',x.cu,x.tx]:m.L.find(z=>z[7]?.[0]==='c')?.[7];
+  const c=link&&can('hist')&&can('debt')&&custs.find(c=>String(c.id)===String(link[1])&&!c.sys&&!c.del&&cuSeen(c));
+  const t=c&&c.txs?.find(t=>String(t.id)===String(link[2])&&!t.draft);
+  const out=[];
+  if(t){
+    const bill=t.type==='inv',title=bill?invTitle(t):hsDT(t);
+    out.push(`<div class="hsDocTitle">${ic('inv')}<b>${esc(title)}</b><small>${esc(hsD(t.date))}</small></div>`);
+    // ردیف‌های ثبت اصلی را دوباره نمایش نده؛ اختلاف‌های ویرایش و اطلاعات عکس مستقل می‌مانند.
+    const rows=hsRowsL(t,true);
+    if(m.ev==='n'&&rows.length){
+      const seen=new Map();
+      for(const row of rows){const key=hsS(row);seen.set(key,(seen.get(key)||0)+1)}
+      changes={...m,L:m.L.filter(z=>{
+        if(z[4]!=='ردیف'||z[0]!=='n'||!seen.get(z[6])||z[7]&&String(z[7][2])!==String(t.id))return true;
+        seen.set(z[6],seen.get(z[6])-1);return false
+      })}
+    }
+    for(const text of rows)out.push(line('ردیف',text));
+    if(x.bill&&rows.length&&!m.L.length&&m.D.some(z=>z[1].startsWith('جمع ')))changes={...m,D:[]};
+    if(+t.rate)out.push(line('هر گرم ۱۸',fmt(t.rate)+' تومان'));
+    if(+t.total)out.push(line('جمع سند',fmt(Math.abs(t.total))+' تومان'));
+    if(!m.L.some(z=>z[4]===hsDT(t)))out.push(line('اثر سند',hsEff(t)));
+  }else if(!m.L.some(z=>z[4]==='ردیف')){
+    // رخداد قدیمیِ بدون پیوند قطعی فقط از متن بایگانی خود رخداد پر می‌شود.
+    if(m.L.length)for(const text of String(x.detail||'').split(' | ').slice(1))if(text&&text!=='txs')out.push(line('شرح',toFa(text)));
+    if(!out.length&&!m.D.length)out.push(line('سند','جزئیات بیشتری در این رخداد ذخیره نشده است'))
+  }
+  return out.concat(hsDetailLines(changes)).join('')
+}
 function hsRowH(x,no){const m=hsMeta(x),E=HSEV[m.ev],id=String(x.id),dn=!x._s&&tlDone(x),pend=typeof SY!=='undefined'&&SY.pend&&(('audit|'+x.id) in SY.pend);
   const lab=m.ev==='o'?((EVT[x.type]||[])[0]||'سایر'):E[0],nw=hsNewMs(x),what=hsWhat(x,m,lab),op=HS.op.has(id);
-  const LL=hsDetailLines(m);
+  const doc=hsIsDoc(x,m),count=m.L.length||m.D.length;
   const sub=m.s&&m.s!==x.summary&&!what.includes(m.s)?m.s:'';
   const st=x._s?'':x.undone?'<em class="hs9a u">لغو شد</em>':pend?'<em class="hs9a q">در صف ارسال</em>':dn?`<em class="hs9a ok">${ic('check')}وارد شد</em>`:canAct('tlChk')?`<button type="button" class="hs9a w" data-act="tlChk" data-ev="${esc(x.id)}" aria-label="وارد سیستم حسابداری شد">${ic('clock')}وارد نشده</button>`:`<em class="hs9a w">${ic('clock')}وارد نشده</em>`;
-  const focus=hsFocus(x,m),icon=m.tags.photo&&HS.kind==='photo'?'cam':m.tags.buy?'skBar':m.tags.sell?'tag':m.k==='doc'?'inv':m.k==='bank'?'bank':m.k==='acc'?'user':'list';
+  const focus=hsFocus(x,m)||(doc?'مشاهدهٔ سند':''),icon=m.tags.photo&&HS.kind==='photo'?'cam':m.tags.buy?'skBar':m.tags.sell?'tag':m.k==='doc'?'inv':m.k==='bank'?'bank':m.k==='acc'?'user':'list';
   const inner=`<div class="hs9r hfrow e-${m.ev}${x.undone?' und':''}${nw?' hs9new':''}${op?' op':''}" data-no="${no}" style="--ec:var(${({n:'--ok',e:'--warn',d:'--red'})[m.ev]||'--mut'})">
     <button class="hfmain" data-act="hsGo" data-ev="${esc(id)}"><span class="hficon">${ic(icon)}</span><span><b>${esc(what)}</b><small>${esc([sub,m.r&&!what.includes(String(m.r))?m.r:''].filter(Boolean).join(' · ')||HSK[m.k]||lab)}</small></span><time>${hm(x.ts)}</time></button>
-    ${focus?`<button class="hffocus" data-act="hsOp" data-ev="${esc(id)}" aria-expanded="${op}"><span>${esc(focus)}</span>${LL.length>1?`<em>${op?'بستن':fmt(LL.length)+' مورد'}</em>`:''}${ic('chev')}</button>`:''}
-    ${op?`<div class="hs9x">${LL.join('')}</div>`:''}
+    ${focus?`<button class="hffocus" data-act="hsOp" data-ev="${esc(id)}" aria-expanded="${op}"><span>${esc(focus)}</span>${doc||count>1?`<em>${op?'بستن':doc?'جزئیات سند':fmt(count)+' مورد'}</em>`:''}${ic('chev')}</button>`:''}
+    ${op?`<div class="hs9x">${hsDocPanel(x,m)}</div>`:''}
     <div class="hffoot"><span>${esc(x.user||'—')}</span><small>${m.au?'خودکار':esc(lab)}</small>${st}${x.bill?.trace?.steps?.length||m.L.length?`<button class="hfplay" data-act="hfSim" data-ev="${esc(id)}">${ic('clock')}${x.bill?.trace?.steps?.length?'شبیه‌سازی':'تغییرات'}</button>`:''}${x.bill?.film&&(isAdmin()||ME?.id===x.bill.film.uid)&&Date.now()-Date.parse(x.ts)<604800000?`<button class="hfplay" data-act="hsPlay" data-ev="${esc(id)}">${ic('dcVideo')} فیلم سند</button>`:''}</div></div>`;
   const R=x._s||x.undone?[]:dn?[['tlUn','لغو تأیید','undo','#6b7385']]:[['tlChk','وارد شد','check','#178049']],Lf=[['tlOpen','جزئیات','inv','#3b6fd6']];
-  /* قد تقریبی ردیف برای وقتی بیرون از دید است (content-visibility): برگشت به همان‌جای اسکرول دقیق‌تر می‌شود */const est=130+(op?LL.length*22:0);
+  /* قد تقریبی ردیف برای وقتی بیرون از دید است (content-visibility): برگشت به همان‌جای اسکرول دقیق‌تر می‌شود */const est=130+(op?count*22:0);
   return swW(inner,{r:R,l:Lf,data:{ev:x.id}}).replace('class="swr','style="contain-intrinsic-size:auto '+est+'px" class="swr')}
 /* باز و بسته کردن بقیه تغییرهای یک کار، بدون ساختن دوباره کل صفحه */
 // v130.6 خواسته صاحب اپ: دکمه و قاب کشویی در جای خود بمانند تا مرورگر لنگر پیمایش را گم نکند.
@@ -179,15 +216,15 @@ ACT.hsOp=(d,e)=>{
   const btn=e?.target?.closest?.('.hffocus')||Array.from(view.querySelectorAll('.hffocus')).find(b=>b.dataset.ev===id);
   if(!x||!btn||!btn.isConnected)return;
   const row=btn.closest('.hs9r'),top=btn.getBoundingClientRect().top,open=!row.classList.contains('op');
-  const lines=hsDetailLines(hsMeta(x));
+  const m=hsMeta(x);
   if(open){
     HS.op.add(id);
-    const detail=document.createElement('div');detail.className='hs9x';detail.innerHTML=lines.join('');btn.after(detail)
+    const detail=document.createElement('div');detail.className='hs9x';detail.innerHTML=hsDocPanel(x,m);btn.after(detail)
   }else{
     HS.op.delete(id);row.querySelector('.hs9x')?.remove()
   }
   row.classList.toggle('op',open);btn.setAttribute('aria-expanded',String(open));
-  const label=btn.querySelector('em');if(label)label.textContent=open?'بستن':fmt(lines.length)+' مورد';
+  const label=btn.querySelector('em');if(label)label.textContent=open?'بستن':hsIsDoc(x,m)?'جزئیات سند':fmt(m.L.length||m.D.length)+' مورد';
   const drift=btn.getBoundingClientRect().top-top;
   if(Math.abs(drift)>0.5)view.scrollTop+=drift
 };

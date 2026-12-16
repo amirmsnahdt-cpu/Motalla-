@@ -77,7 +77,12 @@ try {
         return box.querySelector('.py7r .pyRest')
       };
       c.txs.push({id:951,type:'sell',amount:7500000,date:D});
+      // v132.2 خواسته صاحب اپ، فقط تغییر مبلغ کادر مانده را فعال می‌کند
+      const icon=k=>{const el=document.createElement('span');el.innerHTML=ic(k);return el.firstElementChild.isEqualNode(box.querySelector('[data-act=galSt] svg'))};
+      ok(!html()&&icon('plus'),'new transfer');
       z.imgs=['first','second','third'];
+      ok(!html()&&icon('cam'),'photos alone');
+      z.edAt=at;
       const before=JSON.stringify([e,c]),row=html();
       // v132.0 خواسته صاحب اپ، دو کاشی مستقل برای رسید و ماندهٔ همان سند
       ok(row?.querySelector('.eqt[data-act="pyNext"] i svg')&&box.querySelector('.eqt[data-act="galSt"] .eqb')?.textContent===fmt(3),'payment icons');
@@ -98,7 +103,7 @@ try {
       box.innerHTML=galHTML();
       ok(box.querySelector('.pyRest b')?.textContent===row.querySelector('b').textContent,'gallery balance');
       ok(JSON.stringify([e,c])===before,'gallery mutated payment');
-      z.st='ok';z.imgs=[];ok(html()?.textContent.includes(fmt(110000000)),'approval counted twice');
+      z.st='ok';z.imgs=[];ok(html()?.textContent.includes(fmt(110000000))&&icon('plus'),'approval counted twice');
       t.pays.push({m:'cash',amount:110000000});ok(html()?.querySelector('b')?.textContent.startsWith(fmt(0))&&!box.querySelector('.pyNext'),'paid in full');t.pays.pop();
       t.gc={r:40000000};ok(html()?.textContent.includes(fmt(70000000)),'conversion');delete t.gc;
       t.del=true;ok(!html(),'deleted document');delete t.del;
@@ -290,7 +295,24 @@ try {
         const pz={...a,pz:1,k:'سکه پارسیان',ajEach},price=ajEach?152000:400;
         ok(qaIt(pz).ajT===price&&xrCalc(xrNew('in','gold',{...pz,cat:'پارسیان'}),0).amount===price,'parsian');
         ok(qaIt({...pz,...ajEditFields(qaIt(pz))}).ajT===price,'parsian edit');
+        // v132.2 خواسته صاحب اپ، سود ثابت و اجرت هر کدام تیک جدا دارند
+        for(const ppEach of [false,true]){
+          const form={...pz,ppEach,ppT:400},it=qaIt(form),sum=ppEach?152000:400;
+          const cc=itCalc(it,1000000,true),base=itCalc(qaIt(pz),1000000,true);
+          ok(it.ppT===sum&&cc.aj===base.aj&&cc.pr===base.pr+sum&&cc.tax===Math.round((cc.pr+cc.aj)*.1),'profit & tax');
+          const reopen={...pz,...ppEditFields(it)};
+          ok(+reopen.ppT===400&&reopen.ppEach===ppEach&&qaIt(reopen).ppT===sum,'profit edit');
+        }
       }
+      const piece={...a,ajT:0,ppEach:true,ppT:400,lf:'ppT'};
+      sv.rate=1000000;sv.tax=false;
+      const amt=itCalc(qaIt(piece),sv.rate,false).tot;
+      stItAm(piece).set(amt+3800);
+      ok(+piece.ppT===410&&qaIt(piece).ppT===155800,'manual per piece');
+      stCountSet(piece)('381');
+      ok(!piece.amT&&qaIt(piece).ppT===156210,'profit recount');
+      ok(ajInputError({...piece,cnt:''})&&ajInputError({...piece,ppT:Number.MAX_SAFE_INTEGER}),'profit validation');
+      sv.items=[{...qaIt(piece),cnt:37}];ok(svMoneyError(),'stale profit total');
       for(const cnt of [0.5,-1,Number.MAX_SAFE_INTEGER])ok(ajInputError({...a,cnt}),'unsafe');
       sv.items=[{...sale,cnt:37}];ok(svMoneyError(),'stale total');
     }finally{custs.splice(start);sv=keep;memoClear()}
@@ -681,6 +703,25 @@ try {
       if (ctx?.c===a||ctx?.c===b) throw Error('اثر حواله یا اصلاح بر موجودی');
     });
     if ([a,b].some(c=>cuBal(c).R||cuBal(c).G)) throw Error('مانده نهایی حساب‌ها');
+  });
+  // v132.2 خواسته صاحب اپ، تاریخچهٔ سند با رویداد تک‌عکس و بدون شرح
+  if(!STYLES)await page.evaluate(()=>{
+    const t={type:'inv',id:929,no:4223,dk:'buy',date:todayISO(),at:ns(),rate:25154000,total:-9850000,items:[],xr:[{t:'buy',a:'gold',cat:'سکه پارسیان',ay:750,pul:true,w:.4,n:.4,amount:9850000}],pays:[{m:'cash',amount:-3850000}]};
+    const c={id:990,name:'نمونه آزمایشی',grp:'مشتری',txs:[t]};
+    const x={id:777,ts:t.at,user:who(),type:'cust',summary:invTitle(t),detail:c.name,cu:c.id,tx:t.id,bill:{...hsBill(t,null),add:1}};
+    custs.push(c);
+    try{
+      const panel=z=>hsDocPanel(z,hsMeta(z));
+      const html=panel(x);
+      if(![invTitle(t),'عکس',fmt(9850000),fmt(3850000),fmt(6000000)].every(s=>html.includes(s)))throw Error('photo event invoice details');
+      if(!hsRowH({...x,bill:hsBill(t,null)},1).includes('جزئیات سند'))throw Error('document without changes');
+      if(panel({...x,tx:928}).includes(fmt(3850000)))throw Error('different history document');
+      const ch=hsRowsL(t).map(r=>['n','doc',c.name,t.no,'ردیف','',r,['c',c.id,t.id]]);
+      const many=panel({...x,ch});
+      if(many.split(fmt(3850000)).length!==2||many.indexOf(fmt(9850000))>many.indexOf(fmt(3850000)))throw Error('duplicate or unordered invoice lines');
+      const old=panel({...x,tx:null,cu:null,bill:null,ch});
+      if(!old.includes(fmt(6000000)))throw Error('legacy document link');
+    }finally{custs.pop()}
   });
   // v130.6 خواسته صاحب اپ: باز و بسته کردن جزئیات تاریخچه نباید ردیف یا موقعیت آن را عوض کند.
   if(!STYLES)await page.evaluate(()=>{

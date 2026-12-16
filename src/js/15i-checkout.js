@@ -483,10 +483,17 @@ ACT.ckSave=()=>{ckRead();if(sv?.cashPlan&&cashError(svCu()))return toast(cashErr
    اثرش فقط در سند است، byInv)، عکس‌های ردیف سند همان عکس‌های تسویه‌اند، و با ویرایش سند وضعیت/عکس/پیگیری تسویه قبلی می‌ماند (old) */
 /* v90.9: stlSync هر واریزی یک بار، بعد از همه ردیف‌ها (also = واریزی‌هایی که نسخه قبلی سند تسویه‌شان را برداشته — invDepOff با lazy) تا در ویرایش سند
    «مانده» بی‌جهت ساخته و برداشته نشود */
-function ckDepApply(c,t,now,old,also){let n=0;const T=new Set(also||[]);for(const p of t.pays||[]){if(p.m!=='dep')continue;const e=entries.find(z=>String(z.id)===String(p.entId));if(!e)continue;const o=old&&old[String(p.entId)]&&old[String(p.entId)].shift();
+function ckDepApply(c,t,now,old,also){let n=0;const T=new Set(also||[]);for(const p of t.pays||[]){if(p.m!=='dep')continue;const e=entries.find(z=>String(z.id)===String(p.entId));if(!e)continue;
+  // v132.2 خواسته صاحب اپ، سابقهٔ مبلغ و عکس‌ها متعلق به همان تسویه‌اند، حتی با جابه‌جایی ردیف‌ها
+  const prior=old?.[String(p.entId)]||[];
+  const idx=prior.findIndex(z=>p.stlId!=null?String(z.id)===String(p.stlId)
+    :!t.pays.some(a=>String(a.stlId)===String(z.id)));
+  const o=idx<0?null:prior.splice(idx,1)[0];
   const K=[...new Set([...xrPh(p),...(o?stImgs(o):[])])];if(K.length){p.imgs=K;p.img=K[0]}
   /* v121.1: ردیفی که در سند تأیید شده (p.okAt) تسویه تازه‌اش «تأیید شده» است؛ تسویه موجود وضع خودش را نگه می‌دارد (لغو تأیید در صفحه واریزی برنمی‌گردد) */
   const z={id:o?o.id:nid++,st:o?o.st:p.okAt?'ok':'wait',name:cuName(c),phone:c.phone||'',inv:String(t.no),amount:pAmt(p),tn:(o&&o.tn)||p.tn||'',note:'سند فروش '+toFa(t.no),cuId:c.id,byInv:{cu:c.id,tx:t.id},date:t.date,at:now,by:who(),...(K.length?{imgs:K,img:K[0]}:{}),...(o&&o.okAt?{okAt:o.okAt,okBy:o.okBy}:!o&&p.okAt?{okAt:p.okAt,okBy:p.okBy}:{})};
+  if(o&&+o.amount!==+z.amount){z.edAt=now;z.edBy=who()}
+  else if(o?.edAt){z.edAt=o.edAt;z.edBy=o.edBy}
   e.settles=(e.settles||[]).concat([z]);e.updatedAt=now;e.updatedBy=who();p.stlId=z.id;T.add(e);n++}T.forEach(e=>stlSync(e));if(n||T.size)saveE();return n}
 /* حذف سند → تسویه‌های ساخته‌شده روی واریزی‌ها هم برداشته می‌شوند؛ تابع برگشتی برای «بازگردانی» */
 /* تسویه‌های فعلی واریزی‌ها برای همین سند (پیش از ویرایش) */

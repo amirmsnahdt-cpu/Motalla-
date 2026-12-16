@@ -284,7 +284,8 @@ function rpAvgG(T,ff,tt){const D=T.filter(x=>x.date).sort((a,b)=>String(a.date).
   tot+=cur*(dd(prev,e0)+1);const n=dd(s0,e0)+1;return {v:Math.round(tot/n*1000)/1000,n}}
 /* «چاپ درصدها در ردیف جدا»: زیر هر سند، هر کالا با وزن، عیار، اجرت (٪ و تومانی) و سود */
 function rpPctL(t){if(!t||t.type!=='inv')return '';const L=[],P=v=>toFa(String(Math.round(v*100)/100))+'٪';
-  (t.items||[]).forEach(it=>{if(!it)return;const J=ajPT(it),a=[J.P?'اجرت '+P(J.P):'',J.T?'اجرت '+ajExpr(it,J.T):'',+it.cnt?ajCostText(it.tot,it.w,it.cnt):'',+it.pp?'سود '+P(+it.pp):'',+it.ppT?'سود '+fmt(Math.round(+it.ppT))+' تومان':''].filter(Boolean);
+  // v132.2 خواسته صاحب اپ، نمایش نرخ و جمع سود تعدادی
+  (t.items||[]).forEach(it=>{if(!it)return;const J=ajPT(it),a=[J.P?'اجرت '+P(J.P):'',J.T?'اجرت '+ajExpr(it,J.T):'',+it.cnt?ajCostText(it.tot,it.w,it.cnt):'',+it.pp?'سود '+P(+it.pp):'',+it.ppT?'سود '+ppExpr(it):''].filter(Boolean);
     L.push([it.ab?'آبشده':(it.k||'کالا'),wFmt(+it.w||0)+' گرم',+it.ay&&+it.ay!==750?'عیار '+toFa(it.ay):'',...a].filter(Boolean).join(' · '))});
   (t.xr||[]).forEach(x=>{if(!x||x.a!=='gold'||!(+x.ajP||+x.ajT||+x.pp||+x.cnt&&xrAjOn(x)))return;const cost=xrCost(x,x,t.rate);L.push([xrLab(x),wFmt(xrWt(x))+' گرم',+x.ajP?'اجرت '+P(+x.ajP):'',+x.ajT?'اجرت '+ajExpr(x,x.ajT):'',cost?'وزن تمام‌شده '+wFmt(cost.g)+' گرم':'',cost?.sum?ajCostText(cost.sum,xrWt(x),x.cnt):'',+x.pp?'سود '+P(+x.pp):''].filter(Boolean).join(' · '))});
   return L.map(l=>`<div class="rpmp">${ic('ring')}<span>${esc(l)}</span></div>`).join('')}

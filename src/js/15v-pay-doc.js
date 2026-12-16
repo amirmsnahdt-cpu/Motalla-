@@ -141,7 +141,8 @@ function pyInvoice(z){
   return c&&!c.del&&cuSeen(c)?(c.txs||[]).find(t=>String(t.id)===String(ref.tx)&&!t.del&&!t.draft):null
 }
 function pyInvoiceRest(e,z,t=pyInvoice(z),action=false){
-  if(!t||t.type!=='inv'||t.auto||stlBkC(z)||!can('debt')||z.del||z.id==null||!(z.amount>0))return '';
+  // v132.2 خواسته صاحب اپ، فقط تغییر مبلغ تسویه کادر مانده را فعال می‌کند، نه عکس یا ثبت اولیه
+  if(!z?.edAt||!t||t.type!=='inv'||t.auto||stlBkC(z)||!can('debt')||z.del||z.id==null||!(z.amount>0))return '';
   const row=(t.pays||[]).find(p=>p.m==='dep'&&String(p.entId)===String(e.id)&&String(p.stlId)===String(z.id));
   if(!row||pAmt(row)!==+z.amount)return '';
   const r=Math.round(txD(t).r);
@@ -222,7 +223,7 @@ function entPay(x){const F=famOf(x),e=entries.find(z=>z.id===x.id)||x,S=e.settle
     const state=`<small>${rest?ic(w?'clock':'check'):''}${w?'در انتظار تأیید':'تأیید شد'}</small>`;
     // v132.1 خواسته صاحب اپ، نوع حساب کنار نام و وضعیت کنار مبلغ در ردیف دارای مانده
     const customer=`${avatar}<span class="tx"><b>${esc(z.name||'—')}</b><small>${sub}</small></span>${rest?tag:''}<span class="py7v">${rest?'':tag}${amount}${state}</span>`;
-    const gallery=!receipt?'':rest?EQT('galSt','cam',n?'رسیدها':'ثبت رسید','b pyReceipt',
+    const gallery=!receipt?'':rest?EQT('galSt',n?'cam':'plus',n?'رسیدها':'ثبت رسید','b pyReceipt',
       ` data-i="${i}" aria-label="${n?fmt(n)+' رسید تسویه':'ثبت رسید تسویه'}"`,'',n?fmt(n):'')
       :`<button class="py7c${n?' on':''}" data-act="galSt" data-i="${i}" aria-label="رسیدهای تسویه">${ic(n?'cam':'plus')}${n>1?`<em>${toFa(n)}</em>`:''}</button>`;
     return swW(`<div class="py7r${rest?' withRest':''} ${w?'w':'k'}${pyFlash!=null&&String(pyFlash)===String(z.id)?' nw':''}"><button class="py7b" data-act="pyOpen" data-i="${i}" aria-label="${z.byInv?'دیدن سند ':''}${esc(z.name||'')}">${customer}</button>${gallery}${rest}</div>`,

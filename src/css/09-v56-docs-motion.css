@@ -9072,3 +9072,8 @@ html[data-theme=dark] .sqhero{background:linear-gradient(125deg,#1d47a9,#112d6b)
   .py7r.withRest .py7v b,.py7r.withRest .pyRest>b{font-size:14px}
   .py7r.withRest .py7v small{font-size:10.5px}
 }
+/* v132.2 خواسته صاحب اپ، جزئیات سند در همان ردیف بازشوندهٔ تاریخچه */
+.hfrow .hsDocTitle{display:flex;align-items:center;gap:6px;color:var(--blu);font-size:12px;padding:2px 0 6px}
+.hsDocTitle .i{width:16px;height:16px}
+.hsDocTitle small{margin-inline-start:auto;color:var(--mut);font-size:11px}
+.hfrow .hffocus em{white-space:nowrap;flex:none}
