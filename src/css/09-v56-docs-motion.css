@@ -9043,24 +9043,32 @@ html[data-theme=dark] .sqhero{background:linear-gradient(125deg,#1d47a9,#112d6b)
 /* v131.9 خواسته صاحب اپ، تگ زیر نام با همان ظاهر فهرست مشتریان */
 .duepage .rpt small .followTag,.deadline small .followTag{display:inline-block;font-style:normal;color:var(--gink);background:var(--gtint);border-radius:6px;padding:0 6px;font-weight:700;white-space:nowrap;font-size:12px;line-height:1.5}
 
-/* v132.0 خواسته صاحب اپ، ردیف واریزی با دو کاشی هم‌تراز برای رسید و حساب دیگر */
-.py7r.withRest{--action:68px;--face:36px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0;align-items:center;padding:2px 6px;border-radius:18px}
-.py7r.withRest .py7b{display:grid;grid-template-columns:var(--face) minmax(0,1fr);gap:3px 9px;padding:10px 6px;align-items:center}
-.py7r.withRest .py7a{grid-row:1/3;align-self:start;width:var(--face);height:var(--face)}
+/* v132.1 خواسته صاحب اپ، ردیف فشردهٔ پرداخت با دو عمل هم‌تراز و سطح لمس حداقل ۴۴ */
+.py7r.withRest{--py-action:60px;--py-face:26px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0;align-items:center;padding:4px 5px 5px;border-radius:16px}
+.py7r.withRest .py7b{display:grid;grid-template-columns:var(--py-face) minmax(0,1fr) auto;gap:3px 5px;min-height:52px;padding:2px 5px 3px;align-items:center}
+.py7r.withRest .py7a{width:var(--py-face);height:var(--py-face);font-size:13px}
+.py7r.withRest .tx b{font-size:13.5px;line-height:1.32;overflow-wrap:anywhere;display:block}
 .py7r.withRest .tx small:empty{display:none}
-.py7r.withRest .py7v{grid-column:2;display:flex;flex-flow:row wrap;align-items:center;gap:5px 7px}
-.py7r.withRest .py9t{margin:0;font-size:10.5px;align-self:center}
-.py7r.withRest .py7v small{display:inline-flex;align-items:center;gap:3px;white-space:nowrap}
-.py7r.withRest .py7v small svg{width:14px;height:14px}
-.py7r.withRest .py7v b,.py7r.withRest .pyRest>b{display:flex;align-items:baseline;gap:4px;direction:rtl;font-size:16px;font-weight:850;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;white-space:normal}
-.py7r.withRest .py7v b{flex-basis:100%}
-.py7r.withRest .pyRest{margin:0 6px 6px}
-.py7r.withRest .pyRest.hasNext{display:grid;grid-template-columns:var(--face) minmax(0,1fr) var(--action);gap:2px 9px;align-items:center;padding:4px 0;padding-inline-start:6px;margin:0;border-top:1px dashed var(--line);background:transparent}
-.py7r.withRest .hasNext>span{grid-column:2;align-self:end;font-size:12.5px;white-space:normal}
-.py7r.withRest .hasNext>b{grid-column:2;align-self:start}
-.py7r.withRest .hasNext>svg{grid-area:1/1/3/2;width:var(--face);height:var(--face);padding:8px;box-sizing:border-box;border-radius:12px;background:color-mix(in srgb,var(--red) 9%,var(--card));color:var(--red)}
-#view .py7r.withRest .eqt{width:var(--action);padding:6px 0;gap:4px;justify-content:center}
-#view .py7r.withRest .eqt i{width:44px;height:44px;border-radius:15px}
-#view .py7r.withRest .eqt span{font-size:11.5px;white-space:nowrap}
-.py7r.withRest .pyNext{grid-area:1/3/3/4}
-@media(max-width:370px){.py7r.withRest{--face:31px;--action:62px}.py7r.withRest .py7v b,.py7r.withRest .pyRest>b{font-size:14.5px}}
+.py7r.withRest .py9t{margin:0;align-self:center;font-size:10px}
+.py7r.withRest .py7v{grid-column:1/-1;flex-flow:row wrap;align-items:center;justify-content:space-between;gap:2px 4px}
+.py7r.withRest .py7v small{display:inline-flex;align-items:center;gap:3px;font-size:11.5px;white-space:nowrap}
+.py7r.withRest .py7v small svg{width:13px;height:13px}
+.py7r.withRest .py7v b,.py7r.withRest .pyRest>b{display:flex;align-items:baseline;gap:3px;direction:rtl;font-size:15px;line-height:1.4;font-weight:850;font-variant-numeric:normal;overflow-wrap:anywhere;white-space:normal}
+.py7r.withRest .pyRest{margin-top:2px}
+.py7r.withRest .pyRest.hasNext{display:grid;grid-template-columns:minmax(0,1fr) var(--py-action);gap:0 6px;align-items:center;padding:1px 0;padding-inline-start:5px;line-height:1.4}
+.py7r.withRest .hasNext>span{align-self:end;font-size:12px;white-space:normal}
+.py7r.withRest .hasNext>b{align-self:start}
+.py7r.withRest .hasNext>span svg{width:16px;height:16px;flex:none}
+#view .py7r.withRest .eqt{width:var(--py-action);min-height:48px;gap:2px;padding:1px 0;justify-content:center}
+#view .py7r.withRest .eqt i{width:32px;height:32px;border-radius:11px}
+#view .py7r.withRest .eqt svg{width:18px;height:18px}
+#view .py7r.withRest .eqt .eqb{top:-4px;left:-6px;min-width:16px;height:16px;font-size:10px;padding:0 4px}
+#view .py7r.withRest .eqt span{font-size:10.5px;white-space:nowrap}
+.py7r.withRest .pyNext{grid-area:1/2/3/3}
+
+@media(max-width:375px){
+  .py7r.withRest{--py-action:56px;--py-face:24px}
+  .py7r.withRest .py7b{padding-inline:3px}
+  .py7r.withRest .py7v b,.py7r.withRest .pyRest>b{font-size:14px}
+  .py7r.withRest .py7v small{font-size:10.5px}
+}

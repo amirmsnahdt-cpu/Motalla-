@@ -81,6 +81,17 @@ try {
       const before=JSON.stringify([e,c]),row=html();
       // v132.0 خواسته صاحب اپ، دو کاشی مستقل برای رسید و ماندهٔ همان سند
       ok(row?.querySelector('.eqt[data-act="pyNext"] i svg')&&box.querySelector('.eqt[data-act="galSt"] .eqb')?.textContent===fmt(3),'payment icons');
+      // v132.1 خواسته صاحب اپ، اندازهٔ ردیف با نام بلند و سه رسید، بدون کوچک شدن سطح لمس
+      const card=row.closest('.withRest').cloneNode(true);
+      card.style.cssText='position:fixed;visibility:hidden;width:300px';
+      $('view').append(card);
+      try{
+        const buttons=[...card.querySelectorAll('.eqt')];
+        ok(card.offsetHeight>0&&card.offsetHeight<=140&&card.scrollWidth<=card.clientWidth+1,'compact height');
+        ok(buttons.length===2&&buttons.every(b=>b.offsetWidth>=44&&b.offsetHeight>=44),'touch targets');
+        const name=card.querySelector('.tx b');
+        ok(name.scrollHeight<=name.clientHeight+1&&name.textContent===c.name,'customer name');
+      }finally{card.remove()}
       ok(row?.textContent.includes(fmt(110000000))&&row.textContent.includes(toFa(t.no)),'invoice amount');
       ok(box.querySelector('.py7r.b .py7v')?.textContent.includes(fmt(407000000)),'bank share');
       GAL={k:'st',eid:e.id,sid:z.id};
