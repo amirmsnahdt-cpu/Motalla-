@@ -58,7 +58,18 @@ ACT.shopInfo=d=>{
     ${conflict?`<p role="alert">${ic('bad')}اطلاعات بانکی این حساب یکسان نیست. پیش از واریز، مشخصات حساب و منبع متصل را بررسی کنید.</p>`:rows}
     <output role="status"></output>`;
   const status=box.querySelector('output');
-  box.onclose=()=>box.remove();
+  // v132.5 خواسته صاحب اپ، فقط مقدار واقعاً کپی‌شده سبز شود و بازخورد خودش پایان یابد.
+  let timer,attempt=0;
+  function resetCopy(){
+    clearTimeout(timer);
+    const prev=box.querySelector('.shopField.copied');
+    if(prev){
+      prev.classList.remove('copied');
+      const b=prev.querySelector('[data-copy-field]');b.classList.remove('cpdone');b.innerHTML=ic('copy')
+    }
+    status.textContent=''
+  }
+  box.onclose=()=>{attempt++;clearTimeout(timer);box.remove()};
   box.onkeydown=e=>e.stopPropagation();
   box.onclick=async e=>{
     e.stopPropagation();
@@ -70,12 +81,16 @@ ACT.shopInfo=d=>{
     }
     const key=b.dataset.copyField;
     if(conflict||invalid[key]||!fields[key])return;
+    const seq=++attempt;resetCopy();
     // شماره‌ها را با صفرهای ابتدایی و بدون تبدیل خودکار به تلفن کپی کن.
     try{
       await navigator.clipboard.writeText(fields[key]);
-      box.querySelectorAll('[data-copy-field]').forEach(x=>x.innerHTML=ic('copy'));
-      b.innerHTML=ic('check');status.textContent=items.find(a=>a[0]===key)[1]+' کپی شد'
+      if(seq!==attempt||!box.open)return;
+      b.innerHTML=ic('check');b.classList.add('cpdone');b.closest('.shopField').classList.add('copied');
+      status.textContent=items.find(a=>a[0]===key)[1]+' کپی شد';
+      timer=setTimeout(resetCopy,1500)
     }catch(_){
+      if(seq!==attempt||!box.open)return;
       const range=document.createRange();range.selectNodeContents(b.parentNode.querySelector('bdi'));
       const sel=window.getSelection();sel.removeAllRanges();sel.addRange(range);
       status.textContent='برای کپی، روی مقدار انتخاب‌شده نگه دارید'

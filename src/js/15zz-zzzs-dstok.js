@@ -11,7 +11,7 @@ const tkJoin=T=>T.filter(Boolean).join(' و ');
 const tkPz=o=>!!o&&(!!o.pz||o.k==='سکه پارسیان');
 const tkSeed=o=>!!o&&!tkPz(o)&&(o.k==='متفرقه'||(o.a==='gold'&&!o.pul&&['متفرقه','تعویض','مرجوعی',''].includes(o.cat||'')));
 let TKC=null;
-function tkSug(o){const I=dsIx(),k=dsKey(o)+(tkPz(o)?'|pz':'');if(!TKC||TKC.ix!==I||TKC.lab!==(typeof LABC!=='undefined'&&LABC))TKC={ix:I,lab:typeof LABC!=='undefined'&&LABC,m:new Map()};let L=TKC.m.get(k);if(L)return L;
+function tkSource(o){const I=dsIx(),k=dsKey(o)+(tkPz(o)?'|pz':'');if(!TKC||TKC.ix!==I||TKC.lab!==(typeof LABC!=='undefined'&&LABC))TKC={ix:I,lab:typeof LABC!=='undefined'&&LABC,m:new Map()};let L=TKC.m.get(k);if(L)return L;
   const M=new Map(),add=(n,c,t,ord)=>{n=clean(n||'');if(!n||n.length>40)return;const z=nzName(n);const e=M.get(z)||{n,c:0,t:'',o:ord==null?1e6+M.size:ord};e.c+=c;if(t>e.t)e.t=t;if(ord!=null&&ord<e.o)e.o=ord;M.set(z,e)};
   const keys=tkPz(o)?['x:gold:pz','i:سکه پارسیان']:[dsKey(o)];keys.forEach(kk=>{for(const x of ((I.K.get(kk)||new Map()).values()))tkSplit(x.d).forEach(n=>add(n,x.n,String(x.t||'')))});
   if(tkPz(o))labL().forEach((n,i)=>add(n,0,'',i));else if(tkSeed(o)){try{goodsList().filter(g=>!['آبشده','سکه','سکه پارسیان','متفرقه'].includes(g)).forEach((n,i)=>add(n,0,'',5e5+i))}catch(_){}}
@@ -22,7 +22,7 @@ function tkSug(o){const I=dsIx(),k=dsKey(o)+(tkPz(o)?'|pz':'');if(!TKC||TKC.ix!=
   if(Q)rest.sort((a,b)=>srRank(a,Q)-srRank(b,Q));
   const add=Q&&!sel.has(Q.s)&&!L.some(n=>srN(n)===Q.s);
   const C=(n,on)=>`<button type="button" class="stlbc${on?' on':''}" aria-pressed="${!!on}" data-act="stTk" data-v="${esc(n)}"><i>${on?ic('check'):''}</i><span>${srHl(n,Q)}</span></button>`;
-  return `<div class="stlbs">${T.filter(n=>srHit(n,Q)).map(n=>C(n,1)).join('')}${rest.slice(0,60).map(n=>C(n,0)).join('')}${add?`<button type="button" class="stlbc nw" data-act="stTkAdd">${ic('plus')}<span>افزودن «${esc(qc)}»</span></button>`:''}${!L.length&&!T.length&&!Q?'<span class="stlbe">شرح تازه بنویسید و بعدی بزنید</span>':''}</div>`}
+  return `<div class="stlbs">${tkManageH(o,L)}${T.filter(n=>srHit(n,Q)).map(n=>C(n,1)).join('')}${rest.slice(0,60).map(n=>C(n,0)).join('')}${add?`<button type="button" class="stlbc nw" data-act="stTkAdd">${ic('plus')}<span>افزودن «${esc(qc)}»</span></button>`:''}${!L.length&&!T.length&&!Q?'<span class="stlbe">شرح تازه بنویسید و بعدی بزنید</span>':''}</div>`}
 function tkPaint(o,q){const G=$('stTk');if(!G)return;G.innerHTML=tkH(o,q);const R=G.querySelector('.stlbs');if(R)R.scrollLeft=0;const I=$('stI');G.querySelectorAll('.stlbc').forEach(b=>{b.onpointerdown=b.onmousedown=e=>{if(I&&document.activeElement===I)e.preventDefault()}})}
 const tkCur=()=>{if(!sv||!sv.qa)return null;const S=stSteps(),s=S[Math.min(sv.qa.st||0,S.length-1)];return s&&s.tko?s:null};
 /* نام‌ها را به شرح اضافه می‌کند (تکراری نه)؛ پارسیان: نام تازه به فهرست مشترک آزمایشگاه‌ها هم می‌رود */
@@ -36,3 +36,76 @@ function stTkC(){const s=tkCur();if(!s)return;const I=$('stI'),q=clean(I?I.value
 function tkAfter(s){const I=$('stI');sv.qa.dq='';if(I){I.value='';try{I.focus({preventScroll:true})}catch(_){}}svKeep();stPaint();tkPaint(s.tko,'');try{navigator.vibrate&&navigator.vibrate(6)}catch(_){}}
 ACT.stTk=d=>{const s=tkCur();if(!s)return;const o=s.tko,n=clean(d.v||''),T=tkSplit(o.ds),i=T.findIndex(z=>srN(z)===srN(n));if(i>=0)T.splice(i,1);else T.push(n);o.ds=tkJoin(T);tkAfter(s)};
 ACT.stTkAdd=()=>{const s=tkCur();if(!s)return;const I=$('stI'),q=clean(I?I.value:sv.qa.dq||'');if(!q)return;tkAdd(s.tko,q,1);tkAfter(s);toast('«'+q+'» به شرح اضافه شد')};
+
+// v132.5 خواسته صاحب اپ، مدیریت جمعی پیشنهادها؛ شرح ثبت‌شده و فهرست کالاها دست نمی‌خورند.
+const tkScope=k=>k==='x:gold:pz'?'i:سکه پارسیان':k;
+const tkId=n=>'@'+srN(n);
+const tkRemoved=k=>cfgRec()?.dsHidden?.[tkScope(k)]||{};
+const tkSug=o=>{
+  const hidden=tkRemoved(dsKey(o));
+  return tkSource(o).filter(n=>!hidden[tkId(n)])
+};
+const tkEditOk=undo=>can(undo?'undo':'del');
+function tkManageH(o,L){
+  if(!tkEditOk(false)&&!tkEditOk(true)||!L.length&&!Object.keys(tkRemoved(dsKey(o))).length)return '';
+  return `<button type="button" class="tkTools" data-act="tkManage" title="مدیریت شرح‌ها" aria-label="حذف و بازگردانی شرح‌ها" aria-haspopup="dialog">${ic('trash')}</button>`
+}
+function tkPanel(){
+  const m=$('tkPanel')?.model,s=tkCur();
+  return m&&s?.tko===m.o&&m.key===tkScope(dsKey(m.o))?m:null
+}
+function tkSelection(m){
+  const b=$('tkApply'),n=m.ids.size;
+  b.disabled=!n||!tkEditOk(m.undo);
+  b.innerHTML=ic(m.undo?'undo':'trash')+(m.undo?'بازگردانی':'حذف')+(n?' '+fmt(n):'');
+  b.classList.toggle('restore',m.undo)
+}
+function tkChoices(){
+  const m=tkPanel();if(!m)return;
+  const Q=srQ($('tkSearch').value),gone=tkRemoved(m.key);
+  const names=m.undo?Object.values(gone):tkSug(m.o);
+  const L=names.filter(n=>srHit(n,Q));
+  $('tkList').innerHTML=L.map(n=>{
+    const yes=m.ids.has(tkId(n));
+    return `<button type="button" data-act="tkMark" data-v="${esc(n)}" aria-pressed="${yes}"><i>${ic('check')}</i><span>${srHl(n,Q)}</span></button>`
+  }).join('')||`<div class="empty">${Q?'شرح پیدا نشد':m.undo?'شرح حذف‌شده‌ای نیست':'پیشنهادی باقی نمانده'}</div>`;
+  $('tkList').scrollTop=0;tkSelection(m)
+}
+ACT.tkManage=()=>{
+  const s=tkCur();if(!s||!tkEditOk(false)&&!tkEditOk(true))return;
+  const o=s.tko,key=tkScope(dsKey(o)),gone=tkRemoved(key),undo=!tkEditOk(false)||(!tkSug(o).length&&tkEditOk(true));
+  const title=o.k||o.cat||XA[o.a]?.t||'این کالا';
+  sheet(`<div class="sh-h"><div><b>مدیریت شرح‌ها</b><small class="shsub">${esc(title)}</small></div><button class="x" data-act="close" aria-label="بستن">${ic('x')}</button></div>
+    <button class="xgo" id="tkApply" data-act="tkApply" disabled></button>
+    <div id="tkPanel"><div class="seg">${['پیشنهادها','حذف‌شده‌ها'].map((l,i)=>`<button type="button" data-act="tkTab" data-i="${i}" class="${i===+undo?'on':''}" aria-pressed="${i===+undo}">${ic(i?'undo':'list')}${l} ${fmt(i?Object.keys(gone).length:tkSug(o).length)}</button>`).join('')}</div>
+    <div class="fsearch">${ic('search')}<input type="search" id="tkSearch" aria-label="جستجوی شرح" placeholder="جستجوی شرح…" autocomplete="off"></div>
+    <small id="tkHint"></small><div id="tkList"></div></div>`);
+  $('tkPanel').model={o,key,ids:new Set(),undo};
+  $('tkSearch').oninput=tkChoices;ACT.tkTab({i:+undo})
+};
+ACT.tkTab=d=>{
+  const m=tkPanel();if(!m)return;
+  m.undo=!!+d.i;m.ids.clear();$('tkSearch').value='';
+  for(const b of $('tkPanel').querySelectorAll('[data-act=tkTab]')){
+    const on=+b.dataset.i===+m.undo;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)
+  }
+  $('tkHint').textContent=!tkEditOk(m.undo)?'مجوز این کار را ندارید.':'فقط پیشنهادهای این کالا برای همه تغییر می‌کند. شرح سندها حفظ می‌شود.';
+  tkChoices()
+};
+ACT.tkMark=(d,e)=>{
+  const m=tkPanel(),b=e.target.closest('[data-act=tkMark]');if(!m||!b||!tkEditOk(m.undo))return;
+  const id=tkId(d.v);if(m.ids.has(id))m.ids.delete(id);else m.ids.add(id);
+  b.setAttribute('aria-pressed',m.ids.has(id));tkSelection(m)
+};
+ACT.tkApply=()=>{
+  const m=tkPanel();if(!m||!m.ids.size||!tkEditOk(m.undo))return;
+  const gone={...tkRemoved(m.key)},names=m.undo?Object.values(gone):tkSug(m.o);
+  const selected=names.filter(n=>m.ids.has(tkId(n)));if(!selected.length){closeSheet();return}
+  for(const n of selected){if(m.undo)delete gone[tkId(n)];else gone[tkId(n)]=n}
+  const r=cfgRec(1);r.dsHidden={...r.dsHidden,[m.key]:gone};saveCu();
+  const msg=fmt(selected.length)+' شرح '+(m.undo?'بازگردانده شد':'از پیشنهادها حذف شد');
+  logA('edit','پیشنهادهای شرح',msg+' · '+selected.join('، '));
+  closeSheet();
+  // عبارت جستجو بعد از حذف با زدن «بعدی» به شرح ردیف اضافه نشود.
+  sv.qa.dq='';if($('stI'))$('stI').value='';svKeep();tkPaint(m.o,'');toast(msg)
+};

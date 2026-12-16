@@ -35,8 +35,10 @@ function srRow(o,J){const [d0,a0,v0]=J[0],ds=o.ds?` data-ds="${esc(o.ds)}"`:'';c
   if(J.length>1)h+=`<div class="sr9j">${J.map(([d,a,v])=>`<button type="button" class="sr9c k-${d}" data-act="dkGo" data-d="${d}" data-a="${a}" data-v="${esc(v)}"${ds}>${esc(srJT(d))}</button>`).join('')}</div>`;
   h+='</div>';return o.k?gimRow(h,o.k):h}
 /* شرح‌های قبلی که با جستجو جور می‌شوند → [{gid,d,n,t}] (هر کالا+شرح یک بار) */
-function srDs(Q,ok){if(!Q)return [];const I=dsIx(),M=new Map();
-  for(const [key,m] of I.K){const gid=srGid(key);if(!gid||(ok&&!ok(gid)))continue;for(const x of m.values()){const S=srN(x.d);if(!srHitS(S,Q))continue;const k=gid+'|'+S,o=M.get(k);if(o){o.n+=x.n;if(x.t>o.t)o.t=x.t}else M.set(k,{gid,d:x.d,n:x.n,t:x.t,r:srRank(x.d,Q)})}}
+function srDs(Q,ok){if(!Q)return [];const I=dsIx(),M=new Map(),hidden=cfgRec()?.dsHidden;
+  for(const [key,m] of I.K){const gid=srGid(key);if(!gid||(ok&&!ok(gid)))continue;// v132.5 خواسته صاحب اپ، شرح حذف‌شده از جستجوی پیشنهادهای سند هم برنگردد.
+    const gone=hidden?.[tkScope(key)];
+    for(const x of m.values()){const S=srN(x.d);if(!srHitS(S,Q)||gone&&tkSplit(x.d).some(n=>gone[tkId(n)]))continue;const k=gid+'|'+S,o=M.get(k);if(o){o.n+=x.n;if(x.t>o.t)o.t=x.t}else M.set(k,{gid,d:x.d,n:x.n,t:x.t,r:srRank(x.d,Q)})}}
   return [...M.values()].sort((a,b)=>a.r-b.r||b.n-a.n||String(b.t).localeCompare(String(a.t)))}
 /* عنوان کالا از شناسه */
 function srTitle(gid,FX){if(gid.startsWith('k:'))return gid.slice(2);for(const d in FX){const z=FX[d].find(x=>x.id===gid);if(z)return z.t}return XA[gid.slice(2)]?XA[gid.slice(2)].t:gid}

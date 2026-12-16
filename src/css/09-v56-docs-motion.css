@@ -9123,3 +9123,32 @@ html[data-theme=dark] .sqhero{background:linear-gradient(125deg,#1d47a9,#112d6b)
 .gacOneR i{display:grid;place-items:center;width:32px;height:32px;border-radius:12px;color:var(--blu);background:var(--blu2)}
 .gacOneR.on i{background:var(--ok);color:white}
 .gacOneR:disabled{opacity:.65}
+
+/* v132.5 خواسته صاحب اپ، مدیریت شرح‌های پیشنهادی همان کالا */
+#stTk .tkTools{display:grid;place-items:center;flex:none;width:44px;height:44px;border:0;border-radius:15px;color:var(--red);background:color-mix(in srgb,var(--red) 10%,var(--card))}
+#stTk .tkTools .i{width:20px;height:20px}
+#tkPanel{display:grid;gap:12px;padding:12px 2px 6px}
+#tkPanel .seg button{display:flex;align-items:center;justify-content:center;gap:5px;min-height:44px;font-size:13px;padding:5px}
+#tkPanel .seg .i{width:17px;height:17px}
+#tkHint{font-size:12px;font-weight:650;line-height:1.75;color:var(--mut)}
+#tkList{display:grid;gap:6px;max-height:42dvh;overflow:auto;overscroll-behavior:contain}
+#tkList button{display:flex;align-items:center;gap:10px;min-height:46px;padding:9px 12px;border-radius:15px;background:var(--seg);font:inherit;font-weight:750;color:var(--ink);border:0;text-align:right;overflow-wrap:anywhere}
+#tkList i{display:grid;place-items:center;flex:none;width:21px;height:21px;border-radius:7px;box-shadow:inset 0 0 0 1.5px var(--mut);color:transparent}
+#tkList i .i{width:16px;height:16px;stroke-width:3}
+#tkList button[aria-pressed=true]{color:var(--blu);background:var(--blu2)}
+#tkList button[aria-pressed=true] i{color:var(--card);background:var(--blu);box-shadow:none}
+#sheet .sh-h #tkApply:not(.restore){background:var(--red);box-shadow:none}
+#sheet .sh-h #tkApply:disabled{opacity:.48;box-shadow:none}
+#tkList button:active,#stTk .tkTools:active{transform:scale(.97)}
+/* v132.5 خواسته صاحب اپ، بازخورد کپی هم‌سطح مقدار و بدون حرکت پنجره */
+#shopDetails .shopField.copied :is(bdi,small,.shopGlyph){color:var(--ok)}
+#shopDetails .shopField.copied .shopGlyph{background:var(--ok2)}
+#shopDetails .shopField.copied small::after{content:' · کپی شد';font-weight:850}
+#shopDetails:has(.shopField.copied) output{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%)}
+@media (prefers-reduced-motion:no-preference){
+  #tkList button[aria-pressed=true] i{animation:kcpop .25s ease-out}
+  .shopField bdi,.shopField small,.shopField .shopGlyph{transition:color .18s,background-color .18s}
+  .shopField.copied bdi{animation:shopCopied .36s ease-out;transform-origin:right}
+  @keyframes shopCopied{0%{transform:scale(.96);opacity:.65}55%{transform:scale(1.015)}100%{transform:scale(1);opacity:1}}
+}
+@media (prefers-reduced-motion:reduce){#shopDetails .shopField button.cpdone{animation:none}}

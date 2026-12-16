@@ -60,6 +60,21 @@ try {
     }
     if(pair(s,new Map([[2,{src:'bank'}]])).length!==2)throw Error('wd mixed allocation');
   });
+  // v132.5 خواسته صاحب اپ، حذف فقط از پیشنهادهای همان کالا
+  if(!STYLES)await page.evaluate(()=>{
+    const nc=custs.length,rec=cfgRec(),saved=rec?.dsHidden;
+    const o={k:'متفرقه',ds:'گوشواره'},d='زنجیر نمونه و گوشواره',it={k:o.k,ds:d},other={k:'آویز',ds:d};
+    try{
+      const r=cfgRec(1);
+      custs.push({id:98281,name:'نمونه',txs:[{type:'inv',id:14,items:[it,other]}]});
+      r.dsHidden={[dsKey(o)]:{[tkId('زنجیر نمونه')]:'زنجیر نمونه',[tkId('پلاک')]:'پلاک'}};
+      if(tkSug(o).includes('زنجیر نمونه')||tkSug(o).includes('پلاک')||!tkSug(o).includes('گوشواره'))throw Error('description filters');
+      if(!tkSug(other).includes('زنجیر نمونه')||!goodsList().includes('پلاک')||o.ds!=='گوشواره'||it.ds!==d)throw Error('description scope');
+      if(srDs(srQ('زنجیر نمونه')).some(x=>x.gid==='g:misc'))throw Error('removed description suggested');
+      delete r.dsHidden[dsKey(o)];
+      if(!tkSug(o).includes('زنجیر نمونه')||!tkSug(o).includes('پلاک'))throw Error('description restore');
+    }finally{if(rec)rec.dsHidden=saved;custs.splice(nc);DSIX=null;TKC=null;memoClear()}
+  });
   // v132.4 خواسته صاحب اپ، حساب منتخب مستقل از کل گروه و مجوز ساخت
   if(!STYLES)await page.evaluate(()=>{
     const prev=ME,start=custs.length,rec=cfgRec(),saved=rec&&{gac:rec.gac,gacOne:rec.gacOne},keep=sv,uid=817;
@@ -271,6 +286,17 @@ try {
       ACT.shopInfo({id:bank.id});
       const box=$('shopDetails');
       if(!box||box.querySelectorAll('[data-copy-field]').length!==4||!box.textContent.includes(bank.bk.acct))throw Error('shop dialog');
+      // v132.5 خواسته صاحب اپ، بازخورد فقط روی آخرین کپی موفق و حفظ صفر ابتدای شماره
+      const prior=Object.getOwnPropertyDescriptor(navigator,'clipboard'),writes=[];
+      try{
+        Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async v=>{writes.push(v);if(writes.length===3)throw Error('denied')}}});
+        const copy=async key=>{box.querySelector('[data-copy-field="'+key+'"]').click();await Promise.resolve()};
+        await copy('acct');await copy('iban');
+        if(writes[0]!==bank.bk.acct||writes[1]!==iban||box.querySelectorAll('.copied').length!==1||!box.querySelector('.copied .cpdone[data-copy-field=iban]'))throw Error('shop copy state');
+        await copy('card');
+        if(box.querySelector('.copied,.cpdone')||!box.querySelector('output').textContent.includes('نگه'))throw Error('shop copy refused');
+        window.getSelection().removeAllRanges()
+      }finally{if(prior)Object.defineProperty(navigator,'clipboard',prior);else delete navigator.clipboard}
       await new Promise(resolve=>{box.addEventListener('close',resolve,{once:true});box.querySelector('.shopClose').click()});
       if(JSON.stringify(CK)!==before)throw Error('bank preview changed transfer');
       source.iban='IR00'+body;

@@ -370,6 +370,20 @@ function txGone(a, b) { const keep = new Set((b && Array.isArray(b.txs) ? b.txs 
 const ADDK = { 'همکار': 'col', 'بانک': 'bank', 'هزینه': 'exp', 'سرمایه': 'cap', 'ذوب': 'melt', 'حساب داخلی': 'int' };
 function guardDoc(user, P, coll, theirs, merged) {
   if (user.role === 'admin') return null;
+  // v132.5 خواسته صاحب اپ، حذف و بازگردانی پیشنهادهای مشترک با مجوز متناظر
+  if (coll === 'custs' && merged?.sys === 'cfg' && !eq(theirs?.dsHidden,merged.dsHidden)) {
+    const old = theirs?.dsHidden || {}, next = merged.dsHidden || {};
+    if (!isObj(next)) return 'فهرست شرح نامعتبر است';
+    for (const k of new Set([...Object.keys(old), ...Object.keys(next)])) {
+      const a = old[k] || {}, b = next[k] || {};
+      if (!isObj(b)) return 'گروه شرح نامعتبر است';
+      for (const key of new Set([...Object.keys(a), ...Object.keys(b)])) {
+        if (a[key] === b[key]) continue;
+        if (Object.hasOwn(a,key) && !P.has('undo')) return 'اجازه بازگردانی شرح ندارید';
+        if (Object.hasOwn(b,key) && (!P.has('del') || typeof b[key] !== 'string' || !key.startsWith('@'))) return 'اجازه حذف شرح ندارید';
+      }
+    }
+  }
   // The shared config also contains inventory. Check only print fields after merging.
   if (coll === 'custs' && !P.has('inv') && (theirs?.sys === 'cfg' || merged?.sys === 'cfg')) {
     if ((theirs && (theirs.sys !== merged.sys || !!theirs.del !== !!merged.del)) ||

@@ -896,3 +896,27 @@ test('دسترسی به یک همکار، بدون دسترسی به همکار 
   const delta=await sync(token,[],{since:after.ver,peerScope:after.peerScope});assert.equal(delta.full,false);
   await sync(admin,[put(base,swap)]);
 });
+
+// v132.5 خواسته صاحب اپ، مجوز حذف و بازگردانی شرح‌ها جداست
+test('شرح‌های پیشنهادی فقط با مجوز متناظر حذف یا بازگردانده می‌شوند',async()=>{
+  async function login(username,perm){
+    const body={name:username,username,password:'secret123',perms:['debt','doc',perm]};
+    assert.equal((await api('/api/users',{method:'POST',token:admin,body})).status,200);
+    return (await api('/api/login',{method:'POST',body})).j.token
+  }
+  const del=await login('dsRemove','del'),undo=await login('dsRestore','undo');
+  async function sync(token,changes=[]){
+    const r=await api('/api/sync',{method:'POST',token,body:{changes}});
+    assert.equal(r.status,200);return r.j
+  }
+  const before=(await sync(admin)).changes.find(c=>c.data?.sys==='cfg').data;
+  const after={...before,dsHidden:{'i:متفرقه':{'@پلاک':'پلاک','@زنجیر':'زنجیر'}}};
+  const hide={coll:'custs',id:before.id,base:before,data:after};
+  const restore={...hide,base:after,data:before};
+  assert.equal((await sync(undo,[hide])).rejected.length,1);
+  assert.deepEqual((await sync(del,[hide])).rejected,[]);
+  assert.equal((await sync(del,[restore])).rejected.length,1);
+  assert.deepEqual((await sync(admin)).changes.find(c=>c.data?.sys==='cfg').data.dsHidden,after.dsHidden);
+  assert.deepEqual((await sync(undo,[restore])).rejected,[]);
+  assert.deepEqual((await sync(admin)).changes.find(c=>c.data?.sys==='cfg').data.dsHidden,before.dsHidden);
+});
