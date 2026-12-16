@@ -9040,3 +9040,16 @@ html[data-theme=dark] .sqhero{background:linear-gradient(125deg,#1d47a9,#112d6b)
 .pyRest.due{background:color-mix(in srgb,var(--red) 7%,var(--card))}
 .pyRest.due>b{color:var(--red)}
 #sheet>.pyRest{margin:8px 0 12px;padding:10px 12px}
+
+/* v131.9 خواسته صاحب اپ، انتخاب مقصد دوم کنار ماندهٔ همان سند */
+.py7r .pyRest.hasNext{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 6px}
+.pyRest .pyNext{grid-area:1/2/3/3;min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:6px;border:0;border-radius:12px;padding:6px 11px;background:var(--blu);color:#fff;font:inherit;cursor:pointer}
+.pyNext svg{width:18px;height:18px}
+.pyNextSum,.pyNextSum span,.pyNextNote{display:flex;align-items:center;gap:6px}
+.pyNextSum{justify-content:space-between;flex-wrap:wrap;border-radius:16px;background:var(--seg);padding:12px;font-weight:750;font-size:13px;margin:12px 0}
+.pyNextSum strong{color:var(--red);font-size:16px}
+.pyNextNote{color:var(--mut);font-size:12px;line-height:1.9;margin-top:12px}
+.pyNextNote svg{flex:none}
+.pyNextOpts .eqg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+/* v131.9 خواسته صاحب اپ، تگ زیر نام با همان ظاهر فهرست مشتریان */
+.duepage .rpt small .followTag,.deadline small .followTag{display:inline-block;font-style:normal;color:var(--gink);background:var(--gtint);border-radius:6px;padding:0 6px;font-weight:700;white-space:nowrap;font-size:12px;line-height:1.5}

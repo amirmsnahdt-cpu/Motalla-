@@ -83,7 +83,7 @@ try {
       ok(box.querySelector('.py7r.b .py7v')?.textContent.includes(fmt(407000000)),'bank share');
       GAL={k:'st',eid:e.id,sid:z.id};
       box.innerHTML=galHTML();
-      ok(box.querySelector('.pyRest')?.textContent===row.textContent,'gallery balance');
+      ok(box.querySelector('.pyRest b')?.textContent===row.querySelector('b').textContent,'gallery balance');
       ok(JSON.stringify([e,c])===before,'gallery mutated payment');
       z.st='ok';z.imgs=[];ok(html()?.textContent.includes(fmt(110000000)),'approval counted twice');
       t.pays.push({m:'cash',amount:110000000});ok(html()?.querySelector('b')?.textContent.startsWith(fmt(0)),'paid in full');t.pays.pop();
@@ -98,6 +98,18 @@ try {
       const tiles=[...$('sheet').querySelectorAll('.cko3 .ckti')];
       ok(tiles.length>=8&&ckRest()===110000000,'checkout');
       for(let i=2;i<tiles.length;i++)ok(tiles[i].offsetTop-tiles[i-2].offsetTop-tiles[i-2].offsetHeight>=6,'overlap');
+      // v131.9 خواسته صاحب اپ، فقط ماندهٔ همین سند به مقصد دیگر
+      const next={e:e.id,sid:z.id,tx:t.id,amount:110000000};
+      const dest={...e,id:903,name:'مقصد دوم',amount:135000000,settles:[]};
+      entries.push(dest);memoClear();
+      CK={m:'dep',tg:'d',next,sel:{k:'dep',id:dest.id}};
+      const keep=JSON.stringify([e,c,dest]);
+      ok(pyNextGet(next)&&!pyNextGet({...next,amount:1}),'stale amount');
+      ok(!pyNextCheck(next.amount)&&pyNextCheck(next.amount+1),'limit');
+      box.innerHTML=ckList();
+      ok(!box.querySelector('[data-id="902"]')&&box.querySelector('[data-id="903"]'),'destinations');
+      CK.sel.id=e.id;ok(pyNextCheck(1),'same entry');
+      ok(JSON.stringify([e,c,dest])===keep,'selection mutated invoice');
     }finally{
       closeSheet();custs.splice(nc);entries.splice(ne);sv=saved.sv;CK=saved.CK;GAL=saved.GAL;memoClear()
     }
@@ -288,6 +300,23 @@ try {
         followDay=today;if(rows.filter(a=>followMatch(a,'all')).length!==2)throw Error('exact date');followDay=''
       }
       if(homeDeadlines().some(a=>test(a)&&a.c.grp==='همکار'))throw Error('colleague alert');
+      // v131.9 خواسته صاحب اپ، تفکیک داخل فهرست و تگ زیر نام
+      const prior=[followGroup,dueAsset];
+      try{
+        dueAsset='r';
+        for(const [g,n] of [['customer',4],['peer',1],['all',5]]){
+          followGroup=g;
+          for(const k of ['pickup','dues']){
+            const rows=followRows(k).filter(test);
+            if(rows.length!==n||rows.some(a=>g!=='all'&&(a.c.grp==='همکار')!==(g==='peer')))throw Error('balance group '+g+' '+k);
+            const el=document.createElement('div');el.innerHTML=RPF[k]();
+            for(const a of rows){
+              const tag=el.querySelector('[data-id="'+a.c.id+'"] .rpt small .followTag');
+              if(tag?.textContent!==a.c.grp)throw Error('balance tag '+k)
+            }
+          }
+        }
+      }finally{[followGroup,dueAsset]=prior}
       const mixed={...custs[start],txs:[{...custs[start].txs[0],ge:-1}]};
       if(dueInfo(mixed,{R:-250,G:-1},false,'g').day)throw Error('cash date applied to gold');
       const trade=myTradeRows(today,new Set([JSON.stringify(['follow0','100'])]));

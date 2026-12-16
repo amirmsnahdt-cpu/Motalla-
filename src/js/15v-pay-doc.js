@@ -140,13 +140,67 @@ function pyInvoice(z){
   const c=custs.find(q=>String(q.id)===String(ref.cu));
   return c&&!c.del&&cuSeen(c)?(c.txs||[]).find(t=>String(t.id)===String(ref.tx)&&!t.del&&!t.draft):null
 }
-function pyInvoiceRest(e,z,t=pyInvoice(z)){
+function pyInvoiceRest(e,z,t=pyInvoice(z),action=false){
   if(!t||t.type!=='inv'||t.auto||stlBkC(z)||!can('debt')||z.del||z.id==null||!(z.amount>0))return '';
   const row=(t.pays||[]).find(p=>p.m==='dep'&&String(p.entId)===String(e.id)&&String(p.stlId)===String(z.id));
   if(!row||pAmt(row)!==+z.amount)return '';
   const r=Math.round(txD(t).r);
   if(!Number.isFinite(r)||r>0)return '';
-  return `<span class="pyRest${r?' due':''}"><span>${ic('inv')}مانده سند ${esc(toFa(t.no||''))}</span><b>${fmt(Math.abs(r))} <small>تومان</small></b></span>`
+  const next=action&&r<0&&pyCanNext(t)?`<button type="button" class="pyNext" data-act="pyNext" data-e="${esc(e.id)}" data-sid="${esc(z.id)}" data-tx="${esc(t.id)}" data-amount="${-r}">${ic('swap')}حساب دیگر</button>`:'';
+  return `<span class="pyRest${r?' due':''}${next?' hasNext':''}"><span>${ic('inv')}مانده سند ${esc(toFa(t.no||''))}</span><b>${fmt(Math.abs(r))} <small>تومان</small></b>${next}</span>`
+}
+// v131.9 خواسته صاحب اپ، حساب دیگری برای ماندهٔ همین سند با حفظ ردیف و رسید اول
+const pyCanNext=t=>can('docEd')&&can('debt')&&!t.legacy&&!t.lk&&!t.bd&&!t.bl&&!t.pd&&!t.gc;
+function pyNextGet(d){
+  const e=entries.find(x=>!x.del&&String(x.id)===String(d.e));
+  const z=e?.settles?.find(x=>String(x.id)===String(d.sid)),t=z&&pyInvoice(z);
+  if(!t||!pyCanNext(t)||!pyInvoiceRest(e,z,t)||String(t.id)!==String(d.tx))return null;
+  const amount=-Math.round(txD(t).r);
+  return amount>0&&amount===+d.amount?{e,z,t,amount}:null
+}
+ACT.pyNext=d=>{
+  const x=pyNextGet(d);
+  if(!x)return toast('مانده یا دسترسی تغییر کرده است. واریزی را دوباره باز کنید.',true);
+  const {e,z,t,amount}=x;
+  const attrs=` data-e="${esc(e.id)}" data-sid="${esc(z.id)}" data-tx="${esc(t.id)}" data-amount="${amount}"`;
+  sheet(`<div class="sh-h"><div><b>مقصد مانده سند ${toFa(t.no)}</b><small class="shsub">${esc(z.name||'')}</small></div><button class="x" data-act="close" aria-label="بستن">×</button></div>
+    <div class="pyNextSum"><span>${ic('inv')} مانده قابل حواله</span><strong>${fmt(amount)} تومان</strong></div>
+    <div class="pyNextOpts">${EQG([EQT('pyNextGo','users','حساب مشتری','b',attrs+' data-m="dep"'),EQT('pyNextGo','bank','بانک مغازه','v',attrs+' data-m="hav"')])}</div>
+    <div class="pyNextNote">${ic('info')} مبلغ و رسیدهای قبلی محفوظ می‌مانند. حوالهٔ جدید را در همین سند ثبت کنید.</div>`)
+};
+ACT.pyNextGo=d=>{
+  const x=pyNextGet(d);
+  if(!x||!['dep','hav'].includes(d.m))return toast('مانده یا دسترسی تغییر کرده است',true);
+  const {z,t,amount}=x,c=custs.find(o=>String(o.id)===String(z.byInv.cu));
+  const current=sv||ls.get('m_svd',null),parked=svtL(),same=o=>o?.edit&&String(o.edit.tx)===String(t.id);
+  if(same(current)||parked.some(same))return toast('این سند پیش‌نویس باز دارد. از سندهای باز ادامه دهید.',true);
+  // پیش از رفتن به ویرایش، مبلغ بازسازی‌شدهٔ سند را با نسخهٔ ثبت‌شده تطبیق بده.
+  if(svtRest(invSv(c,t))!==amount)return toast('مبلغ سند تغییر کرده است. ابتدا خود سند را بررسی کنید.',true);
+  if(current&&(current.cuId||svtRows(current))){
+    if(parked.length>=SVT_MAX-1)return toast('ابتدا یکی از سندهای باز را ببندید',true);
+    if(sv)svtPark();else svtKeepOld(current)
+  }
+  invOpen(c.id,t.id);ACT.invEdit();
+  if(cur!=='sell'||!same(sv))return;
+  ckOpen('d');
+  if(ckRest()!==amount)return toast('مانده تغییر کرد. مبلغ سند را بررسی کنید.',true);
+  ACT.ckM({m:d.m,next:{e:x.e.id,sid:z.id,tx:t.id,amount}})
+};
+// از مسیر «حساب دیگر» فقط مقصدهای قابل پرداخت، با کنترل دوباره در زمان افزودن
+function pyNextOther(x,src){
+  return String(x.id)!==String(src.id)&&!(src.iban&&x.iban&&ibD(x.iban)===ibD(src.iban))&&!(src.card&&x.card&&x.card===src.card)
+}
+function pyNextCheck(a){
+  const x=pyNextGet(CK.next);
+  if(!x||String(sv.edit?.tx)!==String(x.t.id)||ckRest()!==x.amount)return 'مانده سند تغییر کرده است. سند را دوباره باز کنید.';
+  if(a>x.amount)return 'مبلغ بیشتر از مانده سند است';
+  if(CK.m==='hav')return CK.pk&&!CK.pb&&ckBkL().some(c=>String(c.id)===String(CK.srcId))?'':'حساب بانک مغازه را انتخاب کنید';
+  const s=CK.sel;
+  if(!s)return 'حساب دیگری را انتخاب کنید';
+  const L=oweAccts('');
+  if(s.k==='cu'&&L.some(o=>String(o.c.id)===String(s.id)&&o.f>=a))return '';
+  if(s.k==='dep'&&[...oweDeps(''),...L.flatMap(o=>o.D)].some(([r,v])=>String(r.id)===String(s.id)&&pyNextOther(r,x.e)&&a<=v))return '';
+  return 'مقصد دیگر در دسترس نیست یا مبلغ از ظرفیت آن بیشتر است'
 }
 function entPay(x){const F=famOf(x),e=entries.find(z=>z.id===x.id)||x,S=e.settles||[],ed=can('edit'),A=allocMap(),sent=F.some(r=>r.sentBid),tot=(+e.amount||0)+(x.id===famRoot(x)?F.filter(r=>r.id!==e.id).reduce((a,r)=>a+(+r.amount||0),0):0);
   const open=!x.full&&x.amount>0&&!(x.sentBid&&stOf(x.id)==='ok'),canAdd=ed&&open;if(!S.length&&!tot)return '';
@@ -154,7 +208,7 @@ function entPay(x){const F=famOf(x),e=entries.find(z=>z.id===x.id)||x,S=e.settle
   const bk=F.length>1?F.map(r=>({r,s:famSrc(r,A)})):[{r:x,s:famSrc(x,A)}],bOk=bk.filter(o=>o.s&&o.s.sent&&o.s.st==='ok').reduce((a,o)=>a+(+o.r.amount||0),0),bAll=Math.max(0,tot-cOk-cW);/* bAll شامل تسویه‌های بانکی هم هست (SC فقط مشتری) */
   const DP=depDocPay(x),dp=DP?DP.paid:0,T2=tot+dp;
   const pc=v=>T2?Math.max(0,Math.min(100,v/T2*100)).toFixed(2)+'%':'0%';
-  const cuRow=(z,i)=>{const w=z.st==='wait',n=stImgs(z).length,t=pyInvoice(z),rest=pyInvoiceRest(e,z,t),dt=t?invTitle(t):'',sub=[rest?'':dt||'',!dt&&z.cuId?'حساب مشتری':!dt?'بدون حساب':'',z.tn?'پیگیری '+esc(toFa(z.tn)):''].filter(Boolean).join(' · ');
+  const cuRow=(z,i)=>{const w=z.st==='wait',n=stImgs(z).length,t=pyInvoice(z),rest=pyInvoiceRest(e,z,t,true),dt=t?invTitle(t):'',sub=[rest?'':dt||'',!dt&&z.cuId?'حساب مشتری':!dt?'بدون حساب':'',z.tn?'پیگیری '+esc(toFa(z.tn)):''].filter(Boolean).join(' · ');
     return swW(`<div class="py7r${rest?' withRest':''} ${w?'w':'k'}${pyFlash!=null&&String(pyFlash)===String(z.id)?' nw':''}"><button class="py7b" data-act="pyOpen" data-i="${i}" aria-label="${z.byInv?'دیدن سند ':''}${esc(z.name||'')}">${(bc=>bc?`<span class="py7a bk">${bkAvH(bc)||ic('bank')}</span>`:`<span class="py7a">${esc(userInit(z.name||'؟'))}</span>`)(stlBkC(z))}<span class="tx"><b>${esc(z.name||'—')}</b><small>${sub}</small></span><span class="py7v">${stlBkC(z)?'<em class="py9t b">بانک</em>':'<em class="py9t c">مشتری</em>'}<b>${fmt(z.amount)}<i>تومان</i></b><small>${w?'در انتظار تأیید':'تأیید شد'}</small></span></button>${n||can('track')?`<button class="py7c${n?' on':''}" data-act="galSt" data-i="${i}" aria-label="رسیدهای تسویه">${ic(n?'cam':'plus')}${n>1?`<em>${toFa(n)}</em>`:''}</button>`:''}${rest}</div>`,
       {r:[...(ed&&w?[['stlOk','تأیید','check','#178049']]:ed?[['stlUnok','لغو تأیید','undo','#6b7385']]:[]),['pyCp','کپی','copy','#b8862b']],l:ed?[...(w?[['stlAmtEd','ویرایش مبلغ','edit','#3b6fd6']]:[]),['stlDelI',w?'رد':'حذف',w?'undo':'trash','#d23c48']]:[],data:{i,k:'c',e:x.id}})};
   /* v69.6 (خواسته صاحب اپ: «همه نحوه تسویه‌ها در یک لیست، ولی نوعشان جدا؛ واریزی دو بار نخورد»):

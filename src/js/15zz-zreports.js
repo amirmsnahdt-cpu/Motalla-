@@ -86,7 +86,15 @@ function vReports(){if(PARENT.cust==='reports')PARENT.cust='custs';const ic2=k=>
   /* v124.0: داشبورد و هر گزارش با دسترسی خودش */if(!dash&&!RV.length)return `<div class="rpw"><div class="cgn">${ic('padlock')}<b>گزارشی برای حساب شما باز نیست</b><small>مدیر از «کاربران و دسترسی‌ها» گزارش‌هایی را که می‌بینید روشن می‌کند.</small></div></div>`;
   return `<div class="rpw rdw${RD.re?' noan':''}">${RV.some(z=>z[0]==='hist')?rpDaily():''}${RV.length?'<div class="rdall">گزارش‌ها به تفکیک موضوع</div>':''}${RPG.filter(([g])=>RV.some(z=>z[5]===g)).map(([g,gt])=>`<details class="rqgroup"><summary>${ic2(({a:'user',g:'skBar',s:'inv',x:'gear'})[g])}<b>${gt}</b><small>${fmt(RV.filter(z=>z[5]===g).length)} گزارش</small>${ic('chev')}</summary><div class="eqcard rpq">${EQG(RV.filter(z=>z[5]===g).map(z=>EQT('rpGo',z[3],RPS[z[0]]||z[1],RPTN[z[4]]||'b',` data-k="${z[0]}" title="${esc(z[1]+' · '+z[2])}" aria-label="${esc(z[1])}"`)))}</div></details>`).join('')}${typeof smHubHTML==='function'&&RV.some(z=>z[0]==='sum')?smHubHTML():''}${dash}</div>`}
 ACT.rpGo=d=>{const k=d.k;if(k!=='stkp'&&typeof rpOk==='function'&&!rpOk(k)){toast('دسترسی این گزارش برای حساب شما فعال نیست',true);return}if(k==='stkp'){STK.f='all';STK.q='';meRet='reports';closeSheet();go('stock');return}
-  if(k==='dues'||k==='pickup'){followDay='';RPT.q='';if(k==='dues'){dueFilter=dueAsset='all';dueColleagues=true}else pickupView='all'}if(k==='hist'){histTab='ev';go('audit');return}
+  // v131.9 خواسته صاحب اپ، برگشت از فهرست مانده‌ها به مبدا ورود
+  const follow=k==='dues'||k==='pickup';
+  PARENT.rpt=TAB.rpt=follow&&cur==='home'?'home':'reports';
+  if(follow){
+    followDay='';RPT.q='';
+    followGroup=k==='pickup'?'customer':'all';
+    if(k==='dues'){dueFilter=dueAsset='all'}else pickupView='all'
+  }
+  if(k==='hist'){histTab='ev';go('audit');return}
   if(RPT.k!==k){RPT.s='all';RPT.o='a';RPT.q=''}RPT.k=k;const D=rpDef(k);TITLES.rpt=k==='waitin'?'انتظار واریز':D?D[1]:'گزارش';go('rpt')};
 /* پنجره بازه تاریخ — همان شکل و رفتار «بازه تاریخ» گردش حساب (stmRangeHTML): خلاصه بالا، بازه‌های آماده با تعداد، بازه دلخواه با تقویم */
 const rpCnt=(f,t)=>{const s0=[RPT.f,RPT.t];RPT.f=f;RPT.t=t;let n=0;try{n=rpDocs(1).filter(z=>rpPrim(z.t)).length}catch(_){}RPT.f=s0[0];RPT.t=s0[1];return n};
@@ -339,7 +347,7 @@ function rpExData(){const v=$('view'),W=v&&v.querySelector('.rpp');if(!W)return 
     if(e.matches('.rprw')){const E=vals(e.querySelector('.rpv'));R.push({t:rpTxt(e.querySelector('.rpt>b')),s:rpTxt(e.querySelector('.rpt>small')),v:E.join(' · ')||rpTxt(e.querySelector('.rpv')),e:E});return}
     const tx=e.querySelector('.tx'),am=e.querySelector('.am,.txa,.txv,.v'),cn=tx&&tx.querySelector('em.rpcn'),ti=rpTxt(tx&&tx.querySelector('b')),sm=tx&&tx.querySelector('small')?rpTxt(tx.querySelector('small')):'';R.push({t:cn?rpTxt(cn):ti,s:cn?ti+(sm?' · '+sm:''):sm,v:rpTxt(am)})});
   const period=tab=>followDay?followTitle(RPT.k)+' · '+dates(followDay).fa:dueKinds.find(v=>v[0]===tab)[1];
-  const per=RPT.k==='waitin'?waitLabels[waitView]:RPT.k==='pickup'?period(pickupView):RPT.k==='dues'?period(dueFilter)+(dueColleagues?' · با همکاران':' · فقط مشتریان')+(dueAsset==='all'?'':' · '+dueAssets[dueAsset]):(RPT.f||RPT.t)?rpPerTx():'',C=rpC(),at=C&&C.at?'مانده در پایان '+dates(C.at).fa:'',q=clean(RPT.q||'');
+  const per=RPT.k==='waitin'?waitLabels[waitView]:RPT.k==='pickup'?period(pickupView)+' · '+followLabels[followGroup]:RPT.k==='dues'?period(dueFilter)+' · '+followLabels[followGroup]+(dueAsset==='all'?'':' · '+dueAssets[dueAsset]):(RPT.f||RPT.t)?rpPerTx():'',C=rpC(),at=C&&C.at?'مانده در پایان '+dates(C.at).fa:'',q=clean(RPT.q||'');
   return {t:D[1]||'گزارش',d:D[2]||'',per,at,q,qn:q&&all?[shown,all]:null,S,R:R.filter(r=>r.h||r.t||r.v)}}
 const rpFile=X=>('گزارش '+X.t+' '+dates().fa).replace(/[\\/:*?"<>|]/g,'-');
 function rpPdfHTML(X){const n=X.R.filter(r=>!r.h).length;
@@ -362,7 +370,14 @@ ACT.rpXls=()=>{if(RPT.k==='sum'){smXls();return}const X=rpExData();if(!X||!X.R.l
 /* v129.7 خواسته صاحب اپ: سررسید طلب بر پایهٔ ماندهٔ تأییدشدهٔ کارت مشتری */ const dueKinds=[['all','همه'],['late','معوق'],['today','امروز'],['next','آینده'],['none','بی‌تاریخ']];
 // v131.1 خواسته صاحب اپ: فقط فهرست پیگیری مشتری‌ها، بدون تغییر سند یا ماندهٔ همکار.
 const followCustomer=c=>clean(c.grp||'')!=='همکار';
-let followDay='';
+// v131.9 خواسته صاحب اپ، یک تفکیک برای جمع، فهرست، تقویم و خروجی. حساب‌های بدون گروه مثل قبل مشتری‌اند.
+let followDay='',followGroup='all';
+const followLabels={all:'همه',customer:'مشتری',peer:'همکار'};
+const followBadge=c=>`<em class="followTag">${followCustomer(c)?'مشتری':'همکار'}</em>`;
+const followScope=()=>`<div class="seg rpseg2 rpkx">${Object.entries(followLabels).map(([k,t])=>`<button type="button" class="${followGroup===k?'on':''}" data-act="dueGroup" data-k="${k}" aria-pressed="${followGroup===k}">${ic(k==='all'?'list':k==='peer'?'users':'user')}${t}</button>`).join('')}</div>`;
+const followIn=(c,g)=>g==='all'||(g==='customer'?followCustomer(c):!followCustomer(c));
+const followRows=k=>k==='pickup'?pickupList(followGroup):dueList(dueAsset,true).filter(a=>followIn(a.c,followGroup));
+
 const followTitle=k=>k==='pickup'?'تاریخ تحویل':'تاریخ تسویه';
 const followMatch=(a,tab)=>followDay?a.day===followDay:tab==='all'||a.kind===tab;
 function followControls(all,tab,act){
@@ -372,7 +387,7 @@ function followControls(all,tab,act){
 }
 ACT.followCal=()=>{
   const k=RPT.k;if(!['pickup','dues'].includes(k)||!rpOk(k))return;
-  const rows=k==='pickup'?pickupList():dueList(dueAsset,dueColleagues);
+  const rows=followRows(k);
   const marks=new Set(rows.map(a=>a.day).filter(Boolean));
   openCal(followDay||todayISO(),day=>{
     if(RPT.k!==k||!rpOk(k))return;
@@ -398,7 +413,7 @@ function followByDay(rows,row,empty){
   }).join('')+'</div>'
 }
 // v131.7 خواسته صاحب اپ، فقط در گزارش طلب مشتریان، کل طلب با همکاران و امکان تفکیک گروه
-let dueFilter='all',dueAsset='all',dueColleagues=true;
+let dueFilter='all',dueAsset='all';
 const dueAssets={all:'همه',g:'طلا',r:'تومان'};
 function dueInfo(c,b,probe=false,asset='all'){
   if(!c||c.sys||c.del||RDX.has(c.grp)||!cuSeen(c))return null;
@@ -460,20 +475,19 @@ ACT.dueIcs=d=>{
 };
 RPF.dues=function(){
   xaSync();
-  const all=dueList(dueAsset,dueColleagues),A=all.filter(a=>followMatch(a,dueFilter));
+  const all=followRows('dues'),A=all.filter(a=>followMatch(a,dueFilter));
   const sum=(k,L=A)=>L.reduce((s,a)=>s+Math.max(0,-a.parts[k]),0);
   const dated=A.filter(a=>a.day&&a.parts.g<0);
-  const rows=followByDay(A,a=>rpRow({av:a.keys.includes('g')?'<i class="rpav">'+ic('coin')+'</i>':rpAv(a.c),t:esc(cuName(a.c)),s:`<span class="duewhen">${ic('cal')} ${esc(dueDateText(a))}</span>${a.c.cno?' · کد '+toFa(a.c.cno):''}${a.wait?' · حواله در انتظار تأیید':''}`,v:a.keys.slice().sort((x,y)=>(y==='g')-(x==='g')).map(k=>`<span class="dueamt ${k==='g'?'metal':''}">${rpVal(a.parts[k],esc(k==='r'?'تومان':k==='g'?'گرم':XA[k]?.t||k),k==='r'?fmt:k==='g'?wFmt:qFmt)}</span>`).join(''),cls:'due-'+a.kind+(a.keys.includes('g')?' hasgold':''),at:` data-act="rpCu" data-id="${esc(a.c.id)}"`}), 'در این گروه طلبی ندارید');
+  const rows=followByDay(A,a=>rpRow({av:a.keys.includes('g')?'<i class="rpav">'+ic('coin')+'</i>':rpAv(a.c),t:esc(cuName(a.c)),s:`${followBadge(a.c)} <span class="duewhen">${ic('cal')} ${esc(dueDateText(a))}</span>${a.c.cno?' · کد '+toFa(a.c.cno):''}${a.wait?' · حواله در انتظار تأیید':''}`,v:a.keys.slice().sort((x,y)=>(y==='g')-(x==='g')).map(k=>`<span class="dueamt ${k==='g'?'metal':''}">${rpVal(a.parts[k],esc(k==='r'?'تومان':k==='g'?'گرم':XA[k]?.t||k),k==='r'?fmt:k==='g'?wFmt:qFmt)}</span>`).join(''),cls:'due-'+a.kind+(a.keys.includes('g')?' hasgold':''),at:` data-act="rpCu" data-id="${esc(a.c.id)}"`}), 'در این گروه طلبی ندارید');
   const summary=dueAsset!=='all'?followTotals([dueAsset==='r'?['cash','طلب تومانی',fmt(sum('r')),'تومان']:['coin','طلب طلا',wFmt(sum('g')),'گرم'],['user','حساب بدهکار',fmt(A.length),'حساب']]):`<div class="rpsm duebox">
     <div><small>${ic('coin')} طلب طلا</small><b>${wFmt(sum('g'))}</b> <em>گرم</em></div>
     <div><small>${ic('cash')} طلب تومانی</small><b>${fmt(sum('r'))}</b> <em>تومان</em></div>
     <div><small>${ic('cal')} طلای تاریخ‌دار</small><b>${wFmt(sum('g',dated))}</b> <em>گرم</em></div>
     <div><small>حساب بدهکار</small><b>${fmt(A.length)}</b></div></div>`;
-  const scope=`<div class="seg rpseg2 rpkx">${['فقط مشتریان','با همکاران'].map((label,i)=>`<button type="button" class="${dueColleagues===!!i?'on':''}" data-act="dueGroup" data-k="${i}" aria-pressed="${dueColleagues===!!i}">${ic(i?'users':'user')}${label}</button>`).join('')}</div>`;
-  return summary+scope+`<div class="dueassets">${Object.entries(dueAssets).map(([k,t])=>`<button data-act="dueAsset" data-k="${k}" aria-pressed="${dueAsset===k}">${ic(k==='g'?'coin':k==='r'?'cash':'list')}${t}</button>`).join('')}</div>`+followControls(all,dueFilter,'dueTab')+rows
+  return summary+followScope()+`<div class="dueassets">${Object.entries(dueAssets).map(([k,t])=>`<button data-act="dueAsset" data-k="${k}" aria-pressed="${dueAsset===k}">${ic(k==='g'?'coin':k==='r'?'cash':'list')}${t}</button>`).join('')}</div>`+followControls(all,dueFilter,'dueTab')+rows
 };
-ACT.dueGroup=d=>{dueColleagues=d.k==='1';render()};
-ACT.dueAsset=d=>{dueAsset=d.k;render()};
+ACT.dueGroup=d=>{if(!Object.hasOwn(followLabels,d.k))return;followGroup=d.k;render()};
+ACT.dueAsset=d=>{if(Object.hasOwn(dueAssets,d.k)){dueAsset=d.k;render()}};
 ACT.dueTab=d=>{dueFilter=d.k;render()};
 ACT.dueOpen=()=>{if(can('debt')&&rpOk('dues')){dueFilter=dueAsset='all';ACT.rpGo({k:'dues'})}};
 // v130.6 خواسته صاحب اپ: نماد دست و شمش، تقویم تسویه و فهرست سررسیدهای فعال
@@ -500,7 +514,7 @@ function homeDeadlines(){
   return rows.sort((a,b)=>a.day.localeCompare(b.day))
 }
 // v130.7 خواسته صاحب اپ: فهرست مستقل تحویل در خانه، با همان مانده‌ها و دسترسی گزارش
-const pickupList=()=>CU().filter(followCustomer).map(pickupInfo).filter(Boolean).sort((a,b)=>(a.day||'9999').localeCompare(b.day||'9999'));
+const pickupList=(group='customer')=>CU().filter(c=>followIn(c,group)).map(pickupInfo).filter(Boolean).sort((a,b)=>(a.day||'9999').localeCompare(b.day||'9999'));
 function dueHome(){
   const rows=homeDeadlines(),alerts=dueAlerts(rows);
   if(!rpOk('pickup'))return alerts;
@@ -514,7 +528,7 @@ document.addEventListener('toggle',e=>{
   if(!rpOk('pickup'))return box.remove();
   const all=pickupList();
   box.querySelector('div').innerHTML=`<button data-act="homePickupReport">${ic('list')} گزارش کامل تحویل · ${fmt(all.length)} حساب ${ic('back')}</button>`+
-    (all.map(a=>`<button data-act="homePickupGo" data-id="${esc(a.c.id)}"><span>${esc(cuName(a.c))}<small>${wFmt(a.weight)} گرم${a.t?.no?' · سند '+esc(toFa(a.t.no)):''}</small></span><b class="${a.kind}">${a.kind==='today'?'امروز':a.day?(a.kind==='late'?'معوق · ':'')+esc(dates(a.day).fa):'بدون تاریخ'}</b>${ic('back')}</button>`).join('')||'<p>تحویل آبشده‌ای در انتظار نیست.</p>')
+    (all.map(a=>`<button data-act="homePickupGo" data-id="${esc(a.c.id)}"><span>${esc(cuName(a.c))}<small>${followBadge(a.c)} ${wFmt(a.weight)} گرم${a.t?.no?' · سند '+esc(toFa(a.t.no)):''}</small></span><b class="${a.kind}">${a.kind==='today'?'امروز':a.day?(a.kind==='late'?'معوق · ':'')+esc(dates(a.day).fa):'بدون تاریخ'}</b>${ic('back')}</button>`).join('')||'<p>تحویل آبشده‌ای در انتظار نیست.</p>')
 },true);
 ACT.homePickupReport=()=>{if(!rpOk('pickup'))return;pickupView='all';RPT.q='';ACT.rpGo({k:'pickup'})};
 ACT.homePickupGo=d=>{
@@ -522,19 +536,19 @@ ACT.homePickupGo=d=>{
   const a=pickupInfo(CU().find(c=>String(c.id)===String(d.id)));
   if(!a)return render();
   if(a.t){invOpen(a.c.id,a.t.id);PARENT.inv='home'}
-  else ACT.cuOpen({id:a.c.id})
+  else{ACT.cuOpen({id:a.c.id});if(cur==='cust')PARENT.cust='home'}
 };
 function dueAlerts(rows){
   if(!rows.length)return can('debt')&&rpOk('dues')?`<div class="duecard"><button data-act="dueOpen">${dateMark(false)}<b>پیگیری طلب مشتریان</b>${ic('chev')}</button></div>`:'';
   const late=rows.filter(a=>a.kind==='late').length;
   return `<details class="deadline"><summary><i>${ic('bell')}</i><b>سررسیدها</b><span>امروز ${fmt(rows.length-late)}</span>${late?'<em>معوق '+fmt(late)+'</em>':''}${ic('chev')}</summary>
-    <div>${rows.map(a=>`<button data-act="deadlineGo" data-id="${esc(a.c.id)}" data-kind="${a.gold?'gold':'due'}"><i class="${a.gold?'deadlineGold':''}">${dateMark(a.gold)}</i><span>${esc(cuName(a.c))}<small>${a.gold?'تحویل آبشده':'تسویه طلب'} · ${esc(a.value)}</small></span><b class="${a.kind}">${a.kind==='late'?esc(dates(a.day).fa):'امروز'}</b>${ic('back')}</button>`).join('')}</div></details>`
+    <div>${can('debt')&&rpOk('dues')?`<button data-act="dueOpen">${dateMark(false)}<span>پیگیری طلب مشتریان</span>${ic('back')}</button>`:''}${rows.map(a=>`<button data-act="deadlineGo" data-id="${esc(a.c.id)}" data-kind="${a.gold?'gold':'due'}"><i class="${a.gold?'deadlineGold':''}">${dateMark(a.gold)}</i><span>${esc(cuName(a.c))}<small>${followBadge(a.c)} ${a.gold?'تحویل آبشده':'تسویه طلب'} · ${esc(a.value)}</small></span><b class="${a.kind}">${a.kind==='late'?esc(dates(a.day).fa):'امروز'}</b>${ic('back')}</button>`).join('')}</div></details>`
 }
 ACT.deadlineGo=d=>{
   const a=homeDeadlines().find(x=>String(x.c.id)===d.id&&!!x.gold===(d.kind==='gold'));
   if(!a)return render();
   if(a.gold){invOpen(a.c.id,a.t.id);PARENT.inv='home'}
-  else ACT.cuOpen({id:a.c.id})
+  else{ACT.cuOpen({id:a.c.id});if(cur==='cust')PARENT.cust='home'}
 };
 function dueTick(){
   if(!ME||!TOKEN||!can('debt')||!rpOk('dues'))return;
@@ -757,8 +771,8 @@ function pickupSet(remove){
 ACT.pickupSave=()=>pickupSet(false);
 ACT.pickupRemove=()=>pickupSet(true);
 RPF.pickup=()=>{
-  const all=pickupList(),A=all.filter(a=>followMatch(a,pickupView));
-  const rows=followByDay(A,({c,t,weight,kind,p})=>rpRow({av:rpAv(c),t:esc(cuName(c)),s:`<span class="duewhen">${ic('cal')}${p?esc(pickupText(p)):'بدون نوبت'}</span> ${t?'سند '+esc(toFa(t.no)):'حساب مشتری'}`,cls:'due-'+kind,v:rpVal(weight,'گرم',wFmt),at:t?` data-act="pickupOpen" data-id="${esc(c.id)}"`:` data-act="rpCu" data-id="${esc(c.id)}"`}),'تحویلی در این گروه ندارید');
-  return followTotals([['coin','ماندهٔ طلا',wFmt(A.reduce((s,a)=>s+a.weight,0)),'گرم'],['cal','دارای نوبت',fmt(A.filter(a=>a.p).length),'حساب']])+followControls(all,pickupView,'pickupFilter')+rows
+  const all=followRows('pickup'),A=all.filter(a=>followMatch(a,pickupView));
+  const rows=followByDay(A,({c,t,weight,kind,p})=>rpRow({av:rpAv(c),t:esc(cuName(c)),s:`${followBadge(c)} <span class="duewhen">${ic('cal')}${p?esc(pickupText(p)):'بدون نوبت'}</span> ${t?'سند '+esc(toFa(t.no)):'حساب مشتری'}`,cls:'due-'+kind,v:rpVal(weight,'گرم',wFmt),at:t?` data-act="pickupOpen" data-id="${esc(c.id)}"`:` data-act="rpCu" data-id="${esc(c.id)}"`}),'تحویلی در این گروه ندارید');
+  return followTotals([['coin','ماندهٔ طلا',wFmt(A.reduce((s,a)=>s+a.weight,0)),'گرم'],['cal','دارای نوبت',fmt(A.filter(a=>a.p).length),'حساب']])+followScope()+followControls(all,pickupView,'pickupFilter')+rows
 };
 ACT.pickupOpen=d=>{if(!rpOk('pickup'))return;const a=pickupInfo(CU().find(c=>String(c.id)===String(d.id)));if(a?.t){invOpen(a.c.id,a.t.id);PARENT.inv='rpt'}};
