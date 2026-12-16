@@ -47,7 +47,8 @@ ACT.cdClose=()=>cdClose();
 function cdHTML(){if(CD.k==='me'){const h=meHTML();CD.mh0=h;return h}return cuDrHTML()}
 /* کشوی «حساب کاربری»: پروفایل، همگام‌سازی و همه تنظیمات (همان vSettings) */
 function meHTML(){return `<div class="cdh cdhp"><button class="cdsb cdbk" data-act="cdClose" aria-label="برگشت">${ic('back')}</button><b>تنظیمات</b></div><div class="cdsc2 cdme2">${vSettings()}</div>`}
-function cuDrHTML(){const G=groupsList(),A=CU(),n=g=>A.filter(c=>cuGOk(g,c)).length,on=g=>(cuF.g||'')===g;
+// v131.7 خواسته صاحب اپ، شمارندهٔ گروه‌ها همان محدودهٔ جستجو و فیلتر مانده را دارد.
+function cuDrHTML(){const G=groupsList(),A=CU().filter(cuSeen),counts=cuFilterData(false).inB,n=g=>counts.filter(c=>cuGOk(g,c)).length,on=g=>(cuF.g||'')===g;
   const it=(g,l,i)=>`<button class="cdi${on(g)?' on':''}" data-act="cdG" data-g="${esc(g)}"><span class="cdic">${ic(i)}</span><span class="cdl">${l}</span>${g?gacDrL(g):''}<em>${fmt(n(g))}</em></button>`;
   const rec=A.slice().sort((a,b)=>String(b.lastAt||b.createdAt||'').localeCompare(String(a.lastAt||a.createdAt||''))).slice(0,12);
   return `<div class="cdh"><b>حساب‌ها</b><span class="cdhb">${can('debt')?`<button class="cdsb cdad" data-act="cdNew" aria-label="حساب تازه" title="حساب تازه">${ic('plus')}</button>`:''}<button class="cdsb" data-act="cdFind" aria-label="جستجو">${ic('search')}</button>${isAdmin()?`<button class="cdsb cdga" data-act="gacOpen" aria-label="دسترسی همکاران" title="دسترسی همکاران">${ic('shield')}</button>`:''}</span></div>
