@@ -60,6 +60,93 @@ try {
     }
     if(pair(s,new Map([[2,{src:'bank'}]])).length!==2)throw Error('wd mixed allocation');
   });
+  // v131.5 خواسته صاحب اپ، ماندهٔ پیش از تأیید، هر دو طرف حواله، فیلتر گروه، جمع و جستجو
+  if(!STYLES)await page.evaluate(()=>{
+    const saved={F:cuF,q:cuQ,dt:cuDt,C:RPC.bal,me:ME,g:GACM},accounts=custs.splice(0),payments=entries.splice(0);
+    try{
+      const D=todayISO(),at=ns();
+      const add=(id,name,r,g,pays=[],grp='مشتری',extra={})=>{
+        const t={id:10000+id,no:3000+id,type:'inv',total:-r,ge:g,pays,items:[],xr:[],date:D,at,...extra};
+        const c={id,cno:id,name,grp,txs:[t],lastAt:at};custs.push(c);return c
+      };
+      const transfer=(amount,cuId)=>({m:'cust',amount,cuId,wt:1});
+      const mirror=amount=>({m:'lnk',lm:'cust',amount:-amount,wt:1});
+      const a=add(352,'همکار آزمایشی',-229200000,0,[transfer(229200000,2001)],'همکار');
+      add(1422,'مشتری الف',-2200000000,90.398,[transfer(2200000000,2001)]);
+      add(1418,'مشتری ب',-700000000,39.8,[transfer(760000000,2001)]);
+      add(1413,'مشتری پ',-132000000,0,[{m:'dep',entId:5001,stlId:84,amount:132000000}]);
+      add(20,'مشتری ت',-25000000,502.004,[],'مشتری (سرمایه)');
+      add(1231,'مشتری ث',-10196198,0,[],'');
+      add(1414,'مشتری ج',-100000,0);
+      add(2001,'حساب گیرنده',3189200000,-7.432,[mirror(229200000),mirror(2200000000),mirror(760000000)]);
+      add(2002,'گیرنده واریز',132000000,0,[{m:'wd',amount:-132000000,wk:'wds5001.84',entId:5001,w:1}]);
+      add(2003,'تسویه آزمایشی',0,0);
+      add(2004,'طلبکار بدون گروه',500000,0,[],'');
+      add(2005,'بانک نمونه',-900000000,0,[],'بانک');
+      add(2006,'فقط ارز',0,0,[],'مشتری',{xe:{USD:200}});
+      add(2007,'فقط طلا',0,-0.001);
+      add(2008,'در انتظار بدون سند',0,0);
+      const e={id:5001,name:'گیرنده واریز',amount:132000000,payDate:D,entryDate:D,wd:{cu:2002,no:5002,amt:132000000},settles:[{id:84,cuId:1413,st:'wait',amount:132000000,byInv:{cu:1413,tx:11413}}]};
+      entries.push(e,{id:5002,amount:20000,payDate:D,entryDate:D,settles:[{id:85,st:'wait',cuId:2008,amount:20000}]});
+      memoClear();
+      const original=JSON.stringify(custs),expected={
+        rd:[352,1422,1418,1413,20,1231,1414],rc:[2001,2002,2004],gd:[2001,2007],gc:[1422,1418,20],
+        wp:[2002],pw:[352,1422,1418,1413,2001,2002,2008],z:[2003]
+      };
+      expected['']=custs.filter(c=>c.id!==2005).map(c=>c.id);
+      expected.bal=expected[''].filter(id=>id!==2003);
+      const eq=(x,y,n)=>{if(JSON.stringify(x)!==JSON.stringify(y))throw Error(n+' '+JSON.stringify(x)+' != '+JSON.stringify(y))};
+      const check=(b,g,ids,q='',dt='')=>{
+        cuQ=q;cuDt=dt;cuF={b,g};
+        const {B}=cuFilterData(false),box=document.createElement('div');
+        eq(B.map(([c])=>c.id),ids,'filter '+b+' '+g+' '+q);
+        box.innerHTML=cuFSheetHTML();
+        for(const sel of ['[data-b].on em','[data-g].on em'])eq(box.querySelector(sel)?.textContent,fmt(ids.length),'sheet '+sel);
+        if(!box.querySelector('.cufbar .xgo').textContent.includes(fmt(ids.length)))throw Error('wrong button count');
+        return B
+      };
+      for(const [b] of CUFB){
+        const ids=expected[b];check(b,'',ids);
+        for(const g of ['مشتری','همکار','-'])check(b,g,ids.filter(id=>(custs.find(c=>c.id===id).grp||'-')===g))
+      }
+      const B=check('rd','',expected.rd);
+      eq(B.reduce((n,[,b])=>n-b.R,0),3296496198,'cash total');
+      if(!cuSumHTML(B).includes('data-v="3296496198"'))throw Error('wrong summary');
+      const dashboard=rdData();
+      eq([dashboard.B.r.a,dashboard.B.r.b,dashboard.B.r.an,dashboard.B.r.bn],[3296496198,3321700000,7,3],'dashboard');
+      eq(dashboard.AG.r.reduce((a,b)=>a+b,0),3296496198,'aging total');
+      eq(cuBal(a).R,0,'posted');eq(cuViewBal(a).R,-229200000,'display');
+      eq(rpAccountBalance(a,isoAdd(D,-1)).R,0,'before date');
+      eq(rpAccountBalance(a,D).R,-229200000,'on date');
+      eq(dueList('r').length,6,'customers');eq(dueList('r',true).length,7,'customers and colleagues');
+      RPC.bal=RPC0().bal;
+      const cnt=rpBalCnt();eq([cnt.dr,cnt.cr,cnt.dg,cnt.cg],[7,3,2,3],'report');
+      Object.assign(RPC.bal,{tab:'p',ids:[352],grp:['مشتری']});eq(rpBalCnt().dr,1,'person replaces group');
+      check('rd','بانک',[2005]);check('rd','همکار',[352],'۳۵۲');check('rc','',[],'۳۵۲');
+      check('rd','همکار',[352],'۳۵۲',D);
+      check('rd','', [1422],'۲٬۲۰۰٬۰۰۰٬۰۰۰');
+      check('gc','', [1422],'۹۰٫۳۹۸');
+      check('rd','',expected.rd,'',D);check('rd','',[],'',isoAdd(D,-1));
+      check('rd','',[],'همکار آزمایشی',isoAdd(D,-1));
+      eq(JSON.stringify(custs),original,'filter mutated accounts');
+      ME={...ME,id:798,role:'staff'};GACM={u:ME.id,v:DVN.m_custs||0,n:custs.length,s:new Set(['همکار'])};
+      check('rd','',expected.rd.slice(1));check('rd','',[],'۳۵۲');eq(dueList('r',true).length,6,'hidden group');
+      ME=saved.me;GACM=null;
+      a.txs[0].pays[0].wt=0;e.settles[0].st='ok';memoClear();
+      check('rd','',[1422,1418,20,1231,1414]);check('rc','',[2001,2004]);check('wp','',[]);check('z','',[352,1413,2002,2003]);
+      const both=add(2020,'دو حواله',0,0,[mirror(80),transfer(80,2001)]);
+      entries.at(-1).del=1;memoClear();
+      eq(cuViewBal(both).R,0,'net zero');check('z','',[352,1413,2002,2003,2008]);
+      check('pw','',[1422,1418,2001,2020]);
+      const more=Array.from({length:410},(_,i)=>add(6000+i,'نمونه '+i,-1,0).id);
+      memoClear();check('rd','',[1422,1418,20,1231,1414,...more]);
+      RPC.bal={...RPC0().bal,pr:'c',side:'dr'};
+      eq((RPF.bal().match(/data-act="rpCu"/g)||[]).length,415,'all balance rows');
+    }finally{
+      RDC=null;custs.splice(0,custs.length,...accounts);entries.splice(0,entries.length,...payments);
+      cuF=saved.F;cuQ=saved.q;cuDt=saved.dt;RPC.bal=saved.C;ME=saved.me;GACM=saved.g;memoClear();cuWPRe()
+    }
+  });
   // v131.4 خواسته صاحب اپ، دو شعبه هم‌نام و جزئیات مستقل از انتخاب مقصد
   if(!STYLES)await page.evaluate(async()=>{
     const oldCK=CK,oldSv=sv,start=custs.length,count=sources.length;

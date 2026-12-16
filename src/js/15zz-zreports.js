@@ -86,7 +86,7 @@ function vReports(){if(PARENT.cust==='reports')PARENT.cust='custs';const ic2=k=>
   /* v124.0: داشبورد و هر گزارش با دسترسی خودش */if(!dash&&!RV.length)return `<div class="rpw"><div class="cgn">${ic('padlock')}<b>گزارشی برای حساب شما باز نیست</b><small>مدیر از «کاربران و دسترسی‌ها» گزارش‌هایی را که می‌بینید روشن می‌کند.</small></div></div>`;
   return `<div class="rpw rdw${RD.re?' noan':''}">${RV.some(z=>z[0]==='hist')?rpDaily():''}${RV.length?'<div class="rdall">گزارش‌ها به تفکیک موضوع</div>':''}${RPG.filter(([g])=>RV.some(z=>z[5]===g)).map(([g,gt])=>`<details class="rqgroup"><summary>${ic2(({a:'user',g:'skBar',s:'inv',x:'gear'})[g])}<b>${gt}</b><small>${fmt(RV.filter(z=>z[5]===g).length)} گزارش</small>${ic('chev')}</summary><div class="eqcard rpq">${EQG(RV.filter(z=>z[5]===g).map(z=>EQT('rpGo',z[3],RPS[z[0]]||z[1],RPTN[z[4]]||'b',` data-k="${z[0]}" title="${esc(z[1]+' · '+z[2])}" aria-label="${esc(z[1])}"`)))}</div></details>`).join('')}${typeof smHubHTML==='function'&&RV.some(z=>z[0]==='sum')?smHubHTML():''}${dash}</div>`}
 ACT.rpGo=d=>{const k=d.k;if(k!=='stkp'&&typeof rpOk==='function'&&!rpOk(k)){toast('دسترسی این گزارش برای حساب شما فعال نیست',true);return}if(k==='stkp'){STK.f='all';STK.q='';meRet='reports';closeSheet();go('stock');return}
-  if(k==='dues'||k==='pickup'){followDay='';RPT.q='';if(k==='dues')dueFilter='all';else pickupView='all'}if(k==='hist'){histTab='ev';go('audit');return}
+  if(k==='dues'||k==='pickup'){followDay='';RPT.q='';if(k==='dues'){dueFilter=dueAsset='all';dueColleagues=false}else pickupView='all'}if(k==='hist'){histTab='ev';go('audit');return}
   if(RPT.k!==k){RPT.s='all';RPT.o='a';RPT.q=''}RPT.k=k;const D=rpDef(k);TITLES.rpt=k==='waitin'?'انتظار واریز':D?D[1]:'گزارش';go('rpt')};
 /* پنجره بازه تاریخ — همان شکل و رفتار «بازه تاریخ» گردش حساب (stmRangeHTML): خلاصه بالا، بازه‌های آماده با تعداد، بازه دلخواه با تقویم */
 const rpCnt=(f,t)=>{const s0=[RPT.f,RPT.t];RPT.f=f;RPT.t=t;let n=0;try{n=rpDocs(1).filter(z=>rpPrim(z.t)).length}catch(_){}RPT.f=s0[0];RPT.t=s0[1];return n};
@@ -105,7 +105,7 @@ ACT.rpAll=()=>{RPT.f='';RPT.t='';RPT.q='';RPT.s='all';render()};
 /* فیلتر — همان پنجره فیلتر حساب‌ها (ردیف‌های cufr با تعداد و تیک) */
 const RPFL={bal:[['s','نمایش',[['all','همه حساب‌های باز','list'],['r','طلبکاریم','debt'],['b','بدهکاریم','debt']]],['o','مرتب‌سازی',[['a','بیشترین مبلغ','sort'],['d','قدیمی‌ترین مانده','clock']]]]};
 function rpFiltHTML(){const F=RPFL[RPT.k]||[],C=rpFCnt();return `<div class="sh-h"><div><b>فیلتر</b><small class="shsub">${esc((rpDef(RPT.k)||[])[1]||'')}</small></div><button class="x" data-act="close" aria-label="بستن">×</button></div><div class="srw">${F.map(([f,t,L])=>`<div class="f6h">${t}</div><div class="cufg2">${L.map(([v,l,i])=>`<button type="button" class="cufr${RPT[f]===v?' on':''}" data-act="rpFS" data-f="${f}" data-v="${v}"><span class="cufi">${ic(i)}</span><span class="tx"><b>${l}</b></span>${f==='s'?`<em>${fmt(C[v]||0)}</em>`:''}<span class="cufc">${ic('check')}</span></button>`).join('')}</div>`).join('')}</div>`}
-const rpFCnt=()=>{const o={all:0,r:0,b:0};if(RPT.k!=='bal')return o;for(const c of CU()){if(c.grp==='بانک'||!cuSeen(c))continue;const b=cuBal(c);if(Math.abs(b.R)<1&&Math.abs(b.G)<0.0005)continue;o.all++;if(b.R<0)o.r++;else if(b.R>0)o.b++}return o};
+const rpFCnt=()=>{const o={all:0,r:0,b:0};if(RPT.k!=='bal')return o;for(const c of CU()){if(c.grp==='بانک'||!cuSeen(c))continue;const b=rpAccountBalance(c,RPC.bal.at);if(Math.abs(b.R)<1&&Math.abs(b.G)<0.0005)continue;o.all++;if(b.R<0)o.r++;else if(b.R>0)o.b++}return o};
 ACT.rpFilt=()=>sheet(rpFiltHTML());
 ACT.rpFS=d=>{RPT[d.f]=d.v;render();if($('sheet')&&!$('ov').classList.contains('hide'))sheetKeep(rpFiltHTML())};
 const rpFN=()=>(RPT.s!=='all'?1:0);
@@ -187,7 +187,7 @@ const rpSw=(on,f,lab,sub)=>rpCk(on,'rpTg',`data-f="${f}"`,lab,sub,null,ic(on?'ch
 const RPSIDE=[['all','همه','هر حسابی، با مانده یا بی‌مانده'],['bal','همه مانده‌دارها',''],['d','بدهکار','هر نوع مانده · طلبکاریم'],['dg','بدهکار طلا','طلبکاریم طلا'],['dr','بدهکار مبلغ','طلبکاریم تومان'],['c','بستانکار','هر نوع مانده · بدهکاریم'],['cg','بستانکار طلا','بدهکاریم طلا'],['cr','بستانکار مبلغ','بدهکاریم تومان']];
 const rpKinds=()=>{xaSync();return [['r','مبلغ (تومان)'],['g','طلا (گرم)'],...Object.keys(XA).map(k=>[k,XA[k].t||k])]};
 function rpCusHTML(){const k=RPT.k,C=rpC(),D=rpDef(k)||[],sec=(t,h)=>`<div class="f6h">${t}</div><div class="cufg2">${h}</div>`;let b='';
-  if(k==='bal'){const G=groupsList(),cnt=rpBalCnt();
+  if(k==='bal'){const G=groupsList().filter(g=>g!=='بانک'),cnt=rpBalCnt();
     b=sec('بدهکار / بستانکار',RPSIDE.map(([v,l,s])=>rpCk(C.side===v,'rpSet',`data-f="side" data-v="${v}"`,l,s,cnt[v]||0)).join(''))
      +sec('نمایش',rpSw(C.sum,'sum','خلاصه','ردیف یک‌خطی به‌جای کارت حساب')+rpSw(C.tol,'tol','با تلورانس','مانده‌های خیلی کم (زیر ۱۰۰ هزار تومان و ۰٫۰۱ گرم) حساب نشود')+rpSw(C.age==='r','ager','محاسبه مدت رأس','میانگین وزنی روزهای مانده باز، نه قدیمی‌ترین سند')+rpSw(C.gage,'gage','محاسبه مدت تسویه طلا','مدت باز بودن مانده طلا هم نوشته شود'))
      +sec('ارز ردیف'+(C.kd.length?' · '+toFa(C.kd.length)+' انتخاب':' · همه'),rpKinds().map(([v,l])=>rpCk(C.kd.includes(v),'rpMul',`data-f="kd" data-v="${esc(v)}"`,esc(l),'',null,ic(v==='r'?'debt':'coin'))).join(''))
@@ -220,21 +220,38 @@ const rpCusRe=()=>{if($('sheet')&&!$('ov').classList.contains('hide')){sheetKeep
 function rpMqBind(){const I=$('rpMq');if(!I)return;I.oninput=()=>{clearTimeout(I._t);I._t=setTimeout(()=>{RPT.mq=I.value;const C=rpC(),M=$('rpMl');if(M)M.innerHTML=rpPickR(C,rpPickL(C))},140)}}
 ACT.rpSet=d=>{rpC()[d.f]=d.v;if(RPC[RPT.k].pr)RPC[RPT.k].pr='c';rpCusRe()};
 ACT.rpTg=d=>{const C=rpC();if(d.f==='ager')C.age=C.age==='r'?'o':'r';else C[d.f]=C[d.f]?0:1;if(C.pr)C.pr='c';rpCusRe()};
-ACT.rpMul=d=>{const C=rpC(),A=C[d.f]||(C[d.f]=[]),v=d.f==='ids'?(isNaN(+d.v)?d.v:+d.v):d.v,i=A.findIndex(x=>String(x)===String(v));if(i<0)A.push(v);else A.splice(i,1);if(C.pr)C.pr='c';if(d.f==='ids'){const S=$('sheet'),b=S&&S.querySelector(`.cufr[data-f="ids"][data-v="${d.v}"]`);if(b){b.classList.toggle('on',i<0);const h=[...S.querySelectorAll('.f6h')].pop();if(h)h.textContent='حساب‌ها'+(A.length?' · '+toFa(A.length)+' انتخاب':'')}return}rpCusRe()};
+ACT.rpMul=d=>{const C=rpC(),A=C[d.f]||(C[d.f]=[]),v=d.f==='ids'?(isNaN(+d.v)?d.v:+d.v):d.v,i=A.findIndex(x=>String(x)===String(v));if(i<0)A.push(v);else A.splice(i,1);if(C.pr)C.pr='c';if(d.f==='ids'&&RPT.k!=='bal'){const S=$('sheet'),b=S&&S.querySelector(`.cufr[data-f="ids"][data-v="${d.v}"]`);if(b){b.classList.toggle('on',i<0);const h=[...S.querySelectorAll('.f6h')].pop();if(h)h.textContent='حساب‌ها'+(A.length?' · '+toFa(A.length)+' انتخاب':'')}return}rpCusRe()};
 ACT.rpCusOk=()=>{closeSheet();render()};
 /* «تا تاریخ» برای مانده‌ها (مانده در پایان یک روز) */
 ACT.rpAt=()=>{const C=rpC();openCal(C.at||todayISO(),iso=>{C.at=iso>=todayISO()?'':iso;render()},{title:'مانده تا تاریخ',sub:'مانده حساب‌ها در پایان این روز',q:[[0,'امروز'],[-1,'دیروز'],[-30,'یک ماه پیش']]})};
 /* ---------- محاسبه مانده تا یک تاریخ و مدت باز بودن ---------- */
 function rpBalAt(c,at){let R=0,G=0;const X={};for(const t of (c.txs||[])){if(!t||t.del||t.draft)continue;if(at&&t.date&&t.date>at)continue;const d=txD(t);R+=d.r||0;G+=d.g||0;for(const k in (d.x||{}))X[k]=(X[k]||0)+(+d.x[k]||0)}return {R:Math.round(R),G:Math.round(G*1000)/1000,X}}
 /* مانده باز هر جنس به روش «اول بیاید، اول تسویه شود» (مثل cuOpenMap) → قدیمی‌ترین تاریخ باز و میانگین وزنی روزها (مدت رأس) */
-function rpOpenQ(c,k,at){const T=(c.txs||[]).filter(t=>t&&!t.del&&!t.draft&&t.date&&(!at||t.date<=at)).sort((a,b)=>String(a.date+(a.at0||a.at||'')).localeCompare(String(b.date+(b.at0||b.at||''))));const Q=[],e=k==='g'?0.0005:1;
-  for(const t of T){const d=txD(t),v=k==='r'?d.r:k==='g'?d.g:(+(d.x||{})[k]||0);if(!v||Math.abs(v)<e)continue;const s=v>0?1:-1;let a=Math.abs(v);while(a>=e&&Q.length&&Q[0].s!==s){const u=Math.min(a,Q[0].a);Q[0].a-=u;a-=u;if(Q[0].a<e)Q.shift()}if(a>=e)Q.push({s,a,d:t.date})}
+// v131.5 خواسته صاحب اپ، مانده و مدت از پرداخت‌های تأییدشده، بدون تغییر دفتر و سند
+function rpAccountBalance(c,at){
+  const b=rpBalAt(c,at);
+  if(!at)return cuViewBal(c,b);
+  const held=cuWait(c).L.reduce((s,o)=>s+(!o.t.date||o.t.date<=at?o.a:0),0);
+  return {...b,R:Math.round(b.R-held)}
+}
+function rpOpenQ(c,k,at){
+  const pending=new Map();
+  if(k==='r')for(const o of cuWait(c).L)pending.set(o.t,(pending.get(o.t)||0)+o.a);
+  const T=(c.txs||[]).filter(t=>t&&!t.del&&!t.draft&&t.date&&(!at||t.date<=at)).sort((a,b)=>String(a.date+(a.at0||a.at||'')).localeCompare(String(b.date+(b.at0||b.at||''))));const Q=[],e=k==='g'?0.0005:1;
+  for(const t of T){const d=txD(t),v=k==='r'?d.r-(pending.get(t)||0):k==='g'?d.g:(+(d.x||{})[k]||0);if(!v||Math.abs(v)<e)continue;const s=v>0?1:-1;let a=Math.abs(v);while(a>=e&&Q.length&&Q[0].s!==s){const u=Math.min(a,Q[0].a);Q[0].a-=u;a-=u;if(Q[0].a<e)Q.shift()}if(a>=e)Q.push({s,a,d:t.date})}
   return Q}
 function rpAge(c,k,at){const Q=rpOpenQ(c,k,at);
   if(!Q.length)return null;const ref=at||todayISO(),days=iso=>Math.max(0,Math.round((new Date(ref+'T12:00:00')-new Date(iso+'T12:00:00'))/864e5)),tot=Q.reduce((x,q)=>x+q.a,0);return {od:Q[0].d,d:days(Q[0].d),r:Math.round(Q.reduce((x,q)=>x+q.a*days(q.d),0)/tot)}}function rpBalOk(side,b,kd,tol){const has=k=>!kd.length||kd.includes(k),eR=tol?100000:1,eG=tol?0.01:0.0005,xs=Object.keys(b.X||{}).filter(k=>has(k)&&Math.abs(b.X[k])>=(tol?1:0.01));
   const r=has('r')&&Math.abs(b.R)>=eR?b.R:0,g=has('g')&&Math.abs(b.G)>=eG?b.G:0,neg=r<0||g<0||xs.some(k=>b.X[k]<0),pos=r>0||g>0||xs.some(k=>b.X[k]>0);
   return side==='all'?true:side==='bal'?(neg||pos):side==='d'?neg:side==='c'?pos:side==='dg'?g<0:side==='cg'?g>0:side==='dr'?r<0:side==='cr'?r>0:true}
-function rpBalCnt(){const C=RPC.bal,o={},ids=C.tab==='p'&&C.ids.length?new Set(C.ids.map(String)):null;const L=CU().filter(c=>c.grp!=='بانک'&&cuSeen(c)&&(ids?ids.has(String(c.id)):(!C.grp.length||C.grp.includes(c.grp||''))));const B=L.map(c=>rpBalAt(c,C.at));RPSIDE.forEach(([v])=>{o[v]=B.filter(b=>rpBalOk(v,b,C.kd,C.tol)).length});return o}
+function rpAccounts(C,custom){
+  const person=custom&&C.tab==='p',ids=person&&C.ids.length?new Set(C.ids.map(String)):null;
+  return CU().filter(c=>c.grp!=='بانک'&&cuSeen(c)&&(ids?ids.has(String(c.id)):(!custom||person||!C.grp.length||C.grp.includes(c.grp||''))))
+}
+function rpBalCnt(){
+  const C=RPC.bal,o={},B=rpAccounts(C,true).map(c=>rpAccountBalance(c,C.at));
+  RPSIDE.forEach(([v])=>{o[v]=B.filter(b=>rpBalOk(v,b,C.kd,C.tol)).length});return o
+}
 
 /* نوار بالای گزارش‌های تنظیم‌دار: جستجو + «به انتخاب خودم» (+ «تا تاریخ» یا «بازه») — همان کادر جستجوی برنامه */
 /* v122.0: دکمه «انتخاب» روشن = تنظیمی غیر از پیش‌فرض داده شده (گزارش‌های بدون حالت آماده) */
@@ -243,22 +260,29 @@ function rpBar2(o){const D=rpDef(RPT.k)||[],C=rpC(),cu=C.pr==='c'||(RPT.k==='moi
   return `<div class="stmbar rpsb"><div class="fsearch stms2">${ic('search')}<input id="rpQ" type="search" enterkeyhint="search" autocomplete="off" placeholder="جستجو در ${esc(D[1]||'گزارش')}…" value="${esc(RPT.q)}">${RPT.q?`<button type="button" class="x" data-act="rpQClr" aria-label="پاک کردن جستجو">×</button>`:''}${o.nf?'':`<button type="button" class="cufbtn${cu?' on':''}" data-act="rpCus" aria-label="به انتخاب خودم">${ic('filter')}<span>${o.cl||'انتخاب'}</span>${RPT.k==='moin'&&C.ids.length?`<em>${toFa(C.ids.length)}</em>`:''}</button>`}${o.at?`<button type="button" class="cufbtn${C.at?' on':''}" data-act="rpAt" aria-label="تا تاریخ">${ic('cal')}<span>${C.at?esc(dates(C.at).fa.replace(/ [۰-۹]{4}$/,'')):'امروز'}</span></button>`:''}${o.per?`<button type="button" class="cufbtn${RPT.f||RPT.t?' on':''}" data-act="rpRange" aria-label="بازه تاریخ">${ic('cal')}<span>${esc(RPT.f||RPT.t?rpPerTx():'بازه')}</span></button>`:''}</div></div>`}
 RPF.bal=function(){xaSync();const C=RPC.bal,at=C.at,pr=C.pr,side=pr==='bad'?'dr':pr==='all'?'bal':C.side,kd=pr==='c'?C.kd:[],tol=pr==='c'?C.tol:0,has=k=>!kd.length||kd.includes(k);
   /* بازبینی گزارش‌ها: (۱) مانده سکه و ارز هم در ردیف می‌آید (حسابی که فقط دلار یا سکه مانده داشت «تسویه» دیده می‌شد)؛ (۲) «ارز ردیف» همان چیزی است که نشان داده، مرتب و جمع زده می‌شود (فقط طلا → تومان نمی‌آید)؛
-     (۳) «بدحساب‌ها» فقط حساب‌های معامله: هزینه، سرمایه، ذوب و حساب داخلی بدحساب نیستند (همان تعریف داشبورد، RDX)؛ (۴) «خلاصه» = ردیف یک‌خطی بدون مدت (این کلید کاری نمی‌کرد)؛ (۵) فهرست بیش از ۴۰۰ حساب با پیام کوتاه می‌شود */
-  const ids=pr==='c'&&C.tab==='p'&&C.ids.length?new Set(C.ids.map(String)):null;
-  let A=[];for(const c of CU()){if(c.grp==='بانک'||!cuSeen(c))continue;if(ids){if(!ids.has(String(c.id)))continue}else if(pr==='c'&&C.grp.length&&!C.grp.includes(c.grp||''))continue;if(pr==='bad'&&RDX.has(c.grp||''))continue;const b=rpBalAt(c,at);if(!rpBalOk(side,b,kd,tol))continue;
+     (۳) «بدحساب‌ها» فقط حساب‌های معامله: هزینه، سرمایه، ذوب و حساب داخلی بدحساب نیستند (همان تعریف داشبورد، RDX)؛ (۴) «خلاصه» = ردیف یک‌خطی بدون مدت (این کلید کاری نمی‌کرد) */
+  let A=[];for(const c of rpAccounts(C,pr==='c')){
+    if(pr==='bad'&&RDX.has(c.grp||''))continue;
+    const b=rpAccountBalance(c,at);
+    if(!rpBalOk(side,b,kd,tol))continue;
+    if(tol){
+      if(Math.abs(b.R)<100000)b.R=0;
+      if(Math.abs(b.G)<0.01)b.G=0;
+      for(const k in b.X)if(Math.abs(b.X[k])<1)delete b.X[k]
+    }
     const ag=has('r')&&Math.abs(b.R)>=1?rpAge(c,'r',at):null,gg=(pr==='c'&&C.gage&&has('g')&&Math.abs(b.G)>=0.0005)?rpAge(c,'g',at):null,d=ag?(pr==='c'&&C.age==='r'?ag.r:ag.d):0;
     if(pr==='bad'&&!(b.R<0&&d>=C.bd))continue;A.push({c,b,R:has('r')?b.R:0,G:has('g')?b.G:0,ag,gg,d})}
   const tr=A.filter(a=>a.R<0),tb=A.filter(a=>a.R>0),sR=tr.reduce((s,a)=>s+a.R,0),sB=tb.reduce((s,a)=>s+a.R,0),sG=A.reduce((s,a)=>s+a.G,0);
   A.sort(pr==='bad'?(x,y)=>y.d-x.d:(x,y)=>Math.abs(y.R)-Math.abs(x.R)||Math.abs(y.G)-Math.abs(x.G));
   const note=a=>[a.ag?(pr==='c'&&C.age==='r'?'مدت رأس '+rpN(a.ag.r)+' روز':'باز از '+dates(a.ag.od).fa+' · '+rpN(a.ag.d)+' روز'):'',a.gg?'طلا '+rpN(pr==='c'&&C.age==='r'?a.gg.r:a.gg.d)+' روز':''].filter(Boolean).join(' · ');
   const sum=pr==='c'&&C.sum;
-  const rows=A.slice(0,400).map((a,i)=>rpRow({av:rpAv(a.c),t:esc(cuName(a.c)),s:sum?'':esc(note(a)),v:((Math.abs(a.R)>=1?rpVal(a.R,'تومان'):'')+(Math.abs(a.G)>=0.0005?rpVal(a.G,'گرم',wFmt):'')+rpXv(a.b.X,has))||'<em class="z"><small>تسویه</small></em>',at:` data-act="rpCu" data-id="${a.c.id}"`})).join('');
+  const rows=A.map((a,i)=>rpRow({av:rpAv(a.c),t:esc(cuName(a.c)),s:sum?'':esc(note(a)),v:((Math.abs(a.R)>=1?rpVal(a.R,'تومان'):'')+(Math.abs(a.G)>=0.0005?rpVal(a.G,'گرم',wFmt):'')+rpXv(a.b.X,has))||'<em class="z"><small>تسویه</small></em>',at:` data-act="rpCu" data-id="${a.c.id}"`})).join('');
   const xs=kd.filter(k=>k!=='r'&&k!=='g').map(k=>{const s=A.reduce((x,a)=>x+(+(a.b.X||{})[k]||0),0);return Math.abs(s)>=0.01?[esc((XA[k]||{}).t||k)+' · خالص',qFmt(Math.abs(s)),rpSide(s),rpSideT(s)]:null}).filter(Boolean);
   const cells=[...(has('r')?[['طلبکاریم · '+rpN(tr.length)+' حساب',fmt(Math.abs(sR)),'r','تومان'],['بدهکاریم · '+rpN(tb.length)+' حساب',fmt(sB),'b','تومان']]:[]),...(has('g')&&Math.abs(sG)>=0.0005?[['طلا · خالص',wFmt(Math.abs(sG))+' گرم',rpSide(sG),rpSideT(sG)]]:[]),...xs];
   return rpBar2({at:1,cl:'انتخاب خودم'})+rpPre([['all','هر چی هست'],['bad','بدحساب‌ها'],['c','به انتخاب خودم']])
    +(pr==='bad'?`<div class="rpnote">${ic('info')} حساب‌هایی که بیش از ${rpN(C.bd)} روز است تومان به ما بدهکارند، از قدیمی‌ترین</div>`:'')
    +(at?`<div class="rpnote">${ic('cal')} مانده‌ها در پایان ${esc(dates(at).fa)}</div>`:'')
-   +(A.length?(cells.length?rpSum(cells):'')+`<div class="rpls">${rows}</div>`+rpTrunc(A.length,400,'حساب','بزرگ‌ترین مانده‌ها آمده؛ با «به انتخاب خودم» فهرست را کوچک‌تر کنید'):rpNone())};
+   +(A.length?(cells.length?rpSum(cells):'')+`<div class="rpls">${rows}</div>`:rpNone())};
 RPF.moin=function(){const C=RPC.moin,[f,t]=rpRange(),L=C.ids.map(id=>custs.find(c=>String(c.id)===String(id)&&!c.del)).filter(Boolean);
   const top=rpBar2({per:1,cl:'حساب‌ها'});if(!L.length)return top+`<div class="rpno"><span class="rpnoi">${ic('user')}</span><b>حسابی انتخاب نشده</b><ul><li>از «حساب‌ها» یک یا چند حساب را انتخاب کنید</li><li>بازه تاریخ را از «بازه» عوض کنید</li></ul><button type="button" class="btn gold" data-act="rpCus">${ic('users')} انتخاب حساب</button></div>`;
   const ff=RPT.f||'',tt=RPT.t||'9999-12-31';let h='';
@@ -339,7 +363,7 @@ function rpExData(){const v=$('view'),W=v&&v.querySelector('.rpp');if(!W)return 
     if(e.matches('.rprw')){const E=vals(e.querySelector('.rpv'));R.push({t:rpTxt(e.querySelector('.rpt>b')),s:rpTxt(e.querySelector('.rpt>small')),v:E.join(' · ')||rpTxt(e.querySelector('.rpv')),e:E});return}
     const tx=e.querySelector('.tx'),am=e.querySelector('.am,.txa,.txv,.v'),cn=tx&&tx.querySelector('em.rpcn'),ti=rpTxt(tx&&tx.querySelector('b')),sm=tx&&tx.querySelector('small')?rpTxt(tx.querySelector('small')):'';R.push({t:cn?rpTxt(cn):ti,s:cn?ti+(sm?' · '+sm:''):sm,v:rpTxt(am)})});
   const period=tab=>followDay?followTitle(RPT.k)+' · '+dates(followDay).fa:dueKinds.find(v=>v[0]===tab)[1];
-  const per=RPT.k==='waitin'?waitLabels[waitView]:RPT.k==='pickup'?period(pickupView):RPT.k==='dues'?period(dueFilter)+(dueAsset==='all'?'':' · '+dueAssets[dueAsset]):(RPT.f||RPT.t)?rpPerTx():'',C=rpC(),at=C&&C.at?'مانده در پایان '+dates(C.at).fa:'',q=clean(RPT.q||'');
+  const per=RPT.k==='waitin'?waitLabels[waitView]:RPT.k==='pickup'?period(pickupView):RPT.k==='dues'?period(dueFilter)+(dueColleagues?' · با همکاران':' · فقط مشتریان')+(dueAsset==='all'?'':' · '+dueAssets[dueAsset]):(RPT.f||RPT.t)?rpPerTx():'',C=rpC(),at=C&&C.at?'مانده در پایان '+dates(C.at).fa:'',q=clean(RPT.q||'');
   return {t:D[1]||'گزارش',d:D[2]||'',per,at,q,qn:q&&all?[shown,all]:null,S,R:R.filter(r=>r.h||r.t||r.v)}}
 const rpFile=X=>('گزارش '+X.t+' '+dates().fa).replace(/[\\/:*?"<>|]/g,'-');
 function rpPdfHTML(X){const n=X.R.filter(r=>!r.h).length;
@@ -372,7 +396,7 @@ function followControls(all,tab,act){
 }
 ACT.followCal=()=>{
   const k=RPT.k;if(!['pickup','dues'].includes(k)||!rpOk(k))return;
-  const rows=k==='pickup'?pickupList():dueList(dueAsset);
+  const rows=k==='pickup'?pickupList():dueList(dueAsset,dueColleagues);
   const marks=new Set(rows.map(a=>a.day).filter(Boolean));
   openCal(followDay||todayISO(),day=>{
     if(RPT.k!==k||!rpOk(k))return;
@@ -397,12 +421,13 @@ function followByDay(rows,row,empty){
     return `<div class="fday followHead ${L[0].kind}"><b>${ic(day?'cal':'clock')}${esc(title)} <small>${fmt(L.length)} حساب</small></b><strong>${sum}</strong></div>`+L.map(row).join('')
   }).join('')+'</div>'
 }
-let dueFilter='all',dueAsset='all';
+// v131.5 خواسته صاحب اپ، امکان دیدن کل طلب از جمله همکارها، با حفظ فهرست پیش‌فرض مشتری
+let dueFilter='all',dueAsset='all',dueColleagues=false;
 const dueAssets={all:'همه',g:'طلا',r:'تومان'};
 function dueInfo(c,b,probe=false,asset='all'){
   if(!c||c.sys||c.del||RDX.has(c.grp)||!cuSeen(c))return null;
   b=b||cuBal(c);
-  const W=cuWait(c),parts={r:b.R-W.v,g:b.G,...b.X},keys=Object.keys(parts).filter(k=>parts[k]<0&&(asset==='all'||k===asset));
+  const W=cuWait(c),parts={r:cuViewBal(c,b).R,g:b.G,...b.X},keys=Object.keys(parts).filter(k=>parts[k]<0&&(asset==='all'||k===asset));
   if(!keys.length)return null;
   let day='';
   const stamp=c.collectBy;
@@ -427,7 +452,7 @@ function dueInfo(c,b,probe=false,asset='all'){
   return {c,parts,keys,day,kind,wait:!!W.v}
 }
 const dueDateText=a=>a.day?(a.kind==='late'?'معوق · ':a.kind==='today'?'امروز · ':'')+dates(a.day).fa:'بدون تاریخ تسویه';
-const dueList=(asset='all')=>CU().filter(followCustomer).map(c=>dueInfo(c,null,false,asset)).filter(Boolean).sort((a,b)=>(a.day||'9999').localeCompare(b.day||'9999')||a.parts.r-b.parts.r);
+const dueList=(asset='all',includeColleagues=false)=>CU().filter(c=>includeColleagues||followCustomer(c)).map(c=>dueInfo(c,null,false,asset)).filter(Boolean).sort((a,b)=>(a.day||'9999').localeCompare(b.day||'9999')||a.parts.r-b.parts.r);
 function dueCard(c,b){
   const a=dueInfo(c,b);if(!a||!can('debt')||(!can('cuEd')&&!a.day))return '';
   return `<div class="duecard ${a.kind}"><button data-act="dueEdit" data-id="${esc(c.id)}">${dateMark(false)}<span><b>${a.day?'تاریخ تسویه طلب':'تعیین تاریخ تسویه'}</b><small>${a.day?esc(dueDateText(a)):'یادآوری برای ماندهٔ این حساب'}</small></span>${ic('chev')}</button>${a.day?`<button data-act="dueIcs" data-id="${esc(c.id)}">${ic('bell')} تقویم گوشی</button>`:''}</div>`
@@ -459,17 +484,19 @@ ACT.dueIcs=d=>{
 };
 RPF.dues=function(){
   xaSync();
-  const all=dueList(dueAsset),A=all.filter(a=>followMatch(a,dueFilter));
+  const all=dueList(dueAsset,dueColleagues),A=all.filter(a=>followMatch(a,dueFilter)),waiting=pendMap();
   const sum=(k,L=A)=>L.reduce((s,a)=>s+Math.max(0,-a.parts[k]),0);
   const dated=A.filter(a=>a.day&&a.parts.g<0);
-  const rows=followByDay(A,a=>rpRow({av:a.keys.includes('g')?'<i class="rpav">'+ic('coin')+'</i>':rpAv(a.c),t:esc(cuName(a.c)),s:`<span class="duewhen">${ic('cal')} ${esc(dueDateText(a))}</span>${a.c.cno?' · کد '+toFa(a.c.cno):''}${a.wait?' · حواله در انتظار تأیید':''}`,v:a.keys.slice().sort((x,y)=>(y==='g')-(x==='g')).map(k=>`<span class="dueamt ${k==='g'?'metal':''}">${rpVal(a.parts[k],esc(k==='r'?'تومان':k==='g'?'گرم':XA[k]?.t||k),k==='r'?fmt:k==='g'?wFmt:qFmt)}</span>`).join(''),cls:'due-'+a.kind+(a.keys.includes('g')?' hasgold':''),at:` data-act="rpCu" data-id="${esc(a.c.id)}"`}), 'در این گروه طلبی ندارید');
+  const rows=followByDay(A,a=>rpRow({av:a.keys.includes('g')?'<i class="rpav">'+ic('coin')+'</i>':rpAv(a.c),t:esc(cuName(a.c)),s:`<span class="duewhen">${ic('cal')} ${esc(dueDateText(a))}</span>${a.c.cno?' · کد '+toFa(a.c.cno):''}${waiting.get(String(a.c.id))?' · حواله در انتظار تأیید':''}`,v:a.keys.slice().sort((x,y)=>(y==='g')-(x==='g')).map(k=>`<span class="dueamt ${k==='g'?'metal':''}">${rpVal(a.parts[k],esc(k==='r'?'تومان':k==='g'?'گرم':XA[k]?.t||k),k==='r'?fmt:k==='g'?wFmt:qFmt)}</span>`).join(''),cls:'due-'+a.kind+(a.keys.includes('g')?' hasgold':''),at:` data-act="rpCu" data-id="${esc(a.c.id)}"`}), 'در این گروه طلبی ندارید');
   const summary=dueAsset!=='all'?followTotals([dueAsset==='r'?['cash','طلب تومانی',fmt(sum('r')),'تومان']:['coin','طلب طلا',wFmt(sum('g')),'گرم'],['user','حساب بدهکار',fmt(A.length),'حساب']]):`<div class="rpsm duebox">
     <div><small>${ic('coin')} طلب طلا</small><b>${wFmt(sum('g'))}</b> <em>گرم</em></div>
     <div><small>${ic('cash')} طلب تومانی</small><b>${fmt(sum('r'))}</b> <em>تومان</em></div>
     <div><small>${ic('cal')} طلای تاریخ‌دار</small><b>${wFmt(sum('g',dated))}</b> <em>گرم</em></div>
     <div><small>حساب بدهکار</small><b>${fmt(A.length)}</b></div></div>`;
-  return summary+`<div class="dueassets">${Object.entries(dueAssets).map(([k,t])=>`<button data-act="dueAsset" data-k="${k}" aria-pressed="${dueAsset===k}">${ic(k==='g'?'coin':k==='r'?'cash':'list')}${t}</button>`).join('')}</div>`+followControls(all,dueFilter,'dueTab')+rows
+  const scope=`<div class="seg rpseg2 rpkx">${['فقط مشتریان','با همکاران'].map((label,i)=>`<button type="button" class="${dueColleagues===!!i?'on':''}" data-act="dueGroup" data-k="${i}" aria-pressed="${dueColleagues===!!i}">${ic(i?'users':'user')}${label}</button>`).join('')}</div>`;
+  return summary+scope+`<div class="dueassets">${Object.entries(dueAssets).map(([k,t])=>`<button data-act="dueAsset" data-k="${k}" aria-pressed="${dueAsset===k}">${ic(k==='g'?'coin':k==='r'?'cash':'list')}${t}</button>`).join('')}</div>`+followControls(all,dueFilter,'dueTab')+rows
 };
+ACT.dueGroup=d=>{dueColleagues=d.k==='1';render()};
 ACT.dueAsset=d=>{dueAsset=d.k;render()};
 ACT.dueTab=d=>{dueFilter=d.k;render()};
 ACT.dueOpen=()=>{if(can('debt')&&rpOk('dues')){dueFilter=dueAsset='all';ACT.rpGo({k:'dues'})}};

@@ -17,10 +17,11 @@ function rdCmp(v,g){v=Math.abs(+v||0);if(g)return v>=1000?[fmt(Math.round(v)),'�
 const rdOne=(v,g)=>{const[a,b]=rdCmp(v,g);return a+' '+b},rdTick=(v,g)=>g?rdFa(v,v<10?1:0)+' گرم':v>=1e9?rdFa(v/1e9,1)+' میلیارد':v>=1e6?rdFa(v/1e6,v>=1e7?0:1)+' م':fmt(Math.round(v));
 const rdDayN=iso=>{const[,m,d]=g2j(iso);return toFa(d)+' '+JM[m-1]},rdSat=iso=>(new Date(iso+'T12:00:00').getDay()+1)%7;
 /* ---- یک بار همه سندها را می‌خواند ---- */
-function rdData(){const sig=Object.values(DVN).join()+'|'+custs.length+'|'+todayISO();if(RDC&&RDC.sig===sig)return RDC;
+// v131.5 خواسته صاحب اپ، مبلغ و تعداد ترازو با فهرست مجاز پس از لمس آن یکسان باشد
+function rdData(){const sig=String(ME?.id)+'|'+Object.values(DVN).join()+'|'+custs.length+'|'+todayISO();if(RDC&&RDC.sig===sig)return RDC;
   const D=[],B={r:{a:0,an:0,b:0,bn:0},g:{a:0,an:0,b:0,bn:0}},AG={r:[0,0,0,0],g:[0,0,0,0]},OLD={r:[],g:[]},bucket=n=>n<=7?0:n<=30?1:n<=90?2:3;
   for(const c of CU()){const bk=c.grp==='بانک';
-    if(!RDX.has(c.grp||'')){const b=cuBal(c),R=Math.round(b.R||0),G=+b.G||0;
+    if(cuSeen(c)&&!RDX.has(c.grp||'')){const b=rpAccountBalance(c,''),R=Math.round(b.R||0),G=+b.G||0;
       if(R<=-1){B.r.a+=-R;B.r.an++}else if(R>=1){B.r.b+=R;B.r.bn++}
       if(G<=-.0005){B.g.a+=-G;B.g.an++}else if(G>=.0005){B.g.b+=G;B.g.bn++}
       /* بازبینی گزارش‌ها: سن طلب‌ها با همان صف «اول بیاید، اول تسویه شود» گزارش «مانده حساب و مدت» (rpOpenQ، روی همه سندها) —
@@ -148,7 +149,7 @@ ACT.rdTb=()=>{RD.tb=RD.tb?0:1;rdFlowRe()};
 ACT.rdSel=d=>rdSelect(+d.i);
 ACT.rdNudge=()=>{rdSpring(RM()?0:(Math.random()<.5?-1:1)*(34+Math.random()*16))};
 ACT.rdDay=()=>{const b=RDS&&RDS.bk[RD.sel];if(!b)return;rpInit();RPT.f=b.f;RPT.t=b.t>todayISO()?todayISO():b.t;ACT.rpGo({k:'day'})};
-ACT.rdSide=d=>{const g=RD.m==='g',C=RPC.bal;C.pr='c';C.side=d.s==='a'?(g?'dg':'dr'):(g?'cg':'cr');C.at='';C.kd=[];C.tol=0;C.grp=[...new Set(CU().filter(c=>!RDX.has(c.grp||'')).map(c=>c.grp||''))];ACT.rpGo({k:'bal'})};
+ACT.rdSide=d=>{const g=RD.m==='g',C=RPC.bal;C.pr='c';C.side=d.s==='a'?(g?'dg':'dr'):(g?'cg':'cr');C.at='';C.kd=[];C.tol=0;C.tab='g';C.ids=[];C.grp=[...new Set(CU().filter(c=>!RDX.has(c.grp||'')).map(c=>c.grp||''))];ACT.rpGo({k:'bal'})};
 ACT.rdBad=()=>{RPC.bal.pr='bad';RPC.bal.at='';ACT.rpGo({k:'bal'})};
 ACT.rdCu=d=>{const c=custs.find(x=>String(x.id)===String(d.id));if(!c)return;ACT.cuOpen({id:c.id});if(cur==='cust')PARENT.cust='reports'};
 ACT.rdGo=d=>{if(d.k==='stock'){ACT.rpGo({k:'stkp'});return}ACT.tab({n:d.k})};
