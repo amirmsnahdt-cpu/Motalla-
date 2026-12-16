@@ -86,6 +86,9 @@ try {
       if(!cuSeen(a)||cuSeen(b)||!groupsList().includes('همکار')||cuAddGs().includes('همکار'))throw Error('peer selection');
       sv=svBlank(b.id);if(svCu())throw Error('hidden peer document');
       sv=svBlank(a.id);if(svCu()!==a)throw Error('selected peer document');
+      // v133.0 خواسته صاحب اپ، کنترل‌های مستقل دیدن و ساخت در پنجرهٔ دسترسی پرسنل
+      const u={id:uid,name:'آزمایشی',perms:['debt','cuEd','x:add.bank']};
+      if(!gacControl(u,'مشتری',true).includes('aria-pressed="true"')||!gacControl(u,'بانک',true).includes('aria-pressed="false"')||!gacControl(u,'همکار',false).includes('aria-pressed="false"'))throw Error('independent access controls');
       ME=prev;gacSet('همکار',uid,true);gacSet('همکار',uid,false);
       if(gacHas(uid,a))throw Error('stale peer grant');
     }finally{ME=prev;sv=keep;if(rec)Object.assign(rec,saved);custs.splice(start);GACM=null;memoClear()}

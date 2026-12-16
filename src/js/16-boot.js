@@ -18,6 +18,8 @@ window.__androidBack=()=>{try{const au=$('auth');if(au&&!au.classList.contains('
   if(typeof lockUI!=='undefined'&&lockUI){const m=lockUI.m;if(m==='unlock')return false;lockKey(m==='pwun'||m==='forgot'?'back':m==='bio'||m==='pwset'?'bioNo':'cancel');return true}
   if(typeof ckBackStep==='function'&&ckBackStep())return true;
   if(typeof CD!=='undefined'&&CD.open&&!CD.sub&&$('ov').classList.contains('hide')){cdClose();return true}/* v101.2: صفحه تنظیمات (کشوی تمام‌عرض) *//* v91.5 تسویه: روش ← نمای کلی ← بستن */
+  // v133.0 خواسته صاحب اپ، برگشت از ریز دسترسی‌ها به فهرست پرسنل یا گروه‌ها
+  if(!$('ov').classList.contains('hide')&&$('sheet').querySelector('.gaHead [data-act=gacReturn]')){ACT.gacReturn();return true}
   if(!$('ov').classList.contains('hide')){ACT.close();return true}
   const pv=$('pv');if(pv&&!pv.classList.contains('hide')){closePrint();return true}
   if(cur==='entry'&&editId){ACT.cancelEdit();return true}
