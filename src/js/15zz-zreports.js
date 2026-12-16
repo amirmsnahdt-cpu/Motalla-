@@ -86,7 +86,7 @@ function vReports(){if(PARENT.cust==='reports')PARENT.cust='custs';const ic2=k=>
   /* v124.0: داشبورد و هر گزارش با دسترسی خودش */if(!dash&&!RV.length)return `<div class="rpw"><div class="cgn">${ic('padlock')}<b>گزارشی برای حساب شما باز نیست</b><small>مدیر از «کاربران و دسترسی‌ها» گزارش‌هایی را که می‌بینید روشن می‌کند.</small></div></div>`;
   return `<div class="rpw rdw${RD.re?' noan':''}">${RV.some(z=>z[0]==='hist')?rpDaily():''}${RV.length?'<div class="rdall">گزارش‌ها به تفکیک موضوع</div>':''}${RPG.filter(([g])=>RV.some(z=>z[5]===g)).map(([g,gt])=>`<details class="rqgroup"><summary>${ic2(({a:'user',g:'skBar',s:'inv',x:'gear'})[g])}<b>${gt}</b><small>${fmt(RV.filter(z=>z[5]===g).length)} گزارش</small>${ic('chev')}</summary><div class="eqcard rpq">${EQG(RV.filter(z=>z[5]===g).map(z=>EQT('rpGo',z[3],RPS[z[0]]||z[1],RPTN[z[4]]||'b',` data-k="${z[0]}" title="${esc(z[1]+' · '+z[2])}" aria-label="${esc(z[1])}"`)))}</div></details>`).join('')}${typeof smHubHTML==='function'&&RV.some(z=>z[0]==='sum')?smHubHTML():''}${dash}</div>`}
 ACT.rpGo=d=>{const k=d.k;if(k!=='stkp'&&typeof rpOk==='function'&&!rpOk(k)){toast('دسترسی این گزارش برای حساب شما فعال نیست',true);return}if(k==='stkp'){STK.f='all';STK.q='';meRet='reports';closeSheet();go('stock');return}
-  if(k==='dues'||k==='pickup'){followDay='';RPT.q='';if(k==='dues'){dueFilter=dueAsset='all';dueColleagues=false}else pickupView='all'}if(k==='hist'){histTab='ev';go('audit');return}
+  if(k==='dues'||k==='pickup'){followDay='';RPT.q='';if(k==='dues'){dueFilter=dueAsset='all';dueColleagues=true}else pickupView='all'}if(k==='hist'){histTab='ev';go('audit');return}
   if(RPT.k!==k){RPT.s='all';RPT.o='a';RPT.q=''}RPT.k=k;const D=rpDef(k);TITLES.rpt=k==='waitin'?'انتظار واریز':D?D[1]:'گزارش';go('rpt')};
 /* پنجره بازه تاریخ — همان شکل و رفتار «بازه تاریخ» گردش حساب (stmRangeHTML): خلاصه بالا، بازه‌های آماده با تعداد، بازه دلخواه با تقویم */
 const rpCnt=(f,t)=>{const s0=[RPT.f,RPT.t];RPT.f=f;RPT.t=t;let n=0;try{n=rpDocs(1).filter(z=>rpPrim(z.t)).length}catch(_){}RPT.f=s0[0];RPT.t=s0[1];return n};
@@ -421,8 +421,8 @@ function followByDay(rows,row,empty){
     return `<div class="fday followHead ${L[0].kind}"><b>${ic(day?'cal':'clock')}${esc(title)} <small>${fmt(L.length)} حساب</small></b><strong>${sum}</strong></div>`+L.map(row).join('')
   }).join('')+'</div>'
 }
-// v131.5 خواسته صاحب اپ، امکان دیدن کل طلب از جمله همکارها، با حفظ فهرست پیش‌فرض مشتری
-let dueFilter='all',dueAsset='all',dueColleagues=false;
+// v131.6 خواسته صاحب اپ، گزارش با کل طلب‌های قابل مشاهده باز شود. «فقط مشتریان» فیلتر اختیاری است.
+let dueFilter='all',dueAsset='all',dueColleagues=true;
 const dueAssets={all:'همه',g:'طلا',r:'تومان'};
 function dueInfo(c,b,probe=false,asset='all'){
   if(!c||c.sys||c.del||RDX.has(c.grp)||!cuSeen(c))return null;
@@ -452,7 +452,7 @@ function dueInfo(c,b,probe=false,asset='all'){
   return {c,parts,keys,day,kind,wait:!!W.v}
 }
 const dueDateText=a=>a.day?(a.kind==='late'?'معوق · ':a.kind==='today'?'امروز · ':'')+dates(a.day).fa:'بدون تاریخ تسویه';
-const dueList=(asset='all',includeColleagues=false)=>CU().filter(c=>includeColleagues||followCustomer(c)).map(c=>dueInfo(c,null,false,asset)).filter(Boolean).sort((a,b)=>(a.day||'9999').localeCompare(b.day||'9999')||a.parts.r-b.parts.r);
+const dueList=(asset='all',includeColleagues=true)=>CU().filter(c=>includeColleagues||followCustomer(c)).map(c=>dueInfo(c,null,false,asset)).filter(Boolean).sort((a,b)=>(a.day||'9999').localeCompare(b.day||'9999')||a.parts.r-b.parts.r);
 function dueCard(c,b){
   const a=dueInfo(c,b);if(!a||!can('debt')||(!can('cuEd')&&!a.day))return '';
   return `<div class="duecard ${a.kind}"><button data-act="dueEdit" data-id="${esc(c.id)}">${dateMark(false)}<span><b>${a.day?'تاریخ تسویه طلب':'تعیین تاریخ تسویه'}</b><small>${a.day?esc(dueDateText(a)):'یادآوری برای ماندهٔ این حساب'}</small></span>${ic('chev')}</button>${a.day?`<button data-act="dueIcs" data-id="${esc(c.id)}">${ic('bell')} تقویم گوشی</button>`:''}</div>`

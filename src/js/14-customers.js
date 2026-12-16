@@ -49,8 +49,13 @@ const bindCust=()=>{stmBind();if(cuCntId===custId)return;cuCntId=custId;requestA
 let cbAct=0,cbLst=0;/* v68.2: cbLst = فهرست حساب‌ها؛ کاشی «در انتظار واریز» زرد و کوچک، زدن = برگشتن با انیمیشن و نشان دادن مبلغ در انتظار *//* v67.7: در صفحه حساب مشتری هر کاشی مانده دکمه «تسویه با سند جدید» است */
 /* v87.6: عدد کوتاه (۲۶ میلیون) برای خط «مسیر پرداخت» در فهرست */
 const fmtShort=n=>{n=Math.round(+n||0);const f=(v,u)=>toFa(String(+v.toFixed(v<10?2:1))).replace('.','٫')+' '+u;return n>=1e9?f(n/1e9,'میلیارد'):n>=1e6?f(n/1e6,'میلیون'):fmt(n)};
-const cbCell=(k,v,i,pw,wp,wa)=>{const act=cbAct&&v&&!wp,pp=k==='r'&&wp&&cbLst?ppParts(v,wp,wa):null;/* v87.7: «مسیر پرداخت» — کاشی دیگر برنمی‌گردد و رنگش عوض نمی‌شود؛ در فهرست یک نوار سه‌رنگ + یک خط زیر عدد */
-  return `<${act?`button type="button" data-act="cuStl" data-k="${k}" data-v="${v}" aria-label="تسویه ${q8K(k)}"`:'span'} class="cbk${act?' stlk':''} k${k==='r'?'r':k==='g'?'g':'x x'+((XA[k]||{}).k==='f'?'f':'c')} ${v<0?'d':v>0?'c':'z'}${pw?' pw':''}${pp?' pp':''}" style="--i:${i}"><span class="cbh"><small>${balKL(k)}</small>${v?`<em>${ourLab(v)}</em>`:''}</span><b${fitS(v?balV(k,v):'۰')}><span class="cbn" data-k="${k}" data-v="${Math.abs(v)}">${v?balV(k,v):'۰'}</span></b>${pp?ppBar(pp)+ppLine(pp):''}${act?'</button>':'</span>'}`};/* v68.4: در صفحه حساب مشتری هم کاشی در انتظار واریز = برگشتن (نه تسویه؛ مبلغ رفته برای واریز) */
+const cbCell=(k,v,i,pw,wp,wa)=>{
+  // v131.6 خواسته صاحب اپ، قاب واریزی به مشتری آبی بماند. وضعیت تأیید و نوار تخصیص مستقل‌اند.
+  const yellow=pw&&!(wp&&v>0);
+  const act=cbAct&&v&&!wp,pp=k==='r'&&wp&&cbLst?ppParts(v,wp,wa):null;
+  // v87.7: «مسیر پرداخت» — کاشی دیگر برنمی‌گردد و رنگش عوض نمی‌شود؛ در فهرست یک نوار سه‌رنگ + یک خط زیر عدد
+  return `<${act?`button type="button" data-act="cuStl" data-k="${k}" data-v="${v}" aria-label="تسویه ${q8K(k)}"`:'span'} class="cbk${act?' stlk':''} k${k==='r'?'r':k==='g'?'g':'x x'+((XA[k]||{}).k==='f'?'f':'c')} ${v<0?'d':v>0?'c':'z'}${yellow?' pw':''}${pp?' pp':''}" style="--i:${i}"><span class="cbh"><small>${balKL(k)}</small>${v?`<em>${ourLab(v)}</em>`:''}</span><b${fitS(v?balV(k,v):'۰')}><span class="cbn" data-k="${k}" data-v="${Math.abs(v)}">${v?balV(k,v):'۰'}</span></b>${pp?ppBar(pp)+ppLine(pp):''}${act?'</button>':'</span>'}`};
+// v68.4: در صفحه حساب مشتری هم کاشی در انتظار واریز = برگشتن (نه تسویه؛ مبلغ رفته برای واریز)
 /* v61.88: pw = جمع تسویه‌های در انتظار تأیید این مشتری → قاب مبلغ زرد (تخصیص داده شده، هنوز کسر نشده) */
 /* v78.5: wa = بخش تخصیص‌شده از wp (زرد)؛ بقیه wp در لیست واریز بدون تخصیص (بنفش کم‌رنگ) */
 function balPills(b,pw,wp,wa){const X=Object.keys(b.X||{}).filter(k=>b.X[k]);if(!b.R&&!b.G&&!X.length&&!pw&&!wp)return `<span class="cbz"><span class="cbzi">${ic('check')}</span><span class="cbzt"><b>حساب تسویه است</b><small>مبلغ و طلا صفر</small></span><em>تسویه</em></span>`;

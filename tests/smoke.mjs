@@ -118,7 +118,20 @@ try {
       eq(cuBal(a).R,0,'posted');eq(cuViewBal(a).R,-229200000,'display');
       eq(rpAccountBalance(a,isoAdd(D,-1)).R,0,'before date');
       eq(rpAccountBalance(a,D).R,-229200000,'on date');
-      eq(dueList('r').length,6,'customers');eq(dueList('r',true).length,7,'customers and colleagues');
+      // v131.6 خواسته صاحب اپ، واریزی با قاب آبی، طلب‌های هر دو گروه و حالت فقط مشتریان
+      eq(dueList('r',false).length,6,'customers');
+      eq(dueList('r').map(a=>a.c.id).sort(),expected.rd.slice().sort(),'default cash receivables');
+      eq(dueList('g').map(a=>a.c.id).sort(),expected.gd.slice().sort(),'default gold receivables');
+      const box=document.createElement('div'),pw=pendMap();
+      const tile=(id,detail=false)=>{
+        const c=CU().find(c=>c.id===id);
+        box.innerHTML=detail?cuBalCard0(cuBal(c),false,null,c):cuRowH(c,cuBal(c),0,pw);
+        return box.querySelector('.cbk.kr')
+      };
+      eq(tile(2002).matches('.c.pp:not(.pw)'),true,'allocated payout');
+      eq(tile(2002,true).matches('.c:not(.pw)'),true,'payout details');
+      eq(tile(1413).matches('.d.pw'),true,'pending receipt');
+      eq(tile(2008).matches('.z.pw'),true,'pending only');
       RPC.bal=RPC0().bal;
       const cnt=rpBalCnt();eq([cnt.dr,cnt.cr,cnt.dg,cnt.cg],[7,3,2,3],'report');
       Object.assign(RPC.bal,{tab:'p',ids:[352],grp:['مشتری']});eq(rpBalCnt().dr,1,'person replaces group');
@@ -251,7 +264,7 @@ try {
       }
       memoClear();
       const test=a=>String(a.c.id).startsWith('follow');
-      for(const rows of [pickupList().filter(test),dueList('r').filter(test)]){
+      for(const rows of [pickupList().filter(test),dueList('r',false).filter(test)]){
         if(rows.length!==4||rows[3].kind!=='none'||rows[2].day!==later||rows.some(a=>a.c.grp==='همکار'))throw Error('customer dates');
         if((followByDay(rows,()=>'', '').match(/fday followHead/g)||[]).length!==3)throw Error('date sections');
         followDay=today;if(rows.filter(a=>followMatch(a,'all')).length!==2)throw Error('exact date');followDay=''
