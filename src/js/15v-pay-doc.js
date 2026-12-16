@@ -146,8 +146,12 @@ function pyInvoiceRest(e,z,t=pyInvoice(z),action=false){
   if(!row||pAmt(row)!==+z.amount)return '';
   const r=Math.round(txD(t).r);
   if(!Number.isFinite(r)||r>0)return '';
-  const next=action&&r<0&&pyCanNext(t)?`<button type="button" class="pyNext" data-act="pyNext" data-e="${esc(e.id)}" data-sid="${esc(z.id)}" data-tx="${esc(t.id)}" data-amount="${-r}">${ic('swap')}حساب دیگر</button>`:'';
-  return `<span class="pyRest${r?' due':''}${next?' hasNext':''}"><span>${ic('inv')}مانده سند ${esc(toFa(t.no||''))}</span><b>${fmt(Math.abs(r))} <small>تومان</small></b>${next}</span>`
+  // v132.0 خواسته صاحب اپ، انتخاب حساب دیگر با کاشی آیکون خود برنامه
+  const next=action&&r<0&&pyCanNext(t)?EQT('pyNext','swap','حساب دیگر','v pyNext',
+    ` data-e="${esc(e.id)}" data-sid="${esc(z.id)}" data-tx="${esc(t.id)}" data-amount="${-r}" aria-label="انتخاب حساب دیگر برای مانده سند ${esc(toFa(t.no||''))}"`):'';
+  const title='مانده سند '+esc(toFa(t.no||''));
+  const label=next?`${ic('inv')}<span>${title}</span>`:`<span>${ic('inv')}${title}</span>`;
+  return `<span class="pyRest${r?' due':''}${next?' hasNext':''}">${label}<b>${fmt(Math.abs(r))} <small>تومان</small></b>${next}</span>`
 }
 // v131.9 خواسته صاحب اپ، حساب دیگری برای ماندهٔ همین سند با حفظ ردیف و رسید اول
 const pyCanNext=t=>can('docEd')&&can('debt')&&!t.legacy&&!t.lk&&!t.bd&&!t.bl&&!t.pd&&!t.gc;
@@ -209,7 +213,17 @@ function entPay(x){const F=famOf(x),e=entries.find(z=>z.id===x.id)||x,S=e.settle
   const DP=depDocPay(x),dp=DP?DP.paid:0,T2=tot+dp;
   const pc=v=>T2?Math.max(0,Math.min(100,v/T2*100)).toFixed(2)+'%':'0%';
   const cuRow=(z,i)=>{const w=z.st==='wait',n=stImgs(z).length,t=pyInvoice(z),rest=pyInvoiceRest(e,z,t,true),dt=t?invTitle(t):'',sub=[rest?'':dt||'',!dt&&z.cuId?'حساب مشتری':!dt?'بدون حساب':'',z.tn?'پیگیری '+esc(toFa(z.tn)):''].filter(Boolean).join(' · ');
-    return swW(`<div class="py7r${rest?' withRest':''} ${w?'w':'k'}${pyFlash!=null&&String(pyFlash)===String(z.id)?' nw':''}"><button class="py7b" data-act="pyOpen" data-i="${i}" aria-label="${z.byInv?'دیدن سند ':''}${esc(z.name||'')}">${(bc=>bc?`<span class="py7a bk">${bkAvH(bc)||ic('bank')}</span>`:`<span class="py7a">${esc(userInit(z.name||'؟'))}</span>`)(stlBkC(z))}<span class="tx"><b>${esc(z.name||'—')}</b><small>${sub}</small></span><span class="py7v">${stlBkC(z)?'<em class="py9t b">بانک</em>':'<em class="py9t c">مشتری</em>'}<b>${fmt(z.amount)}<i>تومان</i></b><small>${w?'در انتظار تأیید':'تأیید شد'}</small></span></button>${n||can('track')?`<button class="py7c${n?' on':''}" data-act="galSt" data-i="${i}" aria-label="رسیدهای تسویه">${ic(n?'cam':'plus')}${n>1?`<em>${toFa(n)}</em>`:''}</button>`:''}${rest}</div>`,
+    // v132.0 خواسته صاحب اپ، مبلغ پرداخت و مانده در دو ردیف با آیکون رسید و حواله
+    const receipt=n||can('track'),bc=stlBkC(z);
+    const avatar=bc?`<span class="py7a bk">${bkAvH(bc)||ic('bank')}</span>`:`<span class="py7a">${esc(userInit(z.name||'؟'))}</span>`;
+    const tag=bc?'<em class="py9t b">بانک</em>':'<em class="py9t c">مشتری</em>';
+    const amount=`<b>${fmt(z.amount)}<i>تومان</i></b>`;
+    const state=`<small>${rest?ic(w?'clock':'check'):''}${w?'در انتظار تأیید':'تأیید شد'}</small>`;
+    const customer=`${avatar}<span class="tx"><b>${esc(z.name||'—')}</b><small>${sub}</small></span><span class="py7v">${tag}${rest?state+amount:amount+state}</span>`;
+    const gallery=!receipt?'':rest?EQT('galSt','cam',n?'رسیدها':'ثبت رسید','b pyReceipt',
+      ` data-i="${i}" aria-label="${n?fmt(n)+' رسید تسویه':'ثبت رسید تسویه'}"`,'',n?fmt(n):'')
+      :`<button class="py7c${n?' on':''}" data-act="galSt" data-i="${i}" aria-label="رسیدهای تسویه">${ic(n?'cam':'plus')}${n>1?`<em>${toFa(n)}</em>`:''}</button>`;
+    return swW(`<div class="py7r${rest?' withRest':''} ${w?'w':'k'}${pyFlash!=null&&String(pyFlash)===String(z.id)?' nw':''}"><button class="py7b" data-act="pyOpen" data-i="${i}" aria-label="${z.byInv?'دیدن سند ':''}${esc(z.name||'')}">${customer}</button>${gallery}${rest}</div>`,
       {r:[...(ed&&w?[['stlOk','تأیید','check','#178049']]:ed?[['stlUnok','لغو تأیید','undo','#6b7385']]:[]),['pyCp','کپی','copy','#b8862b']],l:ed?[...(w?[['stlAmtEd','ویرایش مبلغ','edit','#3b6fd6']]:[]),['stlDelI',w?'رد':'حذف',w?'undo':'trash','#d23c48']]:[],data:{i,k:'c',e:x.id}})};
   /* v69.6 (خواسته صاحب اپ: «همه نحوه تسویه‌ها در یک لیست، ولی نوعشان جدا؛ واریزی دو بار نخورد»):
      یک فهرست برای همه: تسویه از مشتری، هر بخش واریز بانکی (ارسال‌شده یا نه) و مانده. کارت جدای «واریز بانکی» دیگر نیست.

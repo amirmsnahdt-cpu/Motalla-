@@ -79,6 +79,8 @@ try {
       c.txs.push({id:951,type:'sell',amount:7500000,date:D});
       z.imgs=['first','second','third'];
       const before=JSON.stringify([e,c]),row=html();
+      // v132.0 خواسته صاحب اپ، دو کاشی مستقل برای رسید و ماندهٔ همان سند
+      ok(row?.querySelector('.eqt[data-act="pyNext"] i svg')&&box.querySelector('.eqt[data-act="galSt"] .eqb')?.textContent===fmt(3),'payment icons');
       ok(row?.textContent.includes(fmt(110000000))&&row.textContent.includes(toFa(t.no)),'invoice amount');
       ok(box.querySelector('.py7r.b .py7v')?.textContent.includes(fmt(407000000)),'bank share');
       GAL={k:'st',eid:e.id,sid:z.id};
@@ -86,7 +88,7 @@ try {
       ok(box.querySelector('.pyRest b')?.textContent===row.querySelector('b').textContent,'gallery balance');
       ok(JSON.stringify([e,c])===before,'gallery mutated payment');
       z.st='ok';z.imgs=[];ok(html()?.textContent.includes(fmt(110000000)),'approval counted twice');
-      t.pays.push({m:'cash',amount:110000000});ok(html()?.querySelector('b')?.textContent.startsWith(fmt(0)),'paid in full');t.pays.pop();
+      t.pays.push({m:'cash',amount:110000000});ok(html()?.querySelector('b')?.textContent.startsWith(fmt(0))&&!box.querySelector('.pyNext'),'paid in full');t.pays.pop();
       t.gc={r:40000000};ok(html()?.textContent.includes(fmt(70000000)),'conversion');delete t.gc;
       t.del=true;ok(!html(),'deleted document');delete t.del;
       ok(!pyInvoiceRest(e,{...z,id:12})&&!pyInvoiceRest(e,{...z,byInv:null}),'wrong link');
