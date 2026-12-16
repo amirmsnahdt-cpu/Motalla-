@@ -11,7 +11,8 @@ const ckAcct=()=>!!(sv&&svCu()&&!sv.items.length&&!(sv.xr||[]).length);
    مانده قبلی تا وقتی سند هنوز تسویه نشده دست‌نخورده است؛ اگر دریافت/پرداخت از سند گذشت، اضافه‌اش از قبلی کم می‌شود */
 const ckTg=()=>{const t=CK&&CK.tg;if(!svCu())return 'd';if(ckAcct())return t==='p'?'p':'f';return t==='p'||t==='f'?t:'d'};
 function ckPrev(){const r=svBalL().find(z=>z[0]==='r')||['r',0,0,0],Y=sv.pays.reduce((s,p)=>s+pAmt(p),0),G=r[2]-Y;return G&&r[2]&&Math.sign(G)===Math.sign(r[2])?-r[1]:-r[3]}
-const ckRest=()=>{const t=ckTg();return t==='p'?ckPrev():t==='f'?-svRBal():svTot().rest};
+// v132.7 خواسته صاحب اپ، دستگاه در مسیر حساب دیگر فقط ماندهٔ تخصیص را پیشنهاد می‌دهد.
+const ckRest=()=>{if(CK?.next)return CK.next.amount;const t=ckTg();return t==='p'?ckPrev():t==='f'?-svRBal():svTot().rest};
 const ckOut=()=>ckRest()<0;
 /* v118.4 (خواسته صاحب اپ: «در نقدی تیکی که از همین قسمت دریافت یا پرداخت زد»): جهت نقدی را کاربر می‌تواند برعکس کند (CK.cd = 'i' دریافت / 'o' پرداخت)؛
    بدون انتخاب همان جهت مانده سند (ckOut). جهت هر دستگاه = ckDevOut؛ رنگ کادر دستگاه = ckTone (آبی دریافت، قرمز پرداخت، سبز وقتی همین مبلغ سند را تسویه می‌کند) */
@@ -171,7 +172,7 @@ const ckAIn=cls=>`<input id="ckA" class="ltr ${cls||''}" readonly inputmode="non
 /* v91.8 (خواسته صاحب اپ: «نقدی و حواله هم مثل کارتخوان ثابت، کامپکت و درست؛ کادر مبلغ متوازن»): یک صفحه‌کلید برای همه (همان چیدمان پوز: سه ستون عدد + ستون رنگی
    انصراف/پاک/تأیید) و یک کادر مبلغ وسط‌چین (برچسب بالا، عدد وسط، «کل مانده/نصف» زیرش؛ واحد کنار عدد نیست تا عدد از وسط بیرون نرود) */
 function ckKeys(cls,dot){const k=(v,t,c)=>`<button type="button" class="ckk ptm-k${c?' '+c:''}" ${v==='ok'||v==='x'?'data-act="ckK" ':'data-ck="1" '}data-k="${v}">${t}</button>`;
-  return `<div class="ptm-keys${cls?' '+cls:''}">${['1','2','3'].map(d=>k(d,toFa(d))).join('')}${k('x','<i>✕</i><span>انصراف</span>','kr')}${['4','5','6'].map(d=>k(d,toFa(d))).join('')}${k('c','<i>‹</i><span>پاک</span>','ky')}${['7','8','9'].map(d=>k(d,toFa(d))).join('')}${/* v120.4: عکس اجباری = کلید سبز «عکس و ثبت» (15zz-zzzh) */bphCkNeed()?bphCkKeyH():k('ok','<i>○</i><span>تأیید</span>','kg')}${dot?k('.','.','z3 dot'):k('000','۰۰۰','z3')}${k('0','۰')}${k('bs',ic('back').replace('class="i"','class="i bsk"'),'bs')}</div>`}
+  return `<div class="ptm-keys${cls?' '+cls:''}">${['1','2','3'].map(d=>k(d,toFa(d))).join('')}${k('x','<i>✕</i><span>انصراف</span>','kr')}${['4','5','6'].map(d=>k(d,toFa(d))).join('')}${k('c','<i>‹</i><span>پاک</span>','ky')}${['7','8','9'].map(d=>k(d,toFa(d))).join('')}${/* v120.4: عکس اجباری = کلید سبز «عکس و ثبت» (15zz-zzzh) */bphCkNeed()?bphCkKeyH():k('ok','<i>○</i><span>'+(CK.next?'ثبت سند':'تأیید')+'</span>','kg')}${dot?k('.','.','z3 dot'):k('000','۰۰۰','z3')}${k('0','۰')}${k('bs',ic('back').replace('class="i"','class="i bsk"'),'bs')}</div>`}
 /* v91.5 (خواسته صاحب اپ: «با انیمیشن نشان بده داری آن عملیات را انجام می‌دهی»): نوار مسیر پول بالای فرم — از چه کسی/کجا به کجا، با نقطه‌های روان روی خط */
 /* v91.8: جهت درست — مبدأ سمت راست، مقصد سمت چپ، نقطه‌ها از راست به چپ (دریافت: مشتری ← بانک/صندوق؛ پرداخت: بانک/صندوق ← مشتری) */
 /* v100.4: سرتیتر همه دستگاه‌ها (کارتخوان، حواله بانک، نقدی، حواله به مشتری) */
@@ -179,14 +180,14 @@ const ckSelNm=()=>{const s0=CK.sel;if(!s0)return '';return s0.k==='nm'?s0.n:s0.k
 const ckPosHead=()=>{const m=CK.m,out=ckOut(),sig='<span class="ptm-sig"><i></i><i></i><i></i><i></i></span>';
   if(/^xq:/.test(m)){const k=m.slice(3),A=XA[k]||{t:k,u:'عدد'},v=ckXv(k);return `<span class="ckbi g">${ic(/USD|EUR|AED/.test(k)?'usd':'coin')}</span><span class="tx"><b>${esc(A.t)}</b><small>مانده ${qFmt(Math.abs(v))} ${esc(A.u||'عدد')} · ${v>0?'طلبکاریم':'بدهکاریم'}</small></span>`}
   if(m==='cash'){const co=ckCashOut();return `<span class="ckbi g">${ic('cash')}</span><span class="tx"><b>صندوق مغازه</b><small>${co?'پرداخت نقدی به مشتری':'دریافت نقدی از مشتری'}</small></span>${ckCdH()}`}
-  if(m==='dep'||m==='cust'){const s0=CK.sel;if(!s0&&CK.next)return `<span class="ckbi">${ic('swap')}</span><span class="tx"><b>انتخاب حساب دیگر</b><small>مانده سند ${fmt(CK.next.amount)} تومان</small></span>`;
+  if(m==='dep'||m==='cust'){const s0=CK.sel;if(!s0&&CK.next)return `<span class="ckbi">${ic('swap')}</span><span class="tx"><b>انتخاب حساب دیگر</b><small>مانده تخصیص ${fmt(CK.next.amount)} تومان</small></span>`;
     if(!s0)return `<span class="ckbi">${ic('user')}</span><span class="tx"><b>${out?'به حساب چه کسی؟':'به حساب چه کسی پرداخت کرده؟'}</b><small>شخص را از فهرست انتخاب کنید</small></span>`;
     const n=ckSelNm(),cap=ckSelCap(),sub=s0.k==='nm'?'ثبت دستی · بدون حساب':out?(()=>{const c=s0.k==='cu'&&CU().find(z=>String(z.id)===String(s0.id)),r=c?Math.round(cuBal(c).R||0):0;return r<0?'به ما بدهکار است '+fmt(-r):r>0?'بدهکاریم '+fmt(r)+' · به حسابش می‌رود':'مبلغ به حساب این مشتری می‌رود'})():s0.k==='dep'?'واریزی ارسال‌نشده · مانده '+fmt(cap):'بدهکاریم '+fmt(cap);
     const ibt=s0.k==='cu'&&typeof cuIbTx==='function'?cuIbTx(CU().find(q=>String(q.id)===String(s0.id)),1):s0.k==='dep'?(e=>e&&e.iban?[ibanBank(e.iban)||'','…'+toFa(String(e.iban).slice(-4)),holdOf(e)||clean(e.name||'')].filter(Boolean).join(' · '):'')(entries.find(q=>'d'+q.id===String(s0.id)||String(q.id)===String(s0.id))):'';
     /* v121.0: بانک و شبا در نوار جدا زیر سرتیتر (ckSelIbH)؛ این‌جا فقط وقتی آن نوار نیست */const hasIb=typeof ckSelIbH==='function'&&!!ckSelIbH();
     return `<span class="ckbi pa">${esc(userInit(n||'؟'))}</span><span class="tx"><b>${esc(n)}</b><small>${sub}</small>${ibt&&!hasIb?`<small class="s3">${ic('bank')}${esc(ibt)}</small>`:''}</span><span class="ptm-chg">تغییر شخص${ic('back').replace('class="i"','class="i ptmcv"')}</span>`}
   const z=ckBkL().find(o=>String(o.id)===String(CK.srcId));
-  if(!z&&CK.next&&m==='hav')return `<span class="ckbi">${ic('bank')}</span><span class="tx"><b>انتخاب بانک مغازه</b><small>مانده سند ${fmt(CK.next.amount)} تومان</small></span><span class="ptm-chg">${CK.pb?'بستن':'انتخاب'}${ic('back')}</span>`;
+  if(!z&&CK.next&&m==='hav')return `<span class="ckbi">${ic('bank')}</span><span class="tx"><b>انتخاب بانک مغازه</b><small>مانده تخصیص ${fmt(CK.next.amount)} تومان</small></span><span class="ptm-chg">${CK.pb?'بستن':'انتخاب'}${ic('back')}</span>`;
   return `${z?(bkAvH(z)||`<span class="ckbi">${ic('bank')}</span>`):`<span class="ckbi">${ic('card')}</span>`}<span class="tx"><b>${z?esc(cuName(z)):'کارتخوان'}</b><small>${m==='pos'?'پایانه فروش':out?'حواله از این حساب':'حواله به این حساب'}</small></span><span class="ptm-chg">${CK.pb?'بستن':'تغییر بانک'}${ic('back').replace('class="i"','class="i ptmcv"')}</span>${m==='pos'?sig:''}`};
 /* v98.9 (خواسته صاحب اپ: «پنجره کارتخوان‌ها در خود بانک باشد؛ با زدنش لیست بانک‌ها را بیاورد»): ردیف چیپ بانک‌ها بالای دستگاه برداشته شد؛ سرتیتر خود دستگاه (نام و نشان بانک) دکمه است
    (ACT.ckPosBk، CK.pb) و فهرست بانک‌ها روی صفحه همان دستگاه باز می‌شود (جای صفحه نمایش و دکمه‌ها): هر بانک با نشان و مانده، انتخاب‌شده بالا؛ آخرش «جستجو / حساب بانکی تازه» */
@@ -380,7 +381,7 @@ function ckHTML(){if(CK&&CK.m==='amn')return amnCkPage();/* v126.9 صفحه ام
     const pm=false,fx=pz;
     return `<div class="ckw ckfo m-${CK.m}${CK.pl?' pl':''}${pz?' cpos':''}${pm?' cpay':''}${fx?' fix':''}"><div class="sh-h"><button type="button" class="shbk" data-act="ckM" data-m="" aria-label="برگشت به تسویه">${ic('back')}</button><div><b>${Tm[1]}</b><small class="shsub">${esc(c?cuName(c):'')}</small></div><button class="x" data-act="close" aria-label="بستن">×</button></div>
     ${pz||pm?'':`<div class="ckrm ${r>0?'d':r<0?'c':'z'}"><small>${TL} · ${r>0?'طلبکاریم':r<0?'بدهکاریم':'تسویه'}</small><b><span id="ckRn" data-v="${Math.abs(r)}">${fmt(Math.abs(r))}</span><i>تومان</i></b></div>`}
-    ${ckForm()}${ok?`<button class="xgo" data-act="ckAdd">${/* v120.4 */bphCkNeed()?ic('cam')+(bphCkFin()?' عکس و ثبت':' عکس رسید'):ic('check')+' افزودن'}</button>`:''}</div>`}
+    ${ckForm()}${ok?`<button class="xgo" data-act="ckAdd">${/* v120.4 */bphCkNeed()?ic('cam')+(bphCkFin()?' عکس و ثبت':' عکس رسید'):ic('check')+(CK.next?' ثبت سند':' افزودن')}</button>`:''}</div>`}
   /* v101.2 (خواسته صاحب اپ: «مانده‌ها بهتر مشخص باشد؛ این قسمت یک پلتفرم ثابت باشد؛ لیست حواله‌ها و دریافتی‌ها این‌جا نخورد، اگر واریزی و کارتخوانی خورد
      خیلی کامپکت باشد و مانده را نشان بدهد؛ دکمه‌ها سه‌بعدی‌تر با انیمیشن زدن»): نمای کلی تسویه = صفحه ثابت (بدون اسکرول کل پنجره) —
      ۱) کارت رنگی مانده (قرمز طلبکاریم / آبی بدهکاریم / سبز تسویه / کهربایی رفته برای واریز) با عدد بزرگ و سه دکمه قبلی · این سند · نهایی داخل خود کارت،
@@ -424,7 +425,7 @@ ACT.ckM=d=>{ckRead();const m=d.m||'';/* v126.9 امانت نزد مغازه */if
   if(m==='rg'&&!sv.rate){toast('اول مظنه یا نرخ گرم را بالای سند بزنید',true);return}
   const tg=CK&&CK.tg;CK={m,tg,amount:m==='gx'||m==='bfix'?0:ckLeft(),q:'',pg:m==='rg'?sv.rate:'',pre:1,st:0};if(m==='gx'){CK.w='';CK.ay='';CK.gr='';CK.gv=''}if(m==='rg'){CK.amount='';CK.pg='';CK.rw=''}if(m==='pos'||m==='hav'){const L=bkCus().filter(c=>String(c.id)!==String(sv.cuId)),last=ls.get('m_bk_cu',''),s0=L.find(c=>String(c.id)===String(last));CK.srcId=((s0||L[0]||{}).id);if(CK.srcId==null)CK.srcId='';if(m==='hav'&&s0)CK.pk=1}
   if(d.next&&typeof d.next==='object'){
-    CK.next=d.next;
+    CK.next=d.next;CK.amount=d.next.amount;
     if(m==='hav'){CK.pk=0;CK.pb=1;CK.srcId=''}
   }
   /* v100.8: فهرست اشخاص بدون پریدن کیبورد باز می‌شود (جستجو فقط با زدن خودش) */
@@ -465,7 +466,7 @@ ACT.ckAdd=()=>{ckRead();CKMSG=null;if(CK.m==='rg'){if(CK.amount===''||CK.amount=
     if(m==='dep'){const s=CK.sel;if(!s){toast('یکی از فهرست را انتخاب کنید',true);return}
       if(s.k==='nm'){if(bphCkGate())return;sv.pays.push({m:'nm',amount:a,cuName:s.n})}else if(s.k==='cu'){const c=CU().find(z=>String(z.id)===String(s.id));if(!c)return;const S=oweSplit(c,a);if(S.rest>0){toast('بیشتر از بدهی ما به «'+cuName(c)+'» است ('+fmt(a-S.rest)+')'+(cuDepPend(c)?'؛ بخشی از طلبش واریزی ارسال‌شده به بانک است':''),true);return}if(bphCkGate())return;S.R.forEach(p=>sv.pays.push(p));{const q=S.R.find(p=>p.m==='cust'),q2=S.R.find(p=>p.m==='dep');if(q)CKMSG={py:sv.cuId,rc:c.id,a:Math.abs(pAmt(q))};else if(q2)CKMSG={py:sv.cuId,e:q2.entId,a:Math.abs(pAmt(q2))}}if(S.R.length>1||S.R[0].m==='dep')toast('حواله '+(S.R.some(p=>p.m==='cust')?'اول از طلب آزاد، بقیه ':'')+'روی واریزی «'+cuName(c)+'» نشست تا دوباره از بانک پرداخت نشود')}
       else{const x=validated().find(z=>String(z.id)===String(s.id));if(!x)return;const av=depAvail(x)-ckUsedDep(x.id);if(a>av){toast('بیشتر از مانده واریزی «'+fullName(x)+'» است ('+fmt(av)+')',true);return}if(bphCkGate())return;sv.pays.push({m:'dep',amount:a,entId:x.id,entName:fullName(x)});CKMSG={py:sv.cuId,e:x.id,a}}}}
-  if(BPHDRY)return;ckPhPut(n0);ckOkrPut(n0);CK={m:''};ckBackToDoc()};
+  if(BPHDRY)return;ckPhPut(n0);ckOkrPut(n0);if(CK.next)return pyNextSave();CK={m:''};ckBackToDoc()};
 /* v61.32: بعد از افزودن هر دریافت/پرداخت در تسویه، پنجره بسته می‌شود و سند با ردیف تازه و مانده تازه دیده می‌شود */
 function ckBackToDoc(){if(ckFin){ckFin=0;svKeep();closeSheet();setTimeout(()=>{if(cur==='sell'){if(typeof svFinish==='function')svFinish();else back()}},60);return}svKeep();closeSheet();svAdd=-1;svRe();setTimeout(()=>{const r=document.querySelector('#svRows .d6r:last-child');if(r&&r.scrollIntoView)r.scrollIntoView({behavior:RM()?'auto':'smooth',block:'center'});if(r&&!RM()&&r.animate)r.animate([{background:'color-mix(in srgb,var(--blu) 14%,transparent)'},{background:'transparent'}],{duration:900,easing:'ease-out'})},120);
   const r=ckRest(),mt=r?('ردیف به سند اضافه شد · مانده '+fmt(Math.abs(r))):(ckAcct()?'حساب تسویه شد ✓':'سند تسویه شد ✓'),M=CKMSG;CKMSG=null;
@@ -492,6 +493,8 @@ function ckDepApply(c,t,now,old,also){let n=0;const T=new Set(also||[]);for(cons
   const K=[...new Set([...xrPh(p),...(o?stImgs(o):[])])];if(K.length){p.imgs=K;p.img=K[0]}
   /* v121.1: ردیفی که در سند تأیید شده (p.okAt) تسویه تازه‌اش «تأیید شده» است؛ تسویه موجود وضع خودش را نگه می‌دارد (لغو تأیید در صفحه واریزی برنمی‌گردد) */
   const z={id:o?o.id:nid++,st:o?o.st:p.okAt?'ok':'wait',name:cuName(c),phone:c.phone||'',inv:String(t.no),amount:pAmt(p),tn:(o&&o.tn)||p.tn||'',note:'سند فروش '+toFa(t.no),cuId:c.id,byInv:{cu:c.id,tx:t.id},date:t.date,at:now,by:who(),...(K.length?{imgs:K,img:K[0]}:{}),...(o&&o.okAt?{okAt:o.okAt,okBy:o.okBy}:!o&&p.okAt?{okAt:p.okAt,okBy:p.okBy}:{})};
+  // v132.7 مبلغ اولین تخصیص در ویرایش‌های بعدی و جابه‌جایی ردیف حفظ می‌شود.
+  if(o&&!p.allocFrom&&(o.allocBase||+o.amount!==+z.amount))p.allocBase=z.allocBase=+(o.allocBase||o.amount);
   if(o&&+o.amount!==+z.amount){z.edAt=now;z.edBy=who()}
   else if(o?.edAt){z.edAt=o.edAt;z.edBy=o.edBy}
   e.settles=(e.settles||[]).concat([z]);e.updatedAt=now;e.updatedBy=who();p.stlId=z.id;T.add(e);n++}T.forEach(e=>stlSync(e));if(n||T.size)saveE();return n}

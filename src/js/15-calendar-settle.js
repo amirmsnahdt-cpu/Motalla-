@@ -151,7 +151,8 @@ function stlSync(e){const st=stlSum(e);let tot=+e.amount||0,raw=tot-st,rem=Math.
     else if(raw<sent){const k=depRemTake(e,sent-raw);if(k){e.amount=tot=tot+k;rem=Math.max(0,tot-st);ch=-k}}}
   else if(raw<0){const k=depRemTake(e,-raw);if(k){e.amount=tot=tot+k;rem=Math.max(0,tot-st);ch=-k}}/* تسویه‌ها از مبلغ خود واریزی بیشتر شده و مانده آزاد هست */
   batches.forEach(b=>b.items.forEach(it=>{if(it.id===e.id){it.amount=rem;it.settled=st;it.settles=e.settles;it.total=tot}}));saveB();if(ch){alloc=null;saveE()}return ch}
-ACT.stlOpen=d=>{const x=stlE();if(!x)return;const z=(x.settles||[])[+d.i];if(!z)return;stl={...z,i:+d.i,q:z.cuId?'':z.name,newName:!z.cuId&&!!z.name};sheet(stlHTML());stlBind();phPaint($('sheet'))};
+// v132.7 خواسته صاحب اپ، تسویهٔ سنددار فقط با ویرایش هم‌زمان سند و تخصیص عوض شود.
+ACT.stlOpen=d=>{const x=stlE();if(!x)return;const z=(x.settles||[])[+d.i];if(!z)return;if(z.byInv)return ACT.stlAmtEd({e:x.id,i:d.i});stl={...z,i:+d.i,q:z.cuId?'':z.name,newName:!z.cuId&&!!z.name};sheet(stlHTML());stlBind();phPaint($('sheet'))};
 ACT.stlCu=d=>{stlRead();const clr=!d.id;if(d.id==='new'){stl.cuId='';stl.name=clean(stl.q||'');stl.newName=true}else if(clr){stl.cuId='';stl.name='';stl.q='';stl.newName=false}else{const c=custs.find(z=>String(z.id)===String(d.id));if(c){stl.cuId=c.id;stl.name=cuName(c);stl.newName=false;if(!stl.phone)stl.phone=c.phone||''}}stlRe(clr?-1:1);if(clr)setTimeout(()=>{const Q=$('stQ');if(Q){stl.open=1;const c2=$('stCs');if(c2){c2.innerHTML=stlChips();phPaint(c2)}}},60)};
 ACT.stlImg=async()=>{const k=stl&&stl.img;if(!k)return;const v=await imgGet(k);if(!v){toast('عکس پیدا نشد',true);return}sheet(`<div class="sh-h"><b>رسید ${esc(stl.name||'')}</b><button class="x" data-act="stlBack">×</button></div><img src="${v}" class="rcpt" style="max-height:70vh" alt="رسید">`)};
 ACT.stlBack=()=>{sheet(stlHTML());stlBind();phPaint($('sheet'))};

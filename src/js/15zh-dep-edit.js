@@ -12,19 +12,29 @@ ACT.pkDate=d=>{const r=entries.find(z=>String(z.id)===String(d.id));if(!r||r.sen
 /* v90.9: نام این کار stlAmtEd شد — قبلاً هم‌نام دکمه‌های «کل مانده / طلب ما» پنجره تسویه (ACT.stlAmt) بود و آن دکمه‌ها را از کار انداخته بود.
    سقف مبلغ = مبلغ فعلی + جای خالی (stlRoom)؛ کمتر شدن روی واریز بانکیِ ثبت‌شده «مانده» می‌سازد (stlSync) */
 ACT.stlAmtEd=d=>{const e=entries.find(z=>String(z.id)===String(d.e));const z=e&&(e.settles||[])[+d.i];if(!z)return;if(z.st!=='wait'){toast('این تسویه تأیید شده؛ اول «لغو تأیید» بزنید',true);return}
-  const fx=!!depBkFix(e),mx=(+z.amount||0)+stlRoom(e);
+  // v132.7 خواسته صاحب اپ، سقف و پیش‌نمایش مانده بر پایهٔ همین تخصیص است.
+  const link=pyEditLink(e,z),fx=!!depBkFix(e),mx=pyEditMax(e,z,link);
   sheet(`<div class="sh-h"><div><b>ویرایش مبلغ تسویه</b><small class="shsub">${esc(z.name||'')} → ${esc(fullName(e))}</small></div><button class="x" data-act="close" aria-label="بستن">×</button></div>
   <div class="px8a"><small>مبلغ واقعی واریز شده</small><label class="px8i"><input id="saA" class="ltr" inputmode="numeric" value="${Number(z.amount||0).toLocaleString('en-US')}" autocomplete="off" aria-label="مبلغ"><i>تومان</i></label><div class="px8l">قبلی <b class="n">${fmt(z.amount)}</b> تومان${z.byInv?' · ردیف سند پرداخت‌کننده هم عوض می‌شود':''}</div><div class="px8l sarm" id="saH"></div></div>
-  <button class="xgo" data-act="stlAmtSave" data-e="${e.id}" data-i="${d.i}">${ic('check')} ذخیره مبلغ</button>`);
-  const A=$('saA'),H=$('saH'),old=+z.amount||0,hint=()=>{const v=num(A.value);H.className='px8l sarm'+(v>mx?' bad':v&&v<old&&fx?' rm':'');H.innerHTML=!v||v===old?'':v>mx?'بیشتر از مانده این واریزی ('+fmt(mx)+')':v<old?(fx?`<b>${fmt(old-v)}</b> تومان «مانده» می‌شود · واریز بانکیِ ثبت‌شده عوض نمی‌شود`:`<b>${fmt(old-v)}</b> تومان به مانده بانکی برمی‌گردد`):`<b>${fmt(v-old)}</b> تومان از مانده کم می‌شود`};
+  <button class="xgo" data-act="stlAmtSave" data-e="${e.id}" data-i="${d.i}" data-sid="${esc(z.id)}" data-old="${z.amount}" data-tx="${esc(z.byInv?.tx??'')}">${ic('check')} ذخیره مبلغ</button>`);
+  const A=$('saA'),H=$('saH'),old=+z.amount||0,hint=()=>{const v=num(A.value);H.className='px8l sarm'+(v>mx?' bad':v&&v<old&&fx?' rm':'');H.innerHTML=!v||v===old?'':v>mx?'بیشتر از مبلغ مجاز ('+fmt(mx)+')':v<old?(fx?`<b>${fmt(old-v)}</b> تومان «مانده» می‌شود · واریز بانکیِ ثبت‌شده عوض نمی‌شود`:`<b>${fmt(old-v)}</b> تومان به مانده بانکی برمی‌گردد`):`<b>${fmt(v-old)}</b> تومان از مانده کم می‌شود`;if(link?.base&&v&&v!==old&&v<=mx)H.innerHTML+='<br>مانده تخصیص <b>'+fmt(Math.max(0,link.base-link.used-v))+'</b> تومان'};
   A.oninput=()=>{const v=num(A.value);A.value=v?v.toLocaleString('en-US'):'';hint()};selOnFocus(A);sheetFocus(A)};
-ACT.stlAmtSave=d=>{const e=entries.find(z=>String(z.id)===String(d.e)),z=e&&(e.settles||[])[+d.i];if(!z)return;const a=num($('saA').value);if(!a){toast('مبلغ را وارد کنید',true);return}
+ACT.stlAmtSave=d=>{
+  const e=entries.find(x=>!x.del&&String(x.id)===String(d.e)),z=e?.settles?.[+d.i];
+  if(!z||z.st!=='wait'||!can('edit')||String(z.id)!==String(d.sid)||String(z.byInv?.tx??'')!==String(d.tx)||+z.amount!==+d.old)
+    return toast('این تسویه تغییر کرده است. دوباره آن را باز کنید',true);
+  const a=num($('saA').value),link=pyEditLink(e,z);
+  if(z.byInv&&!link)return toast('ردیف مرتبط سند تغییر کرده است. واریزی را دوباره بررسی کنید',true);
+  if(!Number.isSafeInteger(a)||a<=0)return toast('مبلغ را وارد کنید',true);
+  if(a>pyEditMax(e,z,link))return toast('مبلغ از ظرفیت واریزی یا مانده تخصیص بیشتر است',true);
   const old=+z.amount||0;if(a===old){closeSheet();return}
-  if(a>old+stlRoom(e)){toast(stlBkLock(e)&&!depFreeSum(e)?STLLK:'بیشتر از مانده این واریزی است (حداکثر '+fmt(old+stlRoom(e))+')',true);return}
   if(a<old&&depBkFix(e)&&!remCan()){toast(REMNO,true);return}
   const now=new Date().toISOString();z.amount=a;z.edAt=now;z.edBy=who();
-  if(z.byInv){const c=custs.find(q=>String(q.id)===String(z.byInv.cu)),t=c&&(c.txs||[]).find(q=>String(q.id)===String(z.byInv.tx));const p=t&&(t.pays||[]).find(q=>String(q.stlId)===String(z.id));
-    if(p){p.amount=(+p.amount<0?-1:1)*a;t.updatedAt=now;c.lastAt=now;saveCu()}}
+  if(link){
+    const {c,t,p,base}=link;
+    if(base)p.allocBase=z.allocBase=base;
+    p.amount=a;t.updatedAt=now;c.lastAt=now;saveCu()
+  }
   e.updatedAt=now;e.updatedBy=who();const rm=stlSync(e);saveE();logA('edit','ویرایش مبلغ تسویه',fullName(e)+' | '+(z.name||'')+' | '+fmt(old)+' ← '+fmt(a)+' تومان'+(rm>0?' | مانده '+fmt(rm)+' تومان':''),{ids:[e.id]});
   closeSheet();alloc=null;if(rm>0){const p=depFreeP(e).pop();pyFlash=p?p.id:null;setTimeout(()=>{pyFlash=null},1600)}const vw=$('view'),y=vw?vw.scrollTop:0;render();if(vw)vw.scrollTop=y;toast(rm>0?'مبلغ تسویه '+fmt(a)+' شد · '+remMsg(rm):'مبلغ تسویه '+fmt(a)+' تومان شد')};
 

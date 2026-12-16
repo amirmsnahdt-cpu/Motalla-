@@ -143,7 +143,10 @@ try {
       ok(!html()&&icon('plus'),'new transfer');
       z.imgs=['first','second','third'];
       ok(!html()&&icon('cam'),'photos alone');
+      // v132.7 خواسته صاحب اپ، ماندهٔ تخصیص هرگز از جمع سند یا مشتری حدس زده نمی‌شود.
       z.edAt=at;
+      ok(!html(),'unknown historical allocation');
+      p.allocBase=z.allocBase=2200000000;
       const before=JSON.stringify([e,c]),row=html();
       // v132.0 خواسته صاحب اپ، دو کاشی مستقل برای رسید و ماندهٔ همان سند
       ok(row?.querySelector('.eqt[data-act="pyNext"] i svg')&&box.querySelector('.eqt[data-act="galSt"] .eqb')?.textContent===fmt(3),'payment icons');
@@ -165,8 +168,25 @@ try {
       ok(box.querySelector('.pyRest b')?.textContent===row.querySelector('b').textContent,'gallery balance');
       ok(JSON.stringify([e,c])===before,'gallery mutated payment');
       z.st='ok';z.imgs=[];ok(html()?.textContent.includes(fmt(110000000))&&icon('plus'),'approval counted twice');
-      t.pays.push({m:'cash',amount:110000000});ok(html()?.querySelector('b')?.textContent.startsWith(fmt(0))&&!box.querySelector('.pyNext'),'paid in full');t.pays.pop();
-      t.gc={r:40000000};ok(html()?.textContent.includes(fmt(70000000)),'conversion');delete t.gc;
+      t.pays.push({m:'cash',amount:110000000});ok(html()?.textContent.includes(fmt(110000000)),'unrelated cash');t.pays.pop();
+      t.gc={r:40000000};ok(html()?.textContent.includes(fmt(110000000)),'unrelated conversion');delete t.gc;
+      const cash=t.pays.pop();t.total=1210887842;p.amount=z.amount=p.allocBase=z.allocBase=1150000000;
+      ok(txD(t).r===-60887842&&html()?.querySelector('b').textContent.startsWith(fmt(0))&&!box.querySelector('.pyNext'),'sale remainder excluded');
+      z.amount=p.amount=1050000000;
+      ok(html()?.textContent.includes(fmt(100000000))&&!box.textContent.includes(fmt(160887842)),'only changed share');
+      const ref={e:e.id,sid:z.id},payment={m:'hav',amount:70000000,allocFrom:ref,bk:1,cuName:'بانک نمونه'};
+      const child={id:952,type:'inv',no:4099,at,date:D,total:0,pays:[payment]};
+      c.txs.push(child);
+      ok(html()?.textContent.includes(fmt(30000000))&&box.querySelector('.pyFollow button')?.textContent.includes(fmt(70000000)),'partial separate document');
+      ok(pyAllocationError(c,[{...payment,amount:30000001}])&&!pyAllocationError(c,[{...payment,amount:30000000}]),'child limit');
+      ok(pyAllocationError(c,[{...p,amount:1080000001}],t.id)&&!pyAllocationError(c,[{...p,amount:1080000000}],t.id),'source limit');
+      ok(pyEditMax(e,z,pyEditLink(e,z))===1080000000,'edit cap');
+      const third={...child,id:953,no:4100,pays:[{m:'dep',entId:903,amount:30000000,allocFrom:ref}]};
+      c.txs.push(third);
+      ok(html()?.querySelector('b').textContent.startsWith(fmt(0))&&box.querySelectorAll('.pyFollow button').length===2&&!box.querySelector('.pyNext'),'split complete');
+      third.del=true;ok(html()?.textContent.includes(fmt(30000000)),'undo second destination');
+      child.del=true;ok(html()?.textContent.includes(fmt(100000000)),'undo first destination');
+      c.txs.splice(-2);t.pays.push(cash);t.total=2250000000;z.amount=p.amount=2090000000;p.allocBase=z.allocBase=2200000000;
       t.del=true;ok(!html(),'deleted document');delete t.del;
       ok(!pyInvoiceRest(e,{...z,id:12})&&!pyInvoiceRest(e,{...z,byInv:null}),'wrong link');
       c.grp='بانک';ok(!pyInvoiceRest(e,z),'bank');c.grp='مشتری';c.txs.pop();
@@ -181,7 +201,7 @@ try {
       const next={e:e.id,sid:z.id,tx:t.id,amount:110000000};
       const dest={...e,id:903,name:'مقصد دوم',amount:135000000,settles:[]};
       entries.push(dest);memoClear();
-      CK={m:'dep',tg:'d',next,sel:{k:'dep',id:dest.id}};
+      sv=svBlank(c.id);CK={m:'dep',tg:'d',next,sel:{k:'dep',id:dest.id}};
       const keep=JSON.stringify([e,c,dest]);
       ok(pyNextGet(next)&&!pyNextGet({...next,amount:1}),'stale amount');
       ok(!pyNextCheck(next.amount)&&pyNextCheck(next.amount+1),'limit');
