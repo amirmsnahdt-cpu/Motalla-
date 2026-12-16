@@ -9103,3 +9103,23 @@ html[data-theme=dark] .sqhero{background:linear-gradient(125deg,#1d47a9,#112d6b)
 .wdw .wdibr .wdLogo{position:absolute;inset-inline-end:12px;top:7px;display:flex;align-items:center;gap:5px;font-size:12px;color:var(--mut)}
 .wdw .wdibr .wdLogo .bkb{width:24px;height:24px}
 .wdw .wdibr .f6i.ibin #wdI{font-size:clamp(12px,4vw,16px)!important}
+/* v132.4 خواسته صاحب اپ، دسترسی حساب منتخب زیر تیک‌های گروه همکار */
+.gacOneB,.gacOne label,.gacOneR{display:flex;align-items:center;width:100%;gap:10px;font:inherit;border:0;text-align:right;color:var(--ink);background:var(--card);min-height:48px}
+.gacOneB{color:var(--blu);background:var(--blu2);border-radius:14px;margin-top:12px;padding:8px 12px;font-size:14px;font-weight:800}
+.gacOneB span{flex:1}.gacOneB>.i:last-child{transform:rotate(180deg);width:16px}
+.gacOneB em{font-style:normal;background:var(--card);border-radius:9px;padding:2px 7px}
+.gacOne{padding:4px 3px 12px}
+.gacOne label{padding:0 12px;border-radius:16px;background:var(--blu2);color:var(--blu);font-size:14px}
+.gacOne select{appearance:none;flex:1;min-width:0;background:transparent;color:var(--ink);font:inherit;font-weight:800;text-align:end;min-height:48px;border:0}
+.gacOne label svg{flex:none}
+#gacOneInfo{font-size:12px;font-weight:650;line-height:1.75;color:var(--mut);margin:10px 4px 16px}
+.gacOne .fsearch input{font-size:16px;flex:1;min-width:0}
+#gacOneList{margin-top:16px;overflow:hidden;border-radius:18px;box-shadow:0 0 0 1px var(--hair)}
+.gacOneR{padding:10px 12px;font-size:14px}
+.gacOneR+.gacOneR{border-top:1px solid var(--hair)}
+.gacOneR .tx{display:grid;min-width:0;gap:3px;flex:1}
+.gacOneR .tx b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gacOneR small{font-size:12px;color:var(--mut)}
+.gacOneR i{display:grid;place-items:center;width:32px;height:32px;border-radius:12px;color:var(--blu);background:var(--blu2)}
+.gacOneR.on i{background:var(--ok);color:white}
+.gacOneR:disabled{opacity:.65}

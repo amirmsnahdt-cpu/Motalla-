@@ -861,3 +861,38 @@ test('گزارش شخصی به ثبت‌کننده، روز سند و دسترس
   assert.equal(off.status,200);
   assert.equal((await report(token)).status,403);
 });
+
+// v132.4 خواسته صاحب اپ، مجوز یک حساب همکار و بازپس‌گیری آن در همگام‌سازی و گزارش
+test('دسترسی به یک همکار، بدون دسترسی به همکار دیگر یا امکان تغییر مجوز',async()=>{
+  const username='onePeer154',password='secret123',day='2026-03-20';
+  const create=await api('/api/users',{method:'POST',token:admin,body:{name:'همکار منتخب',username,password,perms:['debt','doc','docEd','del','inv','v2','v3','v4','x:add.col']}});
+  assert.equal(create.status,200);
+  const uid=create.j.user.id,token=(await api('/api/login',{method:'POST',body:{username,password}})).j.token;
+  const sync=async(token,changes=[],more={})=>{
+    const r=await api('/api/sync',{method:'POST',token,body:{changes,...more}});
+    assert.equal(r.status,200);return r.j
+  };
+  const doc=(s,id)=>s.changes.find(ch=>ch.id===id&&ch.coll==='custs')?.data;
+  const put=(data,base=null)=>({coll:'custs',id:(data||base).id,base,data});
+  const base=(await sync(admin)).changes.find(ch=>ch.data?.sys==='cfg')?.data||{id:'one-cfg',sys:'cfg'};
+  const a={id:'one-a',name:'اول',grp:'همکار',txs:[{id:12,type:'inv',no:99100,authorId:uid,date:day}]};
+  const b={...a,id:'one-b',name:'دوم'},cfg={...base,gac:{...base.gac,'همکار':[uid]},gacOne:{[uid]:{[a.id]:true}}};
+  assert.deepEqual((await sync(admin,[put(cfg,base),put(a),put(b)])).rejected,[]);
+  const before=await sync(token),closed=doc(before,b.id);
+  assert.equal(doc(before,a.id).name,a.name);assert.equal(closed.sys,'gacHidden');assert.equal(closed.name,undefined);assert.deepEqual(closed.txs,[]);assert.equal(closed.gacHigh,99100);
+  assert.equal(doc(await sync(admin),b.id).name,b.name);
+  const report=async()=>(await api('/api/my-trades',{method:'POST',token,body:{day,customers:[a.id,b.id]}})).j.docs;
+  assert.deepEqual(await report(),[[a.id,'12']]);
+  const edited={...a,txs:[...a.txs,{id:13,type:'inv',authorId:uid,date:day}]};
+  assert.deepEqual((await sync(token,[put(edited,a)])).rejected,[]);
+  for(const change of [put({...b,grp:'مشتری'},b),put(null,b),put({...cfg,gacOne:{[uid]:{[b.id]:true}}},cfg),put({...cfg,gac:{}},cfg),put(null,cfg),put({id:'extra-peer-config',sys:'cfg'}),put({...b,id:'one-c'})]){
+    const r=await sync(token,[change]);assert.equal(r.rejected.length,1);assert.equal(doc(r,b.id).sys,'gacHidden')
+  }
+  const swap={...cfg,gacOne:{[uid]:{[b.id]:true}}};
+  await sync(admin,[put(swap,cfg)]);
+  const after=await sync(token,[],{since:before.ver,peerScope:before.peerScope});
+  assert.ok(after.full);assert.equal(doc(after,b.id).name,b.name);assert.equal(doc(after,a.id).sys,'gacHidden');
+  assert.deepEqual(await report(),[[b.id,'12']]);
+  const delta=await sync(token,[],{since:after.ver,peerScope:after.peerScope});assert.equal(delta.full,false);
+  await sync(admin,[put(base,swap)]);
+});

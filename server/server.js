@@ -451,9 +451,30 @@ const printConflict = db.prepare(`SELECT 1 FROM docs d, json_each(d.data,'$.txs'
  AND NOT coalesce(json_extract(t.value,'$.bd'),0) LIMIT 1`);
 // v131.1 خواسته صاحب اپ: گزارش شخصی فقط برای صاحب نشست و گروه‌های مجاز.
 // فهرست شناسه‌های مجاز برمی‌گردد تا محاسبه و نمایش با ردیف‌های خود برنامه یکی باشد.
-const tradeCfg = db.prepare("SELECT json_extract(data,'$.gac') AS groups FROM docs WHERE coll='custs' AND deleted=0 AND json_extract(data,'$.sys')='cfg' AND NOT coalesce(json_extract(data,'$.del'),0) LIMIT 1");
+// v132.4 خواسته صاحب اپ، مجوز استثنایی فقط برای شناسهٔ حساب همکار و همان کاربر
+const tradeCfg = db.prepare(`SELECT json_extract(data,'$.gac') AS groups, json_extract(data,'$.gacOne') AS grants
+  FROM docs WHERE coll='custs' AND deleted=0 AND json_extract(data,'$.sys')='cfg' AND NOT coalesce(json_extract(data,'$.del'),0) LIMIT 1`);
+let accountCache;
+function accountSettings() {
+  if (accountCache?.ver !== VER) {
+    const row = tradeCfg.get();
+    accountCache = {ver:VER, exists:!!row, groups:JSON.parse(row?.groups || '{}'), grants:JSON.parse(row?.grants || '{}')};
+  }
+  return accountCache;
+}
+function accountAccess(user) {
+  const row = user.role === 'admin' ? null : accountSettings();
+  const hidden = row?.groups || {};
+  const closed = g => Array.isArray(hidden[g]) && hidden[g].some(u=>String(u)===String(user.id));
+  const map = row?.grants?.[user.id];
+  const ids = closed('همکار') ? new Set(Object.keys(map || {}).filter(id=>map[id]===true)) : null;
+  const peer = c => c && !c.sys && c.grp==='همکار';
+  const blocked = c => !!(ids && peer(c) && !ids.has(String(c.id)));
+  const scope = ids ? sha(JSON.stringify([user.id,...[...ids].sort()])) : '';
+  return {scope,blocked,closed};
+}
 function myTradeIds(me, day, customers) {
-  const hidden = me.role === 'admin' ? {} : JSON.parse(tradeCfg.get()?.groups || '{}');
+  const access = accountAccess(me);
   const unique = q.users.all().filter(u => u.name.trim() === me.name.trim()).length === 1;
   const docs = [];
   for (const id of new Set(customers.map(String))) {
@@ -461,8 +482,7 @@ function myTradeIds(me, day, customers) {
     if (!row || row.deleted) continue;
     const c = JSON.parse(row.data);
     if (!c || c.del || c.sys || c.grp === 'بانک' || !Array.isArray(c.txs)) continue;
-    const blocked = hidden[c.grp || '-'];
-    if (Array.isArray(blocked) && blocked.map(Number).includes(me.id)) continue;
+    if (c.grp==='همکار' ? access.blocked(c) : access.closed(c.grp || '-')) continue;
     const txs = new Map(c.txs.filter(isObj).map(t => [String(t.id), t]));
     for (const t of txs.values()) {
       if (t.date !== day || t.del || t.draft || t.lk || t.bd || t.pd || t.bl || !['inv','sell','buy'].includes(t.type)) continue;
@@ -494,6 +514,7 @@ function printNumber(me,b) {
     }
     const id = String(b.cu), row = q.getDoc.get('custs',id);
     const c = row && !row.deleted && JSON.parse(row.data);
+    if (accountAccess(me).blocked(c)) throw Object.assign(new Error('دسترسی این حساب بسته است'),{code:403});
     const rows = Array.isArray(c?.txs) ? c.txs : [];
     const t = rows.find(x=>x && String(x.id)===String(b.tx) && x.type==='inv' && !x.del);
     if (!t || !Number.isSafeInteger(+t.no) || +t.no<=0 || +t.no!==+b.no || printConflict.get(+t.no,id,String(t.id)))
@@ -527,7 +548,10 @@ function printNumber(me,b) {
   });
 }
 function doSync(user, body) {
-  const since = Math.max(0, +body.since || 0), rejected = [], touched = new Set();
+  const access = accountAccess(user);
+  // تغییر مجوز، حتی بدون تغییر سند، باید نسخهٔ ذخیره‌شده روی گوشی را هم عوض کند.
+  const refresh = Object.hasOwn(body,'peerScope') && body.peerScope !== access.scope;
+  const since = refresh ? 0 : Math.max(0, +body.since || 0), rejected = [], touched = new Set();
   // واریزی‌ها پیش از لیست‌ها: بررسی شبای ردیف تازه لیست با آخرین وضعیت واریزی انجام شود
   const changes = (Array.isArray(body.changes) ? body.changes : []).map((c, i) => [c, i]).sort((a, b) => ((a[0] && a[0].coll) === 'entries' ? 0 : 1) - ((b[0] && b[0].coll) === 'entries' ? 0 : 1) || a[1] - b[1]).map(x => x[0]);
   if (changes.length > 20000) throw Object.assign(new Error('too many changes'), { code: 413 });
@@ -563,7 +587,10 @@ function doSync(user, body) {
       if (!COLLS.has(coll) || !id || id.length > 80) continue;
       const cur = q.getDoc.get(coll, id), theirs = cur && !cur.deleted ? JSON.parse(cur.data) : null;
       const deleting = ch.data === null || ch.data === undefined;
-      const why = deny(user, coll, deleting, theirs, ch.data);
+      // v132.4 خواسته صاحب اپ، منع تغییر مجوزها و حساب بسته از راه همگام‌سازی
+      const why = coll==='custs' && (ch.data?.sys==='gacHidden' || access.blocked(theirs) ||
+        (user.role!=='admin' && deleting && theirs?.sys==='cfg'))
+        ? 'این حساب یا دسترسی آن برای شما بسته است' : deny(user, coll, deleting, theirs, ch.data);
       if (why) { rejected.push({ coll, id, why }); touched.add(coll + '\u0000' + id); continue; }
       if (deleting) {
         if (!cur || cur.deleted) continue;
@@ -587,6 +614,16 @@ function doSync(user, body) {
         // تاریخچه: کارمند فقط ثبت تازه اضافه می‌کند؛ روی ثبت‌های قبلی تنها علامت «لغو شد» (undone) را می‌تواند بزند
         if (coll === 'audit' && theirs && user.role !== 'admin' && !auditEditOk(theirs, merged)) { rejected.push({ coll, id, why: 'تغییر تاریخچه برای حساب شما مجاز نیست' }); touched.add(coll + '\u0000' + id); continue; }
         if (cur && !cur.deleted && eq(merged, theirs)) { touched.add(coll + '\u0000' + id); continue; }
+        if (coll==='custs' && user.role!=='admin' && (
+          (merged.id!=null && String(merged.id)!==id) || (theirs && access.blocked(merged)) ||
+          ((theirs?.sys==='cfg' || merged.sys==='cfg') && (
+            (!theirs && accountSettings().exists) ||
+            (theirs && (theirs.sys!==merged.sys || !!theirs.del!==!!merged.del)) ||
+            ['gac','gacOne'].some(key=>!eq(theirs?.[key]||{}, merged[key]||{}))
+          ))
+        )) {
+          rejected.push({coll,id,why:'تغییر حساب بسته یا دسترسی همکاران مجاز نیست'});touched.add(coll+'\u0000'+id);continue;
+        }
         const g = guardDoc(user, P, coll, theirs, merged); if (g) { rejected.push({ coll, id, why: g }); touched.add(coll + '\u0000' + id); continue; }
         if (coll === 'custs' && !merged.sys) assignNumber(merged, theirs);
         logChanges(user, coll, id, theirs, merged, splitIds);
@@ -602,7 +639,15 @@ function doSync(user, body) {
   const out = rows.map(rowOut), have = new Set(out.map(r => r.coll + '\u0000' + r.id));
   for (const k of touched) { if (have.has(k)) continue; const [c, i] = k.split('\u0000'); const r = q.getDoc.get(c, i); if (r) out.push(rowOut(r)); }
   const ver = more ? rows[rows.length - 1].ver : VER;
-  const res = { ver, printMax: printMax.get().n, full: since === 0, more, changes: out, rejected, app: APP_VER, v: APP_V, me: pubUser(user) };
+  // v132.4 خواسته صاحب اپ، به جای پروندهٔ غیرمجاز فقط جای شماره‌ها برای همگام‌سازی حفظ شود.
+  // تعداد رکورد و ver برای وارسی ck و جلوگیری از ساخت شماره تکراری ثابت می‌ماند.
+  if (access.scope) for (const r of out) {
+    if (r.coll!=='custs' || !access.blocked(r.data)) continue;
+    const c=r.data;
+    const high=(Array.isArray(c.txs)?c.txs:[]).reduce((n,t)=>t?.type==='inv'?Math.max(n,Number(t.no)||0):n,0);
+    r.data={id:c.id,sys:'gacHidden',cno:c.cno,gacHigh:high,txs:[]};
+  }
+  const res = { ver, peerScope:access.scope, printMax: printMax.get().n, full: since === 0, more, changes: out, rejected, app: APP_VER, v: APP_V, me: pubUser(user) };
   if (!more) res.ck = ckSums();
   if (hasPerm(user, 'chg')) res.chg = q.unseenChanges.get(+((q.getMeta.get('chg_seen_' + user.id) || {}).v || 0)).c;
   return res;

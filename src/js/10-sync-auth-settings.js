@@ -96,7 +96,8 @@ const SYNCKEY=new Map(Object.entries(SYNC).map(([c,S])=>[S.key,c]));
        یک همگام‌سازی کامل خودکار انجام می‌شود (هر ۱۰ دقیقه حداکثر یک بار) — هر علت دیگری هم که داده را جا بیندازد، خودش درست می‌شود؛
    (۳) داده‌ای که از سرور می‌رسد شماره نسخه DVN را هم بالا می‌برد تا حافظه‌های میانی کهنه نمانند */
 let VV=(()=>{const v=ls.get('m_vv',null);return v&&typeof v==='object'&&!Array.isArray(v)?v:{}})();
-const SY={boot:0,base:{},pend:ls.get('m_pend',{}),since:+ls.get('m_since',0)||0,busy:false,again:false,t:null,state:'off',last:0,app:null,updNote:false,needRender:false,err:''};
+// v132.4 خواسته صاحب اپ، تغییر مجوز همکار حتی بدون تغییر سند همگام شود
+const SY={boot:0,peerScope:ls.get('m_peerScope',''),base:{},pend:ls.get('m_pend',{}),since:+ls.get('m_since',0)||0,busy:false,again:false,t:null,state:'off',last:0,app:null,updNote:false,needRender:false,err:''};
 /* v118.1 (صاحب اپ: «نرم‌افزار موقع کار خیلی روان باشد»): هر ذخیره (ls.set) قبلاً همه رکوردهای آن مجموعه را دو بار با sj (متن مرتب) می‌ساخت —
    یک بار برای صف ارسال (markDirty) و یک بار برای تاریخچه (audNote)؛ با ۹۰۰ حساب در گوشی کند هر ذخیره سند حدود ۱٫۵ ثانیه. حالا یک بار متن عادی
    (JSON.stringify، ۶ برابر سریع‌تر) برای هر رکورد ساخته می‌شود (rjAll) و فقط رکوردهایی که متنشان عوض شده با پایه مقایسه کامل می‌شوند (baseEq، MDJ).
@@ -142,10 +143,10 @@ async function syncNow(){if(!TOKEN||!SY.boot)return;if(typeof whHeld==='function
       if(!r&&SYNC[c].noDel){delete SY.pend[pk];continue}
       const j=r?sj(r):null;sent[pk]=j;changes.push({coll:c,id,base:SY.pend[pk]===null?null:JSON.parse(SY.pend[pk]),data:r?JSON.parse(j):null})}
     if(changes.length)setSync('busy');
-    let res=await api('/api/sync',{since:SY.since,changes});try{if(res&&res.me)meUpdate(res.me)}catch(e){}try{if(res&&+res.v>APP_V){if(location.hostname==='raw.githack.com')checkUpdate(false);else updFound(+res.v)}}catch(e){}
+    let res=await api('/api/sync',{since:SY.since,peerScope:SY.peerScope,changes});try{if(res&&res.me)meUpdate(res.me)}catch(e){}try{if(res&&+res.v>APP_V){if(location.hostname==='raw.githack.com')checkUpdate(false);else updFound(+res.v)}}catch(e){}
     const rejected=[...(res.rejected||[])];
     applyRemote(res,sent);try{chgNote(res.chg)}catch(e){}try{if(typeof chtCv==='function')chtCv(res.cv)}catch(e){}try{if(typeof atrCv==='function')atrCv(res.ar)}catch(e){}try{if(typeof staffTick==='function')staffTick()}catch(e){}
-    while(res.more){res=await api('/api/sync',{since:SY.since,changes:[]});rejected.push(...(res.rejected||[]));applyRemote(res,{})}
+    while(res.more){res=await api('/api/sync',{since:SY.since,peerScope:SY.peerScope,changes:[]});rejected.push(...(res.rejected||[]));applyRemote(res,{})}
     ckCheck(res.ck);
     if(rejected.length)toastBg((rejected.length>1?fmt(rejected.length)+' تغییر ذخیره نشد · ':'')+[...new Set(rejected.map(x=>x.why||'این تغییر مجاز نبود'))].slice(0,3).join(' · '));
     if(SY.rsy){SY.rsy=0;rawSet('m_rsy1',1)}/* v104.0: همگام‌سازی کامل یک‌باره انجام شد */
@@ -174,14 +175,15 @@ function applyRemote(res,sent){/* v128.6 خواسته صاحب اپ: عبور ا
   for(const c in SYNC){const S=SYNC[c],B=SY.base[c]||(SY.base[c]=new Map()),list=byColl[c]||[];
     if(!res.full&&!list.length)continue;
     let arr=S.get().slice(),idx=findIdx(arr);
-    const keepLocal=(pk,id)=>{const r=idx.has(id)?arr[idx.get(id)]:null,cj=r?sj(r):null;return (pk in sent)?cj!==sent[pk]:(pk in SY.pend)};
+    // v132.4 خواسته صاحب اپ، نسخهٔ محلی پس از لغو دسترسی جای دادهٔ محدودشده نماند
+    const keepLocal=(pk,id,ch)=>{if(c==='custs'&&ch?.data?.sys==='gacHidden')return false;const r=idx.has(id)?arr[idx.get(id)]:null,cj=r?sj(r):null;return (pk in sent)?cj!==sent[pk]:(pk in SY.pend)};
     if(res.full){delete MDJ[c];const srv=new Map(list.map(ch=>[String(ch.id),ch])),out=[];B.clear();
-      for(const [id,ch] of srv){const pk=c+'|'+id;if(keepLocal(pk,id)){const r=idx.has(id)?arr[idx.get(id)]:null;if(r)out.push(r);if(pk in sent){if(sent[pk]!==null)B.set(id,sent[pk]);SY.pend[pk]=sent[pk]}else if(SY.pend[pk]!==null)B.set(id,SY.pend[pk]);continue}
+      for(const [id,ch] of srv){const pk=c+'|'+id;if(keepLocal(pk,id,ch)){const r=idx.has(id)?arr[idx.get(id)]:null;if(r)out.push(r);if(pk in sent){if(sent[pk]!==null)B.set(id,sent[pk]);SY.pend[pk]=sent[pk]}else if(SY.pend[pk]!==null)B.set(id,SY.pend[pk]);continue}
         const loc=idx.has(id)?arr[idx.get(id)]:null;out.push(loc?patchIn(loc,ch.data):ch.data);B.set(id,JSON.stringify(ch.data));delete SY.pend[pk]}
       for(const r of arr){if(!r||r.id==null)continue;const id=String(r.id),pk=c+'|'+id;if(srv.has(id))continue;if(keepLocal(pk,id)&&r)out.push(r);else delete SY.pend[pk]}
       arr=out;touched.add(c)}
     else for(const ch of list){const id=String(ch.id),pk=c+'|'+id;
-      if(keepLocal(pk,id)){if(pk in sent){if(sent[pk]===null)B.delete(id);else B.set(id,sent[pk]);SY.pend[pk]=sent[pk]}continue}
+      if(keepLocal(pk,id,ch)){if(pk in sent){if(sent[pk]===null)B.delete(id);else B.set(id,sent[pk]);SY.pend[pk]=sent[pk]}continue}
       /* v118.1 (روانی): پژواک تغییر خود همین گوشی — سرور دقیقاً همان را که فرستادیم نگه داشت → فقط پایه و صف؛ بدون بازنویسی کل مجموعه و بدون بازسازی صفحه */
       if(pk in sent){if(ch.deleted&&sent[pk]===null&&!idx.has(id)){B.delete(id);delete SY.pend[pk];continue}
         if(!ch.deleted&&sent[pk]!==null&&idx.has(id)&&sj(ch.data)===sent[pk]){B.set(id,sent[pk]);delete SY.pend[pk];continue}}
@@ -193,6 +195,14 @@ function applyRemote(res,sent){/* v128.6 خواسته صاحب اپ: عبور ا
     if(touched.has(c)){if(S.cmp)arr.sort(S.cmp);S.set(arr);rawSet(S.key,S.cache?S.cache():S.get());DVN[S.key]=(DVN[S.key]||0)+1}}
   for(const pk in sent){if(!(pk in SY.pend))continue;const i=pk.indexOf('|'),c=pk.slice(0,i),id=pk.slice(i+1),r=SYNC[c].get().find(x=>x&&String(x.id)===id),cj=r?sj(r):null;
     if(cj===sent[pk]){delete SY.pend[pk];const B=SY.base[c];if(cj===null)B.delete(id);else B.set(id,cj)}}
+  if(typeof res.peerScope==='string'&&res.peerScope!==SY.peerScope){
+    SY.peerScope=res.peerScope;rawSet('m_peerScope',SY.peerScope);GACM=null;
+    const c=cur==='cust'?custId:cur==='inv'?invV?.cu:cur==='sell'?sv?.cuId:null;
+    if(c!=null&&!cuSeen(custs.find(x=>String(x.id)===String(c)))){
+      if(cur==='sell'){sv=null;ls.set('m_svd',null)}
+      closeSheet();go('custs',true);toast('دسترسی این حساب بسته شد',true)
+    }else if(cur==='custs'&&res.peerScope)closeSheet()
+  }
   SY.since=res.ver;rawSet('m_since',SY.since);rawSet('m_pend',SY.pend);
   /* v118.1: آخرین متن رکوردها برای تاریخچه فقط برای همان رکوردهای رسیده تازه می‌شود (نه کل مجموعه) */
   if(touched.size){alloc=null;try{if(typeof audPrimeIds==='function')for(const c of touched){if(c==='audit')continue;if(res.full)audPrime([c]);else audPrimeIds(c,(byColl[c]||[]).map(ch=>String(ch.id)))}}catch(e){}remoteRefresh()}

@@ -16,7 +16,8 @@ const GOODS0=['انگشتر','النگو','دستبند','گردنبند','زن�
 const goodsList=()=>{const r=cfgRec(),H=(r&&r.ghide)||[];return [...new Set([...((r&&r.goods)||[]),...GOODS0])].filter(k=>!H.includes(k))};
 /* v80.1 (خواسته صاحب اپ، مثل کیمیا): نوع‌های ثابت حساب — همیشه هستند و اول می‌آیند؛ گروه‌های قدیمی حساب‌ها بعد از آن‌ها می‌مانند */
 const CUTY=[['مشتری','user'],['همکار','users'],['بانک','bank'],['هزینه','tag'],['سرمایه','coin'],['ذوب','ring'],['حساب داخلی','swap']];
-const groupsList=a=>{const r=cfgRec(),H=a?null:gacMe();return [...new Set([...CUTY.map(x=>x[0]),...((r&&r.groups)||[]),...CU().map(c=>c.grp).filter(Boolean)])].filter(g=>!H||!H.has(g))};
+// v132.4 خواسته صاحب اپ، گروه همکار در فیلتر فقط با حساب قابل مشاهده
+const groupsList=a=>{const r=cfgRec(),H=a?null:gacMe();return [...new Set([...CUTY.map(x=>x[0]),...((r&&r.groups)||[]),...CU().map(c=>c.grp).filter(Boolean)])].filter(g=>!H||!H.has(g)||g==='همکار'&&CU().some(c=>c.grp===g&&cuSeen(c)))};
 function addGroup(g){g=clean(g||'');if(!g)return;const r=cfgRec(1);r.groups=r.groups||[];if(!r.groups.includes(g)){r.groups.push(g);saveCu()}}
 function addGoods(k){k=clean(k||'');if(!k)return;const r0=cfgRec();if(r0&&(r0.ghide||[]).includes(k)){r0.ghide=r0.ghide.filter(x=>x!==k);saveCu()}if(GOODS0.includes(k))return;const r=cfgRec(1);r.goods=r.goods||[];if(!r.goods.includes(k)){r.goods.unshift(k);saveCu()}}
 /* ---------- کارتخوان‌ها (و حساب‌های بانکی قدیمی خودمان) ---------- */
@@ -167,7 +168,8 @@ async function prepareDraftNumber(){
   svKeep();const el=document.querySelector('.d6no b');if(el)el.innerHTML='<i class="dckl">کد</i>'+toFa(svNumber());
   return true
 }
-function docNoMax(){let m=Math.max(1000,printHigh);const up=v=>{v=+v||0;if(v>m)m=v};for(const c of custs)for(const t of c.txs||[])if(t.type==='inv')up(t.no);
+// v132.4 خواسته صاحب اپ، شماره سند حساب‌های بسته تکرار نشود
+function docNoMax(){let m=Math.max(1000,printHigh);const up=v=>{v=+v||0;if(v>m)m=v};for(const c of custs){if(c.sys==='gacHidden')up(c.gacHigh);for(const t of c.txs||[])if(t.type==='inv')up(t.no)}
   for(const z of sources)for(const x of z.led||[])up(x.no);for(const e of entries){up(e.sno);for(const b of e.buys||[])up(b.sno)}for(const e of trash||[])up(e.sno);return m}
 function invNext(){return docNoMax()+1}
 const invNoUsed=n=>custs.some(c=>(c.txs||[]).some(t=>t.type==='inv'&&!t.del&&String(t.no)===String(n)));
@@ -187,7 +189,7 @@ const svFix=()=>{if(sv.gconv&&!sv.gcOld)sv.gconv=false;/* v88.7: سند قدیم
     if(itCalc({...it,amT:pre,amN:1},sv.rate,sv.tax).tot===c.tot){it.amT=pre;it.amN=1}
     else it.amF=1
   }}});};
-ACT.svNew=d=>{if(!can('debt')){toast('دسترسی این بخش برای حساب شما فعال نیست',true);return}closeSheet();svQO=0;svCuLim=40;/* v70.6: ورود به سند تازه = فهرست مشتری بسته */const cu=d&&d.cu?d.cu:'',old=ls.get('m_svd',null);
+ACT.svNew=d=>{if(d?.cu&&!cuSeen(custs.find(c=>String(c.id)===String(d.cu))))return toast('این حساب برای شما باز نیست',true);if(!can('debt')){toast('دسترسی این بخش برای حساب شما فعال نیست',true);return}closeSheet();svQO=0;svCuLim=40;/* v70.6: ورود به سند تازه = فهرست مشتری بسته */const cu=d&&d.cu?d.cu:'',old=ls.get('m_svd',null);
   /* v107.9: سند باز همین مشتری (سندهای هم‌زمان) همان باز می‌شود */if(cu&&!(d&&d.fresh)&&typeof svtL==='function'&&!d.pre){const P=svtL().find(o=>String(o.cuId||'')===String(cu)&&!o.edit);if(P){ACT.svtOpenK({k:P.tk});return}}
   if(!(d&&d.fresh)&&old&&(old.v===1||old.v===2)&&((old.items||[]).length||(old.pays||[]).length||(old.xr||[]).length)&&(!cu||String(old.cuId||'')===String(cu)||!old.cuId)){sv=old;if(cu)sv.cuId=cu;toast('پیش‌نویس سند قبلی باز شد','', 'سند تازه',()=>{const dk=sv.dk,fc=sv.fixCu;sv=svBlank(cu);sv.dk=dk;sv.fixCu=fc;svFix();svKeep();render()})}else{/* v107.9: پیش‌نویس مشتری دیگر دور ریخته نمی‌شود؛ سند باز می‌ماند */if(!(d&&d.fresh)&&old&&(old.v===1||old.v===2)&&typeof svtKeepOld==='function')svtKeepOld(old);sv=svBlank(cu)}
   /* v60.5: نوع سند: فروش یا خرید (فقط عنوان و پیشنهادهای جستجو را عوض می‌کند؛ ساختار سند همان است) */
@@ -319,7 +321,8 @@ function svTot(){let gold=0,aj=0,pr=0,tax=0,w=0;for(const it of sv.items){const 
   let xs=0,xb=0,ge=0;const xe={};for(const x of sv.xr||[]){const c=xrCalc(x,sv.rate);if(x.t==='sell'||x.t==='out')xs+=c.amount;else xb+=c.amount;if(c.e){if(x.a==='gold')ge+=c.e;else xe[x.a]=Math.round(((xe[x.a]||0)+c.e)*100)/100}}
   const sub=gold+aj+pr+tax,gross=sub+xs,disc=Math.min(+sv.disc||0,Math.max(0,gross)),total=gross-disc-xb,paid=svPaid();
   return{gold,aj,pr,tax,w:Math.round(w*1000)/1000,sub,xs,xb,disc,total,paid,rest:total-paid,ge:Math.round(ge*1000)/1000,xe}}
-const svCu=()=>sv&&sv.cuId?custs.find(c=>!c.del&&(!c.sys||c.sys==='py')&&String(c.id)===String(sv.cuId))||null:null;
+// v132.4 خواسته صاحب اپ، اجرای همان اجازه روی خود سند
+const svCu=()=>sv&&sv.cuId?custs.find(c=>!c.del&&(!c.sys||c.sys==='py')&&String(c.id)===String(sv.cuId)&&cuSeen(c))||null:null;
 const svHasG=()=>sv.items.length||(sv.xr||[]).some(x=>x.a==='gold'&&(x.t==='sell'||x.t==='buy')&&!x.pgM);
 function vSell(){xaSync();if(!sv){sv=ls.get('m_svd',null)||svBlank('')}svFix();hfObserve(sv);glSync();svUsed=goodsUsed();const D=dates(sv.date);
   return `<div class="d6">${typeof svtHTML==='function'?svtHTML():''}
@@ -371,7 +374,7 @@ ACT.svCuMore=()=>{liteDone();svCuLim+=120;const r=$('svCr');if(r){const y=r.scro
 let svQO=0;const cuAvI=c=>c&&c.av?`<img data-ik="${esc(c.av)}" alt="">`:esc(userInit(c?c.name:''));
 /* v70.2 (خواسته صاحب اپ): سند تازه اول مشتری می‌خواهد؛ با انتخاب مشتری از فهرست، پنجره «مشخصات مشتری» باز می‌شود
    (بستن = ذخیره خودکار) و بعد فهرست «تشخیص» برای ردیف اول باز می‌شود. حساب تازه: فرم مشخصات قبلاً پر شده، مستقیم «تشخیص». */
-function svPick(id,o){o=o||{};svQO=0;sv.cuId=id;sv.q='';svKeep();if(cur!=='sell')go('sell');else{$('svCu').innerHTML=svCuHTML();svCnPaint();svRe()}
+function svPick(id,o){if(id&&!cuSeen(custs.find(c=>String(c.id)===String(id))))return toast('این حساب برای شما باز نیست',true);o=o||{};svQO=0;sv.cuId=id;sv.q='';svKeep();if(cur!=='sell')go('sell');else{$('svCu').innerHTML=svCuHTML();svCnPaint();svRe()}
   const dk=()=>{if(cur!=='sell'||!sv||!svCu()||svRows())return;const q=$('qa');if(q&&typeof qaRe==='function'&&!document.querySelector('.dkbox'))qaRe();setTimeout(()=>{if(typeof dkShow==='function')dkShow()},60)};
   if(o.form&&can('debt')){setTimeout(()=>{if(cur!=='sell')return;sheetAfter=dk;ACT.cuEdit({id})},140)}else if(o.dk)setTimeout(dk,160);const e=document.querySelector('.d6cu');if(e)e.classList.add('pop');setTimeout(()=>{const f=sv&&!sv.rate&&svHasG()?$('svM'):null;if(f&&cur==='sell'&&$('ov').classList.contains('hide'))f.focus()},60)}
 ACT.svCu=d=>svPick(d.id,{form:1});
@@ -941,7 +944,7 @@ function invOpen(cu,tx,fresh){if(cur==='ent')DST.push({k:'ent',id:entId,p:PARENT
 const TXDOC=['pin','pout'];
 const txDocV=t=>{const o=t.type==='pout',a=(+t.amount||0)*(o?-1:1),n=String(t.note||''),nm=(n.match(/«(.+?)»/)||[])[1]||'',tn=(n.match(/پیگیری\s*(\S+)/)||[])[1]||'',p=t.entId?{m:'dep',amount:a,entId:t.entId,entName:nm}:{m:'cash',amount:a};if(tn)p.tn=tn;if(t.img)p.img=t.img;
   return {id:t.id,type:'inv',legacy:t.type,no:'',dk:o?'out':'in',date:t.date,at:t.at,by:t.by,note:n,items:[],xr:[],pays:[p],total:0,ge:0}};
-const invGet=()=>{if(!invV)return null;const c=custs.find(z=>String(z.id)===String(invV.cu)),t=c&&(c.txs||[]).find(z=>String(z.id)===String(invV.tx));if(!t||t.del)return null;if(t.type==='inv')return {c,t,raw:t};return TXDOC.includes(t.type)?{c,t:txDocV(t),raw:t}:null};
+const invGet=()=>{if(!invV)return null;const c=custs.find(z=>String(z.id)===String(invV.cu)&&cuSeen(z)),t=c&&(c.txs||[]).find(z=>String(z.id)===String(invV.tx));if(!t||t.del)return null;if(t.type==='inv')return {c,t,raw:t};return TXDOC.includes(t.type)?{c,t:txDocV(t),raw:t}:null};
 const xrRowsOf=t=>(t.xr||[]).map(x=>({lab:xrLab(x),sub:xrSub(x,{n:x.n!=null?x.n:(x.a==='gold'?x.w:x.q),pg:x.pg,amount:x.amount,e:x.e}),amt:x.t==='sell'?x.amount:x.t==='buy'?-x.amount:0}));
 function invEffTxt(t){const d=txD(t),P=[];if(d.r)P.push((d.r<0?'بدهکار ':'طلبکار ')+fmt(Math.abs(d.r))+' تومان');if(d.g)P.push((d.g<0?'بدهکار ':'طلبکار ')+wFmt(Math.abs(d.g))+' گرم طلا');for(const k in d.x||{})if(+d.x[k])P.push((d.x[k]<0?'بدهکار ':'طلبکار ')+qFmt(Math.abs(d.x[k]))+' '+(XA[k]||{u:k}).u+(XA[k]&&XA[k].k==='c'?' '+XA[k].s:''));return P}
 function vInv(){const X=invGet();if(!X){setTimeout(()=>{if(cur==='inv')go('custs',true)},0);return ''}const {c,t}=X,b=cuBal(c),D=dates(t.date),fresh=invV.fresh;invV.fresh=false;

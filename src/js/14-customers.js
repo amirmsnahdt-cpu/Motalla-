@@ -3,12 +3,15 @@ const saveCu=()=>{cuNoFix();ls.set('m_custs',custs)};
 /* v73.1 (خواسته صاحب اپ): «شماره مشتری» ثابت برای هر حساب (c.cno). قدیمی‌ها به ترتیب افتتاح (createdAt، بعد id) ۱، ۲، ۳…؛
    تازه‌ها = بزرگ‌ترین شماره + ۱. حذف‌شده‌ها شماره‌شان را نگه می‌دارند (شماره دوباره داده نمی‌شود).
    قاعده یکسان در همه گوشی‌ها: اگر دو گوشی هم‌زمان یک شماره دادند، حسابی که دیرتر باز شده شماره بعدی را می‌گیرد — نتیجه همه‌جا یکی است. */
+// v132.4 خواسته صاحب اپ، جای شمارهٔ حساب بسته محفوظ بماند
+const cuNumbered=c=>c&&(!c.sys||c.sys==='gacHidden');
 function cuNoFix(){const L=custs.filter(c=>c&&!c.sys).sort((a,b)=>String(a.createdAt||'').localeCompare(String(b.createdAt||''))||(+a.id||0)-(+b.id||0));
-  let mx=0;for(const c of L){const n=+c.cno;if(Number.isInteger(n)&&n>0&&n>mx)mx=n}const seen=new Set();let ch=0;
+  const reserved=custs.filter(c=>c?.sys==='gacHidden'&&+c.cno>0).map(c=>+c.cno);
+  let mx=Math.max(0,...reserved);for(const c of L){const n=+c.cno;if(Number.isInteger(n)&&n>0&&n>mx)mx=n}const seen=new Set(reserved);let ch=0;
   for(const c of L){const n=+c.cno;if(Number.isInteger(n)&&n>0&&!seen.has(n)){seen.add(n);continue}c.cno=++mx;seen.add(mx);ch=1}return ch}
 /* حسابی (غیر از همین فرم) که این شماره را دارد؛ حذف‌شده‌ها هم شماره‌شان را نگه می‌دارند */
-const cuNoOwner=n=>custs.find(c=>c&&!c.sys&&+c.cno===+n&&String(c.id)!==String(cuEd))||null;
-const cuNoNext=()=>custs.reduce((m,c)=>c&&!c.sys&&+c.cno>m?+c.cno:m,0)+1;
+const cuNoOwner=n=>custs.find(c=>cuNumbered(c)&&+c.cno===+n&&String(c.id)!==String(cuEd))||null;
+const cuNoNext=()=>custs.reduce((m,c)=>cuNumbered(c)&&+c.cno>m?+c.cno:m,0)+1;
 const cuNoH=c=>c&&c.cno?`<span class="cuno" title="شماره مشتری">${toFa(c.cno)}</span>`:'';
 let custId=null,cuQ='';
 /* فقط مشتری‌ها (رکوردهای سیستمی مثل کارتخوان‌ها و تنظیمات فروش sys دارند و مشتری نیستند) */
@@ -82,7 +85,7 @@ const curCu=()=>custs.find(c=>String(c.id)===String(custId))||null;
 function vCusts(){
   // v131.7 کلیدهای حذف‌شدهٔ نسخه‌های قبلی نباید به شکل فیلتر نامرئی بمانند.
   if(!CUFB.some(([k])=>k===cuF.b))cuF.b='';
-  if(cuF.g&&(!groupsList().includes(cuF.g)&&cuF.g!=='-'||gacMe().has(cuF.g)))cuF.g='';
+  if(cuF.g&&(!groupsList().includes(cuF.g)&&cuF.g!=='-'||cuF.g==='-'&&gacMe().has('-')))cuF.g='';
   if(cuNoFix())setTimeout(()=>audBg(()=>ls.set('m_custs',custs)),0);const L=CU();
   if(!L.length&&!cuQ)return `<div class="c6s">${cuSearchHTML(0)}</div><div class="spempty"><div class="spill">${ic('users')}</div><b>هنوز حسابی باز نشده</b><span>نام مشتری را در جستجو بنویسید؛ اگر حسابی نداشته باشد، اول مشخصاتش را می‌گیریم و بعد وارد حساب و سند او می‌شوید.</span></div>`;
   const data=cuFilterData(false);
@@ -146,13 +149,19 @@ const cuGOk=(g,c)=>!cuSeen(c)?false:c.grp==='بانک'&&g!=='بانک'?false:!g?
 /* v126.4 (صاحب اپ، عکس «نوع حساب تازه» و کشوی گروه‌ها: «دسترسی‌های این قسمت برای پرسنل خودم؛ خودم بدهم کی به کی دسترسی داشته باشد»):
    cfg.gac = {گروه: [شناسه کاربرهایی که این گروه را نمی‌بینند]}؛ «-» = بدون گروه. مدیر همه را می‌بیند. حساب گروه پنهان از فهرست‌ها، جستجوها،
    انتخاب مشتری سند، فهرست حواله، پنجره پرداخت، گزارش‌ها و پنجره «نوع حساب تازه» حذف می‌شود و صفحه‌اش باز نمی‌شود.
-   داده روی گوشی همکار هست (مثل دسترسی بخش‌های زبانه‌ها)؛ فقط نشان داده نمی‌شود. محاسبه‌های پس‌زمینه از CU() کامل استفاده می‌کنند. */
+   v132.4 خواسته صاحب اپ، پرونده‌های بستهٔ گروه همکار از سرور هم فقط جای شماره می‌گیرند. سایر گروه‌ها طبق روش قبلی هستند. */
 function gacR(){const r=cfgRec();return r&&r.gac&&typeof r.gac==='object'?r.gac:{}}
 const gacK=c=>(c&&c.grp)||'-';
 let GACM=null;
-function gacMe(){const u=ME&&ME.id,v=DVN.m_custs||0;if(GACM&&GACM.u===u&&GACM.v===v&&GACM.n===custs.length)return GACM.s;const s=new Set();
-  if(ME&&ME.role!=='admin'){const R=gacR();for(const g in R)if(Array.isArray(R[g])&&R[g].map(Number).includes(+u))s.add(g)}GACM={u,v,n:custs.length,s};return s}
-function cuSeen(c){const s=gacMe();return !s.size||!c||!s.has(gacK(c))}
+function gacMe(){const u=ME&&ME.id,v=DVN.m_custs||0;if(GACM&&GACM.u===u&&GACM.role===ME?.role&&GACM.v===v&&GACM.n===custs.length)return GACM.s;const s=new Set();
+  if(ME&&ME.role!=='admin'){const R=gacR();for(const g in R)if(Array.isArray(R[g])&&R[g].map(Number).includes(+u))s.add(g)}GACM={u,v,n:custs.length,s,role:ME?.role,one:s.has('همکار')?cfgRec()?.gacOne?.[u]:null};return s}
+// v132.4 خواسته صاحب اپ، دسترسی فقط به حساب‌های منتخب همکار، بدون باز شدن ساخت یا کل گروه
+function cuSeen(c){
+  if(!c)return true;
+  if(c.sys==='gacHidden')return false;
+  const g=gacK(c);
+  return !gacMe().has(g)||g==='همکار'&&GACM.one?.[c.id]===true
+}
 /* v126.6 (صاحب اپ، عکس زبانه بانک: «دسترسی‌های اضافه کردن حساب‌های مختلف در نرم‌افزار هم می‌خواهم»): اجازه ساختن حساب تازه برای هر نوع حساب، هر کاربر جدا.
    کلید «پنهان» x:add.<کد> در دسترسی‌های کاربر = این نوع را نمی‌سازد (نبودن کلید = می‌سازد؛ مدیر همیشه؛ پایه «ساختن/ویرایش حساب» cuEd).
    سرور هم رعایت می‌کند (حساب تازه، یا عوض کردن نوع حساب به نوع بسته) به‌جز «مشتری»: حسابی که ثبت واریزی خودش می‌سازد هم «مشتری» است و آن را «ثبت واریزی» تعیین می‌کند.
@@ -449,7 +458,7 @@ function cuBind(){cuHero();phPaint($('sheet'));const N=$('cuN'),P=$('cuP'),M=$('
   /* v61.98 (خواسته صاحب اپ): گروه دوباره جستجویی (مثل قبل) ولی با طراحی تازه — زدن اول = فهرست گروه‌ها (بدون کیبورد)،
      زدن دوم = کیبورد با انتخاب کل نام (تایپ = گروه تازه)؛ «بدون گروه» و «گروه تازه «…»» در همان فهرست */
   let GL=[];G.addEventListener('focus',()=>{G._v0=G.value;if(G.value)setTimeout(()=>{if(document.activeElement===G&&!G.readOnly)try{G.setSelectionRange(0,G.value.length)}catch(_){}},40)});
-  acList(G,$('cuGs'),q=>{const nq=q===G._v0||q===''?'':nzName(q),A=groupsList();GL=A.filter(x=>!nq||nzName(x).includes(nq)).slice(0,nq?8:40);const ex=A.some(x=>nzName(x)===nq);const cnt=x=>CU().filter(c=>c.grp===x).length;
+  acList(G,$('cuGs'),q=>{const nq=q===G._v0||q===''?'':nzName(q),A=groupsList().filter(g=>!gacMe().has(g));GL=A.filter(x=>!nq||nzName(x).includes(nq)).slice(0,nq?8:40);const ex=A.some(x=>nzName(x)===nq);const cnt=x=>CU().filter(c=>c.grp===x).length;
     const R=GL.map((x,i)=>sugRow(i,ic('users'),esc(x),fmt(cnt(x))+' مشتری','gr'+(x===G.value?' on':''),x===G.value?ic('check'):''));
     if(!nq&&G.value){GL.push('');R.unshift(sugRow(GL.length-1,ic('x'),'بدون گروه','گروه این مشتری برداشته شود','gr0'))}
     if(nq&&!ex){GL.push(clean(q));R.push(sugRow(GL.length-1,ic('plus'),'گروه تازه «'+esc(clean(q))+'»','بعداً با جستجوی همین نام پیدا می‌شود','nw'))}
@@ -466,6 +475,8 @@ ACT.cuSave=d=>{const birthDate=cuBirthISO($('cuBirth').value);
   /* v90.9: حساب تکراری (همان کد ملی، تلفن یا نام) — پنجره هشدار پیش از باز شدن حساب دوم برای یک نفر */
   if(d.id==='new'){const O=CU().filter(x=>!x.del),dm=nidv&&O.find(x=>x.nid===nidv),dp=phone&&O.find(x=>x.phone===phone),dn=O.find(x=>nzName(x.name)===nzName(name)),hit=dm||dp||dn;
     if(hit&&warnGate('cu|'+[name,phone,nidv].join('|'),{kind:'warn',t:'این حساب قبلاً باز نشده؟',h:'حساب «<b>'+esc(cuName(hit))+'</b>»'+(hit.cno?' (شماره '+toFa(hit.cno)+')':'')+' با همین <b>'+(dm?'کد ملی':dp?'شماره تماس':'نام')+'</b> هست.<small>'+(dm||dp?'اگر همان شخص است حساب تازه باز نکنید؛ از همان حساب استفاده کنید.':'اگر شخص دیگری با همین نام است «حساب جدا باز شود» را بزنید؛ شماره مشتری جدا می‌گیرد. اگر همان شخص است از همان حساب استفاده کنید.')+'</small>',goT:'حساب جدا باز شود'},()=>ACT.cuSave(d)))return}
+  // v132.4 انتخاب یک حساب به‌تنهایی مجوز تغییر نوع یا ساخت حساب همکار نمی‌دهد.
+  if(grp==='همکار'&&gacMe().has(grp)&&!CU().some(c=>String(c.id)===String(d.id)&&c.grp===grp&&cuSeen(c)))return toast('ساخت حساب همکار برای شما بسته است',true);
   {const o=d.id==='new'?null:custs.find(x=>String(x.id)===String(d.id));if((!o||cuAddK(o.grp)!==cuAddK(grp))&&!cuAddOk(grp)){toast(o?'عوض کردن نوع حساب به «'+(grp||'مشتری')+'» برای شما باز نیست':cuAddNo(grp),true);const G=$('cuG');if(G)G.focus();return}}
   const isShop=grp==='بانک',acct=isShop?shopAccountInput($('cuAcct')):'';
   if(acct===null)return;

@@ -60,6 +60,21 @@ try {
     }
     if(pair(s,new Map([[2,{src:'bank'}]])).length!==2)throw Error('wd mixed allocation');
   });
+  // v132.4 خواسته صاحب اپ، حساب منتخب مستقل از کل گروه و مجوز ساخت
+  if(!STYLES)await page.evaluate(()=>{
+    const prev=ME,start=custs.length,rec=cfgRec(),saved=rec&&{gac:rec.gac,gacOne:rec.gacOne},keep=sv,uid=817;
+    const a={id:8121,name:'همکار اول',grp:'همکار',txs:[]},b={...a,id:8122,name:'همکار دوم'};
+    try{
+      const r=cfgRec(1);custs.push(a,b);
+      r.gac={...(r.gac||{}),'همکار':[uid]};r.gacOne={[uid]:{[a.id]:true}};GACM=null;
+      ME={...prev,id:uid,role:'staff',perms:['debt','doc','cuEd','v2','v3','v4']};memoClear();
+      if(!cuSeen(a)||cuSeen(b)||!groupsList().includes('همکار')||cuAddGs().includes('همکار'))throw Error('peer selection');
+      sv=svBlank(b.id);if(svCu())throw Error('hidden peer document');
+      sv=svBlank(a.id);if(svCu()!==a)throw Error('selected peer document');
+      ME=prev;gacSet('همکار',uid,true);gacSet('همکار',uid,false);
+      if(gacHas(uid,a))throw Error('stale peer grant');
+    }finally{ME=prev;sv=keep;if(rec)Object.assign(rec,saved);custs.splice(start);GACM=null;memoClear()}
+  });
   // v132.3 خواسته صاحب اپ، جستجوی شبا و انتخاب حساب در فرم واریز، بدون آمیختن مشتری‌های هم‌نام
   if(!STYLES)await page.evaluate(()=>{
     const nc=custs.length,ne=entries.length,keep={sv,WD,CK};
@@ -228,7 +243,7 @@ try {
       check('rc','',[],'۳۳۵۲');
       eq(cuInvHits(cuQ,cuFilterData(false).ids).length,0,'invoice outside balance filter');
       eq(JSON.stringify([custs,entries]),original,'filter mutated accounts');
-      ME={...ME,id:798,role:'staff'};GACM={u:ME.id,v:DVN.m_custs||0,n:custs.length,s:new Set(['همکار'])};
+      ME={...ME,id:798,role:'staff'};GACM={u:ME.id,role:ME.role,v:DVN.m_custs||0,n:custs.length,s:new Set(['همکار'])};
       check('rd','',expected.rd.slice(1));check('rd','',[],'۳۵۲');eq(dueList('r',true).length,6,'hidden group');
       ME=saved.me;GACM=null;
       entries[0].settles[0].st='ok';memoClear();check('rd','',expected.rd.slice(1));check('wp','',expected.wp);
