@@ -140,6 +140,61 @@ test('پشتیبان: ساخت، فهرست و ثبت زمان دانلود', as
   l = await api('/api/backups', { token: admin }); assert.ok(l.j.lastDl);
 });
 
+// v133.6 خواسته صاحب اپ، سند و کلید عکس بماند، محتوای عکس وارد دانلود سریع نشود.
+test('پشتیبان بدون عکس، مستقل از کامل و شبانه، با بازگردانی اسناد و حفظ عکس فعلی', async () => {
+  const { gunzipSync } = require('node:zlib');
+  const headers = { Authorization: 'Bearer ' + admin };
+  const path = '/api/backup/data';
+  assert.equal((await api(path)).status, 401);
+  assert.equal((await api(path, { token: staff })).status, 403);
+  const k = 'xr:quickbak1', id = 'quickbak1';
+  const picture = data => api('/api/img/' + k, { method: 'PUT', token: admin, body: { data } });
+  assert.equal((await picture(IMG)).status, 200);
+  const doc = { id, name: 'حساب آزمایشی', txs: [{ id: 'testinv', type: 'inv', items: [{ imgs: [k] }], pays: [{ m: 'pos', amt: 5000 }] }] };
+  const sync = changes => api('/api/sync', { method: 'POST', token: admin, body: { since: 0, changes } });
+  const put = data => sync([{ coll: 'custs', id, data }]);
+  assert.equal((await put(doc)).status, 200);
+  const list = async () => (await api('/api/backups', { token: admin })).j;
+  const before = await list();
+  const r = await fetch(base + path, { headers });
+  assert.equal(r.status, 200);
+  assert.equal(r.headers.get('cache-control'), 'no-store');
+  assert.equal(r.headers.get('content-type'), 'application/gzip');
+  assert.match(r.headers.get('content-disposition'), /motalla-data-[0-9-]+[.]json[.]gz/);
+  const buf = Buffer.from(await r.arrayBuffer());
+  assert.equal(buf.length, +r.headers.get('content-length'));
+  const text = gunzipSync(buf).toString(), data = JSON.parse(text);
+  assert.equal(data.kind, 'data');
+  assert.ok(!('imgs' in data) && !text.includes('data:image/'));
+  assert.ok(data.users.length && data.users.every(u => !('pass' in u)));
+  const find = rows => rows.find(d => d.coll === 'custs' && d.id === id).data;
+  assert.deepEqual(find(data.docs).txs, doc.txs);
+  const full = JSON.parse(gunzipSync(await (await fetch(base + '/api/backup/full', { headers })).arrayBuffer()));
+  assert.ok(full.imgs.some(im => im.k === k && im.data === IMG));
+  assert.deepEqual(data.docs, full.docs);
+  const after = await list();
+  assert.deepEqual(after.backups, before.backups);
+  assert.deepEqual(after.full, before.full);
+  assert.equal(after.lastDataDl, null);
+  assert.equal((await api('/api/backup/saved?kind=data', { method: 'POST', token: admin })).status, 200);
+  const saved = await list();
+  assert.ok(saved.lastDataDl);
+  assert.equal(saved.lastDl, before.lastDl);
+  assert.equal((await picture(IMG2)).status, 200);
+  assert.equal((await put({ ...doc, name: 'پس از پشتیبان' })).status, 200);
+  const rows = async () => { const { j } = await sync([]); return j.docs || j.changes; };
+  assert.equal(find(await rows()).name, 'پس از پشتیبان');
+  const upload = (q, body) => fetch(base + '/api/backup/upload?id=da7a133600001000&' + q, { method: 'POST', headers, body });
+  assert.equal((await upload('i=0&off=0', buf)).status, 200);
+  const summary = await (await upload('done=1')).json();
+  assert.equal(summary.kind, 'data');
+  assert.equal(summary.imgs, 0);
+  assert.equal((await upload('restore=1')).status, 200);
+  assert.deepEqual(find(await rows()), find(data.docs));
+  assert.equal((await api('/api/img/' + k, { token: admin })).j.data, IMG2);
+});
+
+
 test('بازگردانی از فایل پشتیبان: تکه‌تکه، بررسی، بازگردانی؛ تاریخچه و عکس‌های فعلی می‌مانند', async () => {
   const zlib = require('zlib'), H = t => ({ Authorization: 'Bearer ' + t, 'Content-Type': 'application/octet-stream' });
   const up = (t, q, body) => fetch(base + '/api/backup/upload?' + q, { method: 'POST', headers: H(t), body });
@@ -420,6 +475,9 @@ test('دسترسی بخش‌های تنظیمات: هر کلید فقط همان
   assert.equal((await api('/api/hours', { method: 'POST', token: t, body: { on: false, adm: [1] } })).status, 200, 'hours with hrs');
   assert.ok((await api('/api/hours', { token: t })).j.users, 'sees users list');
   assert.equal((await api('/api/backups', { token: t })).status, 200, 'backups list with bkp');
+  // v133.6 خواسته صاحب اپ، همکار مجاز به پشتیبان می‌تواند نسخهٔ بدون عکس بگیرد.
+  const quick = await fetch(base + '/api/backup/data', { headers: { Authorization: 'Bearer ' + t } });
+  assert.equal(quick.status, 200); await quick.arrayBuffer();
   assert.equal((await api('/api/backups/motalla-2020-01-01.json.gz?restore=1', { method: 'POST', token: t })).status, 403, 'restore admin only');
   assert.equal((await api('/api/backup/upload?id=abc&i=0&off=0', { method: 'POST', token: t })).status, 403, 'upload admin only');
   assert.equal((await api('/api/users', { token: t })).status, 403, 'users admin only');

@@ -1247,9 +1247,12 @@ async function handle(req, res) {
   }
   if (p.startsWith('/api/users') || p.startsWith('/api/backup')) {
     /* v123.2: پشتیبان (دیدن، ساختن، دانلود) با دسترسی bkp؛ کاربران، بارگذاری فایل و بازگردانی فقط مدیر */
-    const bkRead = p === '/api/backups' || p === '/api/backup' || p === '/api/backup/full' || p === '/api/backup/saved' || p === '/api/backup/make' || p === '/api/backup/drop' || (/^\/api\/backups\/[^/]+$/.test(p) && req.method === 'GET');
+    // v133.6 خواسته صاحب اپ، دانلود فوری داده‌ها با همان مجوز پشتیبان، بازگردانی همچنان فقط برای مدیر.
+    const bkRead = (p === '/api/backup/data' && req.method === 'GET') || p === '/api/backups' || p === '/api/backup' || p === '/api/backup/full' || p === '/api/backup/saved' || p === '/api/backup/make' || p === '/api/backup/drop' || (/^\/api\/backups\/[^/]+$/.test(p) && req.method === 'GET');
     if (me.role !== 'admin' && !(bkRead && hasPerm(me, 'bkp'))) return bad(res, 403, bkRead ? 'دسترسی «پشتیبان‌ها» برای حساب شما فعال نیست' : 'فقط مدیر دسترسی دارد');
-    if (p === '/api/backups' && req.method === 'GET') return send(res, 200, { ...diskInfo(), last: (q.getMeta.get('last_backup') || {}).v || null, lastDl: (q.getMeta.get('last_download') || {}).v || null, full: fullPub() });
+    if (p === '/api/backups' && req.method === 'GET') return send(res, 200, { ...diskInfo(), last: (q.getMeta.get('last_backup') || {}).v || null, lastDl: (q.getMeta.get('last_download') || {}).v || null,
+      lastDataDl: q.getMeta.get('last_data_download')?.v || null, full: fullPub() });
+    if (p === '/api/backup/data' && req.method === 'GET') return downloadDataBackup(res);
     if (p === '/api/backup/make' && req.method === 'POST') return send(res, 200, { full: fullStart(me.name) });
     if (p === '/api/backup/make' && req.method === 'GET') return send(res, 200, { full: fullPub() });
     if (p === '/api/backup/drop' && req.method === 'POST') { fullDrop(); return send(res, 200, { ok: true }); }
@@ -1274,7 +1277,11 @@ async function handle(req, res) {
       return send(res, 200, { ok: true, size: have + buf.length });
     }
     // گوشی بعد از ذخیره واقعی فایل خبر می‌دهد (دریافت فایل به‌تنهایی یعنی ذخیره شده نیست)
-    if (p === '/api/backup/saved' && req.method === 'POST') { q.setMeta.run('last_download', now()); return send(res, 200, { ok: true }); }
+    if (p === '/api/backup/saved' && req.method === 'POST') {
+      // v133.6 خواسته صاحب اپ، نسخهٔ بدون عکس یادآور دریافت پشتیبان کامل را عقب نیندازد.
+      q.setMeta.run(url.searchParams.get('kind') === 'data' ? 'last_data_download' : 'last_download', now());
+      return send(res, 200, { ok: true });
+    }
     if (p === '/api/backups' && req.method === 'POST') { const f = makeBackup(true); return send(res, 200, { name: f, ...diskInfo() }); }
     const bm = p.match(/^\/api\/backups\/(motalla-\d{4}-\d{2}-\d{2}(?:-\d{4})?\.json\.gz)$/);
     if (bm && req.method === 'GET') {
@@ -1345,6 +1352,21 @@ function backupData() {
   return { app: 'motalla', kind: 'data', created_at: now(), ver: VER,
     users: db.prepare('SELECT id,username,name,pass,role,perms,active,created_at,last_login FROM users').all(),
     docs: db.prepare('SELECT coll,id,data,updated_at,updated_by FROM docs WHERE deleted=0').all().map(r => ({ ...r, data: JSON.parse(r.data) })) };
+}
+// v133.6 خواسته صاحب اپ، نسخهٔ تازه با قالب پشتیبان شبانه، بدون خواندن جدول عکس‌ها یا اشغال جای نسخه‌های سرور.
+const gzipBackup = require('node:util').promisify(zlib.gzip);
+async function downloadDataBackup(res) {
+  const snapshot = backupData();
+  // بازگردانی اسناد به رمز نیاز ندارد. هش رمزها در خروجی سریع قرار نمی‌گیرد.
+  for (const user of snapshot.users) delete user.pass;
+  const stamp = new Date(Date.parse(snapshot.created_at) + 3.5 * 3600e3).toISOString().slice(0, 19).replace('T', '-').replaceAll(':', '');
+  const file = await gzipBackup(JSON.stringify(snapshot), { level: zlib.constants.Z_BEST_SPEED });
+  if (res.destroyed) return;
+  res.writeHead(200, {
+    'Content-Type': 'application/gzip', 'Content-Length': file.length, 'Cache-Control': 'no-store',
+    'Content-Disposition': 'attachment; filename="motalla-data-' + stamp + '.json.gz"'
+  });
+  res.end(file);
 }
 /* v124.5: سر فایل کامل + عکس‌ها یکی‌یکی در یک gzip (هم برای فرستادن مستقیم و هم برای ساختن فایل روی دیسک) */
 async function fullWrite(gz, st, onImg) {
@@ -1452,8 +1474,9 @@ function diskInfo() {
   let total = 0, free = 0; try { const st = fs.statfsSync(DATA_DIR); total = st.blocks * st.bsize; free = st.bavail * st.bsize; } catch (e) { }
   const sz = f => { try { return fs.statSync(f).size; } catch (e) { return 0; } };
   const dbSize = sz(path.join(DATA_DIR, 'motalla.db')) + sz(path.join(DATA_DIR, 'motalla.db-wal'));
-  const imgs = db.prepare("SELECT COALESCE(SUM(k NOT LIKE '%.t'),0) n, COALESCE(SUM(LENGTH(data)),0) b FROM imgs").get();
-  const bks = listBackups(), old = db.prepare('SELECT COUNT(*) n, COALESCE(SUM(LENGTH(data)),0) b FROM imgs_old').get();
+  // v133.6 خواسته صاحب اپ، حجم عکس‌ها از اندازهٔ ذخیره‌شده خوانده شود تا صفحه بدون پیمایش متن عکس‌ها باز شود.
+  const imgs = db.prepare("SELECT COALESCE(SUM(k NOT LIKE '%.t'),0) n, COALESCE(SUM(octet_length(data)),0) b FROM imgs").get();
+  const bks = listBackups(), old = db.prepare('SELECT COUNT(*) n, COALESCE(SUM(octet_length(data)),0) b FROM imgs_old').get();
   /* v124.5: جای فضا دقیق‌تر: نسخه‌های قبلی عکس‌های عوض‌شده (۹۰ روز)، فضای خالی داخل پایگاه داده (بعد از پاک شدن/کوچک شدن عکس‌ها دوباره برای عکس تازه استفاده می‌شود)، فایل کامل آماده دانلود */
   let fp = 0; try { fp = db.prepare('PRAGMA freelist_count').get().freelist_count * db.prepare('PRAGMA page_size').get().page_size; } catch (e) { }
   let fullSize = 0; try { if (FULL && FULL.file) fullSize = sz(FULL.file) || sz(FULL.file + '.tmp'); } catch (e) { }

@@ -233,9 +233,12 @@ ACT.fClr=()=>{fQ='';fN=120;render()};
 ACT.findMore=()=>{if(!liteDone())fN+=200;$('fres').innerHTML=findHTML()};
 /* v73.5 (خواسته صاحب اپ): آواتار بالا = کشوی کناری «حساب کاربری» مثل اپ Claude با همه تنظیمات (15ze)؛ تنظیمات از نوار پایین برداشته شد */
 ACT.acct=()=>{if(!ME){showAuth();return}if(document.documentElement.classList.contains('cdon')&&CD.open){cdClose();return}cdOpen(0,'me')};
+// v133.6 خواسته صاحب اپ، دانلود سریع بدون عکس از تنظیمات پشتیبان.
+ACT.bkData=()=>{if(can('bkp'))return bkFetch('/api/backup/data','motalla-data-'+todayISO()+'.json.gz','','bkData')};
 ACT.bkLoad=()=>{BK=null;loadBk();render()};
 ACT.bkTog=(d,e)=>{const r=e.target.closest('.hrow');if(!r)return;r.classList.toggle('open')?bkOpen.add(d.n):bkOpen.delete(d.n)};
-ACT.bkShare=async()=>{const k=bkReady;if(!k)return;try{await navigator.share({files:[k.f],title:k.name});bkReady=null;closeSheet();toast('پشتیبان ذخیره شد ✓');bkSaved()}catch(e){if(e&&e.name==='AbortError')return;toast('ذخیره انجام نشد: '+(e&&e.message||''),true)}};
+// v133.6 خواسته صاحب اپ، نوع فایلِ ذخیره‌شده از منوی اشتراک آیفون حفظ شود.
+ACT.bkShare=async()=>{const k=bkReady;if(!k)return;try{await navigator.share({files:[k.f],title:k.name});bkReady=null;closeSheet();toast('پشتیبان ذخیره شد ✓');bkSaved(k.dataOnly)}catch(e){if(e&&e.name==='AbortError')return;toast('ذخیره انجام نشد: '+(e&&e.message||''),true)}};
 ACT.bkUpPick=()=>{if(bkBusy)return;const i=document.createElement('input');i.type='file';i.style.display='none';i.onchange=()=>{const f=i.files&&i.files[0];i.remove();if(f)bkUpload(f)};document.body.appendChild(i);i.click()};
 ACT.bkUpGo=()=>{const u=bkUp;if(!u)return;askConfirm('مطمئنید؟ اطلاعات برنامه به وضعیت این فایل برمی‌گردد (از وضعیت فعلی پشتیبان گرفته می‌شود).','بله، بازگردانی',async()=>{
   bkSet('bkUpPick','',null,'در حال بازگردانی…');try{const r=await fetch(API_BASE+'/api/backup/upload?id='+u.id+'&restore=1',{method:'POST',headers:{Authorization:'Bearer '+TOKEN},cache:'no-store'});let j=null;try{j=await r.json()}catch(e){}if(!r.ok)throw new Error((j&&j.error)||('خطای سرور ('+r.status+')'));

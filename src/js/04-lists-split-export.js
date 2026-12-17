@@ -161,12 +161,13 @@ async function copyText0(t){if(/^[\s+\d\u06F0-\u06F9()-]{12,20}$/.test(String(t|
 /* ذخیره فایل: اشتراک‌گذاری روی موبایل، دانلود روی کامپیوتر */
 const MIME={jpg:'image/jpeg',gz:'application/gzip',html:'text/html',txt:'text/plain',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'};
 const isTouch=()=>matchMedia('(pointer:coarse)').matches;
+// v133.6 خواسته صاحب اپ، لغو یا شکست ذخیره را به دکمهٔ پشتیبان برگردان.
 async function save(name,data,ok){const ext=name.split('.').pop(),type=MIME[ext]||'application/octet-stream';
-  try{if(typeof claude!=='undefined'){const d=await claude.use('downloads');if(d){await d.save({filename:name,data});toast(ok);return}}}catch(e){if(e&&e.code==='declined'){toast('ذخیره لغو شد');return}}
-  if(isTouch()&&navigator.canShare){try{const f=new File([data],name,{type});if(navigator.canShare({files:[f]})){await navigator.share({files:[f],title:name});return}}catch(e){if(e&&e.name==='AbortError')return}}
+  try{if(typeof claude!=='undefined'){const d=await claude.use('downloads');if(d){await d.save({filename:name,data});toast(ok);return}}}catch(e){if(e&&e.code==='declined'){toast('ذخیره لغو شد');return false}}
+  if(isTouch()&&navigator.canShare){try{const f=new File([data],name,{type});if(navigator.canShare({files:[f]})){await navigator.share({files:[f],title:name});return}}catch(e){if(e&&e.name==='AbortError')return false}}
   try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:type+';charset=utf-8'}));a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);toast(ok)}
-  catch(e){blockedHelp()}
-  if(isTouch()&&!navigator.canShare)setTimeout(()=>toast('اگر فایل ذخیره نشد، از «متن» یا «PDF» استفاده کنید','', 'راهنما',blockedHelp),2300)}
+  catch(e){blockedHelp();return false}
+  if(ext!=='gz'&&isTouch()&&!navigator.canShare)setTimeout(()=>toast('اگر فایل ذخیره نشد، از «متن» یا «PDF» استفاده کنید','', 'راهنما',blockedHelp),2300)}
 function blockedHelp(){sheet(`<div class="sh-h"><b>این برنامه اجازه ذخیره فایل نمی‌دهد</b><button class="x" data-act="close">×</button></div><div class="muted" style="font-size:13.5px;line-height:1.9">بعضی برنامه‌ها (مثل نمایش‌گر Documents) دانلود فایل را می‌بندند. این راه‌ها همیشه کار می‌کنند:<br>• <b>متن</b>: کپی و چسباندن در تلگرام یا برنامه بانک<br>• <b>PDF</b>: پیش‌نمایش ← «چاپ / ذخیره PDF» ← از منوی اشتراک، Save to Files<br>• برای Excel، فایل برنامه را در <b>Safari</b> باز کنید (فایل ← اشتراک‌گذاری ← Safari)</div><div class="row"><button class="btn gold" data-act="close">متوجه شدم</button></div>`)}
 
 /* ============ پیگیری واریز و لیست‌های روزانه ============ */
