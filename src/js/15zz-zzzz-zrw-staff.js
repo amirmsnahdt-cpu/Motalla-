@@ -23,25 +23,40 @@ function whShut(h,ms){if(!h||!h.on)return null;const W=h.mine||h.w||[{f:h.f,t:h.
 const WH={off:null,h:null,ex:true,dt:0,tm:0,ck:0,set:null};
 try{const c=JSON.parse(LS.getItem('m_wh')||'null');if(c){WH.h=c.h;WH.ex=!!c.ex;WH.dt=+c.dt||0}}catch(e){}
 const whNow=()=>Date.now()+WH.dt;
-async function whPull(){if(!TOKEN)return null;try{const j=await api('/api/hours');WH.dt=Date.parse(j.t)-Date.now();WH.h=j.h;WH.ex=!!j.ex;try{LS.setItem('m_wh',JSON.stringify({h:j.h,ex:j.ex,dt:WH.dt}))}catch(e){}
+// v133.4 خواسته صاحب اپ، پاسخ دیررس بررسی قفل نباید روی نشست یا تنظیم تازه‌تر بنشیند.
+let whRequest=0,whApplied=0;
+async function whPull(){if(!TOKEN)return null;const token=TOKEN,req=++whRequest;
+  try{const j=await api('/api/hours');if(token!==TOKEN)return null;if(req<whApplied)return {...j,off:WH.off};whApplied=req;WH.dt=Date.parse(j.t)-Date.now();WH.h=j.h;WH.ex=!!j.ex;try{LS.setItem('m_wh',JSON.stringify({h:j.h,ex:j.ex,dt:WH.dt}))}catch(e){}
   if(j.off)whLock(j.off);else if(WH.off)whOpen();whPlan();return j}catch(e){return null}}
 /* لحظه بسته شدن بعدی را از تنظیم ذخیره‌شده پیدا کن و همان موقع (حتی بی‌اینترنت) قفل کن */
-function whPlan(){clearTimeout(WH.tm);if(!WH.h||!WH.h.on||WH.ex)return;let ms=whNow();ms=ms-(ms%60000)+60000;
+function whPlan(){clearTimeout(WH.tm);if(WH.off||!WH.h||!WH.h.on||WH.ex)return;let ms=whNow();ms=ms-(ms%60000)+60000;
   for(let i=0;i<2*1440;i+=1){const x=ms+i*60000;if(whShut(WH.h,x)){WH.tm=setTimeout(async()=>{const j=await whPull();if(!j){const o=whShut(WH.h,whNow());if(o)whLock(o)}},Math.max(1000,x-whNow()+1500));return}}}
 /* پاسخ 423 سرور (api در 10) یا زمان‌بندی خود گوشی */
-function whLock(off,msg){if(!TOKEN)return;/* قفل از قبل روی صفحه است: فقط زمان باز شدن تازه می‌شود (پنجره حضور و غیاب روی قفل بسته نشود) */if(WH.off&&$('whl')){WH.off=off;whTick();return}WH.off=off;try{closeSheet()}catch(e){}let L=$('whl');if(!L){L=document.createElement('div');L.id='whl';L.className='whl';L.setAttribute('role','dialog');L.setAttribute('aria-modal','true');document.body.appendChild(L)}
-  try{atgClose()}catch(e){}L.innerHTML=whLockHTML();document.documentElement.classList.add('whlon');whTick();clearInterval(WH.ck);WH.ck=setInterval(whTick,20000)}
+// v133.4 خواسته صاحب اپ، دکمهٔ ثبت روی قفل فقط با تنظیم فعال همان همکار. ثبت دستی داخل برنامه محفوظ است.
+const whAttBtn=()=>`<button type="button" class="whl-a" data-act="atdOpen">${ic('pinL')}<span>حضور و غیاب</span></button>`;
+function whAttRefresh(){
+  const row=$('whl')?.querySelector('.whl-b');if(!row)return;
+  const btn=row.querySelector('.whl-a');
+  if(!WH.off?.attAsk)btn?.remove();
+  else if(!btn)row.insertAdjacentHTML('afterbegin',whAttBtn())
+}
+function whLock(off,msg){if(!TOKEN)return;/* زمان و دکمهٔ حضور را بدون بستن پنجرهٔ ثبت دستی تازه کن */if(WH.off&&$('whl')){WH.off=off;whAttRefresh();whTick();return}WH.off=off;ATD.need=false;try{closeSheet()}catch(e){}let L=$('whl');if(!L){L=document.createElement('div');L.id='whl';L.className='whl';L.setAttribute('role','dialog');L.setAttribute('aria-modal','true');document.body.appendChild(L)}
+  try{atgClose()}catch(e){}L.innerHTML=whLockHTML();document.documentElement.classList.add('whlon');whTick();clearInterval(WH.ck);WH.ck=setInterval(()=>{
+    // در ساعت بسته همگام‌سازی عادی متوقف است. فقط وضعیت مجاز قفل را تازه کن.
+    whTick();if(!document.hidden&&whHeld())whPull()
+  },20000)}
 function whOpen(){WH.off=null;clearInterval(WH.ck);setTimeout(()=>atdPull(),600);const L=$('whl');document.documentElement.classList.remove('whlon');if(L){if(!RM()&&L.animate)L.animate([{opacity:1},{opacity:0,transform:'scale(1.03)'}],{duration:320,easing:'ease-in'}).onfinish=()=>L.remove();else L.remove()}try{syncSoon(100)}catch(e){}}
 const whHeld=()=>!!WH.off&&whNow()<Date.parse(WH.off.until)-3000;
 function whLeft(){const o=WH.off;if(!o)return '';const s=Math.max(0,Math.round((Date.parse(o.until)-whNow())/60000)),h=Math.floor(s/60),m=s%60;return h?toFa(String(h))+' ساعت'+(m?' و '+toFa(String(m))+' دقیقه':''):toFa(String(Math.max(1,m)))+' دقیقه'}
-function whTick(){if(!WH.off)return;if(whNow()>=Date.parse(WH.off.until)-1000){whPull().then(j=>{if(!j){WH.off=null;whOpen()}});return}const e=$('whlC');if(e)e.textContent=whLeft()+' دیگر'}
+// v133.4 خواسته صاحب اپ، پاسخ ناموفق قفل قبلی نباید قفل جدید را باز کند.
+function whTick(){const off=WH.off;if(!off)return;if(whNow()>=Date.parse(off.until)){whPull().then(j=>{if(!j&&WH.off===off)whOpen()});return}const e=$('whlC');if(e)e.textContent=whLeft()+' دیگر'}
 function whLockHTML(){const o=WH.off||{},n=typeof pendN==='function'?pendN():0,dU=new Date(Date.parse(o.until||0)),tm=whM(o.to),am=tm!=null&&tm<12*60,tomorrow=dates(dU.getFullYear()+'-'+p2(dU.getMonth()+1)+'-'+p2(dU.getDate())).fa!==dates(todayISO()).fa;
   return `<div class="whl-sky" aria-hidden="true">${[...Array(18)].map((_,i)=>`<i style="--x:${(i*53)%100}%;--y:${(i*37)%62}%;--d:${(i%6)*.45}s"></i>`).join('')}</div>
   <div class="whl-c"><div class="whl-moon">${ic('moon')}</div><b class="whl-t">ساعت کاری برنامه تمام شد</b>
    <p class="whl-p">برنامه از ساعت <b>${whT(o.from)}</b> تا <b>${whT(o.to)}</b>${am?' صبح':''} بسته است</p>
    <div class="whl-k"><small>باز می‌شود</small><b id="whlC">${whLeft()} دیگر</b><em>ساعت ${whT(o.to)}${tomorrow?' · فردا':''}</em></div>
    ${n?`<div class="whl-n">${ic('info')}<span>${toFa(String(n))} تغییرِ ثبت‌شده روی همین گوشی می‌ماند و بعد از باز شدن فرستاده می‌شود</span></div>`:''}
-   <div class="whl-b">${ATD.cfg&&ATD.cfg.on?`<button type="button" class="whl-a" data-act="atdOpen">${ic('pinL')}<span>حضور و غیاب</span></button>`:''}<button type="button" class="whl-r" data-act="whRe">${ic('refresh')}<span>دوباره بررسی</span></button></div>
+   <div class="whl-b">${o.attAsk?whAttBtn():''}<button type="button" class="whl-r" data-act="whRe">${ic('refresh')}<span>دوباره بررسی</span></button></div>
    <div class="whl-u">${ME?esc(ME.name):''} · اگر باید کار کنید از مدیر بخواهید برایتان باز کند</div></div>`}
 ACT.whRe=async()=>{const j=await whPull();if(j&&!j.off)toast('برنامه باز است ✓');else if(!j)toast('اتصال به سرور برقرار نشد',true);else whTick()};
 
@@ -145,7 +160,14 @@ ACT.whSave=async()=>{const h=WH.set.h;for(const w of h.w)if(whM(w.f)===whM(w.t))
 /* ================= حضور و غیاب ================= */
 const ATD={cfg:null,today:[],last:null,pos:null,err:'',wid:null,busy:0,day:'',t:0,need:false,skip:false};
 const atdGeoOk=()=>!!navigator.geolocation&&!(/MotallaAndroid/.test(navigator.userAgent)&&!(window.AndroidBridge&&AndroidBridge.geoOk));
-async function atdPull(){if(!TOKEN)return null;try{const j=await api('/api/att');ATD.cfg=j.cfg;ATD.today=j.today||[];ATD.last=j.last;ATD.day=j.day;ATD.t=Date.parse(j.t)-Date.now();ATD.need=!!j.need&&secOk('x:attAsk');if(!ATD.need)ATD.skip=false;ATD.req=j.req||null;if(j.arv!=null)ATD.arv=j.arv;try{atrSeen()}catch(e){}try{atgCheck()}catch(e){}try{LS.setItem('m_atd',JSON.stringify({cfg:j.cfg,last:j.last,me:ME&&ME.id}))}catch(e){}try{homeAtdPaint()}catch(e){}try{atdPre()}catch(e){}return j}catch(e){return null}}
+// v133.4 خواسته صاحب اپ، در صورت لغو درخواست، پنجره و مکان‌یاب خودکار در همان نشست بسته شوند.
+let atdRequest=0,atdApplied=0;
+function atdPromptStop(){
+  ATD.need=false;ATD.skip=false;
+  if($('atg'))atgClose()
+}
+async function atdPull(){if(!TOKEN)return null;const token=TOKEN,req=++atdRequest;
+  try{const j=await api('/api/att');if(token!==TOKEN)return null;if(req<atdApplied)return j;atdApplied=req;ATD.cfg=j.cfg;ATD.today=j.today||[];ATD.last=j.last;ATD.day=j.day;ATD.t=Date.parse(j.t)-Date.now();ATD.need=!!j.need&&!WH.off&&j.cfg?.ask!==false&&secOk('x:attAsk');if(!ATD.need)ATD.skip=false;ATD.req=j.req||null;if(j.arv!=null)ATD.arv=j.arv;try{atrSeen()}catch(e){}try{atgCheck()}catch(e){}try{LS.setItem('m_atd',JSON.stringify({cfg:j.cfg,last:j.last,me:ME&&ME.id}))}catch(e){}try{homeAtdPaint()}catch(e){}try{atdPre()}catch(e){}return j}catch(e){return null}}
 try{const c=JSON.parse(LS.getItem('m_atd')||'null');if(c){ATD.cfg=c.cfg;if(ME&&c.me===ME.id)ATD.last=c.last||null}}catch(e){}
 const atdIn=()=>!!(ATD.last&&ATD.last.kind==='in'&&Date.now()-Date.parse(ATD.last.at)<20*3600e3);
 function atdDist(){const c=ATD.cfg,p=ATD.pos;if(!c||c.lat==null||!p)return null;const R=Math.PI/180,x=Math.sin((p.lat-c.lat)*R/2)**2+Math.cos(c.lat*R)*Math.cos(p.lat*R)*Math.sin((p.lng-c.lng)*R/2)**2;return 6371000*2*Math.atan2(Math.sqrt(x),Math.sqrt(1-x))}
@@ -236,7 +258,8 @@ ACT.atdOpen=async()=>{if($('atg'))return;ATD.asked=0;const c0=!!ATD.cfg;/* هم�
   const g0=atdGeoOn(),j=await atdPull();if(!j){if(!c0){toast('اتصال به سرور برقرار نشد',true);closeSheet()}return}
   const S=$('atdS');if(S){S.innerHTML=atdBodyH();if(atdGeoOn()!==g0)atdWatch(atdGeoOn())}
   else if(document.querySelector('#sheet .spin')&&!$('atg')){sheet(atdHTML());atdWatch(atdGeoOn());atdTicker()}};
-function atdTicker(){clearInterval(ATD.tk);ATD.tk=setInterval(()=>{if(!$('atdS')){clearInterval(ATD.tk);atdWatch(false);return}atdPaint();if(ATD.req&&ATD.req.st==='w')atdPull()},15000)}
+// v133.4 خواسته صاحب اپ، تغییر تنظیم را هنگام باز بودن درخواست هم دریافت کن.
+function atdTicker(){clearInterval(ATD.tk);ATD.tk=setInterval(()=>{if(!$('atdS')){clearInterval(ATD.tk);atdWatch(false);return}atdPaint();if($('atg')||ATD.req?.st==='w')atdPull()},15000)}
 function atdStatH(){const c=ATD.cfg||{};if(!c.on)return `<div class="atd-st off"><b>حضور و غیاب خاموش است</b><small>${can('att')?'از «تنظیم موقعیت و گزارش» روشنش کنید':'مدیر هنوز روشنش نکرده'}</small></div>`;
   if(c.lat==null)return `<div class="atd-st off"><b>موقعیت ${esc(c.nm||'مغازه')} تنظیم نشده</b><small>${can('att')?'داخل مغازه «همین‌جا = مغازه» را بزنید':'از مدیر بخواهید'}</small></div>`;
   const I=atdIn(),L=ATD.last,au=!I&&L&&L.by==='ساعت کاری'&&L.day===todayISO(),ot=!I&&!au&&L&&L.kind==='out'&&(L.day===todayISO()||Date.now()-Date.parse(L.at)<12*3600e3);
@@ -328,7 +351,8 @@ ACT.atrNo=d=>{const r=(ATR.L||[]).find(x=>x.n===+d.n);askConfirm('درخواست
    بعد از قفل ظهر هم دوباره بخواهد») ----------
    سرور می‌گوید need (از آخرین باز شدن هیچ ثبتی نیست و الان داخل نیست؛ مدیر فقط اگر داخل بازه‌ای است). صفحه تمام‌قد #atg با همان
    بخش‌های پنجره حضور (atdStatH/atdLocH/atdBtnH، شناسه‌های atdS/atdL/atdB)؛ «بعداً» تا باز شدن بعدی، مگر cfg.must (فقط وقتی مکان‌یاب دارد) */
-function atgOk(){const c=ATD.cfg;return !!(ME&&TOKEN&&ATD.need&&!ATD.skip&&c&&c.on&&c.lat!=null&&!WH.off&&!$('whl'))}
+// v133.4 خواسته صاحب اپ، مجوز درخواست را قبل از نمایش نیز بررسی کن.
+function atgOk(){const c=ATD.cfg;return !!(ME&&TOKEN&&ATD.need&&!ATD.skip&&c?.on&&c.ask!==false&&c.lat!=null&&secOk('x:attAsk')&&!WH.off&&!$('whl'))}
 function atgCheck(){if(atgOk())atgShow();else if($('atg')&&!ATD.need)atgClose(1)}
 const atgHi=()=>{const h=new Date(Date.now()+(ATD.t||0)).getHours();return h<12?'صبح بخیر':h<16?'ظهر بخیر':h<19?'عصر بخیر':'شب بخیر'};
 function atgHTML(){const c=ATD.cfg||{},must=c.must&&atdGeoOk(),fn=String((ME&&ME.name)||'').split(/\s+/)[0]||'';
@@ -340,7 +364,8 @@ function atgShow(){let G=$('atg');if(G)return;try{closeSheet()}catch(e){}G=docum
 function atgClose(ok){const G=$('atg');if(!G)return;document.documentElement.classList.remove('atgon');atdWatch(false);clearInterval(ATD.tk);
   if(ok&&!RM()&&G.animate){G.classList.add('ok');G.animate([{opacity:1},{opacity:0,transform:'scale(1.04)'}],{duration:380,delay:250,easing:'ease-in',fill:'forwards'}).onfinish=()=>G.remove()}else G.remove()}
 ACT.atgLater=()=>{ATD.skip=true;atgClose()};
-ACT.atgRe=async()=>{if(!atdPosOk())ACT.atdRetry();const j=await atdPull();if(!j)toast('اتصال به سرور برقرار نشد',true);else if(!ATD.need)toast(atdIn()?'ورود شما ثبت شده است ✓':'درخواست ثبت ورود غیرفعال است')};
+// v133.4 خواسته صاحب اپ، پیش از درخواست مجدد موقعیت، فعال بودن درخواست ورود را بررسی کن.
+ACT.atgRe=async()=>{const j=await atdPull();if(!j)toast('اتصال به سرور برقرار نشد',true);else if(!ATD.need)toast(atdIn()?'ورود شما ثبت شده است ✓':'درخواست ثبت ورود غیرفعال است');else if(!atdPosOk())ACT.atdRetry()};
 /* ---------- صفحه مدیر: تنظیم موقعیت و گزارش حضور ---------- */
 FULLP.add('att');SLIDEP.add('att');TITLES.att='حضور و غیاب';PARENT.att='home';
 const ATP={rows:null,users:[],pr:'td',sel:null,ld:0,geo:0};
@@ -387,7 +412,7 @@ ACT.atpDel=d=>askConfirm('این ثبت حذف شود؟','حذف',async()=>{try{
 /* راه‌اندازی: ساعت کاری و حضور بعد از ورود، با هر همگام‌سازی اگر ۱۰ دقیقه گذشته، و هر بار که برنامه دوباره جلوی چشم می‌آید */
 function staffTick(f){if(!TOKEN||!ME)return;const n=Date.now();if(!f&&n-(WH.pt||0)<10*60e3)return;WH.pt=n;whPull();atdPull()}
 setTimeout(()=>staffTick(1),2500);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&TOKEN&&ME&&Date.now()-(WH.pt||0)>60e3)staffTick(1)});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&TOKEN&&ME&&(WH.off||Date.now()-(WH.pt||0)>60e3))staffTick(1)});
 /* v123.2: کارمند فهرست کارهایی را که برایش روشن است گروه‌به‌گروه می‌بیند */
 ACT.myPerms=()=>{if(!ME)return;const row=(on,tt,d,cl)=>`<div class="mypr${on?' on':''}${cl?' '+cl:''}"><span class="tx"><b>${tt}</b>${d?`<small>${d}</small>`:''}</span><span class="mypk">${on?ic('check'):'—'}</span></div>`,X=PXK();
   /* v124.0: نوار پایین = درخت زبانه‌ها و بخش‌های داخل هر کدام */

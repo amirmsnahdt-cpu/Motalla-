@@ -537,6 +537,36 @@ test('پیام‌رسان: گفتگوی دونفره خصوصی، گروه، ک�
   const vg = await api('/api/chat/sync?v=' + v2, { token: viewer }); assert.ok(vg.j.chats.some(c => c.id === gr.id && c.gone), 'removed member told');
   assert.equal((await api('/api/chat/read', { method: 'POST', token: admin, body: { chat: dm.id, n: m1.j.msg.n } })).status, 200);
 });
+// v133.4 خواسته صاحب اپ، درخواست شخصی روی صفحهٔ قفل در همان نشست عوض می‌شود.
+test('دکمه حضور روی قفل تابع درخواست شخصی است و لغو درخواست، قفل را باز نمی‌کند', async () => {
+  const account = { username: 'attcheck', password: 'secret123' };
+  const perms = ['debt', 'v2', 'v3', 'v4'];
+  await api('/api/users', { method: 'POST', token: admin, body: { ...account, name: 'آزمایشی', perms } });
+  const { token, user } = (await api('/api/login', { method: 'POST', body: account })).j;
+  const hh = delta => new Date(Date.now() + (210 + delta) * 60000).toISOString().slice(11, 16);
+  const post = (path, body) => api(path, { method: 'POST', token: admin, body });
+  const att = body => post('/api/att/cfg', body);
+  const days = [0, 1, 2, 3, 4, 5, 6];
+  try {
+    await att({ lat: 35.7, lng: 51.4, on: true, ask: true, must: true });
+    await post('/api/hours', { on: true, w: [{ f: hh(-10), t: hh(20), d: days }] });
+    for (const disabled of [true, false]) {
+      const body = { perms: disabled ? [...perms, 'x:attAsk'] : perms };
+      assert.equal((await api('/api/users/' + user.id, { method: 'PATCH', token: admin, body })).status, 200);
+      assert.equal((await api('/api/hours', { token })).j.off.attAsk, !disabled);
+      const locked = await api('/api/sync', { method: 'POST', token, body: { since: 0, changes: [] } });
+      assert.equal(locked.status, 423);
+      assert.equal(locked.j.off.attAsk, !disabled);
+      assert.equal((await api('/api/att', { token })).j.need, false);
+    }
+    await att({ ask: false });
+    assert.equal((await api('/api/hours', { token })).j.off.attAsk, false);
+  } finally {
+    await att({ on: false, ask: true, must: false });
+    await post('/api/hours', { on: false, w: [{ f: '22:00', t: '09:00', d: days }] });
+    await api('/api/users/' + user.id, { method: 'DELETE', token: admin });
+  }
+});
 test('چند بازه بسته، انتخاب کاربر برای هر بازه، خروج خودکار و درخواست دوباره ورود', async () => {
   const P = {}; for (const x of new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Tehran', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(new Date())) P[x.type] = x.value;
   const m = (+P.hour % 24) * 60 + +P.minute, day = `${P.year}-${P.month}-${P.day}`, hh = x => { x = ((x % 1440) + 1440) % 1440; return String(Math.floor(x / 60)).padStart(2, '0') + ':' + String(x % 60).padStart(2, '0'); };

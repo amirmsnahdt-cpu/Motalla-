@@ -919,6 +919,21 @@ try {
       closeSheet();cuTypeClose(1);custs.splice(n);Object.assign(GAC,keep);cuListRestore(before);memoClear()
     }
   });
+  // v133.4 خواسته صاحب اپ، تغییر درخواست شخصی بدون باز کردن قفل یا بستن پنجره‌های دیگر.
+  await page.evaluate(() => {
+    const off = WH.off, cfg = ATD.cfg, box = document.createElement('div');
+    try {
+      ATD.cfg = { on: true, ask: true };
+      WH.off = { from: '14:00', to: '16:00', until: new Date(Date.now() + 3600000).toISOString() };
+      for (const ask of [false, true]) {
+        WH.off.attAsk = ask;
+        box.innerHTML = whLockHTML();
+        if (!!box.querySelector('[data-act=atdOpen]') !== ask || !box.querySelector('[data-act=whRe]')) throw Error('lock attendance action');
+        box.innerHTML = permList('staff', ['v2','v3','v4', ...(ask ? [] : ['x:attAsk'])]);
+        if (box.querySelector('[data-x="x:attAsk"]')?.checked !== ask) throw Error('personal attendance switch');
+      }
+    } finally { WH.off = off; ATD.cfg = cfg; }
+  });
   if (STYLES) fs.writeFileSync(STYLES, JSON.stringify(out));
 } catch (e) { fail.push(String(e && e.stack || e)); }
 finally { if (browser) await browser.close(); srv.kill(); fs.rmSync(DATA, { recursive: true, force: true }); }
