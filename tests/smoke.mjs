@@ -934,6 +934,42 @@ try {
       }
     } finally { WH.off = off; ATD.cfg = cfg; }
   });
+  // v133.5 خواسته صاحب اپ، تخفیف از مشتری حتی وقتی زودتر وارد شده، آخرین ردیف دریافت است.
+  if (!STYLES) await page.evaluate(() => {
+    const before = sv, c = {id:nid++, name:'آزمایش تخفیف', grp:'مشتری', txs:[]};
+    custs.push(c);
+    try {
+      sv = svBlank(c.id);
+      Object.assign(sv,{rate:25000000, mz:mzOf(25000000), tax:false});
+      sv.items.push({k:'گوشواره', w:0.77, ay:750, ajP:10.5, pp:7, amT:23108014});
+      const discount = {m:'adj',why:'تخفیف',amount:108014}, pos = {m:'pos',amount:23000000};
+      sv.pays.push(discount,pos);
+      const html = h => new DOMParser().parseFromString(h,'text/html');
+      const labels = h => Array.from(html(h).querySelectorAll('.d6t>b'), e=>e.textContent).join('|');
+      const checkOrder = text => {
+        if (!text.includes('کارتخوان') || text.indexOf('تخفیف')<text.indexOf('کارتخوان')) throw Error('جای تخفیف '+text);
+      };
+      checkOrder(labels(svRowsHTML()));
+      const ck = ckRows();
+      if (ck[0].i!==1 || ck[1].i!==0 || sv.pays[0]!==discount) throw Error('شناسهٔ ردیف تسویه');
+      const {t:draft} = svDraftTx();
+      if (draft.pays[0].m!=='pos'||sv.pays[0]!==discount||svTot().rest!==0) throw Error('ترتیب پیش‌نویس');
+      const {t} = svCommit();
+      if(t.pays[0].m!=='pos'||t.pays[1].amount!==108014||txD(t).r||docDisc(t)!==108014) throw Error('ثبت و ماندهٔ تخفیف');
+      const old = {...t,pays:[discount,pos]};
+      checkOrder(labels(ivDet(c,old)));
+      checkOrder(stmtLines(old).map(z=>z[1]).join('|'));
+      const print = html(invDoc(c,old,{S:{py:1,sum:1,cap:'y',dpf:1}}));
+      const rows = [...print.querySelectorAll('.r .nm>b')].map(e=>e.textContent);
+      const idx = rows.indexOf('تخفیف');
+      if(idx<1||!rows[idx-1].includes('کارتخوان')||rows[idx+1]!=='جمع دریافت'||!print.querySelector('.r.sm .am')?.textContent.includes(fmt(23108014))||old.pays[0]!==discount) throw Error('تصویر فاکتور '+rows);
+      const mix = [{m:'off',amount:20},pos,{m:'adj',why:'اصلاح',amount:5},{m:'off',amount:-6},{m:'cash',amount:50},discount];
+      if(orderedDocPays(mix).map(p=>p.amount).join()!=='23000000,5,-6,50,20,108014') throw Error('ترتیب دریافت‌های ترکیبی');
+      const legacy = {...t,disc:108014,total:23000000,pays:[pos]};
+      checkOrder(labels(ivDet(c,legacy)));
+      if(docDisc(legacy)!==108014||txD(legacy).r) throw Error('تخفیف قدیمی');
+    } finally { sv=before; custs.splice(custs.indexOf(c),1); memoClear(); }
+  });
   if (STYLES) fs.writeFileSync(STYLES, JSON.stringify(out));
 } catch (e) { fail.push(String(e && e.stack || e)); }
 finally { if (browser) await browser.close(); srv.kill(); fs.rmSync(DATA, { recursive: true, force: true }); }

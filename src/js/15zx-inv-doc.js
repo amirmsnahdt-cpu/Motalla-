@@ -72,7 +72,7 @@ function invShOf(inv){inv=inv||{};const o={};if(inv.all){for(const k in inv.all)
 function invCfg(k){const inv=(cfgRec()||{}).inv||{},c=inv[k]||{},own={};for(const q in c)if(invOwn(q))own[q]=c[q];return invClean({...INVD,...(INVT[k]||{}),...own,...(own.cpp==='n'&&own.cppT==null?{cppT:'n'}:{}),...invShOf(inv)})}
 /* قالب سند: فروش دارد → اگر همه کالاهای فروخته‌شده آبشده‌اند «آبشده» وگرنه «فروش طلا»؛ فقط خرید → «خرید» (خرید فقط آبشده هم «آبشده»)؛ بدون کالا → «رسید» */
 /* v107.6: جمع تخفیف یک سند (ردیف «تخفیف» در دریافت، تخفیف قدیمی off و t.disc) — برای سود واقعی در فاکتور و گزارش‌ها */
-function docDisc(t){let d=+t.disc||0;(t.pays||[]).forEach(p=>{const a=+p.amount||0;if(a>0&&((p.m==='adj'&&p.why==='تخفیف')||p.m==='off'))d+=a});return d}
+function docDisc(t){let d=+t.disc||0;(t.pays||[]).forEach(p=>{const a=+p.amount||0;if(a>0&&pyIsDiscount(p))d+=a});return d}
 function invProf(t){const its=t.items||[],X=(t.xr||[]).filter(x=>!(x.pv&&x.cat==='مانده قبلی')&&(x.t==='sell'||x.t==='buy')),S=X.filter(x=>x.t==='sell'),B=X.filter(x=>x.t==='buy'),abx=x=>x.a==='gold'&&x.cat==='آبشده';
   /* v107.4: سندی که فقط آبشده جابه‌جا کرده (خرید/فروش/دریافت/تحویل، با ردیف پولی برای تسویه اختلاف) قالب «آبشده» می‌گیرد */
   {const XA2=(t.xr||[]).filter(x=>!(x.pv&&x.cat==='مانده قبلی')),ab=XA2.some(abx)||its.some(i=>i.ab),ot=its.some(i=>!i.ab)||XA2.some(x=>(x.t==='sell'||x.t==='buy')&&!abx(x)&&!x.pul);if(ab&&!ot)return 'ab'}
@@ -190,8 +190,9 @@ function invDoc(c,t,o){o=o||{};const PF=o.prof||invProf(t),S=o.S?invClean({...IN
     if(S.bph&&!pv&&(x.t==='buy'||x.t==='sell'||(x.t!=='sell'&&g)))xrPh(x).forEach(k=>{const im=INVIMG.get(k);if(im)PHL.push({im,f:x.t==='buy'?'b':x.t==='in'?'r':x.t==='sell'?'s':'o',n:esc(nl(xrLab(x))+dsP(x)),w:(g?wFmt(q):qFmt(q))+' '+esc(u)})})});
   /* v126.8 عکس‌های امانت نزد مغازه در همان نوار عکس فاکتور */if(S.bph)amnPhK(t).forEach(k=>{const im=INVIMG.get(k);if(im)PHL.push({im,f:'a',n:'امانت نزد مغازه',w:''})});
   let inS=0,outS=0,pvS=0,offR=0;const PY={i:[],o:[]};
-  pays.forEach((p,pi)=>{const a=pAmt(p);if(!a){/* v121.6: چک امانی — ردیف با «امانی» بدون مبلغ در جمع */if(p.m==='chk'&&chkV(p)){const o=chkOut(p),bx=[p.cbr?'شعبه '+esc(p.cbr):'',p.cac?'حساب '+esc(toFa(p.cac)):''].filter(Boolean).join('، ');PY[o?'o':'i'].push({sd:0,n:esc(nl(pyLab(p,1)).replace(/^(دریافت|پرداخت)\s*/,'')),py:o?'پرداخت':'دریافت',off:0,e:['مبلغ چک '+fmt(chkV(p))+' تومان',bx],am:'امانی',av:0})}return}if(PG.sp.has(pi)){pvS+=a;GR.p.push({n:esc(nl(pyLab(p,1))),sdw:a,e:[],am:nm(a)});return}
-    const k=a>0?'دریافت':'پرداخت',off=p.m==='adj'&&p.why==='تخفیف'||p.m==='off',ds=off?'تخفیف':(esc(nl(pyLab(p,1)).replace(/^(دریافت|پرداخت)\s*/,''))||k)+invHold(p);
+  // v133.5 خواسته صاحب اپ، در چاپ سندهای قبلی هم تخفیف آخرین ردیف پیش از جمع دریافت است.
+  eachDocPay(pays,(p,pi)=>{const a=pAmt(p);if(!a){/* v121.6: چک امانی — ردیف با «امانی» بدون مبلغ در جمع */if(p.m==='chk'&&chkV(p)){const o=chkOut(p),bx=[p.cbr?'شعبه '+esc(p.cbr):'',p.cac?'حساب '+esc(toFa(p.cac)):''].filter(Boolean).join('، ');PY[o?'o':'i'].push({sd:0,n:esc(nl(pyLab(p,1)).replace(/^(دریافت|پرداخت)\s*/,'')),py:o?'پرداخت':'دریافت',off:0,e:['مبلغ چک '+fmt(chkV(p))+' تومان',bx],am:'امانی',av:0})}return}if(PG.sp.has(pi)){pvS+=a;GR.p.push({n:esc(nl(pyLab(p,1))),sdw:a,e:[],am:nm(a)});return}
+    const k=a>0?'دریافت':'پرداخت',off=pyIsDiscount(p),ds=off?'تخفیف':(esc(nl(pyLab(p,1)).replace(/^(دریافت|پرداخت)\s*/,''))||k)+invHold(p);
     const iban=S.wdi&&invDestination(p);
     if(a>0){inS+=a;if(off)offR=1}else outS-=a;
     PY[a>0?'i':'o'].push({sd:a>0?1:-1,n:ds,py:k,off,e:[iban?`شبای مقصد <bdi dir="ltr" class="wib">${iban.replace(/(.{4})(?=.)/g,'$1 ')}</bdi>`:'',S.tn&&p.tn?'پیگیری '+esc(toFa(p.tn)):'',p.m==='chk'?[p.cbr?'شعبه '+esc(p.cbr):'',p.cac?'حساب '+esc(toFa(p.cac)):''].filter(Boolean).join('، '):'',p.pat?pyAtD(p).replace(/\s\S+$/,'')+' ساعت '+hm(p.pat):''],am:nm(a),av:Math.abs(a)})});
