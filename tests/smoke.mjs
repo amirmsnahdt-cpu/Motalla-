@@ -881,6 +881,31 @@ try {
       }
     }finally{audit.shift()}
   });
+  // v133.2 خواسته صاحب اپ، برگشت یک مرحله از انتخاب حساب و از فرم تازه، بدون ثبت حساب یا واریزی
+  if(!STYLES)await page.evaluate(()=>{
+    closeSheet();go('custs');
+    const before=cuListState(),n=custs.length,m=entries.length,keep={...GAC};
+    const c={id:901173,cno:7221,name:'قلک آزمایشی',grp:'قلک',txs:[]};
+    try{
+      custs.push(c);cuQ='آزمایشی';cuF={g:'قلک',b:''};cuLim=90;render();
+      ACT.cuOpen({id:c.id});back();
+      if(cur!=='custs'||cuQ!=='آزمایشی'||$('cuq')?.value!==cuQ||cuF.g!=='قلک'||cuLim!==90)throw Error('account list origin');
+      Object.assign(GAC,{v:'u',key:'',U:[{id:972,name:'آزمایشی',role:'staff'}],peer:'',group:'',q:'آزمایشی',stack:[],drawer:null});
+      gacShow();ACT.gacDetail({id:'972'});$('gaQ').value='قلک';$('gaQ').dispatchEvent(new Event('input'));
+      gacStep('972','972','قلک');window.__androidBack();
+      if(GAC.peer||GAC.key!=='972'||$('gaQ').value!=='قلک')throw Error('staff detail origin');
+      ACT.gacReturn();if(GAC.key||$('gaQ').value!=='آزمایشی')throw Error('staff list origin');
+      ACT.close();ACT.cuNewQ();ACT.cuNT({g:'قلک'});
+      $('cuA').value='پیش‌نویس';window.__androidBack();
+      if(!CUNT||!$('cntp')||cur!=='custs')throw Error('account type origin');
+      ACT.cuNT({g:'ذوب'});
+      if($('cuA')?.value!=='پیش‌نویس'||$('cuG')?.value!=='ذوب')throw Error('changed type lost draft');
+      ACT.close();ACT.cuTypeX();
+      if(custs.length!==n+1||entries.length!==m||cur!=='custs'||cuQ!=='آزمایشی')throw Error('back changed accounts')
+    }finally{
+      closeSheet();cuTypeClose(1);custs.splice(n);Object.assign(GAC,keep);cuListRestore(before);memoClear()
+    }
+  });
   if (STYLES) fs.writeFileSync(STYLES, JSON.stringify(out));
 } catch (e) { fail.push(String(e && e.stack || e)); }
 finally { if (browser) await browser.close(); srv.kill(); fs.rmSync(DATA, { recursive: true, force: true }); }

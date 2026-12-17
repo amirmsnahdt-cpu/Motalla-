@@ -59,7 +59,7 @@ function cuIbsHTML(c){const L=cibHistory(c),R=Math.max(0,Math.round(cuBal(c).R))
     <div class="cibb">${free>0&&ed&&cibValid(o)?`<button type="button" class="cibgo" data-act="cibPay" data-id="${c.id}" data-i="${esc(o.d)}">${ic('bank')}<span>واریز ${fmt(free)} به این حساب</span></button>`:''}<button type="button" class="cibcp cp" data-cp="${esc((h?h+'\n':'')+(bk?'بانک '+bk+'\n':'')+ibanSp(ib)+(o.cd?'\nکارت '+o.cd:'')+(o.ni?'\nکد ملی صاحب حساب '+o.ni:''))}" aria-label="کپی همه">${ic('copy')}<span>کپی</span></button></div></div>`}).join('');
   const rest=P.filter(o=>!used.has(o.e.id));
   return `<div class="sh-h"><div><b>${R>0?'پرداخت به':'حساب‌های بانکی'} «${esc(cuName(c))}»</b><small class="shsub">حساب‌های بانکی${R>0?' و واریزی‌های در راه':''}${isAdmin()?' · شباهای قبلی و سابقه تغییر':''}</small></div><button class="x" data-act="close" aria-label="بستن">×</button></div>
-  <div class="cibw2"><div class="cibs"><div class="t"><small>بدهکاریم</small><b>${fmt(R)}</b></div><div class="w"><small>در راه بانک</small><b>${pend?fmt(pend):'—'}</b></div><div class="${free?'f':'z'}"><small>نرفته به لیست</small><b>${free?fmt(free):'—'}</b></div></div>
+  <div class="cibw2" data-owner="${esc(c.id)}"><div class="cibs"><div class="t"><small>بدهکاریم</small><b>${fmt(R)}</b></div><div class="w"><small>در راه بانک</small><b>${pend?fmt(pend):'—'}</b></div><div class="${free?'f':'z'}"><small>نرفته به لیست</small><b>${free?fmt(free):'—'}</b></div></div>
   ${L.length?cibSearch('cibQ')+'<div id="cibNone" hidden>'+cibNone+'</div>':''}
   ${cards||`<div class="cibn">${ic('bank')}<span>برای این مشتری هنوز شبایی ثبت نشده است.</span></div>`}
   ${rest.length?`<div class="cib2 o"><div class="cibp"><small>واریزی‌های در راه به حساب‌های دیگر</small>${rest.map(dRow).join('')}</div></div>`:''}
@@ -68,8 +68,23 @@ function cuIbsHTML(c){const L=cibHistory(c),R=Math.max(0,Math.round(cuBal(c).R))
 // v132.3 خواسته صاحب اپ، انتخاب از تاریخچه با همان سازوکار فرم واریز
 ACT.cibPay=d=>{const c=CU().find(x=>String(x.id)===String(d.id));if(!cibAllowed(c))return;
   if(d.i&&!cibHistory(c).some(o=>o.d===d.i&&cibValid(o)))return toast('شبای انتخاب‌شده معتبر نیست',true);
-  closeSheet();ACT.svNew({cu:c.id,fresh:1});
-  setTimeout(()=>{if(cur==='sell'&&sv&&String(sv.cuId)===String(c.id))wdOpen(d.i)},450)};
+  // v133.2 خواسته صاحب اپ، سند واسط در برگشت از شبا نباید جای فهرست مقصد یا پیش‌نویس قبلی بماند.
+  const source=cibPosition(),old=ls.get('m_svd',null);
+  closeSheet();CK=null;ACT.svNew({cu:c.id,fresh:1});
+  if(cur!=='sell'||!sv||String(sv.cuId)!==String(c.id))return;
+  const draft=sv,frame=cuTop();
+  if(frame?.child==='sell'&&source){frame.iban=source;frame.draft=draft;frame.old=old}
+  setTimeout(()=>{if(cur==='sell'&&sv===draft&&$('ov').classList.contains('hide'))wdOpen(d.i,source)},450)
+};
+function cibPosition(){
+  const panel=$('sheet').querySelector('.cibw2');
+  return panel?{id:panel.dataset.owner,q:$('cibQ')?.value||'',top:$('sheet').scrollTop}:null
+}
+function cibRestore(pos){
+  ACT.cuIbs({id:pos.id});
+  const q=$('cibQ');if(q){q.value=pos.q;q.oninput()}
+  $('sheet').scrollTop=pos.top
+}
 ACT.cuIbs=d=>{const c=CU().find(x=>String(x.id)===String(d.id));if(!cibAllowed(c))return;sheet(cuIbsHTML(c));cibBind(c)};
 /* v132.3 خواسته صاحب اپ، سابقهٔ شبا در حساب و فرم واریز فقط با شناسهٔ همین مشتری.
    شبای اصلاح‌شده در گزارش تغییر مدیر می‌ماند. از روی اسم دو حساب را به هم وصل نکن. */

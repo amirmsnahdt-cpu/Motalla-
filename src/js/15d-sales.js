@@ -946,7 +946,8 @@ let invV=null;
 function invOpen(cu,tx,fresh){if(cur==='ent')DST.push({k:'ent',id:entId,p:PARENT.ent});
   /* v91.1: ارجاع به سند حساب دیگر → جای فعلی برای برگشت نگه داشته می‌شود (IVR در 01-core) */
   if(cur==='inv'&&invV&&(String(invV.cu)!==String(cu)||String(invV.tx)!==String(tx)))IVR.push({pg:'inv',inv:{...invV},cu:custId,p:PARENT.inv});else if(cur==='cust'&&String(custId)!==String(cu))IVR.push({pg:'cust',cu:custId,p:PARENT.inv});
-  invV={cu,tx,fresh:!!fresh};custId=cu;if(cur!=='inv')PARENT.inv=cur==='bank'||cur==='ent'||cur==='stock'?cur:'cust';closeSheet();go('inv')}
+  // v133.2 خواسته صاحب اپ، آخرین سند یا نتیجهٔ جستجو مستقیماً به همان فهرست برمی‌گردد.
+  invV={cu,tx,fresh:!!fresh};custId=cu;if(cur!=='inv')PARENT.inv=['custs','banks','bank','ent','stock'].includes(cur)?cur:'cust';closeSheet();go('inv')}
 /* v66.0 (خواسته صاحب اپ: «سند رو به من نشون بده نه جزئیات»): تراکنش‌های قدیمی «دریافت/پرداخت وجه» (مثل تسویه واریزی پیش از v65)
    هم در همان صفحه سند باز می‌شوند؛ فقط نمای سند است (داده دست نمی‌خورد، ویرایش ندارد، حذف همان تراکنش را حذف می‌کند) */
 const TXDOC=['pin','pout'];

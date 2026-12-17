@@ -1,5 +1,6 @@
 const ACT={
-  back,close:()=>{if(typeof cuAutoClose==='function'&&cuAutoClose())return;
+  // v133.2 خواسته صاحب اپ، بستن پنجرهٔ تو در تو به ورودی خودش برمی‌گردد
+  back,close:(d,e)=>{if(cuLayerBack(!!e))return;if(typeof cuAutoClose==='function'&&cuAutoClose())return;
     /* v91.1 (گزارش صاحب اپ: «در حواله از بانک عکس اضافه می‌کنم، جای خالی را می‌زنم، حواله ثبت نمی‌شود»): گالری عکس از داخل پنجره تسویه باز می‌شود و جای آن را می‌گیرد؛
        هر بستنش (بیرون زدن، کشیدن پایین، ×) باید به همان پنجره تسویه با همان روش و مبلغ برگردد، نه اینکه کل پنجره و ردیف نیمه‌کاره را ببندد */
     if(typeof GAL!=='undefined'&&GAL&&GAL.ck&&typeof CK!=='undefined'&&CK&&$('sheet').querySelector('.galg')&&!$('ov').classList.contains('hide')){ACT.ckPhBack();return}

@@ -16,10 +16,10 @@ window.__androidBack=()=>{try{const au=$('auth');if(au&&!au.classList.contains('
   if(typeof PCF!=='undefined'&&PCF){ACT.pcfNo();return true}/* v72.0: پیش‌نمایش عکس رسید */
   if(typeof ZV!=='undefined'&&ZV){if(ZV.crop)ACT.zvCropNo();else zvClose();return true}
   if(typeof lockUI!=='undefined'&&lockUI){const m=lockUI.m;if(m==='unlock')return false;lockKey(m==='pwun'||m==='forgot'?'back':m==='bio'||m==='pwset'?'bioNo':'cancel');return true}
+  // v133.2 خواسته صاحب اپ، انتخاب نوع حساب و پنجره‌های روی سند جلوتر از خود صفحه‌اند
+  if(cuLayerBack())return true;
   if(typeof ckBackStep==='function'&&ckBackStep())return true;
   if(typeof CD!=='undefined'&&CD.open&&!CD.sub&&$('ov').classList.contains('hide')){cdClose();return true}/* v101.2: صفحه تنظیمات (کشوی تمام‌عرض) *//* v91.5 تسویه: روش ← نمای کلی ← بستن */
-  // v133.0 خواسته صاحب اپ، برگشت از ریز دسترسی‌ها به فهرست پرسنل یا گروه‌ها
-  if(!$('ov').classList.contains('hide')&&$('sheet').querySelector('.gaHead [data-act=gacReturn]')){ACT.gacReturn();return true}
   if(!$('ov').classList.contains('hide')){ACT.close();return true}
   const pv=$('pv');if(pv&&!pv.classList.contains('hide')){closePrint();return true}
   if(cur==='entry'&&editId){ACT.cancelEdit();return true}
@@ -59,7 +59,7 @@ ACT.shareInstall=d=>{const ios=d.os==='ios',t='نصب برنامه «بده بس
 /* v115.0: هر کاری که در PERM_OF هست (حتی ACT هایی که بعد از 12-actions تعریف شده‌اند) پیش از اجرا دسترسی را می‌پرسد */
 document.addEventListener('click',e=>{const t=e.target.closest('[data-act]');if(!t||t.disabled)return;const k=t.dataset.act,f=ACT[k];if(f){e.preventDefault();if(!canAct(k,t.dataset)){permNo(k,t.dataset);return}f(t.dataset,e)}});
 $('ov').addEventListener('click',e=>{if(e.target.id==='ov')ACT.close()});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('ov').classList.contains('hide'))ACT.close()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&($('cntp')||!$('ov').classList.contains('hide')))ACT.close()});
 try{history.replaceState({n:'home'},'')}catch(e){}
 /* آیفون (برنامه روی صفحه اصلی): iOS ارتفاع صفحه را به اندازه نوار ساعت کم گزارش می‌کند؛ قاب را به اندازه کامل صفحه می‌کنیم */
 

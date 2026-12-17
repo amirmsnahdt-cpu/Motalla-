@@ -112,6 +112,8 @@ function gacShow(){
 }
 ACT.gacOpen=async()=>{
   if(!isAdmin())return;
+  // v133.2 خواسته صاحب اپ، محل کشو را حتی در تلاش دوباره حفظ کن.
+  if(!$('sheet').querySelector('.gaHead'))GAC.drawer=cuDrawerTop();
   Object.assign(GAC,{U:null,key:'',peer:'',group:'',q:'',stack:[],error:false});
   gacShow();
   try{GAC.U=(await api('/api/users')).users||[]}catch(e){GAC.error=true}
@@ -131,7 +133,7 @@ ACT.gacPick=d=>{
   gacStep(GAC.key,d.u,d.g)
 };
 ACT.gacReturn=()=>{
-  if(!isAdmin()||!GAC.stack.length)return;
+  if(!isAdmin()||!GAC.stack.length||!$('sheet').querySelector('.gaHead'))return;
   const p=GAC.stack.pop();Object.assign(GAC,{key:p.key,q:p.q,peer:'',group:''});gacShow();$('gacS').scrollTop=p.top
 };
 function gacRefresh(b){

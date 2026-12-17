@@ -58,13 +58,20 @@ function cuDrHTML(){const G=groupsList(),A=CU().filter(cuSeen),counts=cuFilterDa
   <div class="cdf">${ME?`<button class="cdu" data-act="cdMe" aria-label="حساب کاربری"><span class="cdua${ME.av?' cav':''}">${meAvIn()}</span><span class="tx"><b>${esc(ME.name||ME.username)}</b><small><span class="sdot ${SY.state}"></span>${esc(ROLE[ME.role]||ME.role||'')} · <bdi dir="ltr">@${esc(ME.username)}</bdi></small></span><span class="cdug">${ic('gear')}</span></button>`:''}</div>`}
 /* v73.9: کارت کاربر پایین کشوی حساب‌ها = همان‌جا کشو به «حساب کاربری» (تنظیمات) عوض می‌شود */
 ACT.cdMe=()=>{const w=cdEl();if(!w||!CD.open)return;CD.k='me';CD.W=cdW();w.dataset.k='me';w.style.width=CD.W+'px';w.innerHTML=cdHTML();cdPaint(1,RM()?0:300);if(!RM()&&w.animate)w.animate([{opacity:.4},{opacity:1}],{duration:260,easing:'ease-out'})};
-ACT.cdG=d=>{cuF.g=d.g||'';cuFRe();const w=cdEl();if(w)w.querySelectorAll('.cdi[data-g]').forEach(b=>b.classList.toggle('on',(b.dataset.g||'')===cuF.g));setTimeout(()=>cdClose(),RM()?0:120)};
-ACT.cdCu=d=>{cdClose(1);ACT.cuOpen({id:d.id})};
+// v133.2 خواسته صاحب اپ، برگشت از گروهی که داخل کشو انتخاب شد، به همان کشو
+ACT.cdG=d=>{
+  const to=d.g||'',top=cuDrawerTop();
+  if(top!=null&&cuF.g!==to)cuGroupPath.push({user:ME?.id,to,top,y:$('view').scrollTop,list:cuListState()});
+  cuF.g=to;cuFRe();const w=cdEl();if(w)w.querySelectorAll('.cdi[data-g]').forEach(b=>b.classList.toggle('on',(b.dataset.g||'')===cuF.g));setTimeout(()=>cdClose(),RM()?0:120)};
+// v133.2 خواسته صاحب اپ، برگشت از ردیف اخیر یا افزودن حساب، خود کشو را سر همان ردیف باز می‌کند
+ACT.cdCu=d=>{const top=cuDrawerTop();cdClose(1);ACT.cuOpen({id:d.id});
+  if(cur==='cust'&&cuTop()?.from==='custs')cuTop().drawer=top
+};
 /* v75.0 (خواسته صاحب اپ): «+ حساب تازه» بالای کشوی حساب‌ها، کنار جستجو (نه کنار جستجوی صفحه) */
 /* v81.9 رفع باگ (خواسته صاحب اپ: «از پنجره کناری مشتری اضافه کنم این‌جوری می‌شود»): پنجره «نوع حساب تازه» جایش را از نوار جستجو می‌گیرد؛
    وقتی همان لحظه باز می‌شد صفحه هنوز ۳۲۸ پیکسل کنار رفته بود و پنجره بیرون از صفحه (سمت چپ) می‌نشست و فقط پس‌زمینه تار دیده می‌شد.
    حالا اول کشو کامل بسته و صفحه سر جایش برمی‌گردد، بعد پنجره باز می‌شود */
-ACT.cdNew=()=>{cdClose();const go2=()=>{const ap=$('app');if(ap&&ap.style.transform&&!/\(0px/.test(ap.style.transform)){setTimeout(go2,60);return}ACT.cuNewQ()};setTimeout(go2,RM()?0:340)};
+ACT.cdNew=()=>{const drawer=cuDrawerTop();cdClose();const go2=()=>{if(cur!=='custs'||CD.open||!$('ov').classList.contains('hide'))return;const ap=$('app');if(ap&&ap.style.transform&&!/\(0px/.test(ap.style.transform)){setTimeout(go2,60);return}ACT.cuNewQ({drawer})};setTimeout(go2,RM()?0:340)};
 ACT.cdFind=()=>{cdClose();setTimeout(()=>{const q=$('cuq');if(q)q.focus()},RM()?0:300)};
 /* لبه کشیدن فقط در صفحه حساب‌ها و وقتی پنجره‌ای باز نیست */
 /* v73.0: محتوای کشو بعد از هر ساخت صفحه حساب‌ها در وقت آزاد آماده می‌شود تا باز شدن همان فریم اول راه بیفتد */

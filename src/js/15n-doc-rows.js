@@ -190,7 +190,11 @@ function depFx(el,ok,txt){if(!el)return;const L=el.querySelector('span'),I=el.qu
 ACT.depCp=async(d,e)=>{const t=depMsg(d);if(!t)return;const el=e&&e.target&&e.target.closest('.depbb'),ok=await copyText(t);
   if(ok){depFx(el,true,'کپی شد');toast('اطلاعات واریز با مبلغ '+fmt(depAmt(d))+' تومان کپی شد')}else{depFx(el,false,'کپی نشد');cpOut(t,'')}};
 ACT.depSh=(d,e)=>{const t=depMsg(d);if(!t)return;depFx(e&&e.target&&e.target.closest('.depbb'),true,'آماده ارسال');if(window.AndroidBridge&&AndroidBridge.share){AndroidBridge.share(t);return}if(navigator.share)navigator.share({text:t}).catch(()=>{});else cpOut(t,'اطلاعات واریز کپی شد')};
-ACT.depGo=d=>{closeSheet();ACT.openEnt({id:isNaN(+d.e)?d.e:+d.e})};
+// v133.2 خواسته صاحب اپ، برگشت از جزئیات واریزیِ داخل فهرست شبا
+ACT.depGo=d=>{
+  const source=cibPosition();closeSheet();ACT.openEnt({id:isNaN(+d.e)?d.e:+d.e});
+  if(source&&cur==='ent'&&cuTop()?.child==='ent'){cuTop().iban=source;PARENT.ent=cuTop().from}
+};
 
 /* ============ v61.80 (خواسته صاحب اپ): «در همه سندها همه جزئیات را داشته باشم وقتی روی ردیف می‌زنم» ============
    جزئیات کامل هر ردیف (همان قالب «برچسب: مقدار» که d6Spec خانه‌خانه نشان می‌دهد) — در صفحه سند و سند ثبت‌شده.

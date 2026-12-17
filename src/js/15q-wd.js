@@ -247,10 +247,11 @@ function wdBank(c){
   const saved=L.find(o=>o.d===ibD(c.bk?.iban));
   return saved?{...saved,pf:1}:L[0]
 }
-function wdOpen(iban){const c=svCu();if(!c)return;const free=wdFree();if(!free){toast('همه این مانده قبلاً برای واریز رفته است',true);return}
+// v133.2 خواسته صاحب اپ، ورودی مستقل شبا و تسویه
+function wdOpen(iban,ibanFrom){const c=svCu();if(!c)return;const free=wdFree();if(!free){toast('همه این مانده قبلاً برای واریز رفته است',true);return}
   const o=iban===undefined?wdBank(c):iban?cibHistory(c).find(z=>z.d===iban&&cibValid(z)):null;
   if(iban&&!o)return toast('شبای انتخاب‌شده دیگر در حساب مشتری نیست',true);
-  WD={cu:c.id,amount:free,max:free,...wdRecipient(c,o),pay:payDef(),tg:CK&&CK.tg};
+  WD={cu:c.id,amount:free,max:free,...wdRecipient(c,o),pay:payDef(),tg:CK&&CK.tg,ibanFrom,top:$('sheet').scrollTop};
   wdShow()}
 function wdRead(){if(!WD)return;const g=id=>{const e=$(id);return e?e.value:undefined};if($('wdA'))WD.amount=num(g('wdA'));if($('wdI'))WD.iban=dg(g('wdI')).slice(0,24);if($('wdK'))WD.card=dg(g('wdK')).slice(0,16);if($('wdH'))WD.holder=clean(g('wdH')||'');if($('wdM'))WD.hnid=toEn(g('wdM')).replace(/\D/g,'')}
 function wdShow(){const c=svCu();if(!c||!WD)return;if(WD.hnA&&hnz(WD.holder||'')!==WD.hnF){WD.hnid='';WD.hnA=0}/* v125.6: کد ملی خودکار مال صاحب حساب قبلی بود */const no=sv.edit?sv.edit.no:invNext(),T=wdDocInfo(c);
@@ -263,7 +264,7 @@ function wdShow(){const c=svCu();if(!c||!WD)return;if(WD.hnA&&hnz(WD.holder||'')
     +sec('cal','تاریخ واریز')+`<div class="f6g"><button class="bzdate wdd" data-act="wdCal">${ic('cal')}<span><b>${esc(payLab(WD.pay))}</b><small>${esc(dates(WD.pay).wd+' '+dates(WD.pay).fa)}</small></span>${ic('chev')}</button></div>`})()}</div>
   <div class="bzrev wdrev"><div><small>شماره فاکتور</small><b>${toFa(no)}</b></div>${T.w?`<div><small>وزن طلا</small><b>${wFmt(T.w)} <i>گرم</i></b></div>`:''}${T.ppg?`<div><small>هر گرم تمام‌شده</small><b>${fmt(T.ppg)} <i>تومان</i></b></div>`:''}${T.items.filter(x=>x.k!=='طلا').map(x=>`<div><small>${esc(x.k+(x.t?' '+x.t:''))}</small><b>${x.q?esc(toFa(x.q))+' · ':''}${fmt(x.amt)}</b></div>`).join('')}</div>
   <button class="xgo wdgo" data-act="wdSave">${ic('check')} ارسال</button>
-  <button class="lnk ckback" data-act="wdBack">بازگشت به تسویه</button></div>`);wdBind()}
+  <button class="lnk ckback" data-act="wdBack">بازگشت به ${WD.ibanFrom?'حساب‌های بانکی':'تسویه'}</button></div>`);wdBind()}
 // v133.1 خواسته صاحب اپ، ملاک مبلغ همین واریز و کد ملی صاحب حساب مقصد است.
 const wdNeedId=amount=>Math.round(+amount)>1000000000;
 function wdCheckNid(amount,submit=false){
@@ -292,8 +293,26 @@ function wdBind(){const A=$('wdA'),I=$('wdI'),K=$('wdK'),h=(id,t,c)=>{const o=$(
 function wdDocInfo(c){const X=(sv&&sv.xr)||[],rate=sv?sv.rate:0,items=[];let gw=0,ga=0;
   X.forEach(x=>{if(x.t!=='buy')return;const C=xrCalc(x,rate);if(!C.amount)return;if(x.a==='gold'){if(!x.pul){gw+=C.n;ga+=C.amount}items.push({k:'طلا',t:x.cat&&x.cat!=='متفرقه'?x.cat:'',q:x.pul?'':String(C.n),r:C.pg,amt:C.amount})}else{const A=XA[x.a]||{t:x.a,k:'c'};items.push({k:A.k==='f'?(A.s==='دلار'?'دلار':A.s==='یورو'?'یورو':'سایر'):'سکه',t:A.k==='f'?'':A.s||A.t,n:A.k==='f'&&A.s!=='دلار'&&A.s!=='یورو'?A.t:undefined,q:String(C.n),r:C.pg,amt:C.amount})}});
   gw=Math.round(gw*1000)/1000;return {items,w:gw,ppg:gw?Math.round(ga/gw):0}}
-ACT.wdBack=()=>{wdRead();const tg=WD&&WD.tg;WD=null;ckOpen(tg)};
-ACT.wdCal=()=>{wdRead();openCal(WD.pay||payDef(),iso=>{if(!WD)return;WD.pay=iso;wdShow()},{title:'تاریخ واریز',sub:'واریز مانده به حساب مشتری'})};
+// v133.2 خواسته صاحب اپ، بازگشت از تقویم مبلغ و مشخصات واردشده را نگه می‌دارد.
+ACT.wdBack=()=>{
+  if(!WD||!$('wdA'))return;
+  if($('wdPast')&&!$('wdPast').hidden){ACT.wdHis();return}
+  const {tg,top,ibanFrom}=WD;WD=null;
+  if(ibanFrom&&cuTop()?.draft===sv){closeSheet();leaveTo();return}
+  ckOpen(tg);$('sheet').scrollTop=top||0
+};
+ACT.wdCal=()=>{
+  if(!WD)return;wdRead();
+  const draft=WD,top=$('sheet').scrollTop,open=$('wdPast')&&!$('wdPast').hidden,q=$('wdQ')?.value;
+  const resume=iso=>{
+    if(WD!==draft||cur!=='sell')return;
+    if(iso)WD.pay=iso;
+    wdShow();
+    if(open&&$('wdQ')){ACT.wdHis();$('wdQ').value=q||'';$('wdQ').oninput()}
+    $('sheet').scrollTop=top
+  };
+  openCal(WD.pay||payDef(),resume,{title:'تاریخ واریز',sub:'واریز مانده به حساب مشتری',onBack:resume})
+};
 /* v113.6 (صاحب اپ: «بعد از تخصیص واریزی به روز خاص باید خود سند را بیاورد که بتوانم پرینت بگیرم، نه پنجره ثبت را»):
    وقتی بعد از «واریز به حساب مشتری» از همان جعبه حساب (این سند / کل حساب / مانده قبلی) دیگر پولی نمانده و طلا/سکه/ارزی هم باز نیست،
    سند ثبت می‌شود و صفحه خود سند (با دکمه چاپ) باز می‌شود؛ اگر چیزی مانده، مثل قبل پنجره تسویه برمی‌گردد */
@@ -329,6 +348,8 @@ ACT.wdSave=()=>{wdRead();const c=svCu();if(!c||!WD)return;if(WD.cu!=null&&String
   if(dateVal!==todayISO()){dateVal=todayISO();ls.set('m_date',dateVal)}
   const ne={id:nid++,name,title:c.title||'',phone:toEn(c.phone||''),nid:toEn(c.nid||''),...(hni?{hnid:hni}:{}),code:String(no),weight:T.w?String(T.w):'',amount:X,ppg:T.ppg,items:T.items.map(x=>({...x})),iban,card:WD.card||'',bank:'',holder:holder&&hnz(holder)!==hnz(cn)?holder:'',payDate:WD.pay||payDef(),kind:'buy',settles:[],wd:{cu:c.id,no,amt:X},entryDate:todayISO(),createdBy:who(),updatedBy:who(),updatedAt:now};
   entries.push(ne);saveE();alloc=null;logA('add','ثبت واریزی (مانده سند)',name+' | سند '+toFa(no)+' | '+fmt(X)+' تومان | واریز '+dates(ne.payDate).fa,{ids:[ne.id],after:pick(ne)});
+  const source=cuTop();
+  if(WD.ibanFrom&&source?.draft===sv){svtKeepOld(source.old);delete source.old;delete source.draft;delete source.iban}
   const tg=WD.tg;WD=null;/* v81.7: اول خود دکمه «✓ ارسال شد» می‌شود، بعد پنجره تسویه (WD=null جلوی ثبت دوباره را می‌گیرد) */{const B=document.querySelector('#sheet .sh-h .xtop');if(B&&typeof btnOk==='function')btnOk(B,'ارسال شد')}setTimeout(()=>{render();if(wdAllGone(tg))svGoDoc();else ckOpen(tg)},RM()?0:650);toast(fmt(X)+' تومان رفت به لیست واریزی '+(payLab(ne.payDate)||dates(ne.payDate).fa)+(iban?'':' (بدون شبا؛ خطادار)'),!iban,'دیدن واریزی',()=>ACT.depGo({e:ne.id}))};
 ACT.svWdRow=()=>toast('این ردیف از تأیید واریزی در بانک ساخته شده؛ برای تغییر، خود واریزی را عوض کنید')
 
