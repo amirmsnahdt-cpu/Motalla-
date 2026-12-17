@@ -151,7 +151,8 @@ function closePrint(){pvaOff();const f0=$('pvf');if(f0&&f0._pvOff){f0._pvOff();f
    کپی از کشیدن ردیف (دکمه پشت ردیف) خود ردیف را یک لحظه سبز می‌کند */
 let CPEL=null;document.addEventListener('pointerdown',e=>{CPEL=e.target&&e.target.closest?e.target.closest('button,[data-act]'):null},true);
 document.addEventListener('click',e=>{const t=e.target&&e.target.closest?e.target.closest('button,[data-act]'):null;if(t)CPEL=t},true);
-function cpFx(){const el=CPEL;CPEL=null;if(!el||!el.isConnected||el.closest('.cp,.kc'))return;const sw=el.closest('.swr'),row=sw&&sw.querySelector('.brw,.slip,.brh');
+// v133.8 خواسته صاحب اپ، دکمهٔ ردیف سند تیک و بازگشت خودش را با depFx دارد.
+function cpFx(){const el=CPEL;CPEL=null;if(!el||!el.isConnected||el.closest('.cp,.kc,.drTool'))return;const sw=el.closest('.swr'),row=sw&&sw.querySelector('.brw,.slip,.brh');
   if(row&&row!==el&&!row.contains(el)){row.classList.remove('cpflash');void row.offsetWidth;row.classList.add('cpflash');setTimeout(()=>row.classList.remove('cpflash'),1300);return}
   if(!el._cpH)el._cpH=el.innerHTML;clearTimeout(el._cpT);el.classList.add('cpdone');const sm=el.querySelector('small');el.innerHTML=ic('check')+(sm||el.textContent.trim().length>1?'<span>کپی شد</span>':'');
   try{navigator.vibrate&&navigator.vibrate(10)}catch(_){}el._cpT=setTimeout(()=>{if(el._cpH!=null){el.innerHTML=el._cpH;el._cpH=null}el.classList.remove('cpdone')},1500)}

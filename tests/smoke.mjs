@@ -970,6 +970,47 @@ try {
       if(docDisc(legacy)!==108014||txD(legacy).r) throw Error('تخفیف قدیمی');
     } finally { sv=before; custs.splice(custs.indexOf(c),1); memoClear(); }
   });
+  // v133.8 خواسته صاحب اپ، دو ثبت‌کننده، ویرایش سند و سابقه‌ای که زمان ردیف نداشته است.
+  if (!STYLES) await page.evaluate(() => {
+    const before=sv, actor=user, c={id:nid++,name:'آزمون ردیف',grp:'مشتری',txs:[]};
+    const parse=h=>new DOMParser().parseFromString(h,'text/html');
+    custs.push(c);
+    try {
+      sv=svBlank(c.id);sv.rate=25000000;
+      user='ثبت اول';
+      sv.items.push({k:'کالا',w:1,ay:750,ajP:0,pp:7});
+      sv.pays.push({m:'cash',amount:200000});
+      stampDocRows(sv);
+      const at=sv.items[0].pat;
+      if(!at||sv.pays[0].pby!==user)throw Error('مشخصات ثبت اولیه');
+      const t={...svDraftTx().t,id:nid++,draft:0,by:user,at};
+      t.items.push({k:'قدیمی',w:1,ay:750});
+      c.txs.push(t);
+      user='ثبت دوم';sv=invSv(c,t);
+      sv.xr.push(xrNew('in','gold',{w:'1.2',ay:750,cat:'متفرقه'}));
+      stampDocRows(sv);
+      if(sv.items[0].pat!==at||sv.items[0].pby!==t.by||sv.pays[0].pby!==t.by||sv.items[1].pat||sv.items[1].pby||sv.xr[0].pby!==user)throw Error('ویرایش نام ثبت‌کننده را تغییر داد');
+      const html=parse(svRowsHTML()), find=k=>html.querySelector('[data-key="'+k+'"]').closest('.d6r');
+      if(!find('sit1').querySelector('.drWho small')?.textContent.includes('ثبت سند'))throw Error('مشخصات سند قدیمی');
+      if(find('sxr0').querySelector('.drWho b').textContent!==user||!find('sxr0').querySelector('.drTime bdi').textContent.includes(':'))throw Error('زمان و نام ردیف طلا');
+      if(html.querySelectorAll('.drCredit').length!==4||html.querySelector('button button,.drTool:not([aria-label])')||[...html.querySelectorAll('.drTool,.d8c')].some(b=>!b.querySelector('svg')))throw Error('ابزارهای آیکونی سند');
+      if(parse(svDetHTML()).querySelectorAll('.drCredit').length!==4)throw Error('برگهٔ جزئیات فاکتور');
+      if(parse(rowCredit({pat:at,pby:'<img>'})).querySelector('img'))throw Error('نام ثبت‌کننده');
+      const {t:saved}=svCommit();
+      if(saved.items[1]._ld||saved.items[1].pat||saved.xr[0].pby!==user||saved.items[0].pat!==at)throw Error('سوابق بعد از ثبت');
+      const names=[...parse(ivDet(c,saved)).querySelectorAll('.drWho b')].map(e=>e.textContent);
+      if(names.join('|')!=='ثبت اول|ثبت اول|ثبت دوم|ثبت اول')throw Error('ثبت‌کنندهٔ سند و ردیف '+names);
+      // v133.8 خواسته صاحب اپ، ضمناً اصلاح مبلغ واریزی نباید ثبت‌کنندهٔ خرید را عوض کند.
+      const e={id:nid++,name:c.name,amount:1000000,weight:1,items:[],settles:[],entryDate:todayISO()};
+      const purchase=depDocMake(e,c).t;
+      user='ویرایشگر';
+      e.amount+=100000;depDocFix(e,100000);
+      const edited=depDoc(e).t.xr[0];
+      if(edited.pby!==purchase.xr[0].pby||edited.pat!==purchase.xr[0].pat||edited.amount!==1100000)throw Error('اصلاح ردیف خرید واریزی');
+      const bank=bdOrigin({at,by:t.by,pat:sv.xr[0].pat,pby:user});
+      if(bank.pby!==user||bank.pat!==sv.xr[0].pat)throw Error('مشخصات ردیف بانکی');
+    } finally {user=actor;sv=before;custs.splice(custs.indexOf(c),1);memoClear()}
+  });
   if (STYLES) fs.writeFileSync(STYLES, JSON.stringify(out));
 } catch (e) { fail.push(String(e && e.stack || e)); }
 finally { if (browser) await browser.close(); srv.kill(); fs.rmSync(DATA, { recursive: true, force: true }); }

@@ -59,7 +59,19 @@ function depDocFix(e,d){const D=depLine(e);d=Math.round(+d||0);
   if(!D){/* v102.5: واریزی «واریز به مشتری» از سند معمولی — سند دست نمی‌خورد ولی wd.amt همراه مبلغ واریزی می‌رود */if(e&&e.wd&&d){e.wd.amt=Math.max(0,Math.round(+e.wd.amt||0)+d);saveE()}return}
   const t=D.t,pure=t.auto==='dep'&&String(t.entId)===String(e.id)&&!(t.items||[]).length&&(t.xr||[]).every(x=>x.t==='buy'),base=depBuyOf(e,D)||Math.round(+e.wd.amt||+e.amount||0),want=Math.max(0,base+d);
   if(pure){if(want===base&&String(e.wd.w||'')===String(e.weight||''))return;
-    const R=docMake(D.c,s=>{s.edit={tx:t.id,no:t.no};s.dk='buy';s.date=t.date;s.xr=depXr({...e,amount:want});s.pays=(t.pays||[]).map(p=>({...p}))});R.t.auto='dep';R.t.entId=e.id;R.t.dep=e.id}
+    // v133.8 خواسته صاحب اپ، در بازسازی خرید با اصلاح مبلغ واریزی، ثبت‌کنندهٔ قبلی حفظ می‌شود.
+    const R=docMake(D.c,s=>{
+      s.edit={tx:t.id,no:t.no};s.dk='buy';s.date=t.date;
+      const prev=t.xr||[];
+      s.xr=depXr({...e,amount:want});
+      if(s.xr.length===prev.length)s.xr.forEach((x,i)=>Object.assign(x,rowOrigin(prev[i])));
+      else if(s.xr.length===1&&prev.length){
+        // اگر چند قلم به یک ردیف خلاصه شدند، فقط مشخصات مشترک قابل انتساب است.
+        const first=prev[0],same=prev.every(x=>x.pby===first.pby&&x.pat===first.pat);
+        Object.assign(s.xr[0],same?rowOrigin(first):{_ld:1});
+      }
+      s.pays=(t.pays||[]).map(p=>({...p,...rowOrigin(p)}));
+    });R.t.auto='dep';R.t.entId=e.id;R.t.dep=e.id}
   else{if(!d)return;const I=depRowsIx(e,D);if(!I.length)return;
     const R=docMake(D.c,s=>{Object.assign(s,invSv(D.c,t));s.edit={tx:t.id,no:t.no};let left=d;
       for(let j=I.length-1;j>=0&&left;j--){const x=s.xr[I[j]];if(!x)continue;const cur=Math.round(+((t.xr||[])[I[j]]||{}).amount||+x.amT||0),nv=Math.max(0,cur+left);left-=nv-cur;x.amT=nv;x.dpr=1;if(left>0)break}});R.t.dep=e.id}

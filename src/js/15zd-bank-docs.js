@@ -27,10 +27,12 @@ Object.assign(IC,{minus:'<path d="M5 12h14"/>'});
 const bdUp1=k=>bdK(k)[2]>0;/* به مانده اضافه می‌کند */
 const bdCls=k=>bdUp1(k)?'k-out':'k-in';/* همان کلاس‌های رنگ سند مشتری: k-out قرمز، k-in آبی */
 /* باز کردن سند: d.id حساب (خالی = اولین حساب مغازه، در سرتیتر عوض می‌شود)، d.k نوع ردیف اول (کادرش باز می‌شود)، d.l = ویرایش سندی که این ردیف در آن است */
+// v133.8 خواسته صاحب اپ، مشخصات هر ردیف دفتر بانک در نمایش و ویرایش و سند متقابل.
+const bdOrigin=z=>({pat:z.pat||z.at,pby:z.pby||z.by});
 ACT.bdNew=d=>{d=d||{};if(!can('src'))return;const L=ownLC();const s=d.id!=null&&d.id!==''?sources.find(x=>String(x.id)===String(d.id)):L[0];
   if(!s){toast('اول یک حساب بانک مغازه بسازید',true);return}
   const x0=d.l!=null&&d.l!==''?(s.led||[]).find(z=>String(z.id)===String(d.l)&&!z.del):null;
-  if(x0){const R=bdRows(s,x0);BD={sid:s.id,no:x0.no,date:x0.date||String(x0.at||'').slice(0,10)||todayISO(),ed:1,fix:1,rows:R.map(z=>({id:z.id,k:bdKOf(z),a:+z.amount||0,n:z.note||'',cu:z.cuId!=null?z.cuId:''})),q:'',e:null}}
+  if(x0){const R=bdRows(s,x0);BD={sid:s.id,no:x0.no,date:x0.date||String(x0.at||'').slice(0,10)||todayISO(),ed:1,fix:1,rows:R.map(z=>({id:z.id,...bdOrigin(z),k:bdKOf(z),a:+z.amount||0,n:z.note||'',cu:z.cuId!=null?z.cuId:''})),q:'',e:null}}
   else BD={sid:s.id,no:null,date:todayISO(),ed:0,fix:d.id!=null&&d.id!=='',rows:[],q:'',e:null};
   BD.h0=bdSig();
   if(!x0&&d.k&&BDK.some(z=>z[0]===d.k))BD.e={i:null,k:d.k,a:0,n:'',cu:'',st:0};
@@ -97,8 +99,10 @@ function bdLive(){const e=BD.e,s=bdS();if(!e||!s)return '';const a=+e.a||0,g=bdK
 function bdRowsHTML(){if(!BD.rows.length)return '';
   const R=BD.rows.map((r,i)=>{const g=bdK(r.k)[2],a=+r.a||0;
     const v=`<span class="d6e ${g>0?'d':'c'}"><small>${g>0?'به مانده':'از مانده'}</small><span class="fz"><b${fitS(fmt(a))}>${fmt(a)}</b></span><i>تومان</i></span>`;
-    return swW(d6Row({act:'bdRowEd',i,ico:(BDKI[r.k]||['bank'])[0],tag:`<em class="d6k ${bdCls(r.k)}">${bdK(r.k)[1]}</em>`,b:esc([bdCuN(r.cu),r.n].filter(Boolean).join(' · ')||(bdAdj(r.k)?'بدون علت':bdK(r.k)[1])),v,key:'bd'+i,nw:i===BD.nw}),{r:[['bdRowEd','ویرایش','edit','#3b6fd6']],l:[['bdRowDel','حذف','trash','#d23c48']],data:{i}})});
-  return `<div class="d6sh"><b>ردیف‌های سند</b><small>${toFa(R.length)} ردیف · بزنید = ویرایش، بکشید = حذف</small></div><div class="d6rows d7">${R.join('')}</div>`}
+    // v133.8 خواسته صاحب اپ، جزئیات بازشوندهٔ ردیف بانک نیز نوار و نام دارد.
+    const sub=['تشخیص: '+bdK(r.k)[1],bdCuN(r.cu)?'حساب: '+esc(bdCuN(r.cu)):'',r.n?'شرح: '+esc(r.n):''].filter(Boolean).join(' · ');
+    return swW(d6Row({act:'bdRowEd',i,row:r,sub,ico:(BDKI[r.k]||['bank'])[0],tag:`<em class="d6k ${bdCls(r.k)}">${bdK(r.k)[1]}</em>`,b:esc([bdCuN(r.cu),r.n].filter(Boolean).join(' · ')||(bdAdj(r.k)?'بدون علت':bdK(r.k)[1])),v,key:'bd'+i,nw:i===BD.nw}),{r:[['bdRowEd','ویرایش','edit','#3b6fd6']],l:[['bdRowDel','حذف','trash','#d23c48']],data:{i}})});
+  return `<div class="d6sh"><b>${ic('inv')} ردیف‌های سند</b><small>${toFa(R.length)} ردیف</small></div><div class="d6rows d7">${R.join('')}</div>`}
 /* ----- کارت پایین: این سند · مانده بعد از سند + ثبت ----- */
 function bdFtIn(){const s=bdS();if(!s||!BD.rows.length&&!BD.ed)return '';const pv=bdPrev(s),net=bdNet(),n=BD.rows.length,af=pv==null?null:pv+net;
   return `<div class="bdft${n?'':' empty'}"><div class="bdfg"><span class="bdfc ${net>0?'d':net<0?'c':'z'}"><small>این سند</small><b>${fmt(Math.abs(net))}</b><em>${net>0?'به مانده اضافه':net<0?'از مانده کم':'—'}</em></span><span class="bdfc m"><small>مانده بعد از سند</small><b>${af==null?'—':fmt(Math.abs(af))}</b><em>${af==null?'مانده قبلی ثبت نشده':af<0?'منفی · تومان':'تومان'}</em></span></div></div>`}
@@ -126,10 +130,11 @@ ACT.bdCuNew=()=>{if(!BD||!BD.e||!can('debt'))return;bdRead();const e=BD.e,n=clea
   const c=cuMakeBy({name:n},'سند بانکی');c.grp=bdK(e.k)[2]<0?'هزینه':'مشتری';saveCu();toast('حساب «'+cuName(c)+'» ساخته شد · نوع '+c.grp);ACT.bdCuP({id:c.id})};
 ACT.bdUp=()=>{if(!BD||!BD.e)return;const ed=BD.e.i!=null;BD.e=null;if(!ed)BD.ko=1;bdRe()};
 ACT.bdCancel=()=>{if(!BD)return;BD.e=null;BD.q='';BD.ko=0;bdRe()};
+// v133.8 خواسته صاحب اپ، ویرایش مشخصات ثبت را حفظ می‌کند. at برای ترتیب سند است.
 ACT.bdFin=()=>{if(!BD||!BD.e)return;bdRead();const e=BD.e;
   if(!(+e.a>0)){e.st=0;bdRe({f:1});toast('مبلغ را بزنید',true);return}
   if(bdAdj(e.k)&&!clean(e.n||'')){e.st=bdSteps(e).length-1;bdRe({f:1});toast('برای «'+bdK(e.k)[1]+'» علت را انتخاب کنید یا بنویسید',true);return}
-  const r={k:e.k,a:+e.a,n:clean(e.n||''),cu:bdAdj(e.k)||!bdCu(e.cu)?'':e.cu};if(e.i!=null&&BD.rows[e.i]){const o=BD.rows[e.i];if(o.id!=null)r.id=o.id;BD.rows[e.i]=r}else{BD.rows.push(r);BD.nw=BD.rows.length-1}
+  const r={k:e.k,a:+e.a,n:clean(e.n||''),cu:bdAdj(e.k)||!bdCu(e.cu)?'':e.cu};if(e.i!=null&&BD.rows[e.i]){const o=BD.rows[e.i];Object.assign(r,rowOrigin(o));if(o.id!=null)r.id=o.id;BD.rows[e.i]=r}else{BD.rows.push(pyStamp(r));BD.nw=BD.rows.length-1}
   BD.e=null;BD.q='';BD.ko=0;bdRe();toast(bdK(r.k)[1]+' '+fmt(r.a)+' تومان '+(e.i!=null?'ویرایش شد':'به سند اضافه شد'))};
 ACT.bdRowEd=d=>{if(!BD)return;const r=BD.rows[+d.i];if(!r)return;BD.e={i:+d.i,k:r.k,a:r.a,n:r.n||'',cu:r.cu||'',st:0,mx:2};bdRe({f:1})};
 ACT.bdRowDel=d=>{if(!BD)return;const i=+d.i,r=BD.rows[i];if(!r)return;BD.rows.splice(i,1);if(BD.e&&BD.e.i!=null)BD.e=null;bdRe();toast('ردیف '+bdK(r.k)[1]+' '+fmt(+r.a||0)+' حذف شد')};
@@ -141,8 +146,8 @@ ACT.bdSave=()=>{if(!BD)return;if(BD.e&&+BD.e.a){bdRead();ACT.bdFin();if(BD.e)ret
     for(const z of old)if(!keep.has(String(z.id))){z.del=true;z.delAt=now;z.delBy=by}
     for(const r of R){const sg=bdK(r.k)[2],z=r.id!=null&&L.find(q=>String(q.id)===String(r.id));
       if(z){z.type=sg>0?'in':'out';z.k=r.k;z.amount=+r.a;z.note=r.n;z.cuId=r.cu||'';z.date=BD.date;z.edAt=now;z.edBy=by}
-      else L.push({id:nid++,type:sg>0?'in':'out',k:r.k,amount:+r.a,note:r.n,cuId:r.cu||'',date:BD.date,at:at0,by,no,edAt:now,edBy:by})}}
-  else{no=invNext();for(const r of R){const sg=bdK(r.k)[2];L.push({id:nid++,type:sg>0?'in':'out',k:r.k,amount:+r.a,note:r.n,cuId:r.cu||'',date:BD.date,at:now,by,no})}}
+      else L.push({id:nid++,pat:r.pat||now,pby:r.pby||by,type:sg>0?'in':'out',k:r.k,amount:+r.a,note:r.n,cuId:r.cu||'',date:BD.date,at:at0,by,no,edAt:now,edBy:by})}}
+  else{no=invNext();for(const r of R){const sg=bdK(r.k)[2];L.push({id:nid++,pat:r.pat||now,pby:r.pby||by,type:sg>0?'in':'out',k:r.k,amount:+r.a,note:r.n,cuId:r.cu||'',date:BD.date,at:now,by,no})}}
   s.updatedAt=now;saveS();const mc=bdMirror(s,no);const net=R.reduce((a,r)=>a+bdK(r.k)[2]*(+r.a),0);
   logA('src',(BD.ed?'ویرایش ':'')+'سند بانکی '+toFa(no),s.name+' | '+R.map(r=>bdK(r.k)[1]+' '+fmt(+r.a)+(bdCuN(r.cu)?' ('+bdCuN(r.cu)+')':'')).join('، '));
   const ed=BD.ed;BD=null;bkId=s.id;acV={id:s.id,f:'all'};navBack=true;go('bank');
@@ -154,16 +159,18 @@ ACT.bdSave=()=>{if(!BD)return;if(BD.e&&+BD.e.a){bdRead();ACT.bdFin();if(BD.e)ret
 function bdMirror(s,no){const now=new Date().toISOString(),by=who();let ch=0,n=0;const keep=new Map();/* v81.0: شماره سند مشتری با ویرایش سند بانکی عوض نشود */
   for(const c of custs){if(c.sys)continue;for(const t of c.txs||[])if(!t.del&&t.bd&&String(t.bd.sid)===String(s.id)&&String(t.bd.no)===String(no)){keep.set(String(c.id)+'|'+t.bd.l,cnOf(c,t));t.del=true;t.delAt=now;t.delBy=by;ch=1}}
   for(const z of s.led||[]){if(z.del||z.no==null||String(z.no)!==String(no)||z.cuId==null||z.cuId==='')continue;const c=CU().find(q=>String(q.id)===String(z.cuId));if(!c)continue;const g=z.type==='in'?1:-1,a=+z.amount||0;
-    (c.txs=c.txs||[]).push({id:nid++,type:'inv',dk:g>0?'in':'out',no,date:z.date,rate:0,mz:0,items:[],xr:[],tax:false,disc:0,sub:0,total:0,pays:[{m:'hav',amount:g*a,srcId:s.id,bdl:z.id,tn:''}],note:[bdLab(z),z.note].filter(Boolean).join(' · '),at:z.edAt||z.at||now,by:z.by||by,bd:{sid:s.id,no,l:z.id},cn:keep.get(String(c.id)+'|'+z.id)||cnNext(c)});c.lastAt=now;ch=1;n++}
+    (c.txs=c.txs||[]).push({id:nid++,type:'inv',dk:g>0?'in':'out',no,date:z.date,rate:0,mz:0,items:[],xr:[],tax:false,disc:0,sub:0,total:0,pays:[{m:'hav',...bdOrigin(z),amount:g*a,srcId:s.id,bdl:z.id,tn:''}],note:[bdLab(z),z.note].filter(Boolean).join(' · '),at:z.edAt||z.at||now,by:z.by||by,bd:{sid:s.id,no,l:z.id},cn:keep.get(String(c.id)+'|'+z.id)||cnNext(c)});c.lastAt=now;ch=1;n++}
   if(ch)saveCu();return n}
 /* سند متقابل در حساب مشتری → سند بانکی اصلی */
 const bdOfTx=t=>{if(!t||!t.bd)return null;const s=sources.find(x=>String(x.id)===String(t.bd.sid)),z=s&&(s.led||[]).find(q=>String(q.id)===String(t.bd.l)&&!q.del);return s&&z?{s,z}:null};
 function bdGoTx(t,why){const B=bdOfTx(t);toast('این سند از «سند بانکی '+toFa(t.no)+'» آمده؛ '+why+' از همان سند بانکی',true);if(B){if(can('src'))ACT.bdNew({id:B.s.id,l:B.z.id});else{bkId=B.s.id;acV={id:B.s.id,f:'all'};go('bank')}}}
 /* دیدن سند بانکی: همه ردیف‌ها با تشخیص، جمع، جزئیات، ویرایش و حذف */
 function bdViewHTML(s,x){const R=bdRows(s,x),bk=acBank(s),c=can('src'),net=R.reduce((a,z)=>a+(z.type==='in'?1:-1)*(+z.amount||0),0);
-  const ln=(k,v)=>v?`<div class="lgdr"><small>${k}</small><b>${v}</b></div>`:'',ed=R.filter(z=>z.edAt).map(z=>z.edAt).sort().pop(),edBy=ed&&(R.find(z=>z.edAt===ed)||{}).edBy;
+  // v133.8 خواسته صاحب اپ، نام و زمان زیر هر ردیف و ابزارهای فشردهٔ سند بانک.
+  const a=`data-id="${esc(s.id)}" data-l="${esc(x.id)}"`;
+  const ln=(k,v)=>v?`<div class="lgdr"><small>${rowSpecIcon(k)}${k}</small><b>${v}</b></div>`:'',ed=R.filter(z=>z.edAt).map(z=>z.edAt).sort().pop(),edBy=ed&&(R.find(z=>z.edAt===ed)||{}).edBy;
   return `<div class="sh-h"><div><b>${esc(ledDocT(x))}</b><small class="shsub">${esc(s.name)}${bk?' · بانک '+esc(bk):''}</small></div><button class="x" data-act="acBack" data-id="${s.id}" aria-label="بستن">×</button></div>
   ${bxBlue({t:net<0?'اثر سند · از مانده کم شد':'اثر سند · مانده زیاد شد',v:net,sub:'مانده نهایی حساب '+(acFin(s)==null?'—':fmt(acFin(s)))+' تومان'})}
-  <div class="fcard bdvl">${R.map((z,i)=>`<div class="bdv ${z.type==='in'?'in':'out'}"><span class="bdn0">${toFa(i+1)}</span><span class="tx"><b>${esc(bdLab(z))}</b>${z.note?`<small>${esc(z.note)}</small>`:''}</span><b class="bdva"><bdi dir="ltr">${z.type==='in'?'+':'−'}${fmt(+z.amount||0)}</bdi> <i>تومان</i></b></div>`).join('')}</div>
-  <div class="fcard lgdl">${ln('شماره سند',x.no?toFa(x.no):'بدون شماره (ثبت قبلی)')}${ln('حساب',esc(s.name))}${ln('تاریخ',esc(dates(x.date||String(x.at||'').slice(0,10)).fa)+' · '+esc(bxTime(x.at)))}${ln('ثبت‌کننده',esc(x.by||''))}${ed?ln('آخرین ویرایش',esc(dates(String(ed).slice(0,10)).fa)+' · '+esc(bxTime(ed))+(edBy?' · '+esc(edBy):'')):''}${s.balAt&&String(x.at||'')<s.balAt?ln('وضعیت','پیش از آخرین اصلاح حساب؛ در مانده حساب نمی‌شود'):''}</div>
-  ${c?`<button class="xgo" data-act="bdNew" data-id="${s.id}" data-l="${x.id}">${ic('edit')} ویرایش سند</button><button class="lnk acfxd" data-act="acLedDel" data-id="${s.id}" data-l="${x.id}">${ic('trash')} حذف سند</button>`:''}`}
+  <div class="fcard bdvl">${R.map((z,i)=>`<div class="drBank"><div class="bdv ${z.type==='in'?'in':'out'}"><span class="bdn0" aria-label="ردیف ${toFa(i+1)}">${ic((BDKI[bdKOf(z)]||['bank'])[0])}</span><span class="tx"><b>${esc(bdLab(z))}</b>${z.note?`<small>${esc(z.note)}</small>`:''}</span><b class="bdva"><bdi dir="ltr">${z.type==='in'?'+':'−'}${fmt(+z.amount||0)}</bdi> <i>تومان</i></b></div>${rowCredit(bdOrigin(z))}</div>`).join('')}</div>
+  <div class="fcard lgdl drBankInfo">${ln('شماره سند',x.no?toFa(x.no):'بدون شماره (ثبت قبلی)')}${ln('حساب',esc(s.name))}${ln('تاریخ',esc(dates(x.date||String(x.at||'').slice(0,10)).fa)+' · '+esc(bxTime(x.at)))}${ln('ثبت‌کننده',esc(x.by||''))}${ed?ln('آخرین ویرایش',esc(dates(String(ed).slice(0,10)).fa)+' · '+esc(bxTime(ed))+(edBy?' · '+esc(edBy):'')):''}${s.balAt&&String(x.at||'')<s.balAt?ln('وضعیت','پیش از آخرین اصلاح حساب؛ در مانده حساب نمی‌شود'):''}</div>
+  ${c?`<div class="drTools" role="group" aria-label="ابزار سند بانکی">${rowTool('bdNew','edit','ویرایش سند',a,'primary')}${rowTool('acLedDel','trash','حذف سند',a,'danger')}</div>`:''}`}

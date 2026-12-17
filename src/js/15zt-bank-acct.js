@@ -67,7 +67,8 @@ function bkDepSync(c,noSave){const s=bkSrcOf(c),now=new Date().toISOString();let
   /* v84.1 (خواسته صاحب اپ: «لیست واریزی‌ها با عکس‌هایشان»): هر واریزی لیست یک ردیف سند با رسیدهایش؛ همه لیست‌های ارسال‌شده همان بانک (نه فقط از زمان اتصال) */
   if(s){for(const b of batches)for(const x of b.items||[]){if(x.src!==s.name||x.st==='fail')continue;const at=x.sAt||b.createdAt||'';
       const k=String(b.id),o=want.get(k)||{R:[],date:b.pay||b.date||String(at).slice(0,10),at};const K=itImgs(b,x);
-      o.R.push({m:'dls',amount:Math.round(+x.amount||0),nm:x.name||'',eid:x.id,src:s.name,...(x.tn?{tn:x.tn}:{}),...(K.length?{imgs:K,img:K[0]}:{})});want.set(k,o)}}
+      // v133.8 خواسته صاحب اپ، فقط ردیف‌های دارای ثبت مستقل. لیست‌های قدیمی دوباره نوشته نمی‌شوند.
+      o.R.push({m:'dls',...(x.sBy?{pat:x.sAt,pby:x.sBy}:{}),amount:Math.round(+x.amount||0),nm:x.name||'',eid:x.id,src:s.name,...(x.tn?{tn:x.tn}:{}),...(K.length?{imgs:K,img:K[0]}:{})});want.set(k,o)}}
   bkDup(c,'bl',now)&&(ch=1);
   for(const t of c.txs||[]){if(t.del||!t.bl)continue;const w=want.get(String(t.bl));
     if(!w||!w.R.length){t.del=true;t.delAt=now;t.delBy='خودکار';ch=1;continue}

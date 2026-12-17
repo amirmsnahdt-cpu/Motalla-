@@ -19,15 +19,20 @@ function ghvSteps(x){return [stS('cuId',x.t==='in'?'حواله به':'حواله
 function ghvMirror(c,t,x,no,now){const Y=custs.find(z=>String(z.id)===String(x.cuId));if(!Y||Y===c||Y.del)return null;
   const T=x.t==='in'?'out':'in',e=Math.round(-(+x.e||0)*1000)/1000;
   const r={t:T,a:'gold',pul:false,w:+x.w||0,q:0,ay:+x.ay||750,pg:0,pgM:false,cat:'حواله',hv:1,hm:1,cuId:c.id,cuName:cuName(c),n:x.n,q750:x.q750,amount:0,e};
+  // v133.8 خواسته صاحب اپ، مشخصات ثبت حواله در هر دو طرف یکسان است.
+  Object.assign(r,rowOrigin(x));delete r._ld;
   if(x.ds)r.ds=x.ds;if(Array.isArray(x.imgs)&&x.imgs.length){r.imgs=x.imgs.slice();r.img=x.imgs[0]}
   const m={id:nid++,type:'inv',dk:T,no,date:t.date||sv.date,rate:0,mz:0,items:[],xr:[r],tax:false,disc:0,sub:0,total:0,pays:[],note:'',lk:{cu:c.id,tx:t.id},at:now,by:who(),cn:cnNext(Y)};
   if(e)m.ge=e;(Y.txs=Y.txs||[]).push(m);Y.lastAt=now;return m}
 function ghvCommit(c,t,no,now){for(const x of t.xr||[]){if(!x)continue;delete x.xfId;if(!x.hv||x.hm||x.cuId==null||x.cuId==='')continue;const m=ghvMirror(c,t,x,no,now);if(m)x.xfId=m.id}}
 /* دکمه‌های ردیف حواله طلا در سند ثبت‌شده: رفتن به طرف دیگر + حذف از هر دو طرف */
 function ghvBarH(x,c,t){if(!x||!x.hv||!c||!t||t.del)return '';const dl=can('docDel');
-  if(x.hm)return `<span class="depb"><span class="depbb g" role="button" data-act="lkGo" data-fc="${esc(c.id)}" data-tx="${esc(t.id)}">${ic('open')}<span>سند اصلی</span></span>${dl?`<span class="depbb dl" role="button" data-act="lkDel" data-cu="${esc(c.id)}" data-tx="${esc(t.id)}">${ic('trash')}<span>حذف از هر دو طرف</span></span>`:''}</span>`;
+  // v133.8 خواسته صاحب اپ، ابزارهای حواله طلا.
+  if(x.hm)return rowTool('lkGo','open','سند اصلی',`data-fc="${esc(c.id)}" data-tx="${esc(t.id)}"`)+
+    (dl?rowTool('lkDel','trash','حذف از هر دو طرف',`data-cu="${esc(c.id)}" data-tx="${esc(t.id)}"`,'danger'):'');
   const Y=ghvCu(x);if(!Y)return '';
-  return `<span class="depb"><span class="depbb g" role="button" data-act="ghvGo" data-cu="${esc(Y.id)}" data-x="${esc(x.xfId!=null?x.xfId:'')}">${ic('open')}<span>سند «${esc(cuName(Y))}»</span></span>${dl&&x.xfId!=null?`<span class="depbb dl" role="button" data-act="ghvDel" data-cu="${esc(Y.id)}" data-x="${esc(x.xfId)}">${ic('trash')}<span>حذف از هر دو طرف</span></span>`:''}</span>`}
+  const a=`data-cu="${esc(Y.id)}" data-x="${esc(x.xfId??'')}"`;
+  return rowTool('ghvGo','open','سند '+cuName(Y),a)+(dl&&x.xfId!=null?rowTool('ghvDel','trash','حذف از هر دو طرف',a,'danger'):'')}
 ACT.ghvGo=d=>{const Y=custs.find(z=>String(z.id)===String(d.cu)&&!z.del);if(!Y){toast('حساب طرف حواله پیدا نشد',true);return}closeSheet();const m=(Y.txs||[]).find(z=>String(z.id)===String(d.x)&&!z.del);if(m){invOpen(Y.id,m.id);return}custId=Y.id;go('cust')};
 ACT.ghvDel=d=>{const Y=custs.find(z=>String(z.id)===String(d.cu)),m=Y&&(Y.txs||[]).find(z=>String(z.id)===String(d.x)&&!z.del);if(!m){toast('سند طرف مقابل این حواله پیدا نشد؛ ردیف را از خود سند ویرایش کنید',true);return}ghvDelBoth(m,Y)};
 /* حذف حواله طلا از هر دو طرف (t = سند طرف مقابل، mc = حساب آن): ردیف از سند اصلی با ویرایش عادی برداشته می‌شود، پس سند طرف مقابل هم با آن می‌رود */

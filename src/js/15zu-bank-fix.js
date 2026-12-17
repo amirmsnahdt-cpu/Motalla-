@@ -94,7 +94,8 @@ function bpsBind(f){const A=$('bpA'),N=$('bpN');if(!A)return;selOnFocus(A);A.oni
   A.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();N&&N.focus()}};if(N){N.oninput=()=>{BPS.why=N.value};N.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();N.blur()}}}const el=f&&$(f);if(el)sheetFocus(el)}
 ACT.bkPos=d=>{if(!can('debt'))return;BPS={cu:d.cu,a:'',why:''};sheet(bpsHTML());bpsBind('bpA')};
 ACT.bpsSave=()=>{const c=BPS&&custs.find(z=>String(z.id)===String(BPS.cu));if(!c)return;const a=+BPS.a||0;if(!(a>0)){toast('مبلغ کارتخوان را بزنید',true);const e=$('bpA');if(e)e.focus();return}
-  const now=ns(),no=invNext(),w=clean(BPS.why||''),t={id:nid++,type:'inv',no,cn:cnNext(c),date:todayISO(),rate:0,mz:0,items:[],xr:[],tax:false,disc:0,sub:0,total:0,pays:[{m:'bkx',k:'bpos',amount:-a,dir:'out',...(w?{why:w}:{})}],at:now,by:who(),posm:1};
+  // v133.8 خواسته صاحب اپ، ردیف ثبت دستی کارتخوان در حساب بانک.
+  const now=ns(),no=invNext(),w=clean(BPS.why||''),t={id:nid++,type:'inv',no,cn:cnNext(c),date:todayISO(),rate:0,mz:0,items:[],xr:[],tax:false,disc:0,sub:0,total:0,pays:[{m:'bkx',pat:now,pby:who(),k:'bpos',amount:-a,dir:'out',...(w?{why:w}:{})}],at:now,by:who(),posm:1};
   (c.txs=c.txs||[]).push(t);c.lastAt=now;saveCu();logA('cust','سند کارتخوان',cuName(c)+' | سند '+toFa(no)+' | '+fmt(a)+' تومان',{cu:c.id,tx:t.id});BPS=null;closeSheet();const v=$('view'),y=v.scrollTop;render();v.scrollTop=y;toast('سند کارتخوان '+toFa(no)+' ثبت شد · '+fmt(a)+' تومان')};
 
 /* v86.1 (خواسته صاحب اپ: «برای اصلاح موجودی هم هر موجودی مطابق کارت بانکی»): کارت بانکی با کادر ورود مبلغ داخلش —

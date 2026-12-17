@@ -67,7 +67,8 @@ ACT.ssSave=()=>{if(!SS)return;const left=ssLeft();if(left<0){toast('جمع بخ�
       return}
     const e=root.e,n={id:nid++,splitOf:SS.root,name:e.name,title:e.title||'',code:e.code||'',iban:e.iban||'',card:e.card||'',bank:e.bank||'',holder:e.holder||'',phone:e.phone||'',nid:e.nid||'',entryDate:e.entryDate,payDate:e.payDate||e.entryDate,amount:+l.amount,settles:[],note:'',sentBid:b0.id,createdBy:who(),updatedBy:who(),updatedAt:now};entries.push(n);
     const p=ssPartFor(b0.id,to,pay);p.ids.push(n.id);const it0=root.q.it;
-    b0.items.push({sAt:now,pay:it0.pay||pay,id:n.id,name:it0.name,title:it0.title||'',code:it0.code||'',amount:+l.amount,total:+l.amount,settled:0,settles:[],iban:it0.iban,bank:it0.bank||'',src:to.name,pid:p.id,st:'pending'})});
+  // v133.8 خواسته صاحب اپ، ارسال‌کنندهٔ خود ردیف در لیست بانکی.
+    b0.items.push({sAt:now,sBy:who(),pay:it0.pay||pay,id:n.id,name:it0.name,title:it0.title||'',code:it0.code||'',amount:+l.amount,total:+l.amount,settled:0,settles:[],iban:it0.iban,bank:it0.bank||'',src:to.name,pid:p.id,st:'pending'})});
   /* مبلغی که به هیچ بانکی داده نشده «مانده» همین واریزی می‌شود (بخش ارسال‌نشده و بدون بانک، مثل v90.9)؛ جمع خانواده عوض نمی‌شود */
   if(left>0)depRemAdd(root.e,left);
   if(out.length)trashIds(out,'حذف بخش از منابع واریز بانکی');memoClear();alloc=null;saveE();saveB();saveD();

@@ -4,12 +4,65 @@
       ذخیره همان ساختار قبلی است (pay m:'prev' و xr با cat 'مانده قبلی' و pul) با کلید گروه مشترک pv؛
       در فهرست ردیف‌ها یک ردیف دیده می‌شود و با هم ویرایش/حذف می‌شوند. حساب‌ها هیچ تغییری نمی‌کنند.
    ۳) جدول مانده‌های پایین (v61.63): همه مانده‌ها همیشه زیر هم — مبلغ، طلا، بعد دلار و سکه. */
+// v133.8 خواسته صاحب اپ، مشخصات ثبت هر ردیف مستقل از آخرین ویرایش یا تأیید حواله است.
+function rowOrigin(o){
+  return o&&o.pat?{pat:o.pat,pby:o.pby}:o?{_ld:1,...(o.pby?{pby:o.pby}:{})}:{};
+}
+function stampDocRows(d){
+  if(!d)return;
+  for(const rows of [d.items,d.xr,d.pays])for(const o of rows||[])pyStamp(o);
+}
+// v133.8 خواسته صاحب اپ، باز کردن پیش‌نویس با نسخهٔ تازه، نام کاربر فعلی را به ردیف قدیمی نمی‌دهد.
+function rowDraftRestore(d){
+  if(d.rowLog)return;
+  const unchanged=d.sig0&&d.sig0===svSig();
+  for(const rows of [d.items,d.xr,d.pays])for(const o of rows||[])if(o&&!o.pat)o._ld=1;
+  d.rowLog=1;
+  if(unchanged)d.sig0=svSig();
+}
+function rowDraftDoc(c){
+  return rowDocOrigin(c,sv.edit&&c?.txs?.find(t=>String(t.id)===String(sv.edit.tx)));
+}
+function rowDocOrigin(c,t){
+  if(!t||t.draft)return null;
+  return {pat:txAt(t).a,pby:txBy(c,t).a};
+}
+function rowCredit(row,doc){
+  const has=row?.pby||row?.pat,origin=has?row:doc;
+  const by=origin?.pby||'',at=origin?.pat,tm=at&&txHm(at),day=tm?pyAtD(origin):'';
+  if(!by&&!tm)return `<span class="drCredit empty">${ic('user')} مشخصات ثبت ردیف موجود نیست</span>`;
+  const label=has?'ثبت ردیف':'ثبت سند';
+  return `<span class="drCredit" aria-label="${label}"><span class="drWho">${ic('user')}${has?'':`<small>${label}</small>`}<b>${esc(by||'نامشخص')}</b></span>
+    <span class="drTime">${tm?`${ic('cal')}${day}<bdi>${ic('clock')}${tm}</bdi>`:'زمان نامشخص'}</span></span>`;
+}
+const rowPrev=(group,d)=>d.pays?.[group.p[0]]||d.xr?.[group.x[0]];
+// v133.8 خواسته صاحب اپ، دکمهٔ مشترک آیکونی با نام قابل خواندن برای صفحه‌خوان و راهنمای اشاره‌گر.
+function rowTool(act,icon,label,attrs='',tone=''){
+  return `<button type="button" class="depbb drTool ${tone}" data-act="${act}" ${attrs} title="${esc(label)}" aria-label="${esc(label)}">${ic(IC[icon]?icon:'inv')}</button>`;
+}
+IC.drScale='<path d="M4 20h16l-2-9H6zM3 5q9 5 18 0M12 8v3"/><circle cx="12" cy="15.5" r="2"/>';
+IC.drPercent='<path d="M5 19 19 5"/><circle cx="6.5" cy="6.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/>';
+IC.drLab='<path d="M9 3h6m-5 0v7L4 19q-1 2 2 2h12q3 0 2-2l-6-9V3M8 14h8"/>';
+IC.drNumber='<path d="M10 3 6 21M18 3l-4 18M4 9h17M3 15h17"/>';
+IC.drAssay='<path d="m3 9 5-5h8l5 5-9 12zM3 9h18M12 21 9 9l3-5 3 5-3 12"/>';
+IC.drTrend='<path d="M3 18h18M4 14l5-5 4 3 7-8m-6 0h6v6"/>';
+function rowSpecIcon(label){
+  const k=/وزن|گرم/.test(label)&&!/(فی|قیمت|بها|تمام‌شده)/.test(label)?'drScale':
+    /عیار/.test(label)?'drAssay':/آزمایشگاه/.test(label)?'drLab':/پیگیری|تعداد|انگ|شماره|کد/.test(label)?'drNumber':
+    /سود|اجرت|مالیات|درصد|تخفیف/.test(label)?'drPercent':/مظنه|قیمت|فی |بها|تمام‌شده/.test(label)?'drTrend':
+    /مبلغ|مقدار|تومان|مانده|کل واریزی|جمع /.test(label)?'cash':/تاریخ|روز/.test(label)?'cal':/ساعت|زمان/.test(label)?'clock':
+    /صاحب|مشتری|فروشنده|به نام|دریافت از|واریز به|پرداخت‌کننده|ثبت‌کننده/.test(label)?'user':/بانک|حساب|شبا|منبع/.test(label)?'bank':
+    /کارت/.test(label)?'card':/سند|فاکتور/.test(label)?'inv':/روش|تشخیص|حواله/.test(label)?'swap':
+    /شرح|علت|یادداشت|توضیح|ویرایش/.test(label)?'edit':/وضعیت|تأیید|تسویه/.test(label)?'check':/طلا|سکه/.test(label)?'coin':'tag';
+  return ic(IC[k]?k:'inv');
+}
+
 const D6OP=new Set();let D6T={k:'',t:0};
 ACT.d6Tap=(d,e)=>{const b=e&&e.target&&e.target.closest('.d6rb'),r=b&&b.closest('.d6r');if(!r)return;const k=d.key||'',now=Date.now();
   /* دو بار زدن پشت هم روی همان ردیف = ویرایش (باز/بسته شدن زدن اول برمی‌گردد) */
   if(d.a&&ACT[d.a]&&D6T.k===k&&now-D6T.t<380){D6T={k:'',t:0};d6Set(r,k,!r.classList.contains('op'));ACT[d.a](d);return}
   D6T={k,t:now};d6Set(r,k,!r.classList.contains('op'))};
-function d6Set(r,k,on){r.classList.toggle('op',on);const b=r.querySelector('.d6rb');if(b)b.setAttribute('aria-expanded',on?'true':'false');if(k){if(on)D6OP.add(k);else D6OP.delete(k)}
+function d6Set(r,k,on){r.classList.toggle('op',on);const b=r.querySelector('.drOpen');if(b)b.setAttribute('aria-expanded',on?'true':'false');if(k){if(on)D6OP.add(k);else D6OP.delete(k)}
   if(on&&!RM()){const x=r.querySelector('.d8xi');if(x&&x.animate)x.animate([{opacity:0,transform:'translateY(-6px)'},{opacity:1,transform:'none'}],{duration:300,easing:'cubic-bezier(.2,.9,.25,1)'});
     setTimeout(()=>{if(!r.isConnected)return;const R=r.getBoundingClientRect(),A=$('act'),bot=(A&&A.offsetHeight?A.getBoundingClientRect().top:innerHeight)-8;if(R.bottom>bot)scrollBy({top:Math.min(R.bottom-bot,R.top-80),behavior:'smooth'})},320)}}
 
@@ -38,10 +91,11 @@ ACT.svPvEdit=d=>{const id=String(d.i),G=pvGroups(sv.pays,sv.xr||[]).L.find(z=>z.
 function pvDrop(gid){const id=String(gid),pi=[],xi=[];sv.pays.forEach((p,i)=>{if(String(p.pv||'')===id&&p.m==='prev')pi.push([i,p])});(sv.xr||[]).forEach((x,i)=>{if(String(x.pv||'')===id&&x.cat==='مانده قبلی')xi.push([i,x])});
   sv.pays=sv.pays.filter((p,i)=>!pi.some(z=>z[0]===i));sv.xr=(sv.xr||[]).filter((x,i)=>!xi.some(z=>z[0]===i));return{pi,xi}}
 ACT.pvSave=()=>{if($('stI'))stRead();const p=sv.qa.pv;if(!p)return;if(!pvHas(p)){toast('مبلغ یا طلای مانده قبلی را بزنید',true);const I=$('pvR');if(I)I.focus();return}
-  const gid=p.gid||('p'+Date.now().toString(36)),sg=p.dir==='out'?-1:1;if(p.gid)pvDrop(p.gid);
-  if(+p.r)sv.pays.push({m:'prev',amount:sg*Math.round(+p.r),pv:gid});
-  if(parseFloat(p.g))sv.xr.push(xrNew(p.dir,'gold',{cat:'مانده قبلی',pul:true,ay:750,w:String(Math.round(parseFloat(p.g)*1000)/1000),pv:gid,fd:p.dir}));
-  p.xs.forEach(z=>{if(parseFloat(z.v)&&XA[z.k])sv.xr.push(xrNew(p.dir,z.k,{cat:'مانده قبلی',pul:true,q:String(parseFloat(z.v)),pv:gid,fd:p.dir}))});
+  const gid=p.gid||('p'+Date.now().toString(36)),sg=p.dir==='out'?-1:1;// v133.8 خواسته صاحب اپ، «مانده قبلی» حتی بعد از ویرایش یک ردیف است.
+  const prev=p.gid&&pvDrop(p.gid),reg=prev?rowOrigin(prev.pi[0]?.[1]||prev.xi[0]?.[1]):rowOrigin(pyStamp({}));
+  if(+p.r)sv.pays.push({...reg,m:'prev',amount:sg*Math.round(+p.r),pv:gid});
+  if(parseFloat(p.g))sv.xr.push(xrNew(p.dir,'gold',{...reg,cat:'مانده قبلی',pul:true,ay:750,w:String(Math.round(parseFloat(p.g)*1000)/1000),pv:gid,fd:p.dir}));
+  p.xs.forEach(z=>{if(parseFloat(z.v)&&XA[z.k])sv.xr.push(xrNew(p.dir,z.k,{...reg,cat:'مانده قبلی',pul:true,q:String(parseFloat(z.v)),pv:gid,fd:p.dir}))});
   {const K=xrPh(p),f=sv.pays.find(z=>String(z.pv||'')===gid&&z.m==='prev')||(sv.xr||[]).find(z=>String(z.pv||'')===gid&&z.cat==='مانده قبلی');if(K.length&&f){f.imgs=K;f.img=K[0]}if(p.ds&&f)f.ds=p.ds}
   D6OP.delete('spv'+gid);qaDone();toast(p.gid?'مانده قبلی ذخیره شد':'مانده قبلی به سند اضافه شد')};
 function pvDel(gid){const R=pvDrop(gid);if(sv.qa.pv&&String(sv.qa.pv.gid)===String(gid))sv.qa=qaBlank();svKeep();qaRe();svRe();
@@ -99,10 +153,11 @@ function shFix(c,t,R,ay){const keep=sv;try{sv=invSv(c,t);R.forEach(r=>{const o=(
    عکس رسید: هر عکسی که روی تسویه واریزی (صفحه جزئیات واریزی) اضافه شود روی ردیف همان سند هم می‌نشیند و برعکس (ckDepApply). */
 const depEnt=p=>entries.find(z=>String(z.id)===String(p.entId));
 const depName=p=>{const e=depEnt(p);return clean((p.entName||'')||(e?fullName(e):''))||'واریزی'};
-function depSub(p,txId){const e=depEnt(p);if(!e)return 'واریزی پیدا نشد';const z=(e.settles||[]).find(s=>s.id===p.stlId||(s.byInv&&txId!=null&&String(s.byInv.tx)===String(txId)));
+function depSub(p,txId){const {e,z}=dpStl(p,txId);if(!e)return 'واریزی پیدا نشد';
   const st=(e.settles||[]).reduce((a,s)=>a+(+s.amount||0),0);
   return ['واریز به: '+esc(fullName(e)),...ibDet({iban:e.iban,cd:e.card,h:clean(e.holder||'')||fullName(e),bk:e.bankShow||e.bank})/* v124.2 */,'تاریخ واریز: '+esc(dates(PD(e)).fa),'کل واریزی: '+fmt(+e.amount||0)+' تومان','مانده بانکی: '+fmt(Math.max(0,(+e.amount||0)-st))+' تومان',
-    'تسویه روی واریزی: '+(z?(z.st==='wait'?'در انتظار تأیید':'تأیید شد'):'با ثبت سند'),e.sentBid?'ارسال‌شده به بانک':''].filter(Boolean).join(' · ')}
+    // v133.8 خواسته صاحب اپ، وضعیت تأیید یک بار در نوار اصلی می‌آید.
+    !z&&!p.okAt?'تسویه روی واریزی: با ثبت سند':'',e.sentBid?'ارسال‌شده به بانک':''].filter(Boolean).join(' · ')}
 function depImgSync(z,K){if(!z||!z.byInv)return;const c=custs.find(q=>String(q.id)===String(z.byInv.cu)),t=c&&(c.txs||[]).find(x=>String(x.id)===String(z.byInv.tx)&&!x.del);if(!t)return;
   let ch=false;(t.pays||[]).forEach(p=>{if(p.m==='dep'&&p.stlId===z.id){p.imgs=K.slice();p.img=K[0]||'';if(!K.length){delete p.imgs;delete p.img}ch=true}});if(ch){c.lastAt=new Date().toISOString();saveCu()}
   if(typeof sv!=='undefined'&&sv&&sv.edit&&String(sv.edit.tx)===String(t.id))(sv.pays||[]).forEach(p=>{if(p.m==='dep'&&p.stlId===z.id){p.imgs=K.slice();p.img=K[0]||''}})}
@@ -176,15 +231,19 @@ function depTxt(e,amt,payer){const bk=e.bankShow||e.bank||ibanBank(e.iban)||'';
 const depBar=(entId,src,i,cu)=>{const a=` data-e="${esc(entId)}" data-s="${src}"${i!=null?` data-i="${esc(i)}"`:''}${cu!=null?` data-cu="${esc(cu)}"`:''}`;
   /* v111.2: اول «پیام به …» (پنجره پیامک/واتس‌اپ به خود پرداخت‌کننده) */
   const pc=cu!=null&&cu!==''?custs.find(z=>String(z.id)===String(cu)):(typeof svCu==='function'&&sv?svCu():null);
-  return `<span class="depb"><span class="depbb m" role="button" data-act="dpMsg"${a}>${ic('chat')}<span>${pc?'پیام به «'+esc(cuName(pc).replace(/\s*\(.*?\)\s*/g,' ').trim())+'»':'پیام اطلاعات واریز'}</span></span><span class="depbb" role="button" data-act="depCp"${a}>${ic('copy')}<span>کپی اطلاعات واریز</span></span><span class="depbb" role="button" data-act="depSh"${a}>${ic('share')}<span>ارسال</span></span><span class="depbb g" role="button" data-act="depGo" data-e="${esc(entId)}">${ic('open')}<span>واریزی</span></span></span>`};
-const depActs=(p,k,c)=>depEnt(p)?dpOkH(p,k,c)/* v121.1 تأیید رسیدن حواله در خود سند */+depBar(p.entId,'p',k,c?c.id:null):'';
+  // v133.8 خواسته صاحب اپ، چهار عمل واریزی در نوار آیکونی مشترک.
+  return rowTool('dpMsg','chat',pc?'پیام به '+cuName(pc):'پیام اطلاعات واریز',a,'primary')+
+    rowTool('depCp','copy','کپی اطلاعات واریز',a)+rowTool('depSh','share','ارسال',a)+
+    rowTool('depGo','open','مشاهدهٔ واریزی',`data-e="${esc(entId)}"`)};
+const depActs=(p,k,c)=>depEnt(p)?depBar(p.entId,'p',k,c?c.id:null):'';
 /* مبلغ: فرم تسویه = مبلغ نوشته‌شده؛ ردیف سند = مبلغ همان ردیف؛ سند ثبت‌شده = مبلغ همان ردیف */
 function depAmt(d){if(d.s==='ck'){ckRead();return +CK.amount||0}const k=String(d.i||'');if(k[0]==='s'){const p=sv&&sv.pays[+k.slice(1)];return p?pAmt(p):0}
   const m=k.match(/^v(.+)\.(\d+)$/);if(m){const c=custs.find(z=>String(z.id)===String(d.cu)),t=c&&(c.txs||[]).find(x=>String(x.id)===m[1]),p=t&&(t.pays||[])[+m[2]];return p?pAmt(p):0}return 0}
 function depMsg(d){const e=entries.find(z=>String(z.id)===String(d.e));if(!e){toast('واریزی پیدا نشد',true);return ''}const a=depAmt(d);if(!a){toast('اول مبلغ را بنویسید',true);return ''}
   const c=d.cu!=null&&d.cu!==''?custs.find(z=>String(z.id)===String(d.cu)):(typeof svCu==='function'&&sv?svCu():null);return depTxt(e,a,c?cuName(c):'')}
 /* v61.78 (خواسته صاحب اپ): بازخورد دکمه — کپی: سبز با تیک «کپی شد» و پرش؛ ارسال: تپش کوتاه؛ بعد از ۱.۸ ثانیه به حالت اول */
-function depFx(el,ok,txt){if(!el)return;const L=el.querySelector('span'),I=el.querySelector('svg');if(!el._t0){el._t0=L?L.textContent:'';el._i0=I?I.outerHTML:''}clearTimeout(el._tm);
+// v133.8 خواسته صاحب اپ، حتی با چند ضربهٔ پشت سر هم شکل اصلی دکمه حفظ می‌شود.
+function depFx(el,ok,txt){if(!el)return;const L=el.querySelector('span'),I=el.querySelector('svg');if(el._t0==null){el._t0=L?L.textContent:'';el._i0=I?I.outerHTML:''}clearTimeout(el._tm);
   el.classList.remove('ok','bad');void el.offsetWidth;el.classList.add(ok?'ok':'bad');if(L)L.textContent=txt;if(I&&ok)I.outerHTML=ic('check');
   el._tm=setTimeout(()=>{el.classList.remove('ok','bad');const L2=el.querySelector('span'),I2=el.querySelector('svg');if(L2)L2.textContent=el._t0;if(I2&&el._i0)I2.outerHTML=el._i0},1800)}
 ACT.depCp=async(d,e)=>{const t=depMsg(d);if(!t)return;const el=e&&e.target&&e.target.closest('.depbb'),ok=await copyText(t);
@@ -232,23 +291,34 @@ function xrDet(x,C,rate){const g=x.a==='gold',m=x.t==='sell'||x.t==='buy',u=g?'�
     aj&&!m&&C.amount?'اثر بر تومان: '+dtT(C.amount)+' '+ourLab(xrR(x,C.amount)):'',
     C.e?'اثر بر '+(g?'طلا':esc((XA[x.a]||{t:x.a}).t))+': '+(g?wFmt(Math.abs(C.e))+' گرم ۱۸':qFmt(Math.abs(C.e))+' '+u)+' '+ourLab(C.e):'',shEff(x),
     x.lab?'آزمایشگاه '+esc(x.lab):'',x.ang?'انگ '+esc(x.ang):'',x.note?'توضیح: '+esc(x.note):''].filter(Boolean).join(' · ')}
-function pyDet(p,txId){const s=pyDet0(p,txId),w=pyAtTx(p);return w?(s?w+' · '+s:w):s}
-function pyDet0(p,txId){if(p.m==='dep')return depSub(p,txId);if(p.m==='chk')return chkDet(p);{const cd=cwDet(p,txId);if(cd)return cd}const a=pAmt(p),out=a<0,M=PM[p.m]||PM.cash,ch=p.chId&&custs.find(z=>String(z.id)===String(p.chId)),Y=p.cuId&&custs.find(z=>String(z.id)===String(p.cuId));
+// v133.8 خواسته صاحب اپ، اطلاعات ثبت فقط زیر جزئیات نمایش داده می‌شود.
+function pyDet(p,txId){if(p.m==='dep')return depSub(p,txId);if(p.m==='chk')return chkDet(p);{const cd=cwDet(p,txId);if(cd)return cd}const a=pAmt(p),out=a<0,M=PM[p.m]||PM.cash,ch=p.chId&&custs.find(z=>String(z.id)===String(p.chId)),Y=p.cuId&&custs.find(z=>String(z.id)===String(p.cuId));
   return ['تشخیص: '+(out?'پرداخت':'دریافت'),'روش: '+(p.m==='wd'?'واریز بانکی (لیست واریزی)':p.m==='cust'?'حواله دوطرفه بین حساب‌ها':p.m==='nm'?'حواله دستی':M.t),'مبلغ: '+dtT(Math.abs(a)),
     p.srcId!=null?'حساب ما: '+esc(srcName(p.srcId)):'',ch?(p.m==='pos'?'کارتخوان: ':'حساب: ')+esc(ch.name):'',p.m==='wd'&&p.src?'از بانک: '+esc(p.src):'',p.m==='wd'&&p.nm?'تسویه از: '+esc(p.nm):'',
     Y?((p.m==='cust'||p.lm==='cust')?(out?'از حساب: ':'به حساب: '):(out?'به حساب: ':'از حساب: '))+esc(cuName(Y)):'',p.m==='nm'&&p.cuName?'طرف حواله: '+esc(p.cuName):'',p.m==='gold'?'وزن: '+wFmt(p.w)+' گرم':'',p.m==='gold'?'عیار: '+toFa(p.ay||750):'',
     p.m==='off'?'صفر کردن مانده':'',p.tn?'پیگیری '+esc(p.tn):'',p.rv&&p.rv.t?(p.rv.t==='ok'?'رسید بررسی شد · مبلغ درست':'رسید تأیید شد'):'',p.note?'توضیح: '+esc(p.note):''].filter(Boolean).join(' · ')}
 /* دکمه‌های زیر جزئیات دریافت/پرداخت: حواله دوطرفه → حساب و ردیف طرف مقابل؛ واریز بانکی → خود واریزی */
 /* v104.1: حواله مشتری به مشتری در انتظار تأیید — نوار زرد با دکمه تأیید (در سند ثبت‌شده؛ هر دو طرف) و خط «تأیید شد» بعد از آن */
-function pyActs(p,c,txId,no){const cw=p.m==='cust'||p.m==='lnk'&&p.lm==='cust',ok=cw&&!p.wt&&p.okAt;let W='';
-  if(cw&&p.wt)W=txId!=null&&c&&(can('edit')||can('debt'))?`<span class="d8eb d8wt" role="button" data-act="cwOk" data-cu="${esc(c.id)}" data-tx="${esc(txId)}" data-y="${esc(p.cuId||'')}">${ic('clock')}<span>در انتظار تأیید · زدن = تأیید رسیدن حواله</span><small>تا تأیید، مانده این حساب «در انتظار تأیید» می‌ماند</small></span>`:`<span class="d8eb d8wt">${ic('clock')}<span>در انتظار تأیید</span><small>بعد از ثبت سند، با تأیید رسیدن حواله نهایی می‌شود</small></span>`;
-  else if(ok)W=`<span class="d8eb d8wk">${ic('check')}<span>تأیید شد${p.okBy?' · '+esc(p.okBy):''}</span></span>`;
-  const cb=cwBar(p,c,txId,no);return W+(cb||pyActs0(p,c,txId,no))}
-function pyActs0(p,c,txId,no){if(p.m==='lnk'&&p.ltx!=null)return `<span class="d8eb d8lk" role="button" data-act="xfInv" data-cu="${esc(p.lcu)}" data-tx="${esc(p.ltx)}">${ic('inv')}<span>سند ${p.no!=null?toFa(p.no):''} «${esc(p.cuName||'')}»</span><small>ویرایش و حذف از همان سند</small></span>`;
-  if(p.m==='lnk'&&p.cuId)return `<span class="d8eb d8lk" role="button" data-act="lkGo" data-cu="${esc(p.cuId)}" data-tx="${esc(txId)}" data-fc="${c?esc(c.id):''}">${ic('inv')}<span>سند اصلی «${esc(p.cuName||'')}»</span><small>ویرایش از همان سند</small></span>`+(txId!=null&&c&&(p.lm==='cust'||p.lm==='hav')&&can('docDel')?`<span class="d8eb d8dl" role="button" data-act="lkDel" data-cu="${esc(c.id)}" data-tx="${esc(txId)}">${ic('trash')}<span>حذف حواله از هر دو طرف</span><small>از سند اصلی «${esc(p.cuName||'')}» هم برداشته می‌شود</small></span>`:'');
-  if((p.m==='cust'||p.bk)&&p.cuId){const Y=custs.find(z=>String(z.id)===String(p.cuId));if(!Y)return '';return `<span class="d8eb d8lk" role="button" data-act="xfGo" data-cu="${esc(p.cuId)}" data-x="${esc(p.xfId||'')}" data-fc="${c?esc(c.id):''}" data-no="${esc(no!=null?no:'')}">${ic('swap')}<span>حساب «${esc(cuName(Y))}»</span><small>حواله دوطرفه در حساب طرف مقابل</small></span>`+(txId!=null&&p.xfId!=null&&p.m!=='pos'&&can('docDel')?`<span class="d8eb d8dl" role="button" data-act="cwDel" data-cu="${c?esc(c.id):''}" data-tx="${esc(txId)}" data-x="${esc(p.xfId)}">${ic('trash')}<span>حذف حواله از هر دو طرف</span><small>از حساب «${esc(cuName(Y))}» هم برداشته می‌شود</small></span>`:'')}
-  if(p.m==='dls'&&p.eid!=null)return `<span class="d8eb d8lk" role="button" data-act="depGo" data-e="${esc(p.eid)}">${ic('open')}<span>واریزی</span><small>رسید و جزئیات واریز بانکی</small></span>`;
-  if(p.m==='wd'&&p.entId!=null)return `<span class="d8eb d8lk" role="button" data-act="depGo" data-e="${esc(p.entId)}">${ic('open')}<span>واریزی</span><small>رسید و جزئیات واریز بانکی</small></span>`;return ''}
+// v133.8 خواسته صاحب اپ، دسترسی به سند مبدا و طرف مقابل و حذف با همان مجوز قبلی.
+function rowLinks(p,c,txId,no,chat=false){
+  const from=c?esc(c.id):'',cu=esc(p.cuId),tx=esc(txId),del=txId!=null&&can('docDel');
+  if(p.m==='lnk'&&p.cuId){
+    return rowTool('lkGo','open','سند اصلی '+(p.cuName||''),`data-cu="${cu}" data-tx="${tx}" data-fc="${from}"`)+
+      (del&&c&&(chat||p.lm==='cust'||p.lm==='hav')?rowTool('lkDel','trash','حذف حواله از هر دو طرف',`data-cu="${from}" data-tx="${tx}"`,'danger'):'');
+  }
+  if((chat||p.m==='cust'||p.bk)&&p.cuId){
+    const Y=custs.find(z=>String(z.id)===String(p.cuId));if(!Y)return '';
+    return rowTool('xfGo','open','حساب '+cuName(Y),`data-cu="${cu}" data-x="${esc(p.xfId||'')}" data-fc="${from}" data-no="${esc(no??'')}"`)+
+      (del&&p.xfId!=null&&p.m!=='pos'&&(!chat||c)?rowTool('cwDel','trash','حذف حواله از هر دو طرف',`data-cu="${from}" data-tx="${tx}" data-x="${esc(p.xfId)}"`,'danger'):'');
+  }
+  return '';
+}
+function pyActs(p,c,txId,no){
+  const cb=cwBar(p,c,txId,no);if(cb)return cb;
+  if(p.m==='lnk'&&p.ltx!=null)return rowTool('xfInv','inv','سند '+toFa(p.no??'')+' '+(p.cuName||''),`data-cu="${esc(p.lcu)}" data-tx="${esc(p.ltx)}"`);
+  const eid=p.m==='dls'?p.eid:p.m==='wd'?p.entId:null;
+  return eid!=null?rowTool('depGo','open','مشاهدهٔ واریزی',`data-e="${esc(eid)}"`):rowLinks(p,c,txId,no);
+}
 /* ردیف حواله در حساب طرف مقابل (xf با inv) — با شماره سند پیدا می‌شود چون ویرایش سند شناسه‌اش را عوض می‌کند */
 function xfFind(Y,fc,no,xid){const T=(Y.txs||[]).filter(z=>!z.del&&(z.type==='xf'||z.type==='inv'&&z.lk));let x=xid&&T.find(z=>String(z.id)===String(xid));if(x)return x;
   const C=custs.find(z=>String(z.id)===String(fc));return T.find(z=>(z.inv||z.lk)&&String((z.inv||z.lk).cu)===String(fc)&&(()=>{const t=C&&(C.txs||[]).find(q=>String(q.id)===String((z.inv||z.lk).tx));return t&&String(t.no)===String(no)})())||null}

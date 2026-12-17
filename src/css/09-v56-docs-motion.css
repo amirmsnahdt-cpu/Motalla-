@@ -9281,3 +9281,55 @@ html[data-theme=dark] .sqhero{background:linear-gradient(125deg,#1d47a9,#112d6b)
 .bkdDevice .i{flex:none}
 .bkdSheet button[hidden]{display:none}
 #sheet .bkdSwitch input:focus-visible{outline:2px solid var(--blu);outline-offset:3px}
+/* v133.8 خواسته صاحب اپ، جزئیات ردیف سند و ابزارهای لمسی مشترک سند و تاریخچه و بانک */
+.d6rows.d7 .d6r.d8 .d6rb{cursor:default}
+.drOpen{display:flex;flex:1;align-items:center;gap:8px;min-width:0;min-height:44px;background:none;border:0;color:inherit;font:inherit;text-align:start;padding:0;cursor:pointer;border-radius:12px}
+.d8h button.d6ti.ph{border:0;padding:0;cursor:pointer}
+.drOpen:focus-visible,.drTool:focus-visible,.d8h button.d6ti.ph:focus-visible{outline:2px solid var(--blu);outline-offset:1px}
+.d6r:not(.op) .d8x{visibility:hidden;transition:grid-template-rows .34s cubic-bezier(.2,.9,.25,1),opacity .24s ease,visibility 0s .34s}
+.tldoc2 .d6r .d8x{visibility:visible}
+.d6sh b,.drBankInfo .lgdr small,.d8xi .d8c small{display:inline-flex;align-items:center;gap:5px}
+.d6sh b .i{color:var(--blu);width:17px;height:17px}
+.d8xi .d8s{background:color-mix(in srgb,var(--seg) 70%,var(--card));border-radius:13px}
+.d8xi .d8c{align-items:center;gap:6px;padding:5px 0}
+.d8xi .d8c small{flex-shrink:0;max-width:45%;white-space:normal;color:color-mix(in srgb,var(--mut) 70%,var(--ink));line-height:1.55}
+.d8xi .d8c b{min-width:0;white-space:normal;overflow-wrap:anywhere;line-height:1.55;text-align:end}
+.d8xi .d8c.nt,.d8xi .d8c.own{justify-content:flex-start}
+.d8xi .d8c.nt b,.d8xi .d8c.own b{text-align:start}
+.d8xi .d8c .i,.drBankInfo small .i{width:14px;height:14px;flex:none;color:color-mix(in srgb,var(--blu) 67%,var(--mut))}
+.drTools{display:flex;gap:6px;flex-wrap:wrap;align-items:center;justify-content:flex-start;padding:2px 0}
+.drTools .drTool.edit{margin-inline-start:auto}
+.depbb.drTool{--tool:var(--blu);display:inline-grid;place-items:center;flex:none;box-sizing:border-box;width:44px;height:44px;padding:0;gap:0;cursor:pointer;border:0;border-radius:14px;background:color-mix(in srgb,var(--tool) 10%,var(--card));color:var(--tool);touch-action:manipulation}
+.depbb.drTool .i{width:21px;height:21px;stroke-width:1.9}
+.depbb.drTool.gold{--tool:var(--pe,#a5741b)}
+.depbb.drTool.danger,.depbb.drTool.bad{--tool:var(--red)}
+.depbb.drTool.primary,.depbb.drTool.on,.depbb.drTool.ok{background:var(--tool);color:var(--card)}
+.depbb.drTool.ok{--tool:var(--ok)}
+.depbb.drTool:active{transform:scale(.94);filter:brightness(.93)}
+.drState{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:800;line-height:1.6;border-radius:13px;margin-top:8px;padding:6px 10px;overflow-wrap:anywhere}
+.drState.wait{color:color-mix(in srgb,var(--pe,#a5741b) 85%,var(--ink));background:color-mix(in srgb,var(--pe,#a5741b) 10%,var(--card));min-height:32px}
+.drState.wait:has(.drTool){padding:3px 11px 3px 3px}
+.drState.done{color:var(--ok);background:color-mix(in srgb,var(--ok) 9%,var(--card));align-self:flex-start;margin-inline-end:auto}
+.drState>.i{width:17px;height:17px;flex:none}
+.drState .drTool{margin-inline-start:auto;border-radius:11px}
+.drCredit,.drWho,.drTime,.drTime bdi{display:flex;align-items:center;gap:4px}
+.drCredit{justify-content:space-between;flex-wrap:wrap;border-top:1px solid var(--hair);padding:9px 2px 0;color:color-mix(in srgb,var(--mut) 72%,var(--ink));font-size:11.5px;font-weight:600;line-height:1.55;gap:4px 8px}
+.drCredit .i{width:14px;height:14px;flex:none}
+.drWho{min-width:0;flex:1 0 auto;max-width:100%;overflow-wrap:anywhere}
+.drWho b{color:var(--ink);font-weight:750}
+.drWho small{white-space:nowrap;font-size:inherit}
+.drWho .i{color:var(--blu)}
+.drTime{white-space:nowrap;margin-inline-start:auto;font-variant-numeric:tabular-nums}
+.drTime bdi{margin-inline-start:5px;direction:rtl}
+.drBank .drCredit{border:0;padding:0 12px 10px}
+.drBank+.drBank{border-top:1px solid var(--hair)}
+.drBank .bdn0 .i{width:17px;height:17px}
+@media(max-width:370px){.drOpen{gap:5px}.drTools{gap:4px}.drCredit{font-size:11px}}
+@media(prefers-reduced-motion:reduce){.d6r:not(.op) .d8x{transition:none}.depbb.drTool:active{transform:none}}
+/* v133.8 خواسته صاحب اپ، برگهٔ جزئیات فاکتور */
+.svdet.dt .dtn b .i,.svdet.dt .dtl .i{width:15px;height:15px;color:var(--blu);flex:none;vertical-align:middle}
+.svdet.dt .dtn b .i{margin-inline-end:5px}
+.svdet.dt .dtr .drCredit{margin-top:7px;padding-top:6px}
+.svdet.dt .dtl+.drCredit{border-top:none;padding:0 0 7px}
+.svdet.dt .drCredit+.dtl{border-top:1px solid var(--hair)}
+.drTools.drSummary{justify-content:flex-end;margin-top:8px}

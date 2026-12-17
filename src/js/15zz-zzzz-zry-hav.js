@@ -7,11 +7,14 @@
 function cwWill(p,c){if(!c||p.m!=='cust'||p.bk||p.okAt)return false;const Y=custs.find(z=>String(z.id)===String(p.cuId));if(!Y||Y.grp==='بانک'||c.grp==='بانک')return false;
   if(sv&&sv.edit){const O=(c.txs||[]).find(t=>String(t.id)===String(sv.edit.tx)),o=O&&(O.pays||[]).find(q=>q.m==='cust'&&String(q.cuId)===String(p.cuId));if(o)return !!o.wt}return true}
 /* k = 's'+i (سند باز) | 'v'+txId+'.'+pi (سند ثبت‌شده) */
-function pyOkP(p,k,c){if(!p)return '';const s=String(k||'')[0]==='s';let st='';
-  if(p.m==='dep'){const tx=s?(sv&&sv.edit&&sv.edit.tx):String(k).slice(1).split('.')[0],{e,z}=dpStl(p,tx);if(!e)return '';st=z?(z.st==='wait'?'w':'k'):(p.okAt?'k':'w')}
+function pyOkP(p,k,c){if(!p)return '';const s=String(k||'')[0]==='s';let st='',by=p.okBy;
+  if(p.m==='dep'){const tx=s?(sv&&sv.edit&&sv.edit.tx):String(k).slice(1).split('.')[0],{e,z}=dpStl(p,tx);if(!e)return '';if(z)by=z.okAt&&(z.okBy||z.by);st=z?(z.st==='wait'?'w':'k'):(p.okAt?'k':'w')}
   else if(cwRole(p,c)){const Y=custs.find(z=>String(z.id)===String(p.cuId));if(!Y||Y.grp==='بانک'||c.grp==='بانک')return '';st=p.wt?'w':p.okAt?'k':s&&cwWill(p,c)?'w':''}
-  if(!st)return '';if(st==='k')return ` <i class="pyok k">${ic('check')}<span>تأیید شد</span></i>`;
-  const ok=dpOkCan();return ` <i class="pyok w"${ok?` role="button" data-act="pyOkGo" data-k="${esc(k)}"${c?` data-cu="${esc(c.id)}"`:''} aria-label="تأیید رسیدن حواله"`:''}>${ic('clock')}<span>در انتظار تأیید</span>${ok?`<b>${ic('check')}تأیید واریز</b>`:''}</i>`}
+  // v133.8 خواسته صاحب اپ، یک وضعیت برای حالت باز و بسته، نام تأییدکننده جدا از ثبت‌کننده.
+  if(!st)return '';
+  if(st==='k')return `<span class="drState done">${ic('check')}تأیید شد${by?' · '+esc(by):''}</span>`;
+  const a=`data-k="${esc(k)}"${c?` data-cu="${esc(c.id)}"`:''}`;
+  return `<div class="drState wait">${ic('clock')}در انتظار تأیید${dpOkCan()?rowTool('pyOkGo','check','تأیید رسیدن حواله',a,'primary'):''}</div>`}
 ACT.pyOkGo=d=>{if(!dpOkCan()){toast('اجازه تأیید ندارید؛ از مدیر بخواهید',true);return}const k=String(d.k||'');let p=null,c=null;
   if(k[0]==='s'){p=sv&&sv.pays[+k.slice(1)];c=typeof svCu==='function'?svCu():null}
   else if(k[0]==='v'){const [tx,pi]=k.slice(1).split('.');c=custs.find(z=>String(z.id)===String(d.cu));const t=c&&(c.txs||[]).find(z=>String(z.id)===String(tx)&&!z.del);p=t&&(t.pays||[])[+pi];

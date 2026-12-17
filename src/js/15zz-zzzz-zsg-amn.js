@@ -32,11 +32,14 @@ const amnWhen=a=>{try{const D=dates(String(a.at||'').slice(0,10));return (D&&D.f
 const amnTg=o=>amnOn(o)?`<em class="d6k amtg" title="امانت نزد مغازه">${ic('amn')}<span>امانت</span></em>`:amnDn(o)?`<em class="d6k amtg dn" title="امانت تحویل شد">${ic('amn')}<span>تحویل شد</span></em>`:'';
 const amnTagW=(tag,o)=>{const t=amnTg(o);return t?`<span class="amtgw">${tag||''}${t}</span>`:tag};
 const amnRef=(w,cu,tx,ck)=>esc(JSON.stringify(w==='s'?{k:'amn',w:'s',...(ck?{ck:1}:{})}:{k:'amn',cu,tx}));
-const amnPhC=(n,ref)=>`<span class="depbb" role="button" data-act="amnGal" data-ref="${ref}">${ic('cam')}<span>${n?toFa(n)+' عکس امانت':'عکس امانت'}</span></span>`;
-/* چیپ‌های جزئیات ردیف: w = s (سند باز) | v (سند ثبت‌شده؛ src = همان سند برای شمار عکس‌ها) */
-function amnBarH(o,K,i,w,cu,tx,src){if(!amnOk(o,K))return '';const on=amnOn(o),at=`data-act="amnT" data-w="${w}" data-k="${K}" data-i="${i}"${cu!=null?` data-cu="${esc(String(cu))}" data-tx="${esc(String(tx))}"`:''}`,n=amnPhK(w==='s'?sv:src).length,ref=amnRef(w,cu,tx);
-  if(amnDn(o))return `<span class="depb amb"><span class="depbb amc dn">${ic('check')}<span>تحویل شد، ${esc(amnWhen({at:o.amn.d,by:o.amn.db}))}</span></span><span class="depbb amc" role="button" ${at}>${ic('undo')}<span>برگشت به امانت</span></span>${n?amnPhC(n,ref):''}</span>`;
-  return `<span class="depb amb"><span class="depbb amc${on?' on':''}" role="button" ${at} aria-pressed="${on}">${ic(on?'check':'amn')}<span>امانت نزد مغازه</span></span>${on||n?amnPhC(n,ref):''}</span>`}
+// v133.8 خواسته صاحب اپ، امانت در همان ردیف ابزارهای سند.
+const amnPhC=(n,ref)=>rowTool('amnGal','cam',n?toFa(n)+' عکس امانت':'عکس امانت',`data-ref="${ref}"`);
+function amnBarH(o,K,i,w,cu,tx,src){
+  if(!amnOk(o,K))return '';
+  const on=amnOn(o),at=`data-w="${w}" data-k="${K}" data-i="${i}"${cu!=null?` data-cu="${esc(String(cu))}" data-tx="${esc(String(tx))}"`:''}`,n=amnPhK(w==='s'?sv:src).length,ref=amnRef(w,cu,tx);
+  if(amnDn(o))return `<span class="drState done">${ic('check')}تحویل شد، ${esc(amnWhen({at:o.amn.d,by:o.amn.db}))}</span>`+
+    rowTool('amnT','undo','برگشت به امانت',at)+(n?amnPhC(n,ref):'');
+  return rowTool('amnT','amn','امانت نزد مغازه',at+` aria-pressed="${on}"`,on?'gold on':'gold')+(on||n?amnPhC(n,ref):'')}
 ACT.amnGal=d=>{let r=null;try{r=JSON.parse(d.ref)}catch(_){}if(!r)return;if(r.ck&&typeof ckRead==='function')ckRead();openGal(r)};
 /* تسویه: کاشی «امانت نزد مغازه» (وقتی مشتری بدهکار می‌ماند یا ردیفی امانت است) و صفحه خودش */
 CKIC.amn=['a',IC.amn];

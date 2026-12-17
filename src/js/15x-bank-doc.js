@@ -51,7 +51,8 @@ function bxConvDraw(){const c=custs.find(x=>String(x.id)===String(bxCv.cu));if(!
 ACT.bxConvS=d=>{if(!bxCv)return;bxCv.src=+d.id||d.id;bxConvDraw()};
 /* واریزی‌ای که قبلاً از بانک s حواله شده → در پیگیری: ارسال‌شده از s و تأییدشده، با همان رسید */
 function bxDepPaid(e,z,s,now){let b=batches.find(x=>x.date===PD(e)&&!x.closed);const nb=!b;if(nb){b={id:nid++,date:PD(e),pay:PD(e),createdAt:now,by:who(),items:[]};batches.unshift(b)}
-  const K=stImgs(z),at=z.at||now,d=new Date(at),it={sAt:at,pay:PD(e),id:e.id,name:e.name,title:e.title||'',code:e.code||'',amount:+e.amount||0,total:+e.amount||0,settled:0,settles:[],iban:e.iban||'',bank:ibanBank(e.iban||'')||e.bank||'',src:s.name,st:'ok',tn:z.tn||'',time:isNaN(d)?'':p2(d.getHours())+':'+p2(d.getMinutes()),at:now,mvFrom:z.id,...(K.length?{imgs:K,img:K[0]}:{})};
+  // v133.8 خواسته صاحب اپ، ارسال‌کنندهٔ خود ردیف در لیست بانکی.
+  const K=stImgs(z),at=z.at||now,d=new Date(at),it={sAt:at,sBy:z.by,pay:PD(e),id:e.id,name:e.name,title:e.title||'',code:e.code||'',amount:+e.amount||0,total:+e.amount||0,settled:0,settles:[],iban:e.iban||'',bank:ibanBank(e.iban||'')||e.bank||'',src:s.name,st:'ok',tn:z.tn||'',time:isNaN(d)?'':p2(d.getHours())+':'+p2(d.getMinutes()),at:now,mvFrom:z.id,...(K.length?{imgs:K,img:K[0]}:{})};
   b.items.push(it);e.sentBid=b.id;return {b,it,nb}}
 ACT.bxConvGo=()=>{if(!bxCv)return;const c=custs.find(x=>String(x.id)===String(bxCv.cu)),s=sources.find(x=>String(x.id)===String(bxCv.src));if(!c||!s||!bxConvOk(c)){toast('انتقال انجام نشد؛ ردیف‌های قرمز را ببینید',true);if(c&&bxCv)bxConvDraw();return}
   const now=ns(),at=new Date().toISOString(),U=[],names=[];

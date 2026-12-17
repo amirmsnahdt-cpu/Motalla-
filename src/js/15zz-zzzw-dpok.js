@@ -9,13 +9,7 @@ const dpOkCan=()=>can('edit')||can('debt');
 /* تسویه همین ردیف روی واریزی: با stlId، یا (سند ثبت‌شده) byInv همین سند */
 function dpStl(p,txId){const e=depEnt(p);if(!e)return {e:null,z:null};const S=e.settles||[];
   const z=(p.stlId!=null&&S.find(s=>s.id===p.stlId))||(txId!=null&&S.find(s=>s.byInv&&String(s.byInv.tx)===String(txId)&&Math.abs((+s.amount||0)-Math.abs(pAmt(p)))<1))||null;return {e,z}}
-/* k = 's'+i (سند باز) | 'v'+txId+'.'+pi (سند ثبت‌شده) */
-function dpOkH(p,k,c){const tx=String(k||'')[0]==='v'?String(k).slice(1).split('.')[0]:(sv&&sv.edit&&sv.edit.tx);const {e,z}=dpStl(p,tx);if(!e)return '';
-  const ok=z?z.st!=='wait':!!p.okAt,by=z?(z.okBy||z.by):p.okBy;
-  if(ok)return `<span class="d8eb d8wk">${ic('check')}<span>رسیدن حواله تأیید شد${by&&(z?z.okAt:p.okAt)?' · '+esc(by):''}</span></span>`;
-  const a=` data-k="${esc(k)}"${c?` data-cu="${esc(c.id)}"`:''}`;
-  return dpOkCan()?`<span class="d8eb d8wt" role="button" data-act="dpOk"${a}>${ic('clock')}<span>در انتظار تأیید · زدن = تأیید رسیدن حواله</span><small>با تأیید، روی واریزی «${esc(fullName(e))}» هم تأییدشده می‌نشیند</small></span>`
-    :`<span class="d8eb d8wt">${ic('clock')}<span>در انتظار تأیید</span><small>تأیید با مدیر یا کسی که اجازه ویرایش دارد</small></span>`}
+// v133.8 خواسته صاحب اپ، نوار تکراری تأیید حذف شد. pyOkP همین فرمان را صدا می‌زند.
 ACT.dpOk=d=>{if(!dpOkCan()){toast('اجازه تأیید ندارید؛ از مدیر بخواهید',true);return}const k=String(d.k||'');let p=null,c=null,t=null;
   if(k[0]==='s'){p=sv&&sv.pays[+k.slice(1)];c=typeof svCu==='function'?svCu():null}
   else if(k[0]==='v'){const [tx,pi]=k.slice(1).split('.');c=custs.find(z=>String(z.id)===String(d.cu));t=c&&(c.txs||[]).find(z=>String(z.id)===String(tx)&&!z.del);p=t&&(t.pays||[])[+pi]}
