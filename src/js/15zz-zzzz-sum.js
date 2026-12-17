@@ -15,8 +15,9 @@ const SMOFF0=['a:هزینه'];
 RPC.sum={off:SMOFF0.slice(),P:0,xp:{},at:'',sum:1,cap:1};
 let SMO=new Set(),SMSM=1;const SMDC=new Map();
 const smOffL=()=>RPC.sum.off||SMOFF0;
-const SMGT={'مشتری':'حساب‌های مشتری','همکار':'همکاران','بانک':'بانک‌ها','ذوب':'ذوب','حساب داخلی':'حساب‌های داخلی','هزینه':'هزینه‌ها','سرمایه':'سرمایه شرکا'};
-const SMGI={'مشتری':'user','همکار':'users','بانک':'bank','ذوب':'ring','حساب داخلی':'swap','هزینه':'tag','سرمایه':'coin'};
+// v133.1 خواسته صاحب اپ، گروه مستقل قلک با حفظ سهم آن در تراز کل
+const SMGT={'قلک':'حساب‌های قلک','مشتری':'حساب‌های مشتری','همکار':'همکاران','بانک':'بانک‌ها','ذوب':'ذوب','حساب داخلی':'حساب‌های داخلی','هزینه':'هزینه‌ها','سرمایه':'سرمایه شرکا'};
+const SMGI={'قلک':'qlk','مشتری':'user','همکار':'users','بانک':'bank','ذوب':'ring','حساب داخلی':'swap','هزینه':'tag','سرمایه':'coin'};
 /* آخرین قیمت هر سکه/ارز در سندها تا آن روز (فروش یا خرید، مبلغ ÷ تعداد) — وقتی قیمت بازار نیست یا گزارش برای روز گذشته است */
 function smLastXp(cut){const M={},T={};for(const c of custs){if(!c||c.del||c.sys)continue;for(const t of c.txs||[]){if(!t||t.del||t.type!=='inv'||(cut&&(!t.date||t.date>cut)))continue;const at=String(t.date||'')+'|'+String(t.at0||t.at||'');
   for(const x of t.xr||[]){if(!x||x.a==='gold'||!XA[x.a]||x.pul||(x.t!=='sell'&&x.t!=='buy'))continue;const q=parseFloat(x.q)||0,a=+x.amount||0;if(!(q>0&&a>0))continue;if(!T[x.a]||at>T[x.a]){T[x.a]=at;M[x.a]=a/q}}}}return M}
@@ -71,7 +72,7 @@ function smData(cut){cut=cut&&cut<todayISO()?cut:'';const sig=smSig()+'|'+cut;if
     if(G0<=-0.0005){o.gp+=-G0;pp=1}else if(G0>=0.0005){o.gm+=G0;mm=1}
     for(const k in X){const v=+X[k]||0;if(v<=-0.005){o.xp[k]=(o.xp[k]||0)-v;pp=1}else if(v>=0.005){o.xm[k]=(o.xm[k]||0)+v;mm=1}}
     if(pp)o.np++;if(mm)o.nm++;if(pp||mm)o.A.push({c,R:R0,G:G0,X})}
-  const ord=['مشتری','همکار','بانک','ذوب','حساب داخلی',...[...G.keys()].filter(g=>!CUTY.some(z=>z[0]===g)).sort(),'هزینه'];
+  const ord=['مشتری','همکار','بانک','ذوب','حساب داخلی','قلک',...[...G.keys()].filter(g=>!CUTY.some(z=>z[0]===g)).sort(),'هزینه'];
   for(const g of ord){const o=G.get(g);if(!o)continue;o.sec='a';o.t=SMGT[g]||'گروه «'+g+'»';o.ico=SMGI[g]||'users';
     o.sub=g==='بانک'?toFa(o.n)+' حساب بانکی · طلبکاریم = پول ما در بانک':g==='هزینه'?toFa(o.n)+' حساب · پولی که خرج شده؛ دارایی نیست':toFa(o.n)+' حساب'+(o.np?' · '+toFa(o.np)+' طلبکاریم':'')+(o.nm?' · '+toFa(o.nm)+' بدهکاریم':'');R.push(o)}
   if(nc){ci.n=co.n=nc;ci.sub='آورده شرکا · '+toFa(nc)+' حساب سرمایه';co.sub='برداشت شرکا از همان حساب‌ها';R.push(ci,co)}

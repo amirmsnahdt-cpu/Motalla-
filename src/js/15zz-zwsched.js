@@ -53,6 +53,10 @@ ACT.wsSave=()=>{const I=wsInfo();if(!I)return;const L=wsLive();L.forEach(r=>{r.a
   if(!remCan()){toast(REMNO,true);return}
   const now=ns(),by=who(),E=id=>entries.find(z=>z.id===id),log=[];let tpl=null;
   WS.R.forEach(r=>{if(r.id!=null){const e=E(r.id);if(e&&!tpl)tpl=e}});
+  // v133.1 خواسته صاحب اپ، روز تازه هم واریز مستقل است. پیش از هر تغییر اعتبارسنجی شود.
+  if(L.some(r=>r.nw&&wdNeedId(r.a))&&!nidOk(tpl?.hnid||'')){
+    const msg=$('wsR');msg.textContent='برای واریز بالای ۱ میلیارد تومان ابتدا کد ملی صاحب حساب را در واریزی اصلی ثبت کنید.';msg.scrollIntoView({block:'center'});return
+  }
   /* حذف کامل یک روز یا صفر شدن: کل خانواده ارسال‌نشده به سطل بازیابی */
   const gone=WS.R.filter(r=>r.id!=null&&(r.x||!(r.a>0))&&!r.lk&&!r.dl);
   gone.forEach(r=>{const e=E(r.id);if(!e)return;const ids=wdFam(e).filter(z=>z.sentBid==null).map(z=>z.id);ids.forEach(wdPartRm);trashIds(ids,'ادغام در روز دیگرِ همان سند');log.push('حذف '+(payLab(r.d0)||dates(r.d0).fa)+' '+fmt(r.a0))});
@@ -62,7 +66,7 @@ ACT.wsSave=()=>{const I=wsInfo();if(!I)return;const L=wsLive();L.forEach(r=>{r.a
   keep.filter(r=>r.d!==r.d0&&!r.dl).forEach(r=>{const e=E(r.id);if(!e)return;wdFam(e).filter(z=>z.sentBid==null&&(z.id===e.id||!z.payDate||PD(z)===r.d0)).forEach(z=>{z.payDate=r.d;z.updatedAt=now;z.updatedBy=by});log.push('روز '+(payLab(r.d0)||dates(r.d0).fa)+' → '+(payLab(r.d)||dates(r.d).fa))});
   const add=WS.R.filter(r=>r.nw&&!r.x&&r.a>0);
   if(add.length&&!tpl){toast('واریزی پایه پیدا نشد',true);return}
-  add.forEach(r=>{const t=tpl,ne={id:nid++,name:t.name,title:t.title||'',phone:t.phone||'',nid:t.nid||'',code:t.code||String(WS.no),weight:'',amount:r.a,ppg:'',items:[],iban:t.iban||'',card:t.card||'',bank:t.bank||'',holder:t.holder||'',payDate:r.d,kind:t.kind||'buy',settles:[],wd:{cu:t.wd.cu,no:t.wd.no,amt:r.a},entryDate:todayISO(),createdBy:by,updatedBy:by,updatedAt:now};
+  add.forEach(r=>{const t=tpl,ne={id:nid++,name:t.name,title:t.title||'',phone:t.phone||'',nid:t.nid||'',...(t.hnid?{hnid:t.hnid}:{}),code:t.code||String(WS.no),weight:'',amount:r.a,ppg:'',items:[],iban:t.iban||'',card:t.card||'',bank:t.bank||'',holder:t.holder||'',payDate:r.d,kind:t.kind||'buy',settles:[],wd:{cu:t.wd.cu,no:t.wd.no,amt:r.a},entryDate:todayISO(),createdBy:by,updatedBy:by,updatedAt:now};
     entries.push(ne);log.push('روز تازه '+(payLab(r.d)||dates(r.d).fa)+' '+fmt(r.a))});
   memoClear();alloc=null;saveE();saveD();
   if(log.length)logA('split','زمان‌بندی واریزی‌های سند',cuName(I.c)+' | سند '+toFa(WS.no)+' | '+log.join(' · '),{ids:WS.R.map(r=>r.id).filter(x=>x!=null),cu:I.c.id});

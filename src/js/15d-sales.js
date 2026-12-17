@@ -15,9 +15,11 @@ const GOODS0=['انگشتر','النگو','دستبند','گردنبند','زن�
 /* v61.60: کالای پیش‌فرض حذف‌شده در r.ghide پنهان می‌ماند */
 const goodsList=()=>{const r=cfgRec(),H=(r&&r.ghide)||[];return [...new Set([...((r&&r.goods)||[]),...GOODS0])].filter(k=>!H.includes(k))};
 /* v80.1 (خواسته صاحب اپ، مثل کیمیا): نوع‌های ثابت حساب — همیشه هستند و اول می‌آیند؛ گروه‌های قدیمی حساب‌ها بعد از آن‌ها می‌مانند */
-const CUTY=[['مشتری','user'],['همکار','users'],['بانک','bank'],['هزینه','tag'],['سرمایه','coin'],['ذوب','ring'],['حساب داخلی','swap']];
-// v132.4 خواسته صاحب اپ، گروه همکار در فیلتر فقط با حساب قابل مشاهده
-const groupsList=a=>{const r=cfgRec(),H=a?null:gacMe();return [...new Set([...CUTY.map(x=>x[0]),...((r&&r.groups)||[]),...CU().map(c=>c.grp).filter(Boolean)])].filter(g=>!H||!H.has(g)||g==='همکار'&&CU().some(c=>c.grp===g&&cuSeen(c)))};
+// v133.1 خواسته صاحب اپ، قلک از انواع ثابت حساب است و به سندهای قدیمی دست نمی‌زند
+IC.qlk='<circle cx="12" cy="5" r="3"/><path d="M4 10h16M6 10l-2.4 5.2A4.5 4.5 0 0 0 7.7 21.5h8.6a4.5 4.5 0 0 0 4.1-6.3L18 10M9 14h6"/>';
+const CUTY=[['مشتری','user'],['همکار','users'],['بانک','bank'],['هزینه','tag'],['سرمایه','coin'],['ذوب','ring'],['حساب داخلی','swap'],['قلک','qlk']];
+// v133.1 خواسته صاحب اپ، گروه بسته در فیلتر فقط با حساب قابل مشاهده
+const groupsList=a=>{const r=cfgRec(),H=a?null:gacMe();return [...new Set([...CUTY.map(x=>x[0]),...((r&&r.groups)||[]),...CU().map(c=>c.grp).filter(Boolean)])].filter(g=>!H||!H.has(g)||CU().some(c=>gacK(c)===g&&cuSeen(c)))};
 function addGroup(g){g=clean(g||'');if(!g)return;const r=cfgRec(1);r.groups=r.groups||[];if(!r.groups.includes(g)){r.groups.push(g);saveCu()}}
 function addGoods(k){k=clean(k||'');if(!k)return;const r0=cfgRec();if(r0&&(r0.ghide||[]).includes(k)){r0.ghide=r0.ghide.filter(x=>x!==k);saveCu()}if(GOODS0.includes(k))return;const r=cfgRec(1);r.goods=r.goods||[];if(!r.goods.includes(k)){r.goods.unshift(k);saveCu()}}
 /* ---------- کارتخوان‌ها (و حساب‌های بانکی قدیمی خودمان) ---------- */

@@ -367,8 +367,20 @@ function itemRemOk(it) {
 const itemDiff = (o, it) => diffFields(o, it, ITEM_FIELDS).filter(f => !(f === 'amount' && itemRemOk(it)));
 /* ردیف‌های گردش حساب (txs) که در نسخه تازه نیستند (حذف نرم با del:true حذف به حساب نمی‌آید؛ داده می‌ماند) */
 function txGone(a, b) { const keep = new Set((b && Array.isArray(b.txs) ? b.txs : []).filter(isObj).map(t => sv(t.id))); return (a && Array.isArray(a.txs) ? a.txs : []).filter(t => isObj(t) && !keep.has(sv(t.id))); }
-const ADDK = { 'همکار': 'col', 'بانک': 'bank', 'هزینه': 'exp', 'سرمایه': 'cap', 'ذوب': 'melt', 'حساب داخلی': 'int' };
+// v133.1 خواسته صاحب اپ، اجازهٔ مستقل ساخت حساب قلک
+const ADDK = { 'قلک': 'qlk', 'همکار': 'col', 'بانک': 'bank', 'هزینه': 'exp', 'سرمایه': 'cap', 'ذوب': 'melt', 'حساب داخلی': 'int' };
+// v133.1 خواسته صاحب اپ، کد ملی مقصد در ارسال تازهٔ ماندهٔ سند، حتی برای مدیر
+function holderIdOk(v) {
+  if (typeof v !== 'string' || !/^\d{10}$/.test(v) || /^(\d)\1{9}$/.test(v)) return false;
+  let sum = 0;
+  for (let i=0; i<9; i++) sum += +v[i]*(10-i);
+  const rem = sum % 11;
+  return +v[9] === (rem<2 ? rem : 11-rem);
+}
 function guardDoc(user, P, coll, theirs, merged) {
+  if (coll==='entries' && !theirs && !merged.del && merged.splitOf==null && merged.wd &&
+      !Object.hasOwn(merged.wd,'w') && +merged.amount>1000000000 && !holderIdOk(merged.hnid))
+    return 'برای واریز بالای ۱ میلیارد تومان کد ملی معتبر صاحب حساب الزامی است';
   if (user.role === 'admin') return null;
   // v132.5 خواسته صاحب اپ، حذف و بازگردانی پیشنهادهای مشترک با مجوز متناظر
   if (coll === 'custs' && merged?.sys === 'cfg' && !eq(theirs?.dsHidden,merged.dsHidden)) {
@@ -411,6 +423,8 @@ function guardDoc(user, P, coll, theirs, merged) {
     if (!P.has('cuEd') && !eq(theirs?.goldPickup||null,merged.goldPickup||null)) return 'اجازهٔ تغییر نوبت تحویل ندارید';
     if (!P.has('cuEd') && !eq(theirs?.collectBy||null,merged.collectBy||null)) return 'اجازهٔ تغییر تاریخ تسویه ندارید';
     const g = sv(merged.grp).trim(), k = ADDK[g];
+    // v133.1 خواسته صاحب اپ، دیدن یک قلک جای مجوز ساخت را نمی‌گیرد.
+    if (k==='qlk' && !P.has('cuEd') && theirs?.grp!=='قلک') return 'اجازهٔ ساخت حساب قلک ندارید';
     if (k && P.has('x:add.' + k) && (!theirs || ADDK[sv(theirs.grp).trim()] !== k)) return 'ساختن حساب از نوع «' + g + '» برای حساب شما مجاز نیست';
   }
   /* v78.9 امنیت: «حذف از راه بازنویسی» — بدون مجوز حذف، سند را نمی‌شود با نسخه خالی یا ناقص جایگزین کرد */
@@ -465,7 +479,7 @@ const printConflict = db.prepare(`SELECT 1 FROM docs d, json_each(d.data,'$.txs'
  AND NOT coalesce(json_extract(t.value,'$.bd'),0) LIMIT 1`);
 // v131.1 خواسته صاحب اپ: گزارش شخصی فقط برای صاحب نشست و گروه‌های مجاز.
 // فهرست شناسه‌های مجاز برمی‌گردد تا محاسبه و نمایش با ردیف‌های خود برنامه یکی باشد.
-// v132.4 خواسته صاحب اپ، مجوز استثنایی فقط برای شناسهٔ حساب همکار و همان کاربر
+// v133.1 خواسته صاحب اپ، مجوز استثنایی برای همان حساب، گروه و کاربر
 const tradeCfg = db.prepare(`SELECT json_extract(data,'$.gac') AS groups, json_extract(data,'$.gacOne') AS grants
   FROM docs WHERE coll='custs' AND deleted=0 AND json_extract(data,'$.sys')='cfg' AND NOT coalesce(json_extract(data,'$.del'),0) LIMIT 1`);
 let accountCache;
@@ -478,14 +492,18 @@ function accountSettings() {
 }
 function accountAccess(user) {
   const row = user.role === 'admin' ? null : accountSettings();
+  // v133.1 خواسته صاحب اپ، حساب منتخب باید در همان گروه بسته باقی مانده باشد.
   const hidden = row?.groups || {};
-  const closed = g => Array.isArray(hidden[g]) && hidden[g].some(u=>String(u)===String(user.id));
-  const map = row?.grants?.[user.id];
-  const ids = closed('همکار') ? new Set(Object.keys(map || {}).filter(id=>map[id]===true)) : null;
-  const peer = c => c && !c.sys && c.grp==='همکار';
-  const blocked = c => !!(ids && peer(c) && !ids.has(String(c.id)));
-  const scope = ids ? sha(JSON.stringify([user.id,...[...ids].sort()])) : '';
-  return {scope,blocked,closed};
+  const groups = new Set(Object.keys(hidden).filter(g=>Array.isArray(hidden[g]) && hidden[g].some(u=>String(u)===String(user.id))));
+  const grants = row?.grants?.[user.id] || {};
+  const ids = new Map();
+  for (const id of Object.keys(grants).sort()) {
+    const group = grants[id]===true ? 'همکار' : grants[id];
+    if (groups.has(group)) ids.set(id,group);
+  }
+  const blocked = c => !!(c && !c.sys && groups.has(c.grp || '-') && ids.get(String(c.id)) !== (c.grp || '-'));
+  const scope = groups.size ? sha(JSON.stringify([user.id,[...groups].sort(),[...ids]])) : '';
+  return {scope,blocked};
 }
 function myTradeIds(me, day, customers) {
   const access = accountAccess(me);
@@ -496,7 +514,7 @@ function myTradeIds(me, day, customers) {
     if (!row || row.deleted) continue;
     const c = JSON.parse(row.data);
     if (!c || c.del || c.sys || c.grp === 'بانک' || !Array.isArray(c.txs)) continue;
-    if (c.grp==='همکار' ? access.blocked(c) : access.closed(c.grp || '-')) continue;
+    if (access.blocked(c)) continue;
     const txs = new Map(c.txs.filter(isObj).map(t => [String(t.id), t]));
     for (const t of txs.values()) {
       if (t.date !== day || t.del || t.draft || t.lk || t.bd || t.pd || t.bl || !['inv','sell','buy'].includes(t.type)) continue;

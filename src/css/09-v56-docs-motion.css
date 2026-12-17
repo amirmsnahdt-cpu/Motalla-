@@ -9208,3 +9208,9 @@ html[data-theme=dark] .sqhero{background:linear-gradient(125deg,#1d47a9,#112d6b)
  .gaTick.popped svg,.gaOne.popped svg{animation:gaCheck .22s ease-out}
  @keyframes gaCheck{from{transform:scale(.65)}70%{transform:scale(1.13)}}
 }
+
+/* v133.1 خواسته صاحب اپ، حساب‌های منتخب و خطای درون فرم واریز */
+.gaWrap .gaMore{display:flex;align-items:center;justify-content:center;gap:6px;min-height:46px;width:100%;color:var(--blu);font-weight:800}
+.wdf6 .wdNidReq>label::after{content:"الزامی";margin-inline-start:6px;padding:1px 6px;border-radius:8px;font-size:11px;color:var(--red);background:color-mix(in srgb,var(--red) 9%,transparent)}
+.wdf6 .f6r.wdNidBad{border-radius:12px;background:color-mix(in srgb,var(--red) 5%,transparent);box-shadow:inset 0 0 0 1.5px var(--red)}
+.wdf6 .f6r.wdNidBad .eh{color:var(--red);white-space:normal;height:auto;line-height:1.75;font-weight:800}

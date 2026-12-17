@@ -89,8 +89,15 @@ try {
       // v133.0 خواسته صاحب اپ، کنترل‌های مستقل دیدن و ساخت در پنجرهٔ دسترسی پرسنل
       const u={id:uid,name:'آزمایشی',perms:['debt','cuEd','x:add.bank']};
       if(!gacControl(u,'مشتری',true).includes('aria-pressed="true"')||!gacControl(u,'بانک',true).includes('aria-pressed="false"')||!gacControl(u,'همکار',false).includes('aria-pressed="false"'))throw Error('independent access controls');
+      // v133.1 خواسته صاحب اپ، گروه‌های گوناگون و قلک جدا از فهرست عمومی
+      const jar={...a,id:8123,grp:'قلک'},melt={...a,id:8124,grp:'ذوب'},normal={...a,id:8125,grp:'مشتری'};
+      custs.push(jar,melt,normal);r.gac['قلک']=[uid];r.gac['ذوب']=[uid];
+      Object.assign(r.gacOne[uid],{8123:'قلک',8124:'ذوب'});GACM=null;memoClear();
+      if(!cuSeen(jar)||!cuSeen(melt)||cuSeen({...melt,grp:'قلک'})||cuSeen({...jar,id:8126}))throw Error('account selection');
+      if(cuGOk('',jar)||!cuGOk('قلک',jar)||!cuGOk('',normal)||!groupsList().includes('قلک')||cuAddGs().includes('قلک'))throw Error('savings filter');
+      if(!CUTY.some(([g])=>g==='قلک')||cuAddK('قلک')!=='x:add.qlk')throw Error('savings type');
       ME=prev;gacSet('همکار',uid,true);gacSet('همکار',uid,false);
-      if(gacHas(uid,a))throw Error('stale peer grant');
+      if(gacHas(uid,a)||!gacHas(uid,jar)||!gacHas(uid,melt))throw Error('stale peer grant');
     }finally{ME=prev;sv=keep;if(rec)Object.assign(rec,saved);custs.splice(start);GACM=null;memoClear()}
   });
   // v132.3 خواسته صاحب اپ، جستجوی شبا و انتخاب حساب در فرم واریز، بدون آمیختن مشتری‌های هم‌نام
@@ -120,6 +127,17 @@ try {
       ACT.wdUseIb({id:c.id,ib:row.d});
       ok(WD.iban===row.d&&WD.holder===holder&&!WD.card&&!WD.hnid&&WD.amount===1500000&&WD.pay===todayISO(),'selection');
       ok(JSON.stringify([entries,c])===before,'selection must not post');
+      // v133.1 خواسته صاحب اپ، مبلغ واقعی واریز ملاک است. تغییر مبلغ همان لحظه خطا را به‌روز می‌کند.
+      WD.max=2000000000;WD.amount=1000000001;wdShow();
+      const M=$('wdM'),A=$('wdA');
+      ok(M.required,'required above limit');ACT.wdSave();
+      ok(M.getAttribute('aria-invalid')==='true'&&$('wdMv').textContent.includes('میلیارد')&&document.activeElement===M,'missing ID');
+      A.value='۱۰۰۰۰۰۰۰۰۰';A.oninput();ok(!M.required&&wdCheckNid(num(A.value))&&!$('wdMv').textContent,'exact limit');
+      A.value='۱۰۰۰۰۰۰۰۰۱';A.oninput();M.value='۰۰۰۰۰۰۰۰۰۰';M.oninput();ACT.wdSave();
+      ok(!wdCheckNid(num(A.value))&&JSON.stringify([entries,c])===before,'invalid ID must not post');
+      M.value='۰۱۲۳۴۵۶۷۸۹';M.oninput();ok(wdCheckNid(num(A.value))&&WD.hnid==='0123456789','valid ID');
+      WD.hnA=1;WD.hnF=hnz(WD.holder);$('wdH').value='گیرندهٔ جدید';$('wdH').dispatchEvent(new Event('input'));
+      ok(!M.value&&!wdCheckNid(num(A.value)),'recipient changed');
       cibRemember(c,b);c.bk={iban:b,holder,at:ns()};CIBC=null;
       ok(cibHistory(c).some(o=>o.past&&o.d===a.slice(2)),'profile history');
     }finally{closeSheet();sv=keep.sv;WD=keep.WD;CK=keep.CK;custs.splice(nc);entries.splice(ne);CIBC=null;memoClear()}
@@ -290,6 +308,13 @@ try {
       entries[0].settles[0].st='ok';memoClear();check('rd','',expected.rd.slice(1));check('wp','',expected.wp);
       seller.txs[0].total-=5000000;memoClear();check('rc','',[1333,...expected.rc]);check('wp','',expected.wp);
       eq(cuBal(seller).R,5000000,'only unallocated remainder');
+      // v133.1 خواسته صاحب اپ، ردیف، جست‌وجو، جمع مانده و آخرین سند قلک از فهرست عمومی جداست.
+      add(2020,'قلک آزمایشی',-15000000,0,[],'قلک');memoClear();
+      check('rd','',expected.rd.slice(1));check('','',[],'۲۰۲۰');
+      eq(cuLastDoc()[0].id,2006,'general last invoice');
+      const jars=check('rd','قلک',[2020]);
+      eq(cuLastDoc()[0].id,2020,'savings last invoice');
+      eq(cuSumHTML(jars).includes('data-v="15000000"'),true,'savings sum');
     }finally{
       custs.splice(0,custs.length,...accounts);entries.splice(0,entries.length,...payments);
       cuF=saved.F;cuQ=saved.q;cuDt=saved.dt;ME=saved.me;GACM=saved.g;memoClear();cuWPRe()

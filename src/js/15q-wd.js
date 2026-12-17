@@ -238,7 +238,7 @@ let WD=null;
 // v132.3 خواسته صاحب اپ، مشخصات یک شبا با هم انتخاب می‌شوند؛ مبلغ و روز واریز ثابت می‌مانند.
 function wdRecipient(c,o){
   const holder=o?ibHold(o,c):clean(c.name||''),h=hnz(holder),own=h===hnz(cuName(c));
-  const hnid=dg(o?.ni||(own?c.nid:'')||'').slice(0,10);
+  const hnid=dg(o?.ni||(own?c.nid:'')||'');
   return {iban:o?.d||'',holder,card:dg(o?.cd||'').slice(0,16),hnid,hnA:hnid?1:0,hnF:h,from:o?o.past?'p':o.pf?'c':'e':''}
 }
 function wdBank(c){
@@ -252,7 +252,7 @@ function wdOpen(iban){const c=svCu();if(!c)return;const free=wdFree();if(!free){
   if(iban&&!o)return toast('شبای انتخاب‌شده دیگر در حساب مشتری نیست',true);
   WD={cu:c.id,amount:free,max:free,...wdRecipient(c,o),pay:payDef(),tg:CK&&CK.tg};
   wdShow()}
-function wdRead(){if(!WD)return;const g=id=>{const e=$(id);return e?e.value:undefined};if($('wdA'))WD.amount=num(g('wdA'));if($('wdI'))WD.iban=dg(g('wdI')).slice(0,24);if($('wdK'))WD.card=dg(g('wdK')).slice(0,16);if($('wdH'))WD.holder=clean(g('wdH')||'');if($('wdM'))WD.hnid=toEn(g('wdM')).replace(/\D/g,'').slice(0,10)}
+function wdRead(){if(!WD)return;const g=id=>{const e=$(id);return e?e.value:undefined};if($('wdA'))WD.amount=num(g('wdA'));if($('wdI'))WD.iban=dg(g('wdI')).slice(0,24);if($('wdK'))WD.card=dg(g('wdK')).slice(0,16);if($('wdH'))WD.holder=clean(g('wdH')||'');if($('wdM'))WD.hnid=toEn(g('wdM')).replace(/\D/g,'')}
 function wdShow(){const c=svCu();if(!c||!WD)return;if(WD.hnA&&hnz(WD.holder||'')!==WD.hnF){WD.hnid='';WD.hnA=0}/* v125.6: کد ملی خودکار مال صاحب حساب قبلی بود */const no=sv.edit?sv.edit.no:invNext(),T=wdDocInfo(c);
   sheet(`<div class="wdw"><div class="sh-h"><div><b>واریز به مشتری</b><small class="shsub">${esc(cuName(c))} · مانده به لیست واریزی می‌رود</small></div><button class="x" data-act="wdBack" aria-label="بازگشت">×</button></div>
   <div class="px8a wdam2"><small>مبلغ واریز</small><label class="px8i"><input id="wdA" class="ltr" inputmode="numeric" value="${WD.amount?Number(WD.amount).toLocaleString('en-US'):''}" autocomplete="off" aria-label="مبلغ واریز"><i>تومان</i></label><div class="px8l">مانده آزاد <b class="n">${fmt(WD.max)}</b> تومان</div></div>${sv.edit&&wdPend(c,sv.edit.no)?wdSumHTML(c,sv.edit.no,WD.max+wdPend(c,sv.edit.no)):''}
@@ -264,14 +264,29 @@ function wdShow(){const c=svCu();if(!c||!WD)return;if(WD.hnA&&hnz(WD.holder||'')
   <div class="bzrev wdrev"><div><small>شماره فاکتور</small><b>${toFa(no)}</b></div>${T.w?`<div><small>وزن طلا</small><b>${wFmt(T.w)} <i>گرم</i></b></div>`:''}${T.ppg?`<div><small>هر گرم تمام‌شده</small><b>${fmt(T.ppg)} <i>تومان</i></b></div>`:''}${T.items.filter(x=>x.k!=='طلا').map(x=>`<div><small>${esc(x.k+(x.t?' '+x.t:''))}</small><b>${x.q?esc(toFa(x.q))+' · ':''}${fmt(x.amt)}</b></div>`).join('')}</div>
   <button class="xgo wdgo" data-act="wdSave">${ic('check')} ارسال</button>
   <button class="lnk ckback" data-act="wdBack">بازگشت به تسویه</button></div>`);wdBind()}
+// v133.1 خواسته صاحب اپ، ملاک مبلغ همین واریز و کد ملی صاحب حساب مقصد است.
+const wdNeedId=amount=>Math.round(+amount)>1000000000;
+function wdCheckNid(amount,submit=false){
+  const M=$('wdM'),hint=$('wdMv'),need=wdNeedId(amount);
+  const v=M?dg(M.value):WD?.hnid||'',ok=nidOk(v),bad=!ok&&(need||!!v);
+  if(!M||!hint)return !bad;
+  const row=M.closest('.f6r'),show=bad&&(submit||v.length>=10||M.getAttribute('aria-invalid')==='true');
+  M.required=need;M.placeholder=need?'۱۰ رقم':'۱۰ رقم · اختیاری';
+  M.setAttribute('aria-describedby','wdMv');M.setAttribute('aria-invalid',String(show));
+  row.classList.toggle('wdNidReq',need);row.classList.toggle('wdNidBad',show);
+  hint.setAttribute('aria-live','polite');hint.className='eh'+(show?' bad':ok?' ok':'');
+  hint.textContent=ok?'کد ملی معتبر است':show?(v?(v.length===10?'کد ملی صاحب حساب معتبر نیست':'کد ملی باید ۱۰ رقم باشد'):'برای واریز بالای ۱ میلیارد تومان کد ملی را وارد کنید'):v?toFa(v.length)+' از ۱۰ رقم':need?'برای واریز بالای ۱ میلیارد تومان الزامی است':'';
+  if(submit&&bad){M.focus({preventScroll:true});row.scrollIntoView({block:'center',behavior:'auto'})}
+  return !bad
+}
 function wdBind(){const A=$('wdA'),I=$('wdI'),K=$('wdK'),h=(id,t,c)=>{const o=$(id);if(o){o.textContent=t;o.className='eh'+(c?' '+c:'')}};
-  if(A){selOnFocus(A);A.oninput=()=>{const v=num(A.value);A.value=v?v.toLocaleString('en-US'):''}}
+  if(A){selOnFocus(A);A.oninput=()=>{const v=num(A.value);A.value=v?v.toLocaleString('en-US'):'';wdCheckNid(v)}}
   if(I){I.oninput=()=>{const v=dg(I.value).slice(0,24);I.value=ibanGroups(v);const bb=$('wdIb'),b5=v.length>=5?BANKS[v.slice(2,5)]||'':'';if(bb)bb.innerHTML=b5?bankBadge(b5,'lg')+'<span>'+esc(b5)+'</span>':'';
     if(!v){h('wdIv','بدون شبا هم می‌رود، اما در لیست واریزی خطادار علامت می‌خورد');return}if(v.length<24){h('wdIv',toFa(v.length)+' از ۲۴ رقم');return}if(!ibanOk('IR'+v)){h('wdIv','شماره شبا اشتباه است','bad');return}h('wdIv','شماره شبا معتبر است · در مشخصات مشتری ذخیره می‌شود','ok')};I.oninput()}
   if(K){K.oninput=()=>{const v=dg(K.value).slice(0,16);K.value=grp4(v);h('wdKv',!v?'':v.length<16?toFa(v.length)+' از ۱۶ رقم':luhn(v)?'معتبر':'رقم کنترلی نمی‌خواند',v.length===16?(luhn(v)?'ok':'bad'):'')};if(K.value)K.oninput()}
-  {const M=$('wdM'),H=$('wdH');if(M){M.oninput=()=>{const v=toEn(M.value).replace(/\D/g,'').slice(0,10);M.value=v;WD.hnid=v;WD.hnA=0;h('wdMv',!v?'':v.length<10?toFa(v.length)+' از ۱۰ رقم':nidOk(v)?'کد ملی معتبر است · با شبا ذخیره می‌شود':'کد ملی معتبر نیست',v.length===10?(nidOk(v)?'ok':'bad'):'')};if(M.value){const a=WD.hnA;M.oninput();WD.hnA=a}}
+  {const M=$('wdM'),H=$('wdH');if(M){M.oninput=()=>{M.value=dg(M.value);WD.hnid=M.value;WD.hnA=0;wdCheckNid(num(A.value))};wdCheckNid(WD.amount)}
     /* اسم صاحب حساب عوض شد و کد ملی خودکار پر شده بود = کد ملی آدم دیگری؛ پاک می‌شود */
-    if(H&&M)H.addEventListener('input',()=>{if(WD&&WD.hnA&&hnz(clean(H.value||''))!==WD.hnF){WD.hnA=0;WD.hnid='';M.value='';h('wdMv','')}})}
+    if(H&&M)H.addEventListener('input',()=>{if(WD&&WD.hnA&&hnz(clean(H.value||''))!==WD.hnF){WD.hnA=0;WD.hnid='';M.value='';wdCheckNid(num(A.value))}})}
   ['wdA','wdI','wdK','wdH','wdM'].forEach((id,i,L)=>{const el=$(id);if(el)el.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();const n=$(L[i+1]);if(n)n.focus();else el.blur()}})})}
 /* اقلام واریزی مثل پنجره خرید: طلا (وزن، هر گرم)، سکه و ارز؛ وزن کل و هر گرم تمام‌شده */
 function wdDocInfo(c){const X=(sv&&sv.xr)||[],rate=sv?sv.rate:0,items=[];let gw=0,ga=0;
@@ -290,7 +305,7 @@ function svGoDoc(){const c=svCu(),no=sv&&sv.edit&&sv.edit.no;if(!c||no==null){sv
 ACT.wdSave=()=>{wdRead();const c=svCu();if(!c||!WD)return;if(WD.cu!=null&&String(WD.cu)!==String(c.id))return toast('مشتری تغییر کرده است، فرم واریز را دوباره باز کنید',true);let X=Math.round(+WD.amount||0);if(typeof ckFreeze==='function')ckFreeze();
   if(!X){toast('مبلغ واریز را بنویسید',true);$('wdA').focus();return}if(X>WD.max+1){toast('مبلغ از مانده آزاد ('+fmt(WD.max)+') بیشتر است',true);$('wdA').focus();return}
   if(WD.iban&&(WD.iban.length!==24||!ibanOk('IR'+WD.iban))){toast('شماره شبا درست نیست',true);$('wdI').focus();return}
-  if(WD.hnid&&!nidOk(WD.hnid)){toast(WD.hnid.length<10?'کد ملی صاحب حساب ۱۰ رقم است':'کد ملی صاحب حساب معتبر نیست',true);const m=$('wdM');if(m)m.focus();return}
+  if(!wdCheckNid(X,true))return;
   /* اول سند ثبت شود تا شماره‌اش قطعی باشد (اگر تغییر نکرده، همان نسخه ثبت‌شده) */
   /* v81.6 رفع باگ (خواسته صاحب اپ: «واریز به حساب مشتری عمل نمی‌کند»): واریز مانده قبلی از سند خالی (بدون ردیف) رد می‌شد («سند ردیفی ندارد») و هیچ اتفاقی نمی‌افتاد.
      حالا سند خالی به‌عنوان سند همین واریز ثبت می‌شود (بعد از تأیید بانک ردیف واریز در همین سند می‌نشیند) */
@@ -299,7 +314,10 @@ ACT.wdSave=()=>{wdRead();const c=svCu();if(!c||!WD)return;if(WD.cu!=null&&String
   /* v114.4: مانده آزاد بعد از ثبت سند دوباره حساب می‌شود؛ «کل مانده» = همان مانده تازه، بیشتر از آن هرگز نمی‌رود */
   {const C0=CK;let F=0;CK={...(C0||{}),tg:WD.tg};try{F=Math.round(wdFree())}finally{CK=C0}
     if(!(F>0)){toast('همه این مانده قبلاً برای واریز رفته است',true);return}
-    if(X>=WD.max-1&&X!==F)X=F;else if(X>F+1){toast('مبلغ از مانده آزاد ('+fmt(F)+') بیشتر است',true);WD.max=F;WD.amount=F;wdShow();return}}
+    if(X>=Math.round(WD.max)&&X!==F){
+      X=F;WD.max=F;WD.amount=F;
+      if(wdNeedId(X)&&!nidOk(WD.hnid||'')){wdShow();wdCheckNid(X,true);return}
+    }else if(X>F+1){toast('مبلغ از مانده آزاد ('+fmt(F)+') بیشتر است',true);WD.max=F;WD.amount=F;wdShow();return}}
   const no=sv.edit.no,T=wdDocInfo(c),now=new Date().toISOString(),iban=WD.iban?'IR'+WD.iban:'',cn=clean(stripName(c.name||cuName(c)).replace(/[(（][^)）]*[)）]/g,' ')),holder=clean(WD.holder||''),name=cn||holder;/* v87.0 (خواسته صاحب اپ: «نام مشتری و صاحب حساب جدا و درست»): نام واریزی = مشتری، صاحب حساب جدا در holder (متن بانک با accName همان صاحب حساب را می‌نویسد) *//* v81.2 (خواسته صاحب اپ: «نام واریزی باید درست شود»): نام واریزی = صاحب حساب بانکی (کسی که پول به حسابش می‌رود)، وگرنه نام مشتری بدون توضیح داخل پرانتز؛ پیوند به مشتری در wd.cu می‌ماند */
   /* مشخصات بانکی مشتری: خودکار ذخیره می‌شود (دفعه بعد پر است) */
   const hni=WD.hnid&&nidOk(WD.hnid)?WD.hnid:'',hOwn=!holder||hnz(holder)===hnz(cn);

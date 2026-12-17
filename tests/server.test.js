@@ -897,6 +897,56 @@ test('دسترسی به یک همکار، بدون دسترسی به همکار 
   await sync(admin,[put(base,swap)]);
 });
 
+// v133.1 خواسته صاحب اپ، انتخاب تکی در همهٔ گروه‌ها با حفظ دسترسی‌های قبلی
+test('انتخاب تکی در گروه‌های مختلف به گروه دیگر یا ساخت حساب قلک مجوز نمی‌دهد',async()=>{
+  const username='oneAccount1331',password='secret123';
+  const create=await api('/api/users',{method:'POST',token:admin,body:{name:'کاربر آزمایشی',username,password,perms:['debt','cuEd','doc','docEd','x:add.qlk']}});
+  assert.equal(create.status,200);
+  const uid=create.j.user.id,token=(await api('/api/login',{method:'POST',body:{username,password}})).j.token;
+  const sync=async(token,changes=[],more={})=>{
+    const r=await api('/api/sync',{method:'POST',token,body:{changes,...more}});
+    assert.equal(r.status,200);return r.j
+  };
+  const doc=(s,id)=>s.changes.find(ch=>ch.id===id&&ch.coll==='custs')?.data;
+  const put=(data,base=null)=>({coll:'custs',id:data.id,base,data});
+  const base=(await sync(admin)).changes.find(ch=>ch.data?.sys==='cfg')?.data||{id:'one-cfg',sys:'cfg'};
+  const groups=['مشتری','همکار','بانک','هزینه','سرمایه','ذوب','حساب داخلی','قلک','نمونه','-'];
+  const list=groups.map((g,i)=>({id:'acct-'+i,name:'منتخب '+i,grp:g==='-'?'':g,txs:[]}));
+  const others=list.map(c=>({...c,id:c.id+'-x'}));
+  const grants=Object.fromEntries(list.map((c,i)=>[c.id,groups[i]==='همکار'?true:groups[i]]));
+  const cfg={...base,gac:Object.fromEntries(groups.map(g=>[g,[uid]])),gacOne:{[uid]:grants}};
+  assert.deepEqual((await sync(admin,[put(cfg,base),...[...list,...others].map(c=>put(c))])).rejected,[]);
+  try{
+    const before=await sync(token);
+    for(const c of list)assert.equal(doc(before,c.id).name,c.name);
+    for(const c of others)assert.equal(doc(before,c.id).sys,'gacHidden');
+    const changed={...list[0],grp:'ذوب'};
+    assert.equal((await sync(token,[put({...others[0],name:'دیگر'},others[0]),put({...list[7],id:'no-qlk'}),put(changed,list[0])])).rejected.length,3);
+    const next={...cfg,gacOne:{[uid]:{...grants}}};delete next.gacOne[uid][list[7].id];
+    assert.deepEqual((await sync(admin,[put(changed,list[0]),put(next,cfg)])).rejected,[]);
+    const revoked=await sync(token,[],{since:before.ver,peerScope:before.peerScope});
+    assert.ok(revoked.full);
+    for(const i of [0,7])assert.equal(doc(revoked,list[i].id).sys,'gacHidden');
+    for(const i of [1,5,8,9])assert.equal(doc(revoked,list[i].id).name,list[i].name)
+  }finally{await sync(admin,[put(base,doc(await sync(admin),base.id))])}
+});
+
+// v133.1 خواسته صاحب اپ، حد پرداخت و کد ملی صاحب حساب مقصد روی سرور
+test('واریز تازهٔ مانده بالای یک میلیارد فقط با کد ملی معتبر صاحب حساب ثبت می‌شود',async()=>{
+  const send=async(id,amount,extra={})=>{
+    const data={id,amount,kind:'buy',wd:{cu:'test',no:65,amt:amount},...extra};
+    const r=await api('/api/sync',{method:'POST',token:admin,body:{changes:[{coll:'entries',id,base:null,data}]}});
+    assert.equal(r.status,200);return r.j.rejected
+  };
+  const n=1000000000;
+  assert.deepEqual(await send('nid-low',n-1),[]);
+  assert.deepEqual(await send('nid-limit',n),[]);
+  for(const extra of [{},{nid:'0123456789',holder:'گیرندهٔ دیگر'},{hnid:'0123456788'},{hnid:'1111111111'}]){
+    const r=await send('nid-above',n+1,extra);assert.equal(r.length,1);assert.match(r[0].why,/کد ملی/)
+  }
+  assert.deepEqual(await send('nid-above',n+1,{hnid:'0123456789'}),[]);
+});
+
 // v132.5 خواسته صاحب اپ، مجوز حذف و بازگردانی شرح‌ها جداست
 test('شرح‌های پیشنهادی فقط با مجوز متناظر حذف یا بازگردانده می‌شوند',async()=>{
   async function login(username,perm){
