@@ -70,12 +70,13 @@ function gacRules(S,G,q){
 }
 function gacOneRows(u,q){
   const match=ckQM(q),grants=cfgRec()?.gacOne||{},peers=gacPeers(GAC.group);
-  const rows=peers.filter(c=>ckCuQ(c,match,null,true));
+  // v133.3 خواسته صاحب اپ، شناسایی قلک با هر دو کد در انتخاب حساب
+  const rows=peers.filter(c=>ckCuQ(c,match,null,true)||srN(cuJarCode(c)).includes(q));
   $('gaSelected').textContent=fmt(peers.filter(c=>gacHas(u.id,c,grants)).length)+' حساب منتخب';
   const h=rows.slice(0,GAC.limit).map(c=>{
     const yes=gacHas(u.id,c,grants);
     return `<button type="button" class="gaRow gaOne" data-act="gacGrant" data-u="${u.id}" data-g="${esc(GAC.group)}" data-id="${esc(c.id)}" aria-pressed="${yes}">
-      <span class="gaci av">${esc(userInit(cuName(c)))}</span>${gacLabel(cuName(c),esc([c.cno?'کد '+toFa(c.cno):'',c.phone?toFa(c.phone):''].filter(Boolean).join(' · ')))}<i>${ic(yes?'check':'plus')}</i></button>`
+      <span class="gaci av">${esc(userInit(cuName(c)))}</span>${gacLabel(cuName(c),esc([c.cno?'کد '+toFa(c.cno):'',cuJarCode(c)?'قلک '+toFa(cuJarCode(c)):'',c.phone?toFa(c.phone):''].filter(Boolean).join(' · ')))}<i>${ic(yes?'check':'plus')}</i></button>`
   }).join('');
   return h+(rows.length>GAC.limit?`<button class="gaMore" type="button" data-act="gacMore">${ic('chev')}نمایش بیشتر · ${fmt(rows.length-GAC.limit)} حساب</button>`:'')
 }

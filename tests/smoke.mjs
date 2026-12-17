@@ -156,32 +156,28 @@ try {
       const ok=(v,k)=>{if(!v)throw Error('partial payment '+k)};
       const box=document.createElement('div'),html=()=>{
         box.innerHTML=entPay(validated().find(x=>x.id===e.id));
-        return box.querySelector('.py7r .pyRest')
+        // v133.3 خواسته صاحب اپ، ویرایش، تأیید و تخصیص دوباره نباید کادر مانده را زیر ردیف برگرداند.
+        ok(!box.querySelector('.py7r .pyRest,.py7r.withRest,.py7r [data-act=pyNext]'),'no inline balance');
+        const rest=document.createElement('div');rest.innerHTML=pyInvoiceRest(e,z);
+        return rest.querySelector('.pyRest')
       };
       c.txs.push({id:951,type:'sell',amount:7500000,date:D});
-      // v132.2 خواسته صاحب اپ، فقط تغییر مبلغ کادر مانده را فعال می‌کند
+      // v133.3 خواسته صاحب اپ، در جزئیات رسید، فقط در صورت تغییر مبلغ ماندهٔ تخصیص داریم.
       const icon=k=>{const el=document.createElement('span');el.innerHTML=ic(k);return el.firstElementChild.isEqualNode(box.querySelector('[data-act=galSt] svg'))};
       ok(!html()&&icon('plus'),'new transfer');
       z.imgs=['first','second','third'];
       ok(!html()&&icon('cam'),'photos alone');
+      const originalRow=box.querySelector('.py7r').outerHTML;
       // v132.7 خواسته صاحب اپ، ماندهٔ تخصیص هرگز از جمع سند یا مشتری حدس زده نمی‌شود.
       z.edAt=at;
       ok(!html(),'unknown historical allocation');
       p.allocBase=z.allocBase=2200000000;
       const before=JSON.stringify([e,c]),row=html();
-      // v132.0 خواسته صاحب اپ، دو کاشی مستقل برای رسید و ماندهٔ همان سند
-      ok(row?.querySelector('.eqt[data-act="pyNext"] i svg')&&box.querySelector('.eqt[data-act="galSt"] .eqb')?.textContent===fmt(3),'payment icons');
-      // v132.1 خواسته صاحب اپ، اندازهٔ ردیف با نام بلند و سه رسید، بدون کوچک شدن سطح لمس
-      const card=row.closest('.withRest').cloneNode(true);
-      card.style.cssText='position:fixed;visibility:hidden;width:300px';
-      $('view').append(card);
-      try{
-        const buttons=[...card.querySelectorAll('.eqt')];
-        ok(card.offsetHeight>0&&card.offsetHeight<=140&&card.scrollWidth<=card.clientWidth+1,'compact height');
-        ok(buttons.length===2&&buttons.every(b=>b.offsetWidth>=44&&b.offsetHeight>=44),'touch targets');
-        const name=card.querySelector('.tx b');
-        ok(name.scrollHeight<=name.clientHeight+1&&name.textContent===c.name,'customer name');
-      }finally{card.remove()}
+      // v133.3 خواسته صاحب اپ، ظاهر دقیقاً همان نسخهٔ قبل از ویرایش است و کار اضافی پشت کشیدن قرار دارد.
+      const nextBtn=box.querySelector('.swa.r [data-act=pyNext]');
+      ok(box.querySelector('.py7r').outerHTML===originalRow&&box.querySelector('.py7r .tx small').textContent.includes(toFa(t.no)),'unchanged row with invoice');
+      ok(nextBtn&&pyNextGet(nextBtn.dataset)?.amount===110000000&&box.querySelector('.py7c em')?.textContent===toFa(3),'swipe allocation and receipt');
+      ok(box.querySelector('.swa.l [data-act=stlAmtEd]')&&box.querySelector('.swa.l [data-act=stlDelI]'),'edit and delete retained');
       ok(row?.textContent.includes(fmt(110000000))&&row.textContent.includes(toFa(t.no)),'invoice amount');
       ok(box.querySelector('.py7r.b .py7v')?.textContent.includes(fmt(407000000)),'bank share');
       GAL={k:'st',eid:e.id,sid:z.id};
@@ -192,7 +188,7 @@ try {
       t.pays.push({m:'cash',amount:110000000});ok(html()?.textContent.includes(fmt(110000000)),'unrelated cash');t.pays.pop();
       t.gc={r:40000000};ok(html()?.textContent.includes(fmt(110000000)),'unrelated conversion');delete t.gc;
       const cash=t.pays.pop();t.total=1210887842;p.amount=z.amount=p.allocBase=z.allocBase=1150000000;
-      ok(txD(t).r===-60887842&&html()?.querySelector('b').textContent.startsWith(fmt(0))&&!box.querySelector('.pyNext'),'sale remainder excluded');
+      ok(txD(t).r===-60887842&&html()?.querySelector('b').textContent.startsWith(fmt(0))&&!box.querySelector('[data-act=pyNext]'),'sale remainder excluded');
       z.amount=p.amount=1050000000;
       ok(html()?.textContent.includes(fmt(100000000))&&!box.textContent.includes(fmt(160887842)),'only changed share');
       const ref={e:e.id,sid:z.id},payment={m:'hav',amount:70000000,allocFrom:ref,bk:1,cuName:'بانک نمونه'};
@@ -205,7 +201,7 @@ try {
       const third={...child,id:953,no:4100,pays:[{m:'dep',entId:903,amount:30000000,allocFrom:ref}]};
       c.txs.push(third);
       // v132.8 خواسته صاحب اپ، هر مقصد کنار پرداخت اول، بدون تکرار ماندهٔ صفر یا مبلغ در جمع
-      ok(!html()&&box.querySelectorAll('.py7l > .pyDest').length===2&&!box.querySelector('.pyNext,.py7r .py7r,.pyFollow'),'split complete');
+      ok(html()?.querySelector('b').textContent.startsWith(fmt(0))&&box.querySelectorAll('.py7l > .pyDest').length===2&&!box.querySelector('[data-act=pyNext],.py7r .py7r,.pyFollow'),'split complete');
       ok(box.querySelector('.pyDest [data-act="pyDestGal"]')?.dataset.tx===String(child.id)&&box.querySelector('.pyDest.w .py7v')?.textContent.includes(fmt(30000000)),'destination receipt and status');
       ok(box.querySelector('.py7k .k')?.textContent.includes(fmt(1050000000)),'no duplicate total');
       third.del=true;ok(html()?.textContent.includes(fmt(30000000)),'undo second destination');
@@ -308,9 +304,25 @@ try {
       entries[0].settles[0].st='ok';memoClear();check('rd','',expected.rd.slice(1));check('wp','',expected.wp);
       seller.txs[0].total-=5000000;memoClear();check('rc','',[1333,...expected.rc]);check('wp','',expected.wp);
       eq(cuBal(seller).R,5000000,'only unallocated remainder');
-      // v133.1 خواسته صاحب اپ، ردیف، جست‌وجو، جمع مانده و آخرین سند قلک از فهرست عمومی جداست.
-      add(2020,'قلک آزمایشی',-15000000,0,[],'قلک');memoClear();
-      check('rd','',expected.rd.slice(1));check('','',[],'۲۰۲۰');
+      // v133.3 خواسته صاحب اپ، مشخصات قلک فقط هنگام جستجو می‌آید و روی مانده و سندهای عمومی اثر نمی‌گذارد.
+      const jar=add(2020,'قلک آزمایشی',-15000000,2.4,[],'قلک');
+      jar.qlkCode='001792';jar.phone='09000000175';memoClear();
+      eq(groupsList().slice(0,3),['مشتری','همکار','قلک'],'group order');
+      check('rd','',expected.rd.slice(1));check('','',expected['']);
+      for(const q of ['۲۰۲۰','001792','۰۰۱۷۹۲','٠٠١٧٩٢','قلک آزمایشی','۰۹۰۰۰۰۰۰۱۷۵']){
+        check('','',[2020],q);
+        const data=cuFilterData(false);box.innerHTML=cuListHTML(data);
+        const item=box.querySelector('[data-act=cuOpen][data-id="2020"]');
+        if(!item||!item.textContent.includes('۰۰۱۷۹۲')||!item.textContent.includes('۲۰۲۰')||
+            item.querySelector('.c6v,.c6z,.cbn')||box.querySelector('.cusum')||data.ids.has(2020))
+          throw Error('jar identity or balance '+q)
+      }
+      box.innerHTML=svCuRows([jar],pendMap());
+      if(!box.querySelector('[data-act=svCu]')||!box.textContent.includes('۰۰۱۷۹۲')||box.querySelector('.c6v,.c6z'))throw Error('jar in document search');
+      check('rd','',[],'۰۰۱۷۹۲');check('','',[],'۱۵۰۰۰۰۰۰');check('','',[],'۵۰۲۰');
+      ME={...ME,id:798,role:'staff'};GACM={u:ME.id,role:ME.role,v:DVN.m_custs||0,n:custs.length,s:new Set(['قلک'])};
+      check('','',[],'۰۰۱۷۹۲');ME=saved.me;GACM=null;
+      eq(cuJarCode({...jar,grp:'ذوب'}),'','no other group code');
       eq(cuLastDoc()[0].id,2006,'general last invoice');
       const jars=check('rd','قلک',[2020]);
       eq(cuLastDoc()[0].id,2020,'savings last invoice');
@@ -896,10 +908,11 @@ try {
       if(GAC.peer||GAC.key!=='972'||$('gaQ').value!=='قلک')throw Error('staff detail origin');
       ACT.gacReturn();if(GAC.key||$('gaQ').value!=='آزمایشی')throw Error('staff list origin');
       ACT.close();ACT.cuNewQ();ACT.cuNT({g:'قلک'});
-      $('cuA').value='پیش‌نویس';window.__androidBack();
+      // v133.3 خواسته صاحب اپ، عوض کردن نوع حساب در پیش‌نویس کد دستی را حذف نمی‌کند.
+      $('cuQlk').value='۰۰۳۲';$('cuA').value='پیش‌نویس';window.__androidBack();
       if(!CUNT||!$('cntp')||cur!=='custs')throw Error('account type origin');
       ACT.cuNT({g:'ذوب'});
-      if($('cuA')?.value!=='پیش‌نویس'||$('cuG')?.value!=='ذوب')throw Error('changed type lost draft');
+      if($('cuQlk').value!=='۰۰۳۲'||!$('cuQlk').closest('.f6r').classList.contains('hide')||$('cuA')?.value!=='پیش‌نویس'||$('cuG')?.value!=='ذوب')throw Error('changed type lost draft');
       ACT.close();ACT.cuTypeX();
       if(custs.length!==n+1||entries.length!==m||cur!=='custs'||cuQ!=='آزمایشی')throw Error('back changed accounts')
     }finally{

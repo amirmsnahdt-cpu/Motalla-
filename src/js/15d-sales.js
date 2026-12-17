@@ -17,7 +17,8 @@ const goodsList=()=>{const r=cfgRec(),H=(r&&r.ghide)||[];return [...new Set([...
 /* v80.1 (خواسته صاحب اپ، مثل کیمیا): نوع‌های ثابت حساب — همیشه هستند و اول می‌آیند؛ گروه‌های قدیمی حساب‌ها بعد از آن‌ها می‌مانند */
 // v133.1 خواسته صاحب اپ، قلک از انواع ثابت حساب است و به سندهای قدیمی دست نمی‌زند
 IC.qlk='<circle cx="12" cy="5" r="3"/><path d="M4 10h16M6 10l-2.4 5.2A4.5 4.5 0 0 0 7.7 21.5h8.6a4.5 4.5 0 0 0 4.1-6.3L18 10M9 14h6"/>';
-const CUTY=[['مشتری','user'],['همکار','users'],['بانک','bank'],['هزینه','tag'],['سرمایه','coin'],['ذوب','ring'],['حساب داخلی','swap'],['قلک','qlk']];
+// v133.3 خواسته صاحب اپ، جای ثابت قلک بلافاصله بعد از همکار
+const CUTY=[['مشتری','user'],['همکار','users'],['قلک','qlk'],['بانک','bank'],['هزینه','tag'],['سرمایه','coin'],['ذوب','ring'],['حساب داخلی','swap']];
 // v133.1 خواسته صاحب اپ، گروه بسته در فیلتر فقط با حساب قابل مشاهده
 const groupsList=a=>{const r=cfgRec(),H=a?null:gacMe();return [...new Set([...CUTY.map(x=>x[0]),...((r&&r.groups)||[]),...CU().map(c=>c.grp).filter(Boolean)])].filter(g=>!H||!H.has(g)||CU().some(c=>gacK(c)===g&&cuSeen(c)))};
 function addGroup(g){g=clean(g||'');if(!g)return;const r=cfgRec(1);r.groups=r.groups||[];if(!r.groups.includes(g)){r.groups.push(g);saveCu()}}
@@ -360,9 +361,10 @@ function svCuBHTML(){return ''}/* v69.0 (خواسته صاحب اپ): مانده
 function svCuBSync(){const B=$('svCuB'),h=svCuBHTML();if(B&&B.innerHTML!==h){B.innerHTML=h;const w=B.parentNode;if(w)w.classList.toggle('wb',!!h)}const a=$('act'),g=$('svFt');if(a&&g&&cur==='sell')a.classList.toggle('sv0',!g.innerHTML.trim())}
 function svCrHTML(){const q0=clean(sv.q||''),q=nzName(toEn(q0)),A=CU().filter(cuSeen);
   /* v61.93: زدن اول روی جستجو = فهرست آخرین مشتری‌ها با مانده (بدون کیبورد)؛ زدن دوم = تایپ */
-  if(!q){if(!svQO)return '';/* v74.1 (خواسته صاحب اپ): همه حساب‌ها (نه فقط ۸ تای آخر)، با شماره مشتری. v75.3: مثل فهرست حساب مشتریان — مانده‌دارها (و در انتظار) بالا، تسویه‌شده‌ها پایین؛ داخل هر دسته تازه‌کارشده‌ها اول */const PW=pendMap();cuWPRe();const zOf=c=>cuZero(cuBal(c))&&!PW.get(String(c.id))&&!(cuWP.get(String(c.id))||0)?1:0;/* v91.3 (خواسته صاحب اپ): حساب‌های بانک در فهرست مشتری‌های سند نمی‌آیند — از زبانه «بانک» باز می‌شوند (با جستجوی نامشان، آخر فهرست) */const R=A.filter(c=>c.grp!=='بانک').map(c=>[c,zOf(c)]).sort((a,b)=>(a[1]-b[1])||String(b[0].lastAt||b[0].createdAt||'').localeCompare(String(a[0].lastAt||a[0].createdAt||''))).map(x=>x[0]);
+  if(!q){if(!svQO)return '';/* v74.1 (خواسته صاحب اپ): همه حساب‌ها (نه فقط ۸ تای آخر)، با شماره مشتری. v75.3: مثل فهرست حساب مشتریان — مانده‌دارها (و در انتظار) بالا، تسویه‌شده‌ها پایین؛ داخل هر دسته تازه‌کارشده‌ها اول */const PW=pendMap();cuWPRe();const zOf=c=>cuZero(cuBal(c))&&!PW.get(String(c.id))&&!(cuWP.get(String(c.id))||0)?1:0;/* v91.3 (خواسته صاحب اپ): حساب‌های بانک در فهرست مشتری‌های سند نمی‌آیند — از زبانه «بانک» باز می‌شوند (با جستجوی نامشان، آخر فهرست) */const R=A.filter(c=>c.grp!=='بانک'&&c.grp!=='قلک').map(c=>[c,zOf(c)]).sort((a,b)=>(a[1]-b[1])||String(b[0].lastAt||b[0].createdAt||'').localeCompare(String(a[0].lastAt||a[0].createdAt||''))).map(x=>x[0]);
     return `<div class="bzsug cbl" role="listbox"><div class="cblh">همه حساب‌ها · ${fmt(R.length)}<small>برای جستجو دوباره بزنید</small></div>${svCuRows(R.slice(0,svCuLim),PW)}${R.length>svCuLim?`<button type="button" class="cumore" data-act="svCuMore">${ic('chev')}<span>${fmt(R.length-svCuLim)} حساب دیگر</span></button>`:''}${cbRow('svCuNew',{},ic('plus'),'افتتاح حساب تازه','اول مشخصات، بعد روی همین سند می‌نشیند','','nw')}</div>`}
-  cuWPRe();const nq=toEn(q0).replace(/\D/g,''),dOk=pDig(q0),L=A.filter(c=>cuHit(c,q,dOk)||(nq&&String(c.cno)===nq)).sort((a,b)=>((nq&&String(b.cno)===nq)-(nq&&String(a.cno)===nq))||((a.grp==='بانک')-(b.grp==='بانک'))||(nzName(b.name).startsWith(q)-nzName(a.name).startsWith(q))||String(b.lastAt||'').localeCompare(String(a.lastAt||'')));const LN=L.length;L.length=Math.min(LN,liteCap(LN,60,8));
+  // v133.3 خواسته صاحب اپ، جست‌وجوی حساب برای سند هم کد قلک را بدون مانده می‌آورد.
+  cuWPRe();const nq=toEn(q0).replace(/\D/g,''),dOk=pDig(q0),L=A.filter(c=>cuHit(c,q,dOk)||(nq&&String(c.cno)===nq)).sort((a,b)=>(cuJarExact(b,q)-cuJarExact(a,q))||((nq&&String(b.cno)===nq)-(nq&&String(a.cno)===nq))||((a.grp==='بانک')-(b.grp==='بانک'))||(nzName(b.name).startsWith(q)-nzName(a.name).startsWith(q))||String(b.lastAt||'').localeCompare(String(a.lastAt||'')));const LN=L.length;L.length=Math.min(LN,liteCap(LN,60,8));
   const add=!/^\d+$/.test(toEn(q0))&&!A.some(c=>nzName(c.name)===nzName(q0));
   /* v118.7: حساب‌های شبیه (غلط تایپی) زیر نتیجه‌ها */const SM=L.length<6?cuSim(A.filter(c=>c.grp!=='بانک'),q0,8,new Set(L.map(c=>String(c.id)))):[];
   return `<div class="bzsug cbl" role="listbox">${svBkRows(q0)}${svCuRows(L,pendMap())}${SM.length?cuSimH(SM,q0,'cblh')+svCuRows(SM,pendMap()):''}
@@ -371,7 +373,7 @@ function svCrHTML(){const q0=clean(sv.q||''),q=nzName(toEn(q0)),A=CU().filter(cu
    ردیف حساب در جستجوی مشتری سند = همان ردیف صفحه «حساب مشتریان» (cuRowH: شماره در قاب توسی، نام کامل، تلفن و گروه در سطر دوم، قاب‌های مانده).
    فهرست «همه حساب‌ها» ۴۰ تا ۴۰ تا می‌آید (svCuLim)؛ جستجو همیشه همه حساب‌ها را می‌گردد. */
 let svCuLim=40;
-const svCuRows=(L,PW)=>L.length?`<div class="cuLs svcl"><div class="c6l c6lb cuL">${L.map((c,ri)=>cuRowH(c,cuBal(c),ri,PW,{act:'svCu',sw:false})).join('')}</div></div>`:'';
+const svCuRows=(L,PW)=>L.length?`<div class="cuLs svcl"><div class="c6l c6lb cuL">${L.map((c,ri)=>cuRowH(c,cuBal(c),ri,PW,{act:'svCu',sw:false,identity:c.grp==='قلک'})).join('')}</div></div>`:'';
 ACT.svCuMore=()=>{liteDone();svCuLim+=120;const r=$('svCr');if(r){const y=r.scrollTop;r.innerHTML=svCrHTML();if(typeof phPaint==='function')phPaint(r);r.scrollTop=y}};
 let svQO=0;const cuAvI=c=>c&&c.av?`<img data-ik="${esc(c.av)}" alt="">`:esc(userInit(c?c.name:''));
 /* v70.2 (خواسته صاحب اپ): سند تازه اول مشتری می‌خواهد؛ با انتخاب مشتری از فهرست، پنجره «مشخصات مشتری» باز می‌شود

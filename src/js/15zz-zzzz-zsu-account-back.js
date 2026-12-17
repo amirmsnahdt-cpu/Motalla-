@@ -78,7 +78,8 @@ function cuLayerBack(exit=false){
   const origin=s.querySelector('.cuf2')?.cuOrigin;
   if(origin){
     const name=clean($('cuN').value);
-    const draft={...origin.o,name,cno:$('cuNo').value,phone:$('cuP').value,nid:$('cuM').value,
+    // v133.3 خواسته صاحب اپ، برگشت به انتخاب نوع، کد دستی واردشده را نگه می‌دارد.
+    const draft={...origin.o,name,cno:$('cuNo').value,qlkCode:$('cuQlk').value,phone:$('cuP').value,nid:$('cuM').value,
       birthDate:cuBirthISO($('cuBirth').value),note:$('cuA').value,title:cuT,av:CUF.av,idImgs:CUF.ids.slice(),
       bk:{iban:$('cuBI').value,card:dg($('cuBK').value),holder:$('cuBH').value,acct:$('cuAcct').value}};
     closeSheet();cuTypeOpen(draft,name?'cuP':'cuN',origin.drawer);return true

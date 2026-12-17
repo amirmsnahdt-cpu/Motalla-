@@ -48,7 +48,8 @@ function cdHTML(){if(CD.k==='me'){const h=meHTML();CD.mh0=h;return h}return cuDr
 /* کشوی «حساب کاربری»: پروفایل، همگام‌سازی و همه تنظیمات (همان vSettings) */
 function meHTML(){return `<div class="cdh cdhp"><button class="cdsb cdbk" data-act="cdClose" aria-label="برگشت">${ic('back')}</button><b>تنظیمات</b></div><div class="cdsc2 cdme2">${vSettings()}</div>`}
 // v131.7 خواسته صاحب اپ، شمارندهٔ گروه‌ها همان محدودهٔ جستجو و فیلتر مانده را دارد.
-function cuDrHTML(){const G=groupsList(),A=CU().filter(cuSeen),counts=cuFilterData(false).inB,n=g=>counts.filter(c=>cuGOk(g,c)).length,on=g=>(cuF.g||'')===g;
+// v133.3 خواسته صاحب اپ، شمارندهٔ جستجو شامل قلک‌های پیدا شده است.
+function cuDrHTML(){const G=groupsList(),A=CU().filter(cuSeen),{inB,jars}=cuFilterData(false),n=g=>inB.filter(c=>cuGOk(g,c,jars)).length,on=g=>(cuF.g||'')===g;
   const it=(g,l,i)=>`<button class="cdi${on(g)?' on':''}" data-act="cdG" data-g="${esc(g)}"><span class="cdic">${ic(i)}</span><span class="cdl">${l}</span>${g?gacDrL(g):''}<em>${fmt(n(g))}</em></button>`;
   // v133.1 خواسته صاحب اپ، دسترسی قلک از گروه ثابت خودش، جدا از حساب‌های اخیر عمومی
   const rec=A.filter(c=>c.grp!=='قلک'||cuF.g==='قلک').sort((a,b)=>String(b.lastAt||b.createdAt||'').localeCompare(String(a.lastAt||a.createdAt||''))).slice(0,12);

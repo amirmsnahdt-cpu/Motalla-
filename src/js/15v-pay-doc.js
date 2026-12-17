@@ -257,13 +257,12 @@ function pyDestGalCtx(){
       p.imgs=K.slice();p.img=K[0]||'';t.updatedAt=c.lastAt=new Date().toISOString();saveCu()},
     meta:{name:p.cuName,holder:p.cuName,amount:pAmt(p),tn:p.tn||'',src:'',date:t.date,kind:'rc'}}
 }
-function pyInvoiceRest(e,z,t=pyInvoice(z),action=false,part=pyAllocation(e,z,t)){
-  if(!part||action&&part.list.length&&!part.amount)return '';
-  const {amount}=part;
-  const next=action&&amount&&pyCanNext(t)?EQT('pyNext','swap','حساب دیگر','v pyNext',
-    ` data-e="${esc(e.id)}" data-sid="${esc(z.id)}" data-tx="${esc(t.id)}" data-amount="${amount}" aria-label="انتخاب حساب دیگر برای مانده تخصیص سند ${esc(toFa(t.no||''))}"`):'';
+// v133.3 خواسته صاحب اپ، مانده فقط در جزئیات رسید می‌ماند. ردیف پرداخت با ویرایش مبلغ تغییر شکل نمی‌دهد.
+function pyInvoiceRest(e,z){
+  const t=pyInvoice(z),part=pyAllocation(e,z,t);
+  if(!part)return '';
   const label=`<span>${ic('inv')}مانده تخصیص · سند ${esc(toFa(t.no||''))}</span>`;
-  return `<span class="pyRest${amount?' due':''}${next?' hasNext':''}">${label}<b>${fmt(amount)} <small>تومان</small></b>${next}</span>`
+  return `<span class="pyRest${part.amount?' due':''}">${label}<b>${fmt(part.amount)} <small>تومان</small></b></span>`
 }
 const pyCanNext=t=>can('doc')&&can('debt')&&!t.legacy&&!t.lk&&!t.bd&&!t.bl&&!t.pd;
 function pyNextGet(d){
@@ -333,20 +332,29 @@ function entPay(x){const F=famOf(x),e=entries.find(z=>z.id===x.id)||x,S=e.settle
   const bk=F.length>1?F.map(r=>({r,s:famSrc(r,A)})):[{r:x,s:famSrc(x,A)}],bOk=bk.filter(o=>o.s&&o.s.sent&&o.s.st==='ok').reduce((a,o)=>a+(+o.r.amount||0),0),bAll=Math.max(0,tot-cOk-cW);/* bAll شامل تسویه‌های بانکی هم هست (SC فقط مشتری) */
   const DP=depDocPay(x),dp=DP?DP.paid:0,T2=tot+dp;
   const pc=v=>T2?Math.max(0,Math.min(100,v/T2*100)).toFixed(2)+'%':'0%';
-  const cuRow=(z,i)=>{const w=z.st==='wait',n=stImgs(z).length,t=pyInvoice(z),part=pyAllocation(e,z,t),rest=pyInvoiceRest(e,z,t,true,part),dt=t?invTitle(t):'',sub=[rest?'':dt||'',!dt&&z.cuId?'حساب مشتری':!dt?'بدون حساب':'',z.tn?'پیگیری '+esc(toFa(z.tn)):''].filter(Boolean).join(' · ');
-    // v132.0 خواسته صاحب اپ، مبلغ پرداخت و مانده در دو ردیف با آیکون رسید و حواله
+  // v133.3 خواسته صاحب اپ، همان ردیف اولیه با شماره سند، مبلغ واقعی و رسید. مقصدهای قبلی ردیف جدا دارند.
+  const cuRow=(z,i)=>{
+    const w=z.st==='wait',n=stImgs(z).length,t=pyInvoice(z),part=pyAllocation(e,z,t);
+    const sub=[t?invTitle(t):z.cuId?'حساب مشتری':'بدون حساب',z.tn?'پیگیری '+esc(toFa(z.tn)):''].filter(Boolean).join(' · ');
     const receipt=n||can('track'),bc=stlBkC(z);
     const avatar=bc?`<span class="py7a bk">${bkAvH(bc)||ic('bank')}</span>`:`<span class="py7a">${esc(userInit(z.name||'؟'))}</span>`;
     const tag=bc?'<em class="py9t b">بانک</em>':'<em class="py9t c">مشتری</em>';
     const amount=`<b>${fmt(z.amount)}<i>تومان</i></b>`;
-    const state=`<small>${rest?ic(w?'clock':'check'):''}${w?'در انتظار تأیید':'تأیید شد'}</small>`;
-    // v132.1 خواسته صاحب اپ، نوع حساب کنار نام و وضعیت کنار مبلغ در ردیف دارای مانده
-    const customer=`${avatar}<span class="tx"><b>${esc(z.name||'—')}</b><small>${sub}</small></span>${rest?tag:''}<span class="py7v">${rest?'':tag}${amount}${state}</span>`;
-    const gallery=!receipt?'':rest?EQT('galSt',n?'cam':'plus',n?'رسیدها':'ثبت رسید','b pyReceipt',
-      ` data-i="${i}" aria-label="${n?fmt(n)+' رسید تسویه':'ثبت رسید تسویه'}"`,'',n?fmt(n):'')
-      :`<button class="py7c${n?' on':''}" data-act="galSt" data-i="${i}" aria-label="رسیدهای تسویه">${ic(n?'cam':'plus')}${n>1?`<em>${toFa(n)}</em>`:''}</button>`;
-    return swW(`<div class="py7r${rest?' withRest':part?.list.length?' pyOrigin':''} ${w?'w':'k'}${pyFlash!=null&&String(pyFlash)===String(z.id)?' nw':''}"><button class="py7b" data-act="pyOpen" data-i="${i}" aria-label="${z.byInv?'دیدن سند ':''}${esc(z.name||'')}">${customer}</button>${gallery}${rest}</div>`,
-      {r:[...(ed&&w?[['stlOk','تأیید','check','#178049']]:ed?[['stlUnok','لغو تأیید','undo','#6b7385']]:[]),['pyCp','کپی','copy','#b8862b']],l:ed?[...(w?[['stlAmtEd','ویرایش مبلغ','edit','#3b6fd6']]:[]),['stlDelI',w?'رد':'حذف',w?'undo':'trash','#d23c48']]:[],data:{i,k:'c',e:x.id}})+(part?.list.length?pyDestRows(part):'')};
+    const state=`<small>${w?'در انتظار تأیید':'تأیید شد'}</small>`;
+    const customer=`${avatar}<span class="tx"><b>${esc(z.name||'—')}</b><small>${sub}</small></span><span class="py7v">${tag}${amount}${state}</span>`;
+    const gallery=receipt?`<button class="py7c${n?' on':''}" data-act="galSt" data-i="${i}" aria-label="${n?fmt(n)+' رسید تسویه':'ثبت رسید تسویه'}">${ic(n?'cam':'plus')}${n>1?`<em>${toFa(n)}</em>`:''}</button>`:'';
+    // «حساب دیگر» با کشیدن به چپ و فقط برای ماندهٔ واقعی همین تخصیص در دسترس است.
+    const next=part?.amount>0&&pyCanNext(t),data={i,k:'c',e:x.id};
+    const r=ed?[w?['stlOk','تأیید','check','#178049']:['stlUnok','لغو تأیید','undo','#6b7385']]:[];
+    r.push(['pyCp','کپی','copy','#b8862b']);
+    if(next){
+      Object.assign(data,{sid:z.id,tx:t.id,amount:part.amount});
+      r.push(['pyNext','حساب دیگر','swap','color-mix(in srgb,var(--vio) 62%,var(--navy))'])
+    }
+    const l=ed?[...(w?[['stlAmtEd','ویرایش مبلغ','edit','#3b6fd6']]:[]),['stlDelI',w?'رد':'حذف',w?'undo':'trash','#d23c48']]:[];
+    return swW(`<div class="py7r${part?.list.length?' pyOrigin':''} ${w?'w':'k'}${pyFlash!=null&&String(pyFlash)===String(z.id)?' nw':''}"><button class="py7b" data-act="pyOpen" data-i="${i}" aria-label="${z.byInv?'دیدن سند ':''}${esc(z.name||'')}">${customer}</button>${gallery}</div>`,
+      {r,l,data})+(part?.list.length?pyDestRows(part):'')
+  };
   /* v69.6 (خواسته صاحب اپ: «همه نحوه تسویه‌ها در یک لیست، ولی نوعشان جدا؛ واریزی دو بار نخورد»):
      یک فهرست برای همه: تسویه از مشتری، هر بخش واریز بانکی (ارسال‌شده یا نه) و مانده. کارت جدای «واریز بانکی» دیگر نیست.
      هر ردیف برچسب نوع دارد (مشتری / بانک / مانده). کارها با کشیدن:
