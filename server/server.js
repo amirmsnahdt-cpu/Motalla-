@@ -1251,7 +1251,12 @@ async function handle(req, res) {
     const bkRead = (p === '/api/backup/data' && req.method === 'GET') || p === '/api/backups' || p === '/api/backup' || p === '/api/backup/full' || p === '/api/backup/saved' || p === '/api/backup/make' || p === '/api/backup/drop' || (/^\/api\/backups\/[^/]+$/.test(p) && req.method === 'GET');
     if (me.role !== 'admin' && !(bkRead && hasPerm(me, 'bkp'))) return bad(res, 403, bkRead ? 'دسترسی «پشتیبان‌ها» برای حساب شما فعال نیست' : 'فقط مدیر دسترسی دارد');
     if (p === '/api/backups' && req.method === 'GET') return send(res, 200, { ...diskInfo(), last: (q.getMeta.get('last_backup') || {}).v || null, lastDl: (q.getMeta.get('last_download') || {}).v || null,
-      lastDataDl: q.getMeta.get('last_data_download')?.v || null, full: fullPub() });
+      lastDataDl: q.getMeta.get('last_data_download')?.v || null, full: fullPub(),
+      // v133.7 خواسته صاحب اپ، مسیر شخصی فقط برای همان مدیر، حتی همکار مجاز به پشتیبان آن را نمی‌بیند.
+      dropbox: me.role === 'admin' ? cloudBackup.state(me.id, a.tokenHash) : undefined });
+    if (p === '/api/backup/dropbox' && req.method === 'POST' && me.role === 'admin') {
+      return cloudBackup.handle(me.id, a.tokenHash, await readBody(req, 16384), res, send);
+    }
     if (p === '/api/backup/data' && req.method === 'GET') return downloadDataBackup(res);
     if (p === '/api/backup/make' && req.method === 'POST') return send(res, 200, { full: fullStart(me.name) });
     if (p === '/api/backup/make' && req.method === 'GET') return send(res, 200, { full: fullPub() });
@@ -1355,16 +1360,22 @@ function backupData() {
 }
 // v133.6 خواسته صاحب اپ، نسخهٔ تازه با قالب پشتیبان شبانه، بدون خواندن جدول عکس‌ها یا اشغال جای نسخه‌های سرور.
 const gzipBackup = require('node:util').promisify(zlib.gzip);
-async function downloadDataBackup(res) {
+// v133.7 خواسته صاحب اپ، یک قالب قابل بازگردانی برای دستگاه و دراپ‌باکس.
+const cloudBackup = require('./dropbox')({ db, dir: DATA_DIR, snapshot: makeDataFile });
+async function makeDataFile() {
   const snapshot = backupData();
   // بازگردانی اسناد به رمز نیاز ندارد. هش رمزها در خروجی سریع قرار نمی‌گیرد.
   for (const user of snapshot.users) delete user.pass;
   const stamp = new Date(Date.parse(snapshot.created_at) + 3.5 * 3600e3).toISOString().slice(0, 19).replace('T', '-').replaceAll(':', '');
-  const file = await gzipBackup(JSON.stringify(snapshot), { level: zlib.constants.Z_BEST_SPEED });
+  const bytes = await gzipBackup(JSON.stringify(snapshot), { level: zlib.constants.Z_BEST_SPEED });
+  return { bytes, name: 'motalla-data-' + stamp + '.json.gz' };
+}
+async function downloadDataBackup(res) {
+  const { bytes: file, name } = await makeDataFile();
   if (res.destroyed) return;
   res.writeHead(200, {
     'Content-Type': 'application/gzip', 'Content-Length': file.length, 'Cache-Control': 'no-store',
-    'Content-Disposition': 'attachment; filename="motalla-data-' + stamp + '.json.gz"'
+    'Content-Disposition': 'attachment; filename="' + name + '"'
   });
   res.end(file);
 }
@@ -1483,7 +1494,10 @@ function diskInfo() {
   return { total, free, dbSize, imgCount: imgs.n, imgBytes: imgs.b, oldImgCount: old.n, oldImgBytes: old.b, dbFree: fp, fullSize, backups: bks, backupsSize: bks.reduce((a, b) => a + b.size, 0) };
 }
 // هر ۳۰ دقیقه: اگر ساعت تهران از ۳ گذشته و نسخه امروز ساخته نشده، بساز (بعد از هر راه‌اندازی هم بررسی می‌شود)
-function backupTick() { cleanUploads(); try { fullPub(); } catch (e) { } /* v124.5: فایل کامل منقضی‌شده جای دیسک نگیرد */ try { const h = new Date(Date.now() + 3.5 * 3600e3).getUTCHours(); if (h >= 3 || !listBackups().length) makeBackup(false); } catch (e) { console.error('backup failed', e); } }
+function backupTick() {
+  // v133.7 خواسته صاحب اپ، ارسال شبانهٔ اختیاری مستقل از پشتیبان محلی، حتی وقتی گوشی خاموش است.
+  cloudBackup.tick().catch(() => console.error('Dropbox backup check failed'));
+  cleanUploads(); try { fullPub(); } catch (e) { } /* v124.5: فایل کامل منقضی‌شده جای دیسک نگیرد */ try { const h = new Date(Date.now() + 3.5 * 3600e3).getUTCHours(); if (h >= 3 || !listBackups().length) makeBackup(false); } catch (e) { console.error('backup failed', e); } }
 setTimeout(backupTick, 60e3).unref(); setInterval(backupTick, 30 * 60e3).unref();
 /* بازگردانی: اسناد به وضعیت نسخه پشتیبان برمی‌گردند (کاربران و عکس‌ها دست نمی‌خورند)؛ همه گوشی‌ها با همگام‌سازی بعدی به‌روز می‌شوند */
 function restoreBackup(name, byName) {

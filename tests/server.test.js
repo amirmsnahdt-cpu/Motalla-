@@ -195,6 +195,84 @@ test('پشتیبان بدون عکس، مستقل از کامل و شبانه، 
 });
 
 
+// v133.7 خواسته صاحب اپ، پوشهٔ شخصی دراپ‌باکس، رعایت مجوز و حفظ نسخه‌های قبلی
+test('مسیر پشتیبان بدون عکس در دراپ‌باکس و ذخیرهٔ اختیاری شبانه', async t => {
+  const { db } = require('../server/server.js'), fake = require('./dropbox-fake')();
+  t.after(() => fake.restore());
+  const post = (body, token = admin) => api('/api/backup/dropbox', { token, method: 'POST', body });
+  const state = async () => (await api('/api/backups', { token: admin })).j.dropbox;
+  assert.equal((await post({ action: 'start' }, '')).status, 401);
+  assert.equal((await post({ action: 'start' }, staff)).status, 403);
+  const auth = await post({ action: 'start', appKey: 'exampleKey' });
+  const url = new URL(auth.j.url);
+  assert.equal(url.origin, 'https://www.dropbox.com');
+  assert.equal(url.searchParams.get('token_access_type'), 'offline');
+  assert.equal(url.searchParams.get('code_challenge_method'), 'S256');
+  const other = (await api('/api/login', { body: { username: 'boss', password: 'secret123' }, method: 'POST' })).j.token;
+  assert.equal((await post({ action: 'connect', code: 'synthetic-code' }, other)).status, 400);
+  const c = (await post({ action: 'connect', code: 'synthetic-code' })).j;
+  assert.ok(c.connected && !c.path && !c.nightly);
+  assert.equal(fake.challenge, url.searchParams.get('code_challenge'));
+  assert.ok(!JSON.stringify(c).includes('synthetic-'));
+  const conf = db.prepare("SELECT v FROM meta WHERE k LIKE 'dropbox_%'").get().v;
+  assert.ok(!conf.includes('synthetic-refresh'));
+  let revision = c.revision;
+  const action = (action, opts = {}) => post({ action, revision, ...opts });
+  assert.equal((await action('upload')).status, 400);
+  assert.deepEqual((await action('folders', { path: '/' })).j.folders, ['/گزارش‌ها', '/آرشیو']);
+  for (const path of ['../test', '/a//b', '/a/../b', 'https://example.com', '', '/bad\npath']) {
+    assert.equal((await action('save', { path })).status, 400);
+  }
+  const path = '/حساب‌ها/اسناد';
+  const save = (await action('save', { path })).j;
+  assert.equal(save.path, path);
+  assert.equal(save.nightly, false);
+  assert.ok(fake.folders.has(path));
+  assert.equal((await action('upload')).status, 409);
+  assert.equal(fake.saved.length, 0);
+  revision = save.revision;
+  const up = await action('upload');
+  assert.equal(up.status, 200);
+  assert.equal(fake.saved.length, 1);
+  assert.equal(fake.saved[0].path, path + '/' + up.j.last.name);
+  assert.equal(fake.saved[0].mode, 'add');
+  const doc = JSON.parse(require('node:zlib').gunzipSync(fake.saved[0].body));
+  assert.equal(doc.kind, 'data');
+  assert.ok(!doc.imgs && doc.docs.length && !doc.users.some(u => 'pass' in u));
+  assert.ok(!JSON.stringify(doc).includes('synthetic-'));
+  assert.equal((await action('upload')).status, 200);
+  assert.notEqual(fake.saved[0].path, fake.saved[1].path);
+  const prev = (await state()).last;
+  fake.corrupt = true;
+  assert.equal((await action('upload')).status, 502);
+  assert.deepEqual((await state()).last, prev);
+  fake.corrupt = false;
+  fake.folders.delete(path);
+  assert.equal((await action('upload')).status, 409);
+  fake.expired = true;
+  assert.equal((await action('upload')).status, 409);
+  fake.expired = false;
+  const again = require('../server/dropbox')({ db, dir: process.env.DATA_DIR,
+    snapshot: async () => ({ bytes: fake.saved[0].body, name: 'night.json.gz' }) });
+  const count = fake.saved.length;
+  const date = new Date(Date.now() + 86400000 * 2); date.setUTCHours(1, 0, 0, 0);
+  await again.tick(date);
+  assert.equal(fake.saved.length, count);
+  const next = await action('save', { path: '/آرشیو', nightly: true });
+  assert.equal(next.j.nightly, true);
+  assert.ok(!next.j.last);
+  revision = next.j.revision;
+  await again.tick(date); await again.tick(date);
+  assert.equal(fake.saved.length, count + 1);
+  assert.ok(fake.saved.at(-1).path.startsWith('/آرشیو/'));
+  assert.equal((await action('disconnect')).j.connected, false);
+  assert.ok(fake.revoked);
+  await again.tick(new Date(+date + 86400000));
+  assert.equal(fake.saved.length, count + 1);
+  assert.equal((await state()).connected, false);
+});
+
+
 test('بازگردانی از فایل پشتیبان: تکه‌تکه، بررسی، بازگردانی؛ تاریخچه و عکس‌های فعلی می‌مانند', async () => {
   const zlib = require('zlib'), H = t => ({ Authorization: 'Bearer ' + t, 'Content-Type': 'application/octet-stream' });
   const up = (t, q, body) => fetch(base + '/api/backup/upload?' + q, { method: 'POST', headers: H(t), body });
@@ -475,6 +553,9 @@ test('دسترسی بخش‌های تنظیمات: هر کلید فقط همان
   assert.equal((await api('/api/hours', { method: 'POST', token: t, body: { on: false, adm: [1] } })).status, 200, 'hours with hrs');
   assert.ok((await api('/api/hours', { token: t })).j.users, 'sees users list');
   assert.equal((await api('/api/backups', { token: t })).status, 200, 'backups list with bkp');
+  // v133.7 خواسته صاحب اپ، مجوز عمومی پشتیبان، دسترسی به مقصد خصوصی مدیر نمی‌دهد.
+  assert.equal((await api('/api/backups', { token: t })).j.dropbox, undefined);
+  assert.equal((await api('/api/backup/dropbox', { token: t, method: 'POST', body: {action:'start'} })).status, 403);
   // v133.6 خواسته صاحب اپ، همکار مجاز به پشتیبان می‌تواند نسخهٔ بدون عکس بگیرد.
   const quick = await fetch(base + '/api/backup/data', { headers: { Authorization: 'Bearer ' + t } });
   assert.equal(quick.status, 200); await quick.arrayBuffer();

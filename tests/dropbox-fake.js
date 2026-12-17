@@ -1,0 +1,48 @@
+'use strict';
+// v133.7 خواسته صاحب اپ، دراپ‌باکس ساختگی برای آزمون محلی. هیچ فایل یا کلیدی از دستگاه بیرون نمی‌رود.
+const crypto = require('node:crypto');
+const digest = value => crypto.createHash('sha256').update(value).digest();
+module.exports = function fakeDropbox() {
+  const local = global.fetch, folders = new Map([['/گزارش‌ها', 'id:1'], ['/گزارش‌ها/اسناد', 'id:2'], ['/آرشیو', 'id:3']]);
+  const mock = { folders, saved: [], restore() { global.fetch = local; } };
+  const ok = data => Response.json(data);
+  global.fetch = async (url, opts = {}) => {
+    const u = new URL(url);
+    if (u.hostname === '127.0.0.1') return local(url, opts);
+    if (typeof url !== 'string' || u.protocol !== 'https:' || opts.method !== 'POST') throw Error('unexpected network request');
+    const { headers, body } = opts;
+    if (url === 'https://api.dropboxapi.com/oauth2/token') {
+      if (body.get('grant_type') === 'authorization_code' && body.get('code') === 'synthetic-code') {
+        mock.challenge = digest(body.get('code_verifier')).toString('base64url');
+        return ok({ access_token: 'synthetic-access', refresh_token: 'synthetic-refresh' });
+      }
+      if (!mock.expired && body.get('grant_type') === 'refresh_token' && body.get('refresh_token') === 'synthetic-refresh') {
+        return ok({ access_token: 'synthetic-access' });
+      }
+      return Response.json({ error: 'invalid_grant' }, { status: 400 });
+    }
+    if (headers.Authorization !== 'Bearer synthetic-access') throw Error('bad auth');
+    if (url === 'https://content.dropboxapi.com/2/files/upload') {
+      const arg = headers['Dropbox-API-Arg'];
+      if (/[^\x20-\x7e]/.test(arg)) throw Error('non-ASCII header');
+      mock.saved.push({ ...JSON.parse(arg), body });
+      return ok({ size: body.length, content_hash: mock.corrupt ? 'bad' : digest(digest(body)).toString('hex') });
+    }
+    if (u.hostname !== 'api.dropboxapi.com') throw Error('unexpected host');
+    const input = JSON.parse(body);
+    const metadata = p => ({ '.tag': 'folder', id: folders.get(p), path_display: p });
+    switch (u.pathname) {
+      case '/2/users/get_current_account': return ok({ email: 'demo@example.com', email_verified: true });
+      case '/2/files/get_metadata':
+        return folders.has(input.path) ? ok(metadata(input.path)) : Response.json({ error_summary: 'path/not_found/...' }, { status: 409 });
+      case '/2/files/create_folder_v2':
+        folders.set(input.path, 'id:' + folders.size);
+        return ok({ metadata: metadata(input.path) });
+      case '/2/files/list_folder': return ok({ entries: [...folders.keys()].filter(p => p.slice(0, p.lastIndexOf('/')) === input.path).map(metadata)
+        .concat([{ '.tag': 'file', path_display: '/hidden-file' }]), has_more: false });
+      case '/2/auth/token/revoke': mock.revoked = true; return ok(null);
+      default: throw Error('unexpected route');
+    }
+  };
+  return mock;
+};

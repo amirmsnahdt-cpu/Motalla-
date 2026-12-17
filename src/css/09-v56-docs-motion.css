@@ -9221,3 +9221,63 @@ html[data-theme=dark] .sqhero{background:linear-gradient(125deg,#1d47a9,#112d6b)
 .bkFast small{display:block;color:var(--mut);font-size:11.5px}
 .bkFast .btn{flex:none;width:auto;min-width:106px;min-height:44px;padding:0 12px;font-size:13px;border-radius:14px}
 .bkFast .bkl{gap:5px}
+/* v133.7 خواسته صاحب اپ، مسیر قابل تغییر و وضعیت آخرین نسخهٔ ابری در کارت پشتیبان */
+.bk9f.bkdCard{padding:10px 12px 4px}
+.bkdCard .bkFast,.bkdRow,.bkdGo,.bkdSwitch,.bkdAccount,.bkdInput,#bkFolders>div{display:flex;align-items:center;gap:8px}
+.bkdCard .bkFast{justify-content:space-between;padding:1px 0 9px}
+.bkdRow{border-top:1px solid var(--line);padding-block:3px}
+.bkdGo,.bkdLocal,.bkdSheet button:not(.btn,.x),.bkdSheet a{font:inherit;color:var(--blu);min-height:44px;background:transparent;border:0;text-decoration:none}
+.bkdGo{flex:1;min-width:0;padding:4px 0;text-align:start;font-size:13px;font-weight:800}
+.bkdGo>span,.bkdSwitch span{flex:1;min-width:0}
+.bkdGo small,.bkdGo small>bdi{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:right}
+.bkdGo small,.bkdSwitch small,.bkdSheet>small{font-size:12px;line-height:1.75;color:var(--mut);font-weight:550}
+.bkdGo i,.bkdLocal,.bkdInput button{width:44px;display:grid;place-items:center;flex:none;border-radius:13px;background:color-mix(in srgb,var(--blu) 9%,transparent)}
+.bkdGo i{width:36px;height:36px}
+.bkdGo>.i{transform:rotate(90deg);height:16px;width:16px}
+.bkdLocal.busy{width:auto;min-width:44px;pointer-events:none}
+.bkdNote{font-size:12px;line-height:1.75;color:var(--ok);padding:2px 0 6px}
+.bkdNote .i{height:16px;width:16px;vertical-align:middle}
+.bkdNote.err,.bkdSheet .bkdWarn{color:var(--red,#c63a48)}
+.bkdSheet{font-size:14px;color:var(--ink);line-height:1.8;text-align:start}
+.bkdSheet .bkdAccount{border-radius:16px;background:color-mix(in srgb,var(--blu) 9%,transparent);padding:11px 14px;color:var(--blu);font-weight:800}
+.bkdAccount bdi{overflow-wrap:anywhere;min-width:0}
+.bkdSheet .bkdLead{margin:12px 0;font-size:14px}
+.bkdSheet label:not(.bkdSwitch){display:block;font-weight:750;margin:14px 2px 5px}
+.bkdInput{background:var(--card);border-radius:16px;padding:3px;border:1.5px solid var(--line);margin-bottom:5px}
+.bkdInput:focus-within{border-color:var(--blu)}
+#sheet .bkdInput input{width:100%;height:44px;min-height:44px;flex:1;min-width:0;padding:0 10px;text-align:left;background:transparent;border:0;box-shadow:none;font-size:16px;color:var(--ink);outline:none}
+.bkdSheet .bkdInput button{background:color-mix(in srgb,var(--blu) 10%,transparent)}
+.bkdSwitch{font-weight:750;border-top:1px solid var(--line);margin:12px 0 0;padding:12px 0;cursor:pointer}
+.bkdSwitch .i{color:var(--blu)}
+.bkdSwitch small{display:block}
+.bkdSheet .bkdSwitch input{appearance:none;display:block;width:46px;height:28px;min-height:28px;flex:none;background:color-mix(in srgb,var(--mut) 40%,transparent);padding:3px;border:0;border-radius:24px;cursor:pointer}
+.bkdSwitch input:before{content:'';display:block;background:white;width:22px;height:22px;border-radius:50%;box-shadow:0 1px 4px #0002}
+.bkdSheet .bkdSwitch input:checked{background:var(--blu)}
+.bkdSwitch input:checked:before{transform:translateX(-18px)}
+.bkdSheet summary{color:var(--blu);min-height:44px;line-height:44px;font-weight:700;cursor:pointer}
+.bkdSheet ol{padding:0 20px 0 0;margin:0;font-size:13px;overflow-wrap:anywhere}
+.bkdSheet li{margin-bottom:7px}
+.bkdSheet li .i{width:15px;height:15px;vertical-align:middle}
+.bkdSheet .btn{width:100%;min-height:48px;margin-top:10px}
+.bkdSheet .btn.bkgo{color:white;background:var(--blu);font-weight:800}
+.bkdSheet button.bkdUnlink{width:100%;font-size:13px;color:var(--mut);margin-top:5px}
+.bkdSheet .bkdWarn:not(:empty){border-radius:12px;font-size:13px;margin:6px 0;padding:8px 12px;background:color-mix(in srgb,currentColor 8%,transparent)}
+.bkdSheet[aria-busy] .bkdWarn{color:var(--blu)}
+.bkdSheet[aria-busy] :is(button:not(.x),input){opacity:.6;pointer-events:none}
+#bkFolders{max-height:min(32dvh,270px);overflow:auto;border:1px solid var(--line);border-radius:16px;margin-top:10px;overscroll-behavior:contain}
+#bkFolders>div{position:sticky;top:0;background:var(--card);border-bottom:1px solid var(--line);justify-content:space-between;gap:0}
+#bkFolders button{display:flex;align-items:center;gap:7px;font-size:13px;text-align:start;overflow-wrap:anywhere;padding:7px 10px;font-weight:700}
+#bkFolders .i{flex:none;width:18px;height:18px}
+#bkFolders>button{width:100%;color:var(--ink);border-top:1px solid var(--line)}
+#bkFolders>button .i{color:var(--blu)}
+#bkFolders>bdi{display:block;color:var(--mut);font-size:12px;overflow-wrap:anywhere;padding:5px 12px}
+
+/* v133.7 خواسته صاحب اپ، انتخاب پوشهٔ محلی در مرورگرهای سازگار */
+.bkdDevice{display:flex;align-items:center;margin-top:12px;padding-top:6px;border-top:1px solid var(--line)}
+.bkdDevice button{display:flex;align-items:center;gap:8px;min-width:44px;justify-content:center}
+.bkdDevice button:first-child{flex:1;min-width:0}
+.bkdDevice span{flex:1;min-width:0;text-align:start;color:var(--ink);font-weight:750}
+.bkdDevice bdi{display:block;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px}
+.bkdDevice .i{flex:none}
+.bkdSheet button[hidden]{display:none}
+#sheet .bkdSwitch input:focus-visible{outline:2px solid var(--blu);outline-offset:3px}

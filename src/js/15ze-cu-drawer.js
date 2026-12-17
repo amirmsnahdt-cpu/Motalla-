@@ -111,7 +111,10 @@ function cdGest(w,sc,z){let g=null;
 const MESUB=new Set(['users','backups','stock','invset','phreq','chg','chats','att'])/* v123.7: پیام‌رسان و گزارش حضور هم از پایین روی تنظیمات */,MSE='cubic-bezier(.32,.72,0,1)';
 /* v124.1 قانون ثابت صاحب اپ: هر صفحه‌ای که از تنظیمات باز می‌شود از پایین روی تنظیمات بالا می‌آید، نه از بغل — صفحه تازه‌ای هم که بعداً به تنظیمات اضافه شود خودش همین‌طور است (زبانه‌های نوار پایین مستثنا) */
 const MEDOCK=new Set(['home','custs','banks','audit','reports']);
-function meSubGo(n){const h=document.documentElement,ap=$('app'),me=ap&&h.classList.contains('cdon')&&CD.open&&CD.k==='me'&&!CD.sub;
+function meSubGo(n){
+  // v133.7 خواسته صاحب اپ، هنگام برگشت به پشتیبان، مسیر تغییرکرده روی گوشی دیگر و نتیجهٔ ذخیرهٔ شبانه تازه شود.
+  if(n==='backups'&&can('bkp')&&(BK||bkErr)&&!bkDbBusy&&!bkBusy)loadBk();
+  const h=document.documentElement,ap=$('app'),me=ap&&h.classList.contains('cdon')&&CD.open&&CD.k==='me'&&!CD.sub;
   if(me&&n&&!MEDOCK.has(n))MESUB.add(n);
   if(!(me&&MESUB.has(n))){go(n);return}
   CD.sub=n;mssReset();MSS.re=null;clearTimeout(CD.t);clearTimeout(CD.vT);h.classList.add('cdsub');ap.style.visibility='';ap.style.transition='none';ap.style.transform='none';

@@ -1,18 +1,28 @@
 /* ---------- پشتیبان‌ها (فقط مدیر) ---------- */
 let BK=null,bkErr='',bkOpen=new Set();
 const fsz=b=>b>=1073741824?toFa((b/1073741824).toFixed(2))+' گیگ':b>=1048576?toFa((b/1048576).toFixed(1))+' مگ':toFa(Math.max(1,Math.round(b/1024)))+' کیلو';
-async function loadBk(){bkErr='';try{BK=await api('/api/backups')}catch(e){if(e.status!==401)bkErr=e.message}if(cur==='backups'){const v=$('view'),y=v?v.scrollTop:0;render();if(v)v.scrollTop=y;bkPoll()}}
+// v133.7 خواسته صاحب اپ، پوشهٔ خود دستگاه به حساب فعلی تعلق دارد و روی سرور ارسال نمی‌شود.
+async function loadBk(){
+  bkErr='';const session=TOKEN;
+  try{
+    const [info,dir]=await Promise.all([api('/api/backups'),bkCanPick()?bkDir().catch(()=>null):null]);
+    if(session!==TOKEN)return;
+    BK={...info,dir};
+  }catch(e){if(session!==TOKEN)return;if(e.status!==401)bkErr=e.message}
+  if(cur==='backups'){const v=$('view'),y=v?v.scrollTop:0;render();if(v)v.scrollTop=y;bkPoll()}}
 /* آخرین دانلود پشتیبان: از هر گوشی که مدیر دانلود کرده باشد (سرور ثبت می‌کند) یا همین گوشی */
 const bkDlAgo=()=>{const t=Math.max(+ls.get('m_bk_dl',0)||0,BK&&BK.lastDl?Date.parse(BK.lastDl)||0:0);return t?Math.floor((Date.now()-t)/864e5):null};
 // v133.6 خواسته صاحب اپ، دانلود تازهٔ اسناد بدون عکس، جدا از فایل کامل و نسخه‌های شبانه.
 function bkDataH(){
   const at=BK?.lastDataDl;
+  // v133.7 خواسته صاحب اپ، مسیر پشتیبان در همان کارت و دانلود محلی همیشه در دسترس.
+  if(isAdmin()&&BK?.dropbox)return bkDestH(BK.dropbox,at);
   return `<div class="bk9f b bkFast"><div><b>پشتیبان بدون عکس</b><small>همهٔ حساب‌ها، سندها و اطلاعات</small>
     ${at?`<small>آخرین دانلود ${relDay(isoOfTs(at))} · <bdi>${hm(at)}</bdi></small>`:''}</div>
     ${bkBtn('bkData','','btn bkgo sm','down','دانلود سریع')}</div>`}
 function vBackups(){if(!can('bkp'))return '<div class="card empty"><b>دسترسی «پشتیبان‌ها» برای حساب شما فعال نیست</b></div>';
-  if(bkErr)return bkDataH()+`<div class="msg bad">${esc(bkErr)}</div><div class="row"><button class="btn sec" data-act="bkLoad">تلاش دوباره</button></div>`;
-  if(!BK)return bkDataH()+'<div class="card empty"><b>در حال دریافت…</b></div>';
+  if(bkErr)return `<div class="msg bad">${esc(bkErr)}</div><div class="row"><button class="btn sec" data-act="bkLoad">تلاش دوباره</button></div>`;
+  if(!BK)return '<div class="card empty"><b>در حال دریافت…</b></div>';
   const used=BK.total?BK.total-BK.free:BK.dbSize+BK.backupsSize,pct=BK.total?Math.round(used/BK.total*100):0,warn=pct>=80,ago=bkDlAgo();
   let h=bkDataH()+`<div class="ingot"><div class="lb">فضای دیسک سرور</div><div class="v">${BK.total?toFa(pct)+'٪':'—'}<small>${BK.total?'پر از '+fsz(BK.total):''}</small></div>
     <div class="dbar"><i style="width:${Math.min(100,pct)}%" class="${warn?'w':''}"></i></div>
@@ -38,16 +48,23 @@ function bkSet(a,n,p,lb){const first=!bkBusy;bkBusy={a,n,p,lb};const b=document.
   b.classList.toggle('ind',p==null);if(p!=null)b.style.setProperty('--p',Math.max(0.02,Math.min(1,p)));const s=b.querySelector('.bkl span');if(s)s.textContent=lb}
 function bkIdle(){bkBusy=null;if(cur==='backups'){const v=$('view'),y=v.scrollTop;render();v.scrollTop=y}}
 // v133.6 خواسته صاحب اپ، پیش از دانلود سریع نوشته‌های در انتظار همین دستگاه را به سرور برسان.
+// v133.7 خواسته صاحب اپ، پیش از ذخیره در هر دو مقصد، سند تازه به سرور برسد.
+async function bkSyncPending(a){
+  if(!pendN())return;
+  bkSet(a,'',null,'همگام‌سازی…');
+  for(let i=0;SY.busy&&pendN()&&i<50;i++)await new Promise(r=>setTimeout(r,100));
+  if(pendN())await syncNow();
+  if(pendN())throw new Error('هنوز همهٔ تغییرات به سرور نرسیده‌اند. دوباره تلاش کنید.');
+}
 async function bkFetch(path,name,n,a=n?'bkDl':'bkFull'){if(bkBusy)return;
   const quick=a==='bkData',dataOnly=quick||a==='bkDl';
   bkSet(a,n||'',null,'آماده‌سازی…');
   try{
-  if(quick&&pendN()){
-    bkSet(a,'',null,'همگام‌سازی…');
-    for(let i=0;SY.busy&&pendN()&&i<50;i++)await new Promise(r=>setTimeout(r,100));
-    if(pendN())await syncNow();
-    if(pendN())throw new Error('هنوز همهٔ تغییرات به سرور نرسیده‌اند. دوباره تلاش کنید.');
-  }
+  // v133.7 خواسته صاحب اپ، اجازهٔ پوشه پیش از دانلود و در همان لمس کاربر گرفته می‌شود.
+  const dir=quick&&bkCanPick()&&BK?.dir,session=TOKEN;
+  if(dir&&await dir.requestPermission({mode:'readwrite'})!=='granted')throw new Error('اجازهٔ ذخیره در این پوشه داده نشد. مسیر را تغییر دهید.');
+  if(quick)await bkSyncPending(a);
+  if(session!==TOKEN)throw new Error('نشست تغییر کرده است.');
   const r=await fetch(API_BASE+path,{headers:{Authorization:'Bearer '+TOKEN},cache:'no-store'});if(!r.ok)throw new Error('خطای '+r.status);
   if(quick){
     if(!r.headers.get('Content-Type')?.startsWith('application/gzip'))throw new Error('فایل پشتیبان دریافت نشد');
@@ -60,6 +77,12 @@ async function bkFetch(path,name,n,a=n?'bkDl':'bkFull'){if(bkBusy)return;
     buf=new Uint8Array(got);let o=0;for(const c of parts){buf.set(c,o);o+=c.length}}
   else buf=new Uint8Array(await r.arrayBuffer());
   if(quick&&(!buf.length||total&&buf.length!==total))throw new Error('فایل کامل دریافت نشد');
+  if(session!==TOKEN)throw new Error('نشست تغییر کرده است.');
+  if(dir){
+    bkSet(a,'',1,'ذخیره…');
+    try{await bkWriteDir(dir,name,buf)}catch(e){throw new Error('ذخیره در پوشه انجام نشد. مسیر و فضای خالی دستگاه را بررسی کنید.')}
+    bkIdle();if(session===TOKEN){bkSaved(true);toast('در پوشهٔ '+dir.name+' ذخیره شد ✓')}return;
+  }
   bkSet(a,n||'',1,'آماده شد ✓');await new Promise(x=>setTimeout(x,350));bkIdle();
   /* آیفون: اشتراک‌گذاری فایل فقط درست بعد از لمس کاربر مجاز است و بعد از دریافت طولانی فایل این اجازه تمام شده.
      پس فایل آماده می‌شود و با یک لمس تازه روی «ذخیره فایل» منوی اشتراک باز می‌شود */
