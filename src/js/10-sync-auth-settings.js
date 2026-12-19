@@ -434,7 +434,10 @@ function vSettings(){const sgi=(act,icn,cls,t,sub,extra,attrs)=>`<button class="
     h+=grp('طلا و کالا',[EQT('go','box','موجودی کالا','g',' data-n="stock"'),can('sh')&&EQT('shOpen','coin','آبشده شرطی','g','',n?'منتظر عیار':'',n?F(n):'')]);
     /* v91.5 فاکتور و چاپ؛ v120.4 عکس اجباری ردیف‌های سند (15zz-zzzr) */
     let ph=null;if(can('phq')){const n2=BPHK.filter(r=>bphAll(r[0])).length;ph=EQT('go','cam','عکس اجباری','b',' data-n="phreq"',F(n2)+' از '+F(BPHK.length))}
-    h+=grp('سند و فاکتور',[can('inv')&&EQT('invSet','print','تنظیم فاکتور','b'),ph]);
+    // v135.3 خواسته صاحب اپ، تنظیم خطاها و دسترسی مستقیم به سندهای موقت
+    const reviews=isAdmin()?docReviewList().length:0;
+    h+=grp('سند و فاکتور',[can('inv')&&EQT('invSet','print','تنظیم فاکتور','b'),ph,
+      isAdmin()&&EQT('docRules','alert','خطاهای سند','r'),isAdmin()&&EQT('drList','clock','نیازمند اصلاح','a','','',reviews?F(reviews):'')]);
     /* v122.3 پیام‌رسان، حضور و غیاب، ساعت کاری (15zz-zzzz-zrw/zrx) */
     const un=can('chat')&&typeof chtUnread==='function'?chtUnread():0,ao=ATD.cfg&&ATD.cfg.on,W=WH.h&&WH.h.on?(WH.h.w||[WH.h]):null;
     const oN=USERS?(USERS||[]).filter(u=>u.active&&u.otp).length:-1;

@@ -238,6 +238,7 @@ function deny(user, coll, deleting, theirs, data) {
   if (deleting && coll === 'batches' && theirs && theirs.closed) return P.has('del') ? null : 'حذف لیست بایگانی‌شده برای حساب شما مجاز نیست';
   if (!deleting && !theirs && coll === 'entries' && !P.has('add') && !P.has('undo')) return 'ثبت واریزی برای حساب شما مجاز نیست';
   if (!deleting && coll === 'creds' && !P.has('debt')) return 'تسویه بدهی برای حساب شما مجاز نیست';
+  if (coll === 'custs' && deleting && theirs?.sys === 'cfg' && theirs.docRules) return 'حذف تنظیمات خطاهای سند فقط با مدیر است';
   if (coll === 'custs' && deleting && theirs?.sys === 'cfg' && !P.has('inv')) return 'اجازه حذف تنظیمات چاپ ندارید';
   if (coll === 'custs') { if (deleting) return P.has('del') ? null : 'حذف برای حساب شما مجاز نیست'; return CUST_PERMS.some(k => P.has(k)) ? null : 'حساب مشتریان برای حساب شما مجاز نیست'; }
   // v78.9 امنیت: خالی کردن سطل زباله (حذف دائمی) هم مثل دکمه‌اش در برنامه مجوز «حذف» می‌خواهد
@@ -382,6 +383,9 @@ function guardDoc(user, P, coll, theirs, merged) {
       !Object.hasOwn(merged.wd,'w') && +merged.amount>1000000000 && !holderIdOk(merged.hnid))
     return 'برای واریز بالای ۱ میلیارد تومان کد ملی معتبر صاحب حساب الزامی است';
   if (user.role === 'admin') return null;
+  // v135.3 خواسته صاحب اپ، تنظیم خطا و تأیید ثبت موقت فقط با مدیر، حتی هنگام همگام‌سازی گوشی قدیمی
+  if (coll === 'custs' && (theirs?.sys === 'cfg' || merged?.sys === 'cfg') &&
+      (!eq(theirs?.docRules,merged?.docRules) || (theirs?.docRules && (merged?.sys !== 'cfg'||!!theirs.del !== !!merged.del)))) return 'تنظیم خطاهای سند فقط با مدیر است';
   // v132.5 خواسته صاحب اپ، حذف و بازگردانی پیشنهادهای مشترک با مجوز متناظر
   if (coll === 'custs' && merged?.sys === 'cfg' && !eq(theirs?.dsHidden,merged.dsHidden)) {
     const old = theirs?.dsHidden || {}, next = merged.dsHidden || {};
@@ -414,8 +418,11 @@ function guardDoc(user, P, coll, theirs, merged) {
     if (Array.isArray(merged.txs)) {
       const prior = new Map((Array.isArray(theirs?.txs) ? theirs.txs : []).filter(isObj).map(t => [sv(t.id), t]));
       for (const t of merged.txs) {
-        if (!isObj(t) || t.type !== 'inv') continue;
+        if (!isObj(t)) continue;
         const old = prior.get(sv(t.id));
+        if (!eq(old?.review ?? null,t.review ?? null) || (t.edOf != null && !old && prior.get(sv(t.edOf))?.review))
+          return 'ثبت موقت و تأیید اصلاح سند فقط با مدیر است';
+        if (t.type !== 'inv') continue;
         if (old && !eq(old.authorId ?? null, t.authorId ?? null)) return 'ثبت‌کنندهٔ سند را نمی‌توان تغییر داد';
         if (!old && t.authorId != null && t.edOf == null && sv(t.authorId) !== sv(user.id)) return 'ثبت سند به نام همکار مجاز نیست';
       }
@@ -1478,7 +1485,8 @@ const gzipBackup = require('node:util').promisify(zlib.gzip);
 // v133.7 خواسته صاحب اپ، یک قالب قابل بازگردانی برای دستگاه و دراپ‌باکس.
 const cloudBackup = require('./dropbox')({ db, dir: DATA_DIR, snapshot: makeDataFile, snapshotFull: makeCloudFull });
 // v134.6 خواسته صاحب اپ، تقویم فایل عکس‌دار جدا از چرخهٔ همیشگی پشتیبان داخلی
-cloudBackup.scheduleWeekly();
+// v135.3 خواسته صاحب اپ، بررسی دقیق هر شب، مستقل از بررسی نیم‌ساعته برای تلاش دوباره
+cloudBackup.scheduleDaily();
 async function makeDataFile() {
   const snapshot = backupData();
   // بازگردانی اسناد به رمز نیاز ندارد. هش رمزها در خروجی سریع قرار نمی‌گیرد.

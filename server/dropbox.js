@@ -8,6 +8,13 @@ const hash = data => crypto.createHash('sha256').update(data).digest();
 const nonce = () => crypto.randomBytes(32).toString('base64url');
 // v134.6 خواسته صاحب اپ، بامداد جمعه ۰۰:۰۵ به وقت تهران، مستقل از پشتیبان هر شب.
 const iranOffset = 3.5 * 3600e3;
+// v135.3 خواسته صاحب اپ، روزانه و جمعه هر دو ساعت ۰۰:۰۵ تهران
+function nextNight(date) {
+  const d = new Date(date.getTime() + iranOffset);
+  d.setUTCHours(0, 5, 0, 0);
+  const next = d.getTime() - iranOffset;
+  return next > date.getTime() ? next : next + 86400000;
+}
 function nextFriday(date) {
   const d = new Date(date.getTime() + iranOffset);
   d.setUTCDate(d.getUTCDate() + (5 - d.getUTCDay() + 7) % 7);
@@ -450,7 +457,7 @@ module.exports = function createDropbox({ db, dir, snapshot, snapshotFull, appKe
         }
         if (body.nightly === true && !c.nightly) {
           const local = tehran(new Date());
-          c.day = +local.slice(11, 13) < 3 ? null : local.slice(0, 10);
+          c.day = local.slice(11, 16) < '00:05' ? null : local.slice(0, 10);
         }
         if (typeof body.weekly === 'boolean' && body.weekly !== c.weekly) {
           c.weekly = body.weekly;
@@ -481,7 +488,7 @@ module.exports = function createDropbox({ db, dir, snapshot, snapshotFull, appKe
       if (!c?.path) continue;
       busy.add(id);
       try {
-        if (c.nightly && +local.slice(11, 13) >= 3 && c.day !== day) {
+        if (c.nightly && local.slice(11, 16) >= '00:05' && c.day !== day) {
           try { await sendBackup(id, c, day); } catch { /* چرخهٔ بعد تکرار می‌کند */ }
         }
         // ذخیرهٔ دستی موعد خودکار را عقب نمی‌اندازد. موعد فقط پس از تأیید فایل جلو می‌رود.
@@ -490,12 +497,12 @@ module.exports = function createDropbox({ db, dir, snapshot, snapshotFull, appKe
     }
   }
   // چرخهٔ نیم‌ساعته در صورت راه‌اندازی مجدد یا خطا، نوبت عقب‌افتاده را جبران می‌کند.
-  function scheduleWeekly() {
+  function scheduleDaily() {
     const now = new Date();
     setTimeout(() => {
-      scheduleWeekly();
-      tick().catch(() => console.error('Dropbox weekly backup check failed'));
-    }, nextFriday(now) - now.getTime()).unref();
+      scheduleDaily();
+      tick().catch(() => console.error('Dropbox scheduled backup check failed'));
+    }, nextNight(now) - now.getTime()).unref();
   }
-  return { handle, state, tick, scheduleWeekly, returned, callbackPath };
+  return { handle, state, tick, scheduleDaily, returned, callbackPath };
 };

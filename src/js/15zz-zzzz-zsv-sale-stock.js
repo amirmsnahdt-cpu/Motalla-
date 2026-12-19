@@ -30,6 +30,12 @@ function saleStockList(){
 function docStock(k,delta){
   return saleRemaining({...gdStockAll().get(k),k,isX:!!GPU(k)},delta)
 }
+// v135.3 خواسته صاحب اپ، اطلاعات فقط داخل فهرست همان کالا است
+function docListKey(a){
+  const x=a.x;
+  if(!x||x.hv||x.ga||x.cat==='مانده قبلی'||x.cat==='مرجوعی'||x.pul&&x.a==='gold'||abOutX(x))return '';
+  return x.a==='gold'?gtGK(x):x.a
+}
 function docStockBar(a){
   const x=a.x;
   if(a.p||a.pv||x&&(x.ga||x.hv||x.cat==='مانده قبلی'||x.pul&&x.a==='gold'))return '';
@@ -85,10 +91,13 @@ function saleLotError(a){
   return ''
 }
 function saleLotStep(a){
-  const o=a.x||a,k=saleStockKey(a);
-  if(!k||k==='آبشده'||k===STK_SH||a.ab||a.pk||a.d&&a.d!=='sell'||dkBk()||dkIO()||gdC().ghide?.includes(k))return [];
+  const o=a.x||a,sale=saleStockKey(a),k=sale||docListKey(a);
+  if(!k||a.ab||a.pk||dkBk()||dkIO()||gdC().ghide?.includes(k))return [];
+  // در خرید و دریافت، لمس ورودی انبار هیچ‌کدام از اعداد سند را پر نمی‌کند.
+  const readOnly=!sale;
   const unit=GPU(k)?XA[k]?.u||'عدد':'گرم',fmtV=GPU(k)?qFmt:wFmt;
   const pick=v=>{
+    if(readOnly)return v==='-';
     if(v==='-'){delete o.stockLot;return}
     const p=saleLots(a,k).find(p=>p.lotKey===v);
     if(!p){toast('ورودی تغییر کرده؛ دوباره انتخاب کنید',true);return false}
@@ -103,23 +112,23 @@ function saleLotStep(a){
   const opts=q=>{
     const rows=saleLots(a,k).map(p=>{
       const title=p.ds||p.cu||(p.base?'موجودی اولیه':k);
-      const note=[p.ds&&p.cu,p.no?'سند '+toFa(p.no):'',p.date?payLab(p.date):'',p.ay?'عیار '+toFa(p.ay):'',!GPU(k)&&p.n?fmt(p.left??p.n)+' عدد':''].filter(Boolean).join(' · ');
+      const note=[p.ds&&p.cu,p.tx==='pending'?'همین سند':'',p.no?'سند '+toFa(p.no):'',p.date?payLab(p.date):'',p.ay?'عیار '+toFa(p.ay):'',!GPU(k)&&p.n?fmt(p.left??p.n)+' عدد':''].filter(Boolean).join(' · ');
       return {p,t:title,sub:note,v:p.lotKey}
-    }).filter(r=>!q||srHit([r.t,r.sub,fmtV(r.p.av)].join(' '),q));
+    }).filter(r=>!q||srHit([r.t,r.sub,r.p.av,fmtV(r.p.av)].join(' '),q));
     return rows.concat({v:'-',t:'ادامه بدون انتخاب'})
   };
   const tbl=(L,v)=>{
     const rows=L.filter(o=>o.p),limit=a.stockLimit||30;
-    return `<div class="lotList"><div class="lotHead">${ic('skBox')}${esc(XA[k]?.t||k)}<small>${fmt(rows.length)} ورودی</small></div>
+    return `<div class="lotList"><div class="lotHead">${ic('skBox')}${esc(XA[k]?.t||k)}<small>${fmt(rows.length)} ورودی</small></div>${docStockBar(a)}
       ${rows.slice(0,limit).map(r=>{
         const ph=r.p.ph?.length?r.p.ph:gimOf(k)?[gimOf(k)]:[];
-        return `<button type="button" class="lotRow" data-act="stPickV" data-v="${esc(r.v)}" aria-pressed="${r.v===v}">${skPhH(ph,r.t)}
-          <span><b>${esc(r.t)}</b><small>${esc(r.sub)}</small></span><strong>${fmtV(r.p.av)} ${esc(unit)}</strong>${ic('chev')}</button>`
+        const body=`${skPhH(ph,r.t)}<span><b>${esc(r.t)}</b><small>${esc(r.sub)}</small></span><strong>${fmtV(r.p.av)} ${esc(unit)}</strong>`;
+        return readOnly?`<div class="lotRow lotView">${body}</div>`:`<button type="button" class="lotRow" data-act="stPickV" data-v="${esc(r.v)}" aria-pressed="${r.v===v}">${body}${ic('chev')}</button>`
       }).join('')||'<small class="lotEmpty">ورودی موجودی پیدا نشد</small>'}
       ${rows.length>limit?'<button class="lotMore" data-act="saleLotMore">نمایش بیشتر</button>':''}
-      <button type="button" class="lotMore" data-act="stPickV" data-v="-">ادامه بدون انتخاب</button></div>`
+      <button type="button" class="lotMore" data-act="stPickV" data-v="-">${readOnly?'ادامه به ثبت ردیف':'ادامه بدون انتخاب'}${ic('chev')}</button></div>`
   };
-  return [stS('stockLot','موجودی','','pick',()=>o.stockLot||'',pick,{opt:1,search:1,opts,tbl,lab0:v=>v?'انتخاب شد':'',ph:'جستجوی موجودی، شرح یا شماره سند…'})]
+  return [stS('stockLot','موجودی','','pick',()=>o.stockLot||'',pick,{opt:1,search:1,opts,tbl,lab0:v=>v?'انتخاب شد':'فهرست',ph:'جستجوی موجودی، شرح یا شماره سند…'})]
 }
 ACT.saleLotMore=()=>{
   const a=sv?.qa,s=a&&stSteps()[a.st||0],list=$('stPk');

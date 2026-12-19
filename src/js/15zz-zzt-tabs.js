@@ -107,11 +107,17 @@ function svLeave(){if(!sv)return;if(sv.edit&&sv.sig0===svSig()&&!sv.qa?.k&&!sv.q
 /* «پایان و ثبت سند» (15i): ثبت سند جاری؛ اگر سند باز دیگری هست همان باز می‌شود */
 /* v112.2 (صاحب اپ: «ثبت سند باید وارد پنجره حساب مشتری شود که بتوانیم چاپ بگیریم، نه جای دیگر یا فهرست مشتری‌ها»): بعد از «پایان و ثبت سند»
    صفحه حساب همان مشتری باز می‌شود (سند تازه بالای گردش) و پیام «… ثبت شد» دکمه «چاپ فاکتور» دارد. ویرایش سندی که از صفحه خود سند باز شده بود به همان سند برمی‌گردد */
-function svGoCu(cid){const c=cid!=null&&custs.find(x=>String(x.id)===String(cid)&&!x.del);if(!c||PARENT.sell==='inv'){back();return}const L=svAuto.last;svAuto('leave');if(sv)return;
+function svGoCu(cid){const c=cid!=null&&custs.find(x=>String(x.id)===String(cid)&&!x.del);if(!c||PARENT.sell==='inv'){
+    if(docFinalPass?.doc===sv&&!svAuto('leave'))return;
+    back();return
+  }const L=svAuto.last;svAuto('leave');if(sv)return;
   custId=c.id;PARENT.cust=c.grp==='بانک'?'banks':'custs';navBack=true;go('cust');try{$('view').scrollTop=0}catch(e){}
-  const R=svAuto.last;if(R&&R!==L&&String(R.c.id)===String(c.id))setTimeout(()=>toast(invTitle(R.t)+' ثبت شد','','چاپ فاکتور',()=>{invOpen(R.c.id,R.t.id);setTimeout(()=>{if(cur==='inv'&&ACT.invPrint)ACT.invPrint()},420)}),120)}
+  const R=svAuto.last;if(R&&R!==L&&String(R.c.id)===String(c.id))setTimeout(()=>toast(invTitle(R.t)+(R.t.review?' موقت ثبت شد':' ثبت شد'),'','چاپ فاکتور',()=>{invOpen(R.c.id,R.t.id);setTimeout(()=>{if(cur==='inv'&&ACT.invPrint)ACT.invPrint()},420)}),120)}
 // v134.8 خواسته صاحب اپ، با ثبت ناموفق همان سند برای اصلاح باقی بماند.
-function svFinish(){if(!sv||cur!=='sell')return;if(!svtL().length){svGoCu(sv&&sv.cuId);return}svAuto('leave');if(sv){render();return}
+function svFinish(){if(!sv||cur!=='sell')return;
+  // v135.3 خواسته صاحب اپ، تنها پایان صریح تسویه می‌تواند تأیید مالی بگیرد
+  if(!docFinalPass&&docApproveFinal())return;
+  if(!svtL().length){svGoCu(sv&&sv.cuId);return}svAuto('leave');if(sv){render();return}
   const L=svtL().sort((a,b)=>(a.pk||0)-(b.pk||0)),o=L.pop();if(!o){back();return}svtTake(x=>x.tk===o.tk);sv=o;svFix();svKeep();svtReset();render();try{$('view').scrollTop=0}catch(e){}
   setTimeout(()=>{const b=document.querySelector('.svtc.on');if(b)b.classList.add('pop');toast('سند «'+svtNm(o)+'» باز شد')},700)}
 /* سندهای باز همان مشتری در صفحه حساب (svDraftHTML در 15d) */

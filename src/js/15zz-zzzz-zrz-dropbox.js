@@ -14,7 +14,8 @@ function bkCloudProgress(job){
 function bkCloudRow(c,full){
   const last=full?c.lastFull:c.last, error=full?c.fullError:c.error, job=full&&c.fullJob;
   const label=full?'پشتیبان کامل با عکس':'پشتیبان بدون عکس';
-  const when=full?(c.weekly?'جمعه‌ها · ۰۰:۰۵':'ذخیرهٔ دستی'):(c.nightly?'هر شب · ۰۳:۰۰':'ذخیرهٔ دستی');
+  // v135.3 خواسته صاحب اپ، زمان یکسان در خلاصه و تنظیمات
+  const when=full?(c.weekly?'جمعه‌ها · ۰۰:۰۵':'ذخیرهٔ دستی'):(c.nightly?'هر شب · ۰۰:۰۵':'ذخیرهٔ دستی');
   const act=full?'bkCloudFull':'bkCloud';
   return `<div class="bkCloudRow"><div class="bkFast"><div><b>${label}</b><small>${ic(full?'cal':'clock')} ${when}</small></div>
     ${job?bkCloudProgress(job):bkBtn(act,'','btn bkgo sm','bkCloud','ذخیره', 'ذخیرهٔ '+label+' در دراپ‌باکس',!!c.fullJob)}</div>
@@ -124,7 +125,7 @@ function bkCloudSheet(c,setup=false){
         ${bkDbAct('new','x','انصراف')}</div><small>با تأیید، این پوشه ساخته و انتخاب می‌شود.</small></div>
       <div class="dbxList" id="bkFolders" aria-label="پوشه‌های دراپ‌باکس"></div>
       ${!c.path?`<button type="button" class="dbxQuick" data-act="bkDb" data-do="suggest" hidden>${ic('bkFolder')}<span>انتخاب پوشهٔ پیشنهادی<bdi dir="ltr">/Motalla/Backups</bdi></span>${ic('chev')}</button>`:''}
-      <label class="bkdSwitch">${ic('clock')}<span>بدون عکس · هر شب<small>ساعت ۰۳:۰۰ به وقت تهران</small></span>
+      <label class="bkdSwitch">${ic('clock')}<span>بدون عکس · هر شب<small>ساعت ۰۰:۰۵ به وقت تهران</small></span>
         <input type="checkbox" role="switch" id="bkNight" ${c.nightly?'checked':''}></label>
       <label class="bkdSwitch">${ic('cal')}<span>کامل با عکس · هر هفته<small>بامداد جمعه، ساعت ۰۰:۰۵ به وقت تهران</small></span>
         <input type="checkbox" role="switch" id="bkWeekly" ${c.weekly?'checked':''}></label>`;

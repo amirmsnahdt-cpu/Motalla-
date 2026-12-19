@@ -9587,7 +9587,7 @@ html[data-theme=dark] .sqhero{background:linear-gradient(125deg,#1d47a9,#112d6b)
 #sheet .promhead .x svg{width:19px;height:19px}
 
 /* v135.2 خواسته صاحب اپ، موجودی همان نوع کالا و اعلام خطا در جای ورود نرخ */
-#docStockLine:empty,#quoteAlert:empty{display:none}
+#quoteAlert:empty{display:none}
 .docStock,.docStock span{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
 .docStock{justify-content:space-between;color:var(--mut);padding:7px 9px;border-radius:12px;background:color-mix(in srgb,var(--blu) 7%,transparent);font-size:11.5px;font-weight:700}
 .docStock b{color:var(--ok);font-size:13px;font-weight:900;overflow-wrap:anywhere}
@@ -9637,3 +9637,64 @@ html[data-theme=dark] :is(#qa,#wrnp.wre,#svRows){--danger-ink:#ff98a4}
 #svRows .quoteRowAlert span{flex:1}
 #svRows .quoteRowAlert .i{height:19px;width:19px}
 .d6:has(#svRows .quoteRowAlert) #svRate :is(#svM,#svRl){color:var(--red);-webkit-text-fill-color:var(--red)}
+
+/* v135.3 خواسته صاحب اپ، فهرست موجودی داخل پلهٔ انتخاب */
+#stPk .lotList .docStock{border-radius:0;padding:9px 10px;border-bottom:1px solid var(--line);background:var(--card)}
+#stPk .lotList .lotView{cursor:default}
+#stPk .lotList .lotView:active{background:transparent}
+#stPk .lotList .lotMore{display:flex;align-items:center;justify-content:center;gap:6px}
+#stPk .lotList .lotMore .i{height:16px;width:16px;transform:rotate(90deg)}
+/* v135.3 خواسته صاحب اپ، تنظیم خطاهای سند، تأیید مدیر و فهرست اصلاح‌ها */
+#docRules,.drList{display:grid;gap:12px;max-height:68dvh;overflow-y:auto;overscroll-behavior:contain;padding:7px 6px 16px;scroll-padding-bottom:16px;align-content:start}
+#docRules :is(button,input),.drList button,.drAck{font:inherit}
+#docRules button,.drList button{border:0;background:transparent;color:inherit;min-height:44px}
+#docRules :is(button,summary),.drList button,.drFlag summary{cursor:pointer;touch-action:manipulation}
+#docRules :is(.drTemp,.drHelp,summary,h3,.drLimit,.drCheck,.drReset),.drList button,.drFlag summary,.drIssue,.drWho,.drPending,.drMark,.drAck{display:flex;align-items:center;gap:9px;text-align:right}
+#docRules .drTemp,#docRules section,.drList button,.drFlag{padding:10px 12px;border:1px solid var(--line);border-radius:18px;background:var(--card);color:var(--ink)}
+#docRules .drTemp{padding:13px;border:1.5px solid var(--blu);box-shadow:var(--bfr);font-weight:850;font-size:15px}
+#docRules .drTemp[aria-checked=true]{background:var(--blu2)}
+#docRules .drTemp span,.drRow summary span,.drList span,.drIssue span,.drFlag summary b{flex:1;min-width:0;overflow-wrap:anywhere}
+#docRules :is(.drTemp>svg,h3 svg),.drWho svg,.drFlag summary .i,.drList svg,.drIssue svg{width:21px;height:21px;flex:none;color:var(--blu)}
+#docRules .drTemp i{border:1.5px solid var(--mut);color:transparent;border-radius:8px;width:25px;height:25px;display:grid;place-items:center;flex:none}
+#docRules .drTemp[aria-checked=true] i{background:var(--blu);border-color:var(--blu);color:white}
+#docRules :is(small,.drHelp),.drList small,.drFlag small,.drIssue small{display:block;color:var(--mut);font-size:12px;font-weight:650;line-height:1.85;margin-top:3px}
+#docRules .drHelp{display:flex;padding-inline:5px;align-items:flex-start}
+#docRules .drHelp .i{flex:none}
+#docRules h3{margin:0;padding:4px 0 10px;color:var(--blu);font-size:15px}
+.drRow,.drCheck{border-top:1px solid var(--line)}
+.drRow summary,.drFlag summary{list-style:none;min-height:48px;font-size:13px;font-weight:750}
+:is(.drRow,.drFlag) summary::-webkit-details-marker{display:none}
+.drRow summary>.i,.drFlag summary>.i:last-child{height:16px;width:16px;color:var(--mut);transform:rotate(90deg)}
+.drRow[open] summary>.i,.drFlag[open] summary>.i:last-child{transform:rotate(-90deg)}
+.drRow summary b{font-size:12px;border-radius:10px;font-weight:800;padding:4px 10px;background:var(--seg);color:var(--mut)}
+.drRow [data-mode=stop],.drIssue svg,.drFlag summary>.i:first-child,.drList button>.i:first-child{color:var(--red)}
+.drRow [data-mode=warn],.drPending{color:var(--warn)}
+.drRow summary b:not([data-mode=off]),.drPending,.drMark{background:color-mix(in srgb,currentColor 9%,transparent)}
+.drOpts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;border-radius:14px;background:var(--seg);padding:3px;margin:2px 0 10px}
+#docRules .drOpts button{display:flex;align-items:center;justify-content:center;gap:4px;border-radius:11px;padding:0 2px;color:var(--mut);font-size:12px;font-weight:850}
+.drOpts button .i{width:16px;height:16px}
+#docRules .drOpts [aria-pressed=true]{background:var(--card);box-shadow:0 2px 5px #1123471c;color:var(--ink)}
+#docRules .drOpts [data-m=stop][aria-pressed=true]{color:var(--red)}
+#docRules .drOpts [data-m=warn][aria-pressed=true]{color:var(--warn)}
+.drLimit,.drCheck{min-height:48px;font-size:13px;font-weight:750}
+.drLimit{margin:7px 0 12px}
+#docRules .drLimit input{width:86px;text-align:center;padding:6px;min-height:42px;font-size:16px;color:var(--ink);background:var(--card);margin-inline-start:auto;border:1.5px solid var(--blu);border-radius:14px;box-shadow:var(--bfr)}
+#docRules .drLimit input[aria-invalid=true]{border-color:var(--red);color:var(--red)}
+.drCheck input,.drAck input{width:22px;height:22px;accent-color:var(--blu);flex:none;margin:0}
+.drCheck input{margin-inline-start:auto}
+#docRules .drReset{font-size:13px;justify-content:center;color:var(--blu);font-weight:850}
+.drFlag{color:var(--red);margin:8px 0;padding:5px 12px;border-color:currentColor}
+.drFlag summary{min-height:44px}
+.drMark,.drPending{padding:5px 8px;line-height:1.7;border-radius:11px;font-size:12px;font-weight:800;margin:6px 0}
+.drMark{color:var(--red);display:inline-flex}
+.drPending .i,.drMark .i{height:16px;width:16px}
+.drIssue{color:var(--ink);align-items:flex-start;border-top:1px solid var(--line);padding:9px 0;font-size:13px}
+.drIssue small{margin:0}
+.drWho{margin-bottom:5px;font-weight:850}
+.drIssues{max-height:20dvh;overflow:auto;overscroll-behavior:contain;margin:7px 0}
+.drIssues:empty{display:none}
+#wrnp .drAck{background:var(--card);border-radius:12px;padding:9px;margin-top:10px;font-size:13px;color:var(--ink);font-weight:800;min-height:48px}
+#wrnp:has(.drAck) .wrngo{background:var(--blu);color:#fff;border:none}
+#wrnp:has(.drAck) .wrngo:disabled{opacity:.42}
+#wrnp:has(.drAck) .wrnok{color:var(--ink);background:var(--seg);box-shadow:none}
+@media(prefers-reduced-motion:no-preference){.drRow summary .i,.drFlag summary .i,.drTemp i{transition:transform .18s ease,background .18s ease}.drTemp:active i,.drOpts button:active{transform:scale(.94)}}

@@ -552,19 +552,25 @@ test('دراپ‌باکس با عکس، ارسال دستی چندبخشی و ج
   const service=restart(), n=fake.saved.length;
   await service.tick(new Date(due-1));
   assert.equal(fake.saved.length,n);
+  // v135.3 خواسته صاحب اپ، جمعه هر دو فایل و شب‌های دیگر فقط اطلاعات
   await service.tick(new Date(due));
   await restart().tick(new Date(due+10000));
-  assert.equal(fake.saved.length,n+1);
+  assert.equal(fake.saved.length,n+2);
+  assert.deepEqual(fake.saved[n].body,fake.saved[0].body);
   assert.deepEqual(fake.saved.at(-1).body,f.body);
   assert.notEqual(fake.saved.at(-1).path,f.path);
   assert.equal(config().nextFull,due+7*864e5);
-  await service.tick(new Date(due+175*60e3)); // ۰۳:۰۰ بامداد
+  await service.tick(new Date(due+175*60e3));
+  await restart().tick(new Date(due+864e5-1));
   assert.equal(fake.saved.length,n+2);
+  await restart().tick(new Date(due+864e5));
+  await service.tick(new Date(due+864e5+1000));
+  assert.equal(fake.saved.length,n+3);
   assert.deepEqual(fake.saved.at(-1).body,fake.saved[0].body);
   const moved=(await post({action:'save',revision,path:'/گزارش‌ها',existing:true,weekly:false,nightly:false})).j;
   assert.ok(!moved.last && !moved.lastFull && !moved.weekly);
   await service.tick(new Date(due+8*864e5));
-  assert.equal(fake.saved.length,n+2);
+  assert.equal(fake.saved.length,n+3);
   await post({action:'disconnect',revision:moved.revision});
 });
 
@@ -1239,12 +1245,17 @@ test('تنظیمات چاپ فقط با مجوز inv و مستقل از تغیی
   };
   const limited=await make('printlimited',['debt','goods','del','export']),allowed=await make('printeditor',['inv']);
   const id='print-config-test',base={id,sys:'cfg',inv:{all:{pski:101}},shop:{nm:'نمونه'},stm:{},goods:[]};
-  const save=async(token,prev,data)=>{
-    const res=await api('/api/sync',{method:'POST',token,body:{since:0,changes:[{coll:'custs',id,base:prev,data}]}});
+  const save=async(token,prev,data,key=id)=>{
+    const res=await api('/api/sync',{method:'POST',token,body:{since:0,changes:[{coll:'custs',id:key,base:prev,data}]}});
     assert.equal(res.status,200);return res.j.rejected||[]
   };
   assert.equal((await save(limited,null,base)).length,1);
   assert.deepEqual(await save(allowed,null,base),[]);
+  // v135.3 خواسته صاحب اپ، همکار با مجوز چاپ یا سند هم نمی‌تواند تأیید مدیر را ایجاد کند
+  const prefs={...base,docRules:{temporary:false}};
+  assert.equal((await save(allowed,base,prefs)).length,1);
+  assert.deepEqual(await save(admin,base,prefs),[]);
+  assert.equal((await save(limited,prefs,base)).length,1);
   for(const data of [null,{...base,del:true},{...base,inv:{}},{...base,stm:{size:2}},{...base,shop:{}}])
     assert.equal((await save(limited,base,data)).length,1);
   assert.deepEqual(await save(allowed,base,{...base,inv:{all:{pski:103}}}),[]);
@@ -1252,6 +1263,17 @@ test('تنظیمات چاپ فقط با مجوز inv و مستقل از تغیی
   const res=await api('/api/sync',{method:'POST',token:admin,body:{since:0,changes:[]}});
   const cfg=res.j.changes.find(x=>x.id===id).data;
   assert.equal(cfg.inv.all.pski,103);assert.equal(cfg.goods.length,1);
+  assert.equal(cfg.docRules.temporary,false);
+  const k='review-test',t={id:123,type:'inv',no:10001,total:120,pays:[],items:[],xr:[]};
+  const normal={id:k,name:'آزمون تأیید مدیر',txs:[t]};
+  const flag={...t,review:{by:'مدیر',issues:[{code:'buy',title:'خرید',text:'آزمون'}]}},marked={...normal,txs:[flag]};
+  assert.deepEqual(await save(allowed,null,normal,k),[]);
+  assert.equal((await save(allowed,normal,marked,k)).length,1);
+  assert.deepEqual(await save(admin,normal,marked,k),[]);
+  assert.equal((await save(allowed,marked,normal,k)).length,1);
+  const edit={...normal,txs:[{...flag,del:true},{...t,id:124,edOf:123}]};
+  assert.equal((await save(allowed,marked,edit,k)).length,1);
+  assert.deepEqual(await save(admin,marked,edit,k),[]);
 });
 
 test('چاپ دوباره سند ۴۱۰۸ پس از همگام‌سازی نسخه فاقد شناسه چاپ', async () => {

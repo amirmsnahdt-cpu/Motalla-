@@ -1325,6 +1325,51 @@ try {
       check(await dayImages(refs).then(()=>false,e=>!!e.reportMsg),'خطای عکس گم‌شده');
     }finally{imgGet=real;INVNOPH=0;batches.pop();window.__wauto=0}
   });
+  // v135.3 خواسته صاحب اپ، اثر مالی فقط با تیک تأیید مدیر و اصلاح در همان سند
+  if(!STYLES)await page.evaluate(()=>{
+    const check=(v,m)=>{if(!v)throw Error(m)};
+    const c={id:nid++,name:'آزمون تأیید خرید',grp:'مشتری',txs:[]};
+    const cfg=cfgRec(true),saved=cfg.docRules,adminUser=ME,market=GL;
+    const active=()=>c.txs.filter(t=>!t.del);
+    const stock=()=>gdStockAll().get('آبشده')?.w||0;
+    const approve=()=>{check($('drAccept'),'تیک تأیید موجود نیست');$('drAccept').click();ACT.warnGo()};
+    try{
+      closeSheet();warnClose(true);GL=null;svtSet([]);custs.push(c);memoClear();window.__gsc=null;
+      sv=svBlank(c.id);sv.rate=25000000;sv.mz=mzOf(sv.rate);sv.live=0;sv.qa=qaBlank();
+      PARENT.sell='cust';cur='sell';svKeep();render();
+      const pz=xrNew('buy','gold',{cat:'پارسیان',pz:1,cnt:2,w:.15,ay:900});
+      const lot=saleLotStep({x:pz})[0],src=JSON.stringify(pz);
+      check(lot?.k==='stockLot'&&lot.tbl(lot.opts(''),'').includes('lotView')&&lot.set('نامعتبر')===false&&JSON.stringify(pz)===src,'فهرست خرید فقط خواندنی');
+      const x=xrNew('buy','gold',{cat:'آبشده',w:10,ay:750,mz:116000000,mzk:'mz',img:'img1',imgs:['img1']});
+      sv.xr=[x];svKeep();
+      const w=stock(),amount=xrCalc(x,sv.rate).amount;
+      cfg.docRules={buy:{mode:'warn'}};
+      check(!xrWarn(x).hard&&buyQuoteError({...x,amT:260000000})?.code==='manual','اولویت توقف فی دستی بر هشدار مظنه');
+      cfg.docRules={buy:{mode:'off'},rawRate:{mode:'off'}};
+      check(!buyQuoteError(x)&&!docReviewIssues().length,'خاموش کردن مستقل دو کنترل');
+      cfg.docRules={buy:{mode:'stop',limit:8},rawRate:{mode:'warn'}};
+      check(!buyQuoteError(x)&&!docReviewIssues().length,'حد مجاز قابل تنظیم');
+      cfg.docRules={temporary:false};
+      check(svMoneyError(true)&&!tempAllowed(),'ثبت موقت خاموش');
+      cfg.docRules={temporary:true};
+      ME={...adminUser,role:'staff'};check(!tempAllowed()&&svMoneyError(true),'کارمند نمی‌تواند تأیید موقت بدهد');ME=adminUser;
+      const ay=x.ay;x.ay=200;check(svMoneyError(true).includes('عیار'),'عیار نامعتبر قابل رد کردن نیست');x.ay=ay;
+      sv.reviewHold=1;svKeep();check(!svMoneyError(true)&&svMoneyError(),'فقط ادامه به تسویه');
+      check(!svAuto('bg')&&!active().length&&!cuBal(c).R&&stock()===w,'پس‌زمینه بدون تأیید');
+      svFinish();check($('drAccept')&&$('wrnp').querySelector('.wrngo').disabled,'ثبت بدون تیک غیرفعال است');
+      ACT.warnGo();check(!active().length,'نادیده گرفتن فراخوانی بدون تیک');warnClose(true);
+      svFinish();x.w=12;approve();check(!active().length,'تغییر ردیف حین تأیید');x.w=10;warnClose(true);
+      svFinish();approve();ACT.warnGo();
+      const t=active()[0];
+      check(active().length===1&&t.review?.issues[0]?.code==='buy'&&t.review.user===ME.id&&docReviewList().some(z=>z.t===t),'ثبت یک‌باره و علامت خرید');
+      check(cuBal(c).R===amount&&Math.abs(stock()-w-10)<.0001,'اثر موقت روی حساب و موجودی');
+      sv=invSv(c,t);sv.sig0=svSig();sv.xr[0].mz=0;svKeep();cur='sell';render();
+      check(!svAuto('bg')&&active()[0]===t,'اصلاح بدون تأیید جای سند قبلی نمی‌نشیند');
+      svFinish();approve();
+      check(active().length===1&&active()[0].no===t.no&&!active()[0].review&&!docReviewList().some(z=>z.c===c),'برداشتن علامت با اصلاح همان شماره');
+      check(cuBal(c).R===250000000&&Math.abs(stock()-w-10)<.0001,'پس از اصلاح فقط یک‌بار حساب شود');
+    }finally{ME=adminUser;GL=market;cfg.docRules=saved;warnClose(true)}
+  });
   if (STYLES) fs.writeFileSync(STYLES, JSON.stringify(out));
 } catch (e) { fail.push(String(e && e.stack || e)); }
 finally { if (browser) await browser.close(); srv.kill(); fs.rmSync(DATA, { recursive: true, force: true }); }
