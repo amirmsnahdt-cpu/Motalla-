@@ -9496,3 +9496,12 @@ html[data-theme=dark] .sqhero{background:linear-gradient(125deg,#1d47a9,#112d6b)
 .dbAuth .dbHelp>bdi{display:block;overflow-wrap:anywhere;line-height:1.9;text-align:left}
 .dbAuth .dbHelp .btn.bkgo{margin:0;background:var(--blu2);color:var(--blu);box-shadow:none;font-size:14px}
 .dbAuth .bkdWarn button{display:flex;align-items:center;gap:6px}
+/* v134.6 خواسته صاحب اپ، دو نسخه در یک پوشه با پیشرفت مستقل فایل کامل */
+.bkPair .bkCloudRow+.bkCloudRow{border-top:1px solid var(--line);padding-top:9px}
+.bkPair .bkFast small{display:flex;align-items:center;gap:5px;margin-top:3px}
+.bkPair .bkFast small .i{height:15px;width:15px}
+.bkPair .bkCloudRow .btn:disabled:not(.busy){opacity:.5}
+.bkPair .bkFast .bkCloudProgress{min-width:106px;text-align:center;color:var(--blu);font-size:12px}
+.bkCloudProgress .bk9bar{margin:5px 0 0}
+.bkPair .bkContinue{color:var(--mut)}
+.dbx .bkdSwitch+.bkdSwitch{margin-top:8px;padding-top:8px}

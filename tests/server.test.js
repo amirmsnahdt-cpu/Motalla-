@@ -480,6 +480,92 @@ test('دراپ‌باکس مجوز واقعی را بررسی می‌کند و �
   assert.equal((await post({action:'disconnect',revision:connected.revision})).j.connected,false);
 });
 
+// v134.6 خواسته صاحب اپ، دو نسخه در پوشهٔ مشترک، با زمان‌بندی و نتیجهٔ مستقل
+test('دراپ‌باکس با عکس، ارسال دستی چندبخشی و جمعه ۰۰:۰۵ تهران', async t => {
+  const { db } = require('../server/server.js'), fake = require('./dropbox-fake')();
+  const endpoint='/api/backup/dropbox', dir=process.env.DATA_DIR, folder='/آرشیو';
+  const post=(body,token=admin)=>api(endpoint,{method:'POST',token,body});
+  const status=async()=> (await api(endpoint,{token:admin})).j;
+  const config=()=>JSON.parse(db.prepare("SELECT v FROM meta WHERE k LIKE 'dropbox_%'").get().v);
+  const img = 'data:image/jpeg;base64,'+require('node:crypto').randomBytes(4500000).toString('base64');
+  t.after(()=>{fake.restore();db.prepare("DELETE FROM imgs WHERE k='cloud-full-test'").run()});
+  db.prepare("INSERT INTO imgs(k,data,updated_at) VALUES('cloud-full-test',?,?)").run(img,new Date().toISOString());
+  assert.equal((await api(endpoint,{token:staff})).status,403);
+  assert.equal((await post({action:'uploadFull'},staff)).status,403);
+  await post({action:'start',appKey:'exampleKey'});
+  const c=(await post({action:'connect',code:'synthetic-code'})).j;
+  assert.equal((await post({action:'uploadFull',revision:c.revision})).status,400);
+  const saved=(await post({action:'save',revision:c.revision,path:folder,existing:true,weekly:true,nightly:true})).j;
+  const {revision}=saved;
+  assert.ok(saved.weekly && saved.nightly);
+  const due=config().nextFull, local=new Date(due + 3.5*3600e3);
+  assert.equal(local.getUTCDay(),5);
+  assert.equal(local.toISOString().slice(11),'00:05:00.000Z');
+  const fast=(await post({action:'upload',revision})).j.last;
+  assert.equal((await post({action:'uploadFull',revision:c.revision})).status,409);
+  const finish=async()=>{
+    for(let i=0;i<500;i++){
+      const state=await status();
+      if(!state.fullJob) return state;
+      await new Promise(resolve=>setTimeout(resolve,15));
+    }
+    assert.fail('full upload timeout');
+  };
+  const tmp=()=>fs.readdirSync(path.join(dir,'backups')).filter(f=>f.startsWith('dbx-'));
+  let lost=false;
+  fake.onAppend=()=>{if(!lost){lost=true;throw Error('response lost')}};
+  assert.ok((await post({action:'uploadFull',revision})).j.fullJob);
+  assert.equal((await post({action:'uploadFull',revision})).status,409);
+  const result=await finish();
+  assert.equal(result.fullError,'');
+  assert.equal(fake.chunks,2);
+  assert.equal(fake.saved.length,2);
+  assert.deepEqual(tmp(),[]);
+  assert.deepEqual(result.last,fast);
+  assert.equal(config().nextFull,due);
+  const f=fake.saved[1], full=JSON.parse(require('node:zlib').gunzipSync(f.body));
+  assert.equal(f.path,folder+'/'+result.lastFull.name);
+  assert.match(result.lastFull.name,/^\d{4}-\d\d-\d\d_\d\d-\d\d-\d\d-full\.json\.gz$/);
+  assert.equal(result.lastFull.size,f.body.length);
+  assert.equal(full.kind,'full');
+  assert.ok(full.docs.length && !full.users.some(u=>'pass' in u));
+  assert.equal(full.imgs.find(i=>i.k==='cloud-full-test').data,img);
+  assert.ok(!JSON.stringify(full).includes('synthetic-refresh'));
+  db.prepare("DELETE FROM imgs WHERE k='cloud-full-test'").run();
+  fake.corrupt=true;
+  await post({action:'uploadFull',revision});
+  const failed=await finish();
+  assert.match(failed.fullError,/صحت/);
+  assert.deepEqual(failed.lastFull,result.lastFull);
+  assert.deepEqual(tmp(),[]);
+  fake.corrupt=false;
+  // در نبود گوشی و پس از راه‌اندازی دوباره، فقط یک بار در موعد مقرر
+  const restart=()=>require('../server/dropbox')({db,dir,
+    snapshot:async()=>({createdAt:full.created_at,bytes:fake.saved[0].body}),
+    snapshotFull:async()=>{
+      const file=path.join(dir,'mock-test-full.tmp');
+      fs.writeFileSync(file,f.body);
+      return {file,size:f.body.length,createdAt:full.created_at};
+    }});
+  const service=restart(), n=fake.saved.length;
+  await service.tick(new Date(due-1));
+  assert.equal(fake.saved.length,n);
+  await service.tick(new Date(due));
+  await restart().tick(new Date(due+10000));
+  assert.equal(fake.saved.length,n+1);
+  assert.deepEqual(fake.saved.at(-1).body,f.body);
+  assert.notEqual(fake.saved.at(-1).path,f.path);
+  assert.equal(config().nextFull,due+7*864e5);
+  await service.tick(new Date(due+175*60e3)); // ۰۳:۰۰ بامداد
+  assert.equal(fake.saved.length,n+2);
+  assert.deepEqual(fake.saved.at(-1).body,fake.saved[0].body);
+  const moved=(await post({action:'save',revision,path:'/گزارش‌ها',existing:true,weekly:false,nightly:false})).j;
+  assert.ok(!moved.last && !moved.lastFull && !moved.weekly);
+  await service.tick(new Date(due+8*864e5));
+  assert.equal(fake.saved.length,n+2);
+  await post({action:'disconnect',revision:moved.revision});
+});
+
 test('بازگردانی از فایل پشتیبان: تکه‌تکه، بررسی، بازگردانی؛ تاریخچه و عکس‌های فعلی می‌مانند', async () => {
   const zlib = require('zlib'), H = t => ({ Authorization: 'Bearer ' + t, 'Content-Type': 'application/octet-stream' });
   const up = (t, q, body) => fetch(base + '/api/backup/upload?' + q, { method: 'POST', headers: H(t), body });

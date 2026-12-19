@@ -53,7 +53,8 @@ const PERM_OF={bkCuAdd:'cuEd',cuAddTop:'cuEd',aaOpen:'split',aaMv:'split',aaTo:'
   stkFix:'stock',skSave:'stock',gdInfoSave:'goods',gdnSave:'goods',bcNew:'goods',bcEdit:'goods',bcFSave:'goods',bcDel:'goods',rpGo:'rep',tab:d=>d&&d.n==='reports'?'rep':d&&d.n==='audit'?'hist':d&&(d.n==='custs'||d.n==='debt')?'debt':d&&d.n==='banks'?'bank':null,invSet:'inv',invSetDoc:'inv',ivSave:'inv',
   // v133.6 خواسته صاحب اپ، مجوز دانلود بدون عکس همان مجوز پشتیبان است.
   // v133.7 خواسته صاحب اپ، تنظیم پوشه و ارسال ابری فقط توسط مدیر.
-  bkDest:'admin',bkDir:'admin',bkCloud:'admin',bkDb:'admin',
+  // v134.6 خواسته صاحب اپ، هر دو ذخیرهٔ ابری فقط در حساب مدیر
+  bkDest:'admin',bkDir:'admin',bkCloud:'admin',bkCloudFull:'admin',bkDb:'admin',
   bkData:'bkp',bkShare:'bkp',chgOpen:'chg',chgSeen:'chg',chgRe:'chg',chgMore:'chg',chgF:'chg',bkUpPick:'admin',bkUpGo:'admin',bkDl:'bkp',bkFull:'bkp',bkLoad:'bkp',bkRestore:'admin',
   /* v123.2 */shOpen:'sh',shSet:'sh',phqU:'phq',phqGrp:'phq',phqUAll:'phq',phqURes:'phq',whSet:'hrs',whSave:'hrs',whTmp:'hrs',whEx:'hrs',whD:'hrs',whPk:'hrs',whOp:'hrs',whSd:'hrs',whDA:'hrs',whTo:'hrs',whU:'hrs',whUA:'hrs',whAdd:'hrs',whDel:'hrs',
   atdPage:'att',atpPr:'att',atpR:'att',atpHere:'att',atpU:'att',atpMk:'att',atpMan:'att',atpDel:'att',egIp:'ip',egIpRe:'ip',shareInstall:'ip',chtGo0:'chat',chtNew:'chat',

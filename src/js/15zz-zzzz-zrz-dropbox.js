@@ -4,19 +4,40 @@ IC.bkFolder='<path d="M3 18V6a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 
 // v133.7 خواسته صاحب اپ، پوشه‌های فارسی به ترتیب مسیر خوانده شوند.
 const bkPathView=dir=>dir.split('/').map(s=>s?`<bdi>${esc(s)}</bdi>`:'').join('/');
 const bkCloudTime=ts=>`${relDay(isoOfTs(ts))} · <bdi>${hm(ts)}</bdi>`;
+// v134.6 خواسته صاحب اپ، یک پوشه برای هر دو فایل با وضعیت و زمان‌بندی مستقل
+function bkCloudProgress(job){
+  const pct=job.total?Math.min(99,Math.floor(job.done*100/job.total)):0;
+  const label=job.phase==='build'?'ساخت فایل':job.phase==='upload'?'ارسال':job.phase==='verify'?'بررسی فایل':'آماده‌سازی';
+  return `<div class="bkCloudProgress" role="status"><b>${label} ${job.total&&job.phase!=='verify'?toFa(pct)+'٪':'…'}</b>
+    <div class="bk9bar"><i style="width:${job.phase==='verify'?100:pct}%"></i></div></div>`;
+}
+function bkCloudRow(c,full){
+  const last=full?c.lastFull:c.last, error=full?c.fullError:c.error, job=full&&c.fullJob;
+  const label=full?'پشتیبان کامل با عکس':'پشتیبان بدون عکس';
+  const when=full?(c.weekly?'جمعه‌ها · ۰۰:۰۵':'ذخیرهٔ دستی'):(c.nightly?'هر شب · ۰۳:۰۰':'ذخیرهٔ دستی');
+  const act=full?'bkCloudFull':'bkCloud';
+  return `<div class="bkCloudRow"><div class="bkFast"><div><b>${label}</b><small>${ic(full?'cal':'clock')} ${when}</small></div>
+    ${job?bkCloudProgress(job):bkBtn(act,'','btn bkgo sm','bkCloud','ذخیره', 'ذخیرهٔ '+label+' در دراپ‌باکس',!!c.fullJob)}</div>
+    ${job?'<div class="bkdNote bkContinue">با بستن برنامه، ذخیره روی سرور ادامه دارد.</div>':''}
+    ${error?`<div class="bkdNote err" role="alert">${ic('alert')} ${esc(error)}</div>`:''}
+    ${last?`<div class="bkdNote">${ic('check')} آخرین ذخیره ${bkCloudTime(last.at)} · ${fsz(last.size)}</div>`:''}</div>`;
+}
 function bkDestH(c,at){
   const auth=c.renewal||c;
   if(auth.url&&auth.expiresIn!=null)auth.validUntil??=Date.now()+auth.expiresIn;
   const active=!!c.path;
   const local=BK?.dir?.name;
   const path=active?(c.path==='/'?'پوشهٔ اصلی':`<bdi dir="ltr">${bkPathView(c.path)}</bdi>`):c.connected?'انتخاب پوشه':c.url?(c.automatic?'ادامهٔ ورود به دراپ‌باکس':'ادامه با کد دراپ‌باکس'):local?`این دستگاه · <bdi>${esc(local)}</bdi>`:'اتصال به دراپ‌باکس';
+  if(active)return `<div class="bk9f b bkdCard bkPair">
+    ${bkCloudRow(c,false)}${bkCloudRow(c,true)}
+    <div class="bkdRow"><button class="bkdGo" data-act="bkDest" ${c.fullJob?'disabled':''}><i>${ic('bkFolder')}</i><span>دراپ‌باکس · مسیر مشترک<small>${path}</small></span>${ic('chev')}</button>
+    <button class="bkdLocal" data-act="bkData" aria-label="دانلود بدون عکس روی دستگاه" title="${esc(local||'دانلود بدون عکس')}"><span class="bkl">${ic('down')}</span></button></div>
+    </div>`;
   return `<div class="bk9f b bkdCard">
     <div class="bkFast"><div><b>پشتیبان بدون عکس</b><small>همهٔ حساب‌ها، سندها و اطلاعات</small>
-    ${!active&&at?`<small>آخرین دانلود ${bkCloudTime(at)}</small>`:''}</div>
-    ${active?bkBtn('bkCloud','','btn bkgo sm','bkCloud','ذخیرهٔ ابری'):bkBtn('bkData','','btn bkgo sm','down','دانلود سریع')}</div>
-    <div class="bkdRow"><button class="bkdGo" data-act="bkDest"><i>${ic('bkFolder')}</i><span>${active?'دراپ‌باکس'+(c.nightly?' · هر شب':''):'مسیر ذخیره‌سازی'}<small>${path}</small></span>${ic('chev')}</button>
-    ${active?`<button class="bkdLocal" data-act="bkData" aria-label="دانلود روی دستگاه" title="${esc(local||'دانلود روی دستگاه')}"><span class="bkl">${ic('down')}</span></button>`:''}</div>
-    ${c.error?`<div class="bkdNote err" role="alert">${esc(c.error)}</div>`:c.last?`<div class="bkdNote">${ic('check')} آخرین ذخیرهٔ ابری ${bkCloudTime(c.last.at)} · ${fsz(c.last.size)}</div>`:''}
+    ${at?`<small>آخرین دانلود ${bkCloudTime(at)}</small>`:''}</div>
+    ${bkBtn('bkData','','btn bkgo sm','down','دانلود سریع')}</div>
+    <div class="bkdRow"><button class="bkdGo" data-act="bkDest"><i>${ic('bkFolder')}</i><span>مسیر ذخیره‌سازی<small>${path}</small></span>${ic('chev')}</button></div>
     </div>`}
 const bkDbCall=(action,body={})=>api('/api/backup/dropbox',{action,revision:BK?.dropbox?.revision,...body});
 // v134.0 خواسته صاحب اپ، مجوز در مرورگر خود کاربر و انتخاب پوشه از درون پشتیبان‌ها
@@ -103,8 +124,10 @@ function bkCloudSheet(c,setup=false){
         ${bkDbAct('new','x','انصراف')}</div><small>با تأیید، این پوشه ساخته و انتخاب می‌شود.</small></div>
       <div class="dbxList" id="bkFolders" aria-label="پوشه‌های دراپ‌باکس"></div>
       ${!c.path?`<button type="button" class="dbxQuick" data-act="bkDb" data-do="suggest" hidden>${ic('bkFolder')}<span>انتخاب پوشهٔ پیشنهادی<bdi dir="ltr">/Motalla/Backups</bdi></span>${ic('chev')}</button>`:''}
-      <label class="bkdSwitch">${ic('clock')}<span>ذخیرهٔ خودکار هر شب<small>نسخهٔ بدون عکس · ساعت ۳ بامداد تهران</small></span>
-        <input type="checkbox" role="switch" id="bkNight" ${c.nightly?'checked':''}></label>`;
+      <label class="bkdSwitch">${ic('clock')}<span>بدون عکس · هر شب<small>ساعت ۰۳:۰۰ به وقت تهران</small></span>
+        <input type="checkbox" role="switch" id="bkNight" ${c.nightly?'checked':''}></label>
+      <label class="bkdSwitch">${ic('cal')}<span>کامل با عکس · هر هفته<small>بامداد جمعه، ساعت ۰۰:۰۵ به وقت تهران</small></span>
+        <input type="checkbox" role="switch" id="bkWeekly" ${c.weekly?'checked':''}></label>`;
   }else h=needsKey?bkDbSetup(setup):bkDbLogin(c);
   sheet(`<div id="bkDestSheet" class="bkdSheet dbx${c.connected?'':' dbAuth'}"><div class="sh-h">${back}<b>${title}</b>${cta}<button class="x" data-act="close" aria-label="بستن">${ic('x')}</button></div>
     ${h}<div class="bkdWarn" id="bkCloudMsg" role="status"></div>${!setup&&!c.renewing?bkDirH():''}</div>`);
@@ -224,11 +247,12 @@ ACT.bkDb=async d=>{
   const create=action==='save'&&!newBox.hidden;
   if(create&&(!newName.value.trim()||/[\\/]/.test(newName.value))){msg.textContent='نام یک پوشه را وارد کن.';newName.focus();return}
   if(action==='save'&&!quick&&!el.dataset.path)return;
+  const schedule=action==='save'?{nightly:$('bkNight').checked,weekly:$('bkWeekly').checked}:{};
   const body=browse?{path:dir,cursor:action==='more'?el.dataset.cursor:null}:
-    quick?{path:'/Motalla/Backups',nightly:$('bkNight').checked}:
+    quick?{path:'/Motalla/Backups',...schedule}:
     action==='start'?{appKey:$('bkKey')?.value.trim()||bkDbClient(c)||undefined,automatic:!manual}:
     action==='connect'?{code:$('bkCode').value.trim()}:
-    action==='save'?{path:create?(path==='/'?'':path)+'/'+newName.value.trim():path,existing:!create,nightly:$('bkNight').checked}:{};
+    action==='save'?{path:create?(path==='/'?'':path)+'/'+newName.value.trim():path,existing:!create,...schedule}:{};
   const session=TOKEN,visible=()=>panel===$('bkDestSheet')&&session===TOKEN&&isAdmin()&&cur==='backups';
   if(action==='connect'){
     if(!body.code)return;
@@ -289,19 +313,44 @@ ACT.bkDb=async d=>{
   }finally{bkDbBusy=false;panel.removeAttribute('aria-busy');if(!browse&&session===TOKEN&&cur==='backups'&&BK?.dropbox!==c&&(action!=='finish'||BK.dropbox.connected))bkIdle()}
 };
 
-ACT.bkCloud=async()=>{
-  if(!isAdmin()||!BK?.dropbox?.path||bkBusy||bkDbBusy)return;
-  const uid=ME.id,revision=BK.dropbox.revision;
-  bkSet('bkCloud','',null,'آماده‌سازی…');
+// v134.6 خواسته صاحب اپ، وضعیت کار سرور بعد از برگشت به صفحه نیز دیده شود.
+let bkFullTimer;
+function bkWatchFull(){
+  clearTimeout(bkFullTimer);
+  if(cur!=='backups'||!isAdmin()||!BK?.dropbox?.fullJob)return;
+  const session=TOKEN,c=BK.dropbox;
+  bkFullTimer=setTimeout(async()=>{
+    if(cur!=='backups'||session!==TOKEN||!isAdmin()||BK?.dropbox!==c)return;
+    try{
+      const current=await api('/api/backup/dropbox');
+      if(cur!=='backups'||session!==TOKEN||!isAdmin()||BK?.dropbox!==c)return;
+      BK.dropbox=current;
+      const meter=document.querySelector('.bkCloudProgress');
+      if(current.fullJob&&meter)meter.outerHTML=bkCloudProgress(current.fullJob);
+      else bkPaint(1);
+    }catch(e){if(e.status===401||e.status===403)return}
+    bkWatchFull();
+  },2000);
+}
+ACT.bkCloud=()=>bkCloudSave(false);
+ACT.bkCloudFull=()=>bkCloudSave(true);
+async function bkCloudSave(full){
+  if(!isAdmin()||!BK?.dropbox?.path||BK.dropbox.fullJob||bkBusy||bkDbBusy)return;
+  const session=TOKEN,revision=BK.dropbox.revision,act=full?'bkCloudFull':'bkCloud';
+  bkSet(act,'',null,'آماده‌سازی…');
   try{
-    await bkSyncPending('bkCloud');
-    if(!isAdmin()||ME.id!==uid)return;
-    bkSet('bkCloud','',null,'ارسال…');
-    const res=await bkDbCall('upload',{revision});
-    if(BK&&isAdmin()&&ME.id===uid){BK.dropbox=res;toast('در دراپ‌باکس ذخیره شد ✓')}
-  }catch(e){if(BK?.dropbox&&isAdmin()&&ME.id===uid){BK.dropbox.error=e.message;toast(e.message,true)}}
+    await bkSyncPending(act);
+    if(!isAdmin()||TOKEN!==session)return;
+    bkSet(act,'',null,'ارسال…');
+    const res=await bkDbCall(full?'uploadFull':'upload',{revision});
+    if(BK&&isAdmin()&&TOKEN===session){
+      BK.dropbox=res;
+      if(full)bkWatchFull();
+      else toast('در دراپ‌باکس ذخیره شد ✓');
+    }
+  }catch(e){if(BK?.dropbox&&isAdmin()&&TOKEN===session){BK.dropbox[full?'fullError':'error']=e.message;toast(e.message,true)}}
   finally{bkIdle()}
-};
+}
 
 // v133.7 خواسته صاحب اپ، مرورگرهای سازگار می‌توانند پوشهٔ این دستگاه را برای دریافت‌های بعدی نگه دارند.
 const bkCanPick=()=>isAdmin()&&kvOk()&&typeof window.showDirectoryPicker==='function';

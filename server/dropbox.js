@@ -6,6 +6,15 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const hash = data => crypto.createHash('sha256').update(data).digest();
 const nonce = () => crypto.randomBytes(32).toString('base64url');
+// v134.6 خواسته صاحب اپ، بامداد جمعه ۰۰:۰۵ به وقت تهران، مستقل از پشتیبان هر شب.
+const iranOffset = 3.5 * 3600e3;
+function nextFriday(date) {
+  const d = new Date(date.getTime() + iranOffset);
+  d.setUTCDate(d.getUTCDate() + (5 - d.getUTCDay() + 7) % 7);
+  d.setUTCHours(0, 5, 0, 0);
+  const next = d.getTime() - iranOffset;
+  return next > date.getTime() ? next : next + 7 * 86400000;
+}
 const scopes = 'account_info.read files.metadata.read files.content.write';
 const api = 'https://api.dropboxapi.com';
 // v134.0 خواسته صاحب اپ، بازگشت مستقیم به مطلا بدون وارد کردن کد روی گوشی.
@@ -63,7 +72,7 @@ function contentHash(bytes) {
 async function request(url, headers, body, allowMissing = false) {
   const stage = url.endsWith('/oauth2/token') ? (body.get('grant_type') === 'refresh_token' ? 'تمدید دسترسی' : 'ورود') :
     url.endsWith('/files/create_folder_v2') ? 'ساخت پوشه' : url.endsWith('/files/get_metadata') ? 'بررسی مسیر' :
-    url.includes('/files/list_folder') ? 'دریافت پوشه‌ها' : url.endsWith('/files/upload') ? 'ارسال پشتیبان' : 'بررسی حساب';
+    url.includes('/files/list_folder') ? 'دریافت پوشه‌ها' : url.includes('/files/upload') ? 'ارسال پشتیبان' : 'بررسی حساب';
   let r, raw;
   try {
     r = await fetch(url, { method: 'POST', headers, body, redirect: 'error', signal: AbortSignal.timeout(Buffer.isBuffer(body) ? 120000 : 20000) });
@@ -73,7 +82,7 @@ async function request(url, headers, body, allowMissing = false) {
   }
   let result;
   try { result = JSON.parse(raw); } catch { /* پاسخ‌های متنی خطای ۴۰۰ */ }
-  if (r.ok && (result || url.endsWith('/auth/token/revoke'))) return result;
+  if (r.ok && (result || url.endsWith('/auth/token/revoke') || url.endsWith('/upload_session/append_v2'))) return result;
   const detail = raw.toLowerCase();
   if (allowMissing && r.status === 409 && (detail.includes('path/not_found') || result?.error?.path?.['.tag']==='not_found')) return null;
   if (/missing_scope|required[ _]scope|permission for this endpoint|does not have.*scope/.test(detail)) {
@@ -92,6 +101,12 @@ async function request(url, headers, body, allowMissing = false) {
     const e=issue('این نام در دراپ‌باکس وجود دارد. فهرست را تازه کنید یا نام دیگری بدهید.',409);
     e.folderConflict=detail.includes('path/conflict/folder') || result?.error?.path?.conflict?.['.tag']==='folder';
     e.fileConflict=/path\/conflict\/file\b/.test(detail) || result?.error?.path?.conflict?.['.tag']==='file';
+    throw e;
+  }
+  // v134.6 خواسته صاحب اپ، اگر پاسخ تکهٔ پذیرفته‌شده نرسید، با فاصلهٔ تأییدشدهٔ دراپ‌باکس ادامه بده.
+  if (r.status === 409 && result?.error?.['.tag'] === 'incorrect_offset') {
+    const e = issue('ترتیب ارسال فایل کامل به هم خورد. دوباره تلاش کنید.',409);
+    e.offset = result.error.correct_offset;
     throw e;
   }
   if (r.status === 403 || detail.includes('scope')) throw issue('دسترسی لازم در دراپ‌باکس فعال نیست. مجوزهای برنامه را بررسی کنید.', 409);
@@ -121,17 +136,67 @@ async function ensureFolder(access, dest) {
   }
   return info.id;
 }
-async function upload(access, dest, bytes) {
-  if (bytes.length > 150000000) throw issue('حجم این نسخه بیش از حد مجاز دراپ‌باکس است. دانلود روی دستگاه را بزنید.');
+// v134.6 خواسته صاحب اپ، مسیر و سیاست جلوگیری از بازنویسی برای هر دو نوع فایل یکی است.
+const commitTo = path => ({ path, mode: 'add', autorename: false, strict_conflict: true, mute: true });
+function contentRequest(access, method, params, bytes) {
   // هدر دراپ‌باکس باید فقط ASCII باشد، از جمله برای پوشه‌های فارسی.
-  const arg = JSON.stringify({ path: dest, mode: 'add', autorename: false, strict_conflict: true, mute: true })
+  const arg = JSON.stringify(params)
     .replace(/[^\x20-\x7e]/g, c => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'));
-  const r = await request('https://content.dropboxapi.com/2/files/upload', {
+  return request('https://content.dropboxapi.com/2/files/' + method, {
     Authorization: 'Bearer ' + access, 'Content-Type': 'application/octet-stream', 'Dropbox-API-Arg': arg
   }, bytes);
-  if (r.size !== bytes.length || r.content_hash !== contentHash(bytes)) throw issue('صحت فایل در دراپ‌باکس تأیید نشد. دوباره تلاش کنید.', 502);
 }
-module.exports = function createDropbox({ db, dir, snapshot, appKey = process.env.DROPBOX_APP_KEY || '' }) {
+function verifyUpload(r, size, digest) {
+  if (r?.size !== size || r.content_hash !== digest) throw issue('صحت فایل در دراپ‌باکس تأیید نشد. دوباره تلاش کنید.', 502);
+}
+async function upload(access, dest, bytes) {
+  if (bytes.length > 150000000) throw issue('حجم این نسخه بیش از حد مجاز دراپ‌باکس است. دانلود روی دستگاه را بزنید.');
+  verifyUpload(await contentRequest(access, 'upload', commitTo(dest), bytes), bytes.length, contentHash(bytes));
+}
+// v134.6 خواسته صاحب اپ، فایل عکس‌دار بزرگ‌تر از سقف ۱۵۰ مگ، در تکه‌های ۴ مگی
+// مستقیم از سرور ارسال می‌شود. دراپ‌باکس پس از تأیید همهٔ تکه‌ها یک فایل می‌سازد.
+async function uploadFull(access, dest, { file, size }, job, guard, checkFolder) {
+  const send = (method, params, bytes = Buffer.alloc(0)) => {
+    guard();
+    return contentRequest(access, 'upload_session/' + method, params, bytes);
+  };
+  const { session_id } = await send('start', { close: false });
+  if (!session_id) throw issue('شروع ارسال فایل کامل تأیید نشد.',502);
+  const cursor = { session_id, offset: 0 }, blocks = crypto.createHash('sha256');
+  Object.assign(job, { phase: 'upload', done: 0, total: size });
+  const reader = await fs.promises.open(file, 'r');
+  try {
+    const buf = Buffer.alloc(4 * 1024 * 1024);
+    while (cursor.offset < size) {
+      const length = Math.min(buf.length, size - cursor.offset);
+      let n = 0;
+      while (n < length) {
+        const { bytesRead } = await reader.read(buf, n, length - n, cursor.offset + n);
+        if (!bytesRead) throw issue('فایل کامل ناقص است. دوباره ذخیره کنید.',502);
+        n += bytesRead;
+      }
+      const chunk = buf.subarray(0, length);
+      blocks.update(hash(chunk));
+      for (let attempt = 0; ; attempt++) {
+        try {
+          await send('append_v2', { cursor, close: false }, chunk);
+          break;
+        } catch (e) {
+          if (attempt && e.offset === cursor.offset + length) break;
+          if (attempt >= 2 || ![429,502].includes(e.status)) throw e;
+          await new Promise(resolve => setTimeout(resolve, 1000 * (attempt + 1)));
+        }
+      }
+      cursor.offset += length;
+      job.done = cursor.offset;
+    }
+  } finally { await reader.close(); }
+  job.phase = 'verify';
+  await checkFolder();
+  const r = await send('finish', { cursor, commit: commitTo(dest) });
+  verifyUpload(r, size, blocks.digest('hex'));
+}
+module.exports = function createDropbox({ db, dir, snapshot, snapshotFull, appKey = process.env.DROPBOX_APP_KEY || '' }) {
   // v133.7 کلید روی دیسک پایدار و بیرون از پایگاه داده و پشتیبان‌ها، توکن رمز شده در meta.
   const file = path.join(dir, '.dropbox-key');
   const get = db.prepare('SELECT v FROM meta WHERE k=?'), set = db.prepare('INSERT OR REPLACE INTO meta(k,v) VALUES(?,?)');
@@ -153,7 +218,16 @@ module.exports = function createDropbox({ db, dir, snapshot, appKey = process.en
   }
   const read = id => JSON.parse(get.get(key(id))?.v || 'null');
   const save = (id, config) => set.run(key(id), JSON.stringify(config));
-  const pending = new Map(), busy = new Set();
+  const pending = new Map(), busy = new Set(), fullJobs = new Map();
+  // v134.6 خواسته صاحب اپ، فقط مسیر قبلیِ یکتایی که ذخیرهٔ موفق داشته است.
+  // اگر چند مسیر وجود دارد مدیر در همان انتخابگر پوشه زمان‌بندی را روشن می‌کند.
+  const existing = admins.all().map(({id}) => ({ id, c:read(id) })).filter(({c})=>c?.path);
+  for (const {id,c} of existing) {
+    if (c.weekly !== undefined) continue;
+    c.weekly = existing.length === 1 && !!c.last;
+    if (c.weekly) c.nextFull = nextFriday(new Date());
+    save(id,c);
+  }
   // v134.0 ورود به یک نشست مدیر وابسته است. تب خارجی فقط پاسخ یک‌بارمصرف را پس می‌دهد.
   const keyName=id=>'dbx_client_'+id;
   // v134.3 خواسته صاحب اپ، روش ورود موفق هر مدیر در اتصال بعدی هم در دسترس باشد.
@@ -183,7 +257,11 @@ module.exports = function createDropbox({ db, dir, snapshot, appKey = process.en
       expiresIn:p?Math.max(0,p.expires-Date.now()):0,
       url:p?.url||'',ready:!!p?.code,denied:!!p?.denied};
     const renewal=p && p.revision===c.revision ? {url:p.url,expiresIn:Math.max(0,p.expires-Date.now())} : undefined;
-    return { connected:true,email:c.email,path:c.path,nightly:c.nightly,last:c.last,error:c.error,revision:c.revision,renewal };
+    // v134.6 خواسته صاحب اپ، وضعیت دو پشتیبان جداست و مسیر یکی است.
+    const fullJob = fullJobs.get(id);
+    const fullError = c.fullPending && !fullJob ? 'ارسال نسخهٔ کامل متوقف شد. دوباره ذخیره کنید.' : c.fullError;
+    return { connected:true,email:c.email,path:c.path,nightly:c.nightly,last:c.last,error:c.error,revision:c.revision,renewal,
+      fullJob, fullError, lastFull:c.lastFull, weekly:!!c.weekly };
   }
   function returned(url,res) {
     const state=url.searchParams.get('state'), code=url.searchParams.get('code');
@@ -219,7 +297,7 @@ module.exports = function createDropbox({ db, dir, snapshot, appKey = process.en
     if(!permitted.get(id)||current(id,session)!==p||read(id)?.revision!==previous?.revision||
       !db.prepare('SELECT 1 FROM sessions WHERE token=? AND user_id=? AND expires_at>?').get(session,id,new Date().toISOString()))
       throw issue('نشست تغییر کرده است. دوباره وارد مطلا شوید.',409);
-    const config={ path:null,nightly:false,...previous,client:p.client,email:me.email,accountId:me.account_id,
+    const config={ path:null,nightly:false,weekly:false,...previous,client:p.client,email:me.email,accountId:me.account_id,
       secret:encrypt(id,t.refresh_token),revision:nonce(),error:'' };
     save(id, config);
     remember(id,config,t);
@@ -245,28 +323,35 @@ module.exports = function createDropbox({ db, dir, snapshot, appKey = process.en
     if (reuse) remember(id,c,t);
     return t.access_token;
   }
+  // v134.6 خواسته صاحب اپ، هر دو نسخه به پوشهٔ ثبت‌شدهٔ همان مدیر می‌روند.
+  function guardUpload(id,c) {
+    if (!permitted.get(id) || read(id)?.revision !== c.revision) throw issue('مسیر یا دسترسی مدیر تغییر کرده است.', 409);
+  }
+  async function checkDestination(a,c) {
+    if (!c.folderId) return;
+    const f = await rpc(a, 'files/get_metadata', { path: c.path });
+    if (!f || f.id !== c.folderId) throw issue('پوشه جابه‌جا یا حذف شده است. مسیر را دوباره انتخاب کنید.', 409);
+  }
+  async function saveNamed(c, stamp, uploadAs) {
+    const prefix = c.path === '/' ? '/' : c.path + '/';
+    let filename = stamp + '.json.gz';
+    try { await uploadAs(prefix + filename); }
+    catch (e) {
+      if (!e.fileConflict) throw e;
+      filename = stamp + '-' + crypto.randomBytes(5).toString('hex') + '.json.gz';
+      await uploadAs(prefix + filename);
+    }
+    return filename;
+  }
   async function sendBackup(id, c, day) {
     try {
       const a = await access(id, c);
-      if (c.folderId) {
-        const f = await rpc(a, 'files/get_metadata', { path: c.path });
-        if (!f || f.id !== c.folderId) throw issue('پوشه جابه‌جا یا حذف شده است. مسیر را دوباره انتخاب کنید.', 409);
-      }
+      await checkDestination(a,c);
       const { createdAt, bytes } = await snapshot();
-      // v134.5 پسوند یکتا فقط هنگام تکرار نام، بدون بازنویسی نسخهٔ پیشین
-      const stamp = backupStamp(createdAt), prefix = c.path === '/' ? '/' : c.path + '/';
-      const uploadAs = filename => {
-        if (!permitted.get(id) || read(id)?.revision !== c.revision) throw issue('مسیر یا دسترسی مدیر تغییر کرده است.', 409);
-        return upload(a, prefix + filename, bytes);
-      };
-      let filename = stamp + '.json.gz';
-      try {
-        await uploadAs(filename);
-      } catch (e) {
-        if (!e.fileConflict) throw e;
-        filename = stamp + '-' + crypto.randomBytes(5).toString('hex') + '.json.gz';
-        await uploadAs(filename);
-      }
+      const filename = await saveNamed(c, backupStamp(createdAt), dest => {
+        guardUpload(id,c);
+        return upload(a, dest, bytes);
+      });
       c.last = { name: filename, at: new Date().toISOString(), size: bytes.length };
       c.error = '';
       if (day) c.day = day;
@@ -274,6 +359,36 @@ module.exports = function createDropbox({ db, dir, snapshot, appKey = process.en
       c.error = safeError(e);
       throw e;
     } finally { if (read(id)?.revision === c.revision) save(id, c); }
+  }
+  // v134.6 خواسته صاحب اپ، کار روی سرور ادامه دارد حتی اگر گوشی صفحه را ببندد.
+  async function sendFull(id, c, job, scheduled) {
+    let full;
+    try {
+      const a = await access(id, c);
+      await checkDestination(a,c);
+      guardUpload(id,c);
+      full = await snapshotFull(job);
+      const name = await saveNamed(c, backupStamp(full.createdAt) + '-full', dest =>
+        uploadFull(a, dest, full, job, () => guardUpload(id,c), () => checkDestination(a,c)));
+      c.lastFull = { name, at: new Date().toISOString(), size: full.size };
+      if (scheduled) c.nextFull = nextFriday(scheduled);
+      c.fullError = '';
+    } catch (e) {
+      c.fullError = e.code === 'ENOSPC' ? 'فضای دیسک سرور برای ساخت پشتیبان کامل کافی نیست.' : safeError(e);
+    } finally {
+      if (full) await fs.promises.rm(full.file, {force:true}).catch(() => console.error('Dropbox temporary file cleanup failed'));
+      delete c.fullPending;
+      if (read(id)?.revision === c.revision) save(id,c);
+    }
+  }
+  function startFull(id,c,scheduled) {
+    if (fullJobs.size) throw issue('یک پشتیبان کامل در حال ارسال است. کمی بعد تلاش کنید.',409);
+    const job = { phase: 'prepare', done: 0, total: 0 };
+    c.fullPending = true;
+    c.fullError = '';
+    save(id,c);
+    fullJobs.set(id,job);
+    return sendFull(id,c,job,scheduled).catch(() => console.error('Dropbox backup status unavailable')).finally(() => fullJobs.delete(id));
   }
   async function perform(id, session, body) {
     const c = read(id), action = body?.action;
@@ -327,37 +442,60 @@ module.exports = function createDropbox({ db, dir, snapshot, appKey = process.en
           if (!folderId) throw issue('ساخت پوشه تأیید نشد.',502);
         } else folderId=await ensureFolder(a,dest);
         if(!permitted.get(id)||read(id)?.revision!==c.revision)throw issue('تنظیمات تغییر کرده است.',409);
-        if (c.path !== (dest || '/') || c.folderId !== folderId) delete c.last;
+        if (c.path !== (dest || '/') || c.folderId !== folderId) {
+          delete c.last;
+          delete c.lastFull;
+          delete c.fullPending;
+          delete c.fullError;
+        }
         if (body.nightly === true && !c.nightly) {
           const local = tehran(new Date());
           c.day = +local.slice(11, 13) < 3 ? null : local.slice(0, 10);
         }
+        if (typeof body.weekly === 'boolean' && body.weekly !== c.weekly) {
+          c.weekly = body.weekly;
+          if (c.weekly) c.nextFull = nextFriday(new Date());
+          else delete c.nextFull;
+        }
         Object.assign(c, { path: dest || '/', folderId, nightly: body.nightly === true, revision: nonce(), error: '' });
         save(id, c);
-      } else if (action === 'upload' && c.path) await sendBackup(id, c);
+      } else if (action === 'uploadFull' && c.path) startFull(id,c);
+      else if (action === 'upload' && c.path) await sendBackup(id, c);
       else throw issue('ابتدا مسیر ذخیره را مشخص کنید.');
     }
     return state(id, session);
   }
   async function handle(id, session, body, res, send) {
-    if (busy.has(id)) return send(res, 409, { error: 'یک عملیات دراپ‌باکس در جریان است. کمی بعد تلاش کنید.' });
+    if (busy.has(id) || fullJobs.has(id)) return send(res, 409, { error: 'یک عملیات دراپ‌باکس در جریان است. کمی بعد تلاش کنید.' });
     busy.add(id);
     try { return send(res, 200, await perform(id, session, body)); }
     catch (e) { temporary.delete(id); return send(res, e instanceof DropboxError ? e.status : 502, { error: safeError(e) }); }
     finally { busy.delete(id); }
   }
-  const tehran = date => new Date(date.getTime() + 3.5 * 3600e3).toISOString();
+  const tehran = date => new Date(date.getTime() + iranOffset).toISOString();
   async function tick(date = new Date()) {
     const local = tehran(date), day = local.slice(0, 10);
-    if (+local.slice(11, 13) < 3) return;
     for (const { id } of admins.all()) {
-      if (busy.has(id)) continue;
+      if (busy.has(id) || fullJobs.has(id)) continue;
       const c = read(id);
-      if (!c?.nightly || !c.path || c.day === day) continue;
+      if (!c?.path) continue;
       busy.add(id);
-      try { await sendBackup(id, c, day); } catch { /* خطا در صفحه مدیر می‌ماند و چرخه بعد تکرار می‌کند */ }
-      finally { busy.delete(id); }
+      try {
+        if (c.nightly && +local.slice(11, 13) >= 3 && c.day !== day) {
+          try { await sendBackup(id, c, day); } catch { /* چرخهٔ بعد تکرار می‌کند */ }
+        }
+        // ذخیرهٔ دستی موعد خودکار را عقب نمی‌اندازد. موعد فقط پس از تأیید فایل جلو می‌رود.
+        if (c.weekly && c.nextFull <= +date && !fullJobs.size) await startFull(id,c,date);
+      } finally { busy.delete(id); }
     }
   }
-  return { handle, state, tick, returned, callbackPath };
+  // چرخهٔ نیم‌ساعته در صورت راه‌اندازی مجدد یا خطا، نوبت عقب‌افتاده را جبران می‌کند.
+  function scheduleWeekly() {
+    const now = new Date();
+    setTimeout(() => {
+      scheduleWeekly();
+      tick().catch(() => console.error('Dropbox weekly backup check failed'));
+    }, nextFriday(now) - now.getTime()).unref();
+  }
+  return { handle, state, tick, scheduleWeekly, returned, callbackPath };
 };

@@ -8,10 +8,12 @@ async function loadBk(){
     const [info,dir]=await Promise.all([api('/api/backups'),bkCanPick()?bkDir().catch(()=>null):null]);
     if(session!==TOKEN)return;
     BK={...info,dir};
+    if(info.dropbox?.fullJob)bkWatchFull();
   }catch(e){if(session!==TOKEN)return;if(e.status!==401)bkErr=e.message}
   if(cur==='backups'){const v=$('view'),y=v?v.scrollTop:0;render();if(v)v.scrollTop=y;bkPoll()}}
 /* آخرین دانلود پشتیبان: از هر گوشی که مدیر دانلود کرده باشد (سرور ثبت می‌کند) یا همین گوشی */
-const bkDlAgo=()=>{const t=Math.max(+ls.get('m_bk_dl',0)||0,BK&&BK.lastDl?Date.parse(BK.lastDl)||0:0);return t?Math.floor((Date.now()-t)/864e5):null};
+// v134.6 خواسته صاحب اپ، فقط ذخیرهٔ موفق فایل عکس‌دار هم برای یادآور هفتگی حساب شود.
+const bkDlAgo=()=>{const t=Math.max(+ls.get('m_bk_dl',0)||0,Date.parse(BK?.lastDl)||0,Date.parse(BK?.dropbox?.lastFull?.at)||0);return t?Math.floor((Date.now()-t)/864e5):null};
 // v133.6 خواسته صاحب اپ، دانلود تازهٔ اسناد بدون عکس، جدا از فایل کامل و نسخه‌های شبانه.
 function bkDataH(){
   const at=BK?.lastDataDl;
@@ -29,7 +31,8 @@ function vBackups(){if(!can('bkp'))return '<div class="card empty"><b>دسترس
     <div class="row3 r4"><div><small>اطلاعات</small><b>${fsz(Math.max(0,BK.dbSize-BK.imgBytes-(BK.oldImgBytes||0)-(BK.dbFree||0)))}</b></div><div><small>عکس‌ها (${fmt(BK.imgCount)})</small><b>${fsz(BK.imgBytes)}</b></div><div><small>پشتیبان‌ها</small><b>${fsz(BK.backupsSize+(BK.fullSize||0))}</b></div><div><small>خالی</small><b class="${warn?'r':''}">${BK.total?fsz(BK.free):'—'}</b></div></div>
     ${BK.oldImgBytes>1048576||BK.dbFree>1048576?`<div class="bk9k">${BK.oldImgBytes>1048576?`<span>نسخه قبلی عکس‌های عوض‌شده: <b>${fsz(BK.oldImgBytes)}</b></span>`:''}${BK.dbFree>1048576?`<span>جای خالی داخل پایگاه داده (برای عکس‌های تازه): <b>${fsz(BK.dbFree)}</b></span>`:''}</div>`:''}</div>`;
   if(warn)h+=`<div class="msg warn">دیسک سرور نزدیک به پر شدن است. از پنل لیارا حجم دیسک «data» را بیشتر کنید.</div>`;
-  h+=bkFullH();h+=`<div class="msg ${ago===null||ago>=7?'warn':'ok'}">${ago===null?'برای نگهداری عکس‌ها، هفته‌ای یک بار «دانلود کامل» را بزنید.':ago>=7?'از دانلود کامل '+toFa(ago)+' روز گذشته است. نسخهٔ تازه بگیرید.':'آخرین دانلود کامل '+(ago?toFa(ago)+' روز پیش':'امروز')+' ✓'}</div>`;
+  const complete=BK.dropbox?.path?'پشتیبان کامل':'دانلود کامل';
+  h+=bkFullH();h+=`<div class="msg ${ago===null||ago>=7?'warn':'ok'}">${ago===null?'برای نگهداری عکس‌ها، هفته‌ای یک بار «'+complete+'» را '+(BK.dropbox?.path?'ذخیره کنید.':'بزنید.'):ago>=7?'از '+complete+' '+toFa(ago)+' روز گذشته است. نسخهٔ تازه بگیرید.':'آخرین '+complete+' '+(ago?toFa(ago)+' روز پیش':'امروز')+' ✓'}</div>`;
   /* v80.9: «دانلود کامل» در سرتیتر، بالا سمت چپ (hdGo در 15zn) */if(isAdmin())h+=`<div class="row" style="margin:0 0 6px">${bkBtn('bkUpPick','','btn sec','undo','بازگردانی از فایل')}</div>`;
   h+=bkDiskH();
   h+=`<div class="sgh" style="margin:14px 6px 6px;font-size:12.5px;font-weight:800;color:var(--mut)">پشتیبان‌های بدون عکس روی سرور · هر شب ساعت ۳، تا ۳۰ نسخه</div>`;
@@ -41,8 +44,8 @@ function vBackups(){if(!can('bkp'))return '<div class="card empty"><b>دسترس
 /* پیشرفت روی خود دکمه: دکمه به اندازه درصد دریافت پر می‌شود؛ وقتی حجم معلوم نیست (آماده‌سازی روی سرور) یک نوار نرم رفت‌وبرگشت می‌کند */
 let bkBusy=null;
 const bkSel=(a,n)=>`[data-act="${a}"]`+(n?`[data-n="${CSS.escape(n)}"]`:'');
-function bkBtn(a,n,cls,icn,lb){const B=bkBusy&&bkBusy.a===a&&bkBusy.n===n?bkBusy:null;
-  return `<button class="${cls} bkp${B?' busy'+(B.p==null?' ind':''):''}" data-act="${a}"${n?` data-n="${esc(n)}"`:''}${B?' disabled aria-busy="true"':''} style="--p:${B&&B.p!=null?B.p:0}"><i class="bkfill"></i><span class="bkl">${B?'<i class="bkspin"></i><span>'+esc(B.lb)+'</span>':ic(icn)+' '+lb}</span></button>`}
+function bkBtn(a,n,cls,icn,lb,label='',disabled=false){const B=bkBusy&&bkBusy.a===a&&bkBusy.n===n?bkBusy:null;
+  return `<button class="${cls} bkp${B?' busy'+(B.p==null?' ind':''):''}" data-act="${a}"${n?` data-n="${esc(n)}"`:''}${label?` aria-label="${esc(label)}"`:''}${B?' disabled aria-busy="true"':disabled?' disabled':''} style="--p:${B&&B.p!=null?B.p:0}"><i class="bkfill"></i><span class="bkl">${B?'<i class="bkspin"></i><span>'+esc(B.lb)+'</span>':ic(icn)+' '+lb}</span></button>`}
 function bkSet(a,n,p,lb){const first=!bkBusy;bkBusy={a,n,p,lb};const b=document.querySelector(bkSel(a,n));if(!b)return;
   if(first||!b.classList.contains('busy')){b.classList.add('busy');b.disabled=true;b.setAttribute('aria-busy','true');b.querySelector('.bkl').innerHTML='<i class="bkspin"></i><span></span>'}
   b.classList.toggle('ind',p==null);if(p!=null)b.style.setProperty('--p',Math.max(0.02,Math.min(1,p)));const s=b.querySelector('.bkl span');if(s)s.textContent=lb}

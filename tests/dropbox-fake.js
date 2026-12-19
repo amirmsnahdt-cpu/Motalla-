@@ -5,6 +5,16 @@ const digest = value => crypto.createHash('sha256').update(value).digest();
 module.exports = function fakeDropbox() {
   const local = global.fetch, folders = new Map([['/گزارش‌ها', 'id:1'], ['/گزارش‌ها/اسناد', 'id:2'], ['/آرشیو', 'id:3']]);
   const mock = { folders, saved: [], restore() { global.fetch = local; } };
+  // v134.6 خواسته صاحب اپ، بازسازی ارسال چندبخشی و محاسبهٔ مستقل هش دراپ‌باکس
+  const sessions = new Map(), block = 4 * 1024 * 1024;
+  const commit = (meta, body) => {
+    if(meta.mode==='add' && !meta.autorename && mock.saved.some(f=>f.path===meta.path))
+      return Response.json({error_summary:'path/conflict/file/...'},{status:409});
+    mock.saved.push({ ...meta, body });
+    const hashes = [];
+    for (let i=0;i<body.length;i+=block) hashes.push(digest(body.subarray(i,i+block)));
+    return ok({size:body.length,content_hash:mock.corrupt?'bad':digest(Buffer.concat(hashes)).toString('hex')});
+  };
   const ok = data => Response.json(data);
   global.fetch = async (url, opts = {}) => {
     const u = new URL(url);
@@ -28,15 +38,30 @@ module.exports = function fakeDropbox() {
       return Response.json({ error: 'invalid_grant' }, { status: 400 });
     }
     if (headers.Authorization !== 'Bearer synthetic-access') throw Error('bad auth');
-    if (url === 'https://content.dropboxapi.com/2/files/upload') {
+    if (url.startsWith('https://content.dropboxapi.com/2/files/upload')) {
       const arg = headers['Dropbox-API-Arg'];
       if (/[^\x20-\x7e]/.test(arg)) throw Error('non-ASCII header');
       // v134.5 خواسته صاحب اپ، دو نسخه با زمان یکسان نباید روی هم نوشته شوند.
       const meta=JSON.parse(arg);
-      if(meta.mode==='add' && !meta.autorename && mock.saved.some(f=>f.path===meta.path))
-        return Response.json({error_summary:'path/conflict/file/...'},{status:409});
-      mock.saved.push({ ...meta, body });
-      return ok({ size: body.length, content_hash: mock.corrupt ? 'bad' : digest(digest(body)).toString('hex') });
+      if (u.pathname==='/2/files/upload') return commit(meta,body);
+      if (u.pathname==='/2/files/upload_session/start' && !body.length) {
+        const session_id=crypto.randomUUID();
+        sessions.set(session_id,{bytes:0,chunks:[]});
+        return ok({session_id});
+      }
+      const {session_id,offset}=meta.cursor, s=sessions.get(session_id);
+      if (offset!==s.bytes) return Response.json({error:{'.tag':'incorrect_offset',correct_offset:s.bytes}},{status:409});
+      if (u.pathname==='/2/files/upload_session/append_v2' && body.length>0 && body.length<=block) {
+        s.chunks.push(Buffer.from(body)); s.bytes+=body.length;
+        if (mock.onAppend) await mock.onAppend(s.chunks.length);
+        return ok(null);
+      }
+      if (u.pathname==='/2/files/upload_session/finish' && !body.length) {
+        sessions.delete(session_id);
+        mock.chunks=s.chunks.length;
+        return commit(meta.commit,Buffer.concat(s.chunks));
+      }
+      throw Error('unexpected upload route');
     }
     if (u.hostname !== 'api.dropboxapi.com') throw Error('unexpected host');
     const input = JSON.parse(body);

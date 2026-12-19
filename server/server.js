@@ -1282,6 +1282,8 @@ async function handle(req, res) {
       lastDataDl: q.getMeta.get('last_data_download')?.v || null, full: fullPub(),
       // v133.7 خواسته صاحب اپ، مسیر شخصی فقط برای همان مدیر، حتی همکار مجاز به پشتیبان آن را نمی‌بیند.
       dropbox: me.role === 'admin' ? cloudBackup.state(me.id, a.tokenHash) : undefined });
+    // v134.6 خواسته صاحب اپ، وضعیت ارسال فایل عکس‌دار فقط برای مدیر همان اتصال
+    if (p === '/api/backup/dropbox' && req.method === 'GET' && me.role === 'admin') return send(res, 200, cloudBackup.state(me.id, a.tokenHash));
     if (p === '/api/backup/dropbox' && req.method === 'POST' && me.role === 'admin') {
       return cloudBackup.handle(me.id, a.tokenHash, await readBody(req, 16384), res, send);
     }
@@ -1382,19 +1384,21 @@ async function handle(req, res) {
 
 /* ---------- پشتیبان‌گیری خودکار ----------
    هر شب ساعت ۳ بامداد تهران یک نسخه فشرده از همه اطلاعات (بدون عکس‌ها) در data/backups ساخته می‌شود؛
-   ۳۰ نسخه آخر نگه داشته می‌شود. نسخه کامل با عکس‌ها فقط هنگام دانلود ساخته می‌شود. */
+   ۳۰ نسخه آخر نگه داشته می‌شود. فایل کامل با عکس‌ها جدا از این فهرست است. */
 const BK_DIR = path.join(DATA_DIR, 'backups'), BK_KEEP = 30;
 try { fs.mkdirSync(BK_DIR, { recursive: true }); } catch (e) { }
 const tehranDay = (d = new Date()) => new Date(d.getTime() + 3.5 * 3600e3).toISOString().slice(0, 10);
-function backupData() {
+function backupData(source = db) {
   return { app: 'motalla', kind: 'data', created_at: now(), ver: VER,
-    users: db.prepare('SELECT id,username,name,pass,role,perms,active,created_at,last_login FROM users').all(),
-    docs: db.prepare('SELECT coll,id,data,updated_at,updated_by FROM docs WHERE deleted=0').all().map(r => ({ ...r, data: JSON.parse(r.data) })) };
+    users: source.prepare('SELECT id,username,name,pass,role,perms,active,created_at,last_login FROM users').all(),
+    docs: source.prepare('SELECT coll,id,data,updated_at,updated_by FROM docs WHERE deleted=0').all().map(r => ({ ...r, data: JSON.parse(r.data) })) };
 }
 // v133.6 خواسته صاحب اپ، نسخهٔ تازه با قالب پشتیبان شبانه، بدون خواندن جدول عکس‌ها یا اشغال جای نسخه‌های سرور.
 const gzipBackup = require('node:util').promisify(zlib.gzip);
 // v133.7 خواسته صاحب اپ، یک قالب قابل بازگردانی برای دستگاه و دراپ‌باکس.
-const cloudBackup = require('./dropbox')({ db, dir: DATA_DIR, snapshot: makeDataFile });
+const cloudBackup = require('./dropbox')({ db, dir: DATA_DIR, snapshot: makeDataFile, snapshotFull: makeCloudFull });
+// v134.6 خواسته صاحب اپ، تقویم فایل عکس‌دار جدا از چرخهٔ همیشگی پشتیبان داخلی
+cloudBackup.scheduleWeekly();
 async function makeDataFile() {
   const snapshot = backupData();
   // بازگردانی اسناد به رمز نیاز ندارد. هش رمزها در خروجی سریع قرار نمی‌گیرد.
@@ -1414,12 +1418,17 @@ async function downloadDataBackup(res) {
   res.end(file);
 }
 /* v124.5: سر فایل کامل + عکس‌ها یکی‌یکی در یک gzip (هم برای فرستادن مستقیم و هم برای ساختن فایل روی دیسک) */
-async function fullWrite(gz, st, onImg) {
+async function fullWrite(gz, st, onImg, cloudSource) {
   const put = t => new Promise(ok => { if (st.gone) return ok(); if (gz.write(t)) ok(); else gz.once('drain', ok); });
-  const d = backupData(); d.kind = 'full';
+  // v134.6 خواسته صاحب اپ، همان قالب قابل بازگردانی، بدون رمز کاربران در نسخهٔ ابری
+  const source = cloudSource || db, d = backupData(source); d.kind = 'full';
+  if (cloudSource) {
+    for (const user of d.users) delete user.pass;
+    st.createdAt = d.created_at;
+  }
   const head = JSON.stringify(d); await put(head.slice(0, -1) + ',"imgs":[');
   d.docs = null;
-  const sel = db.prepare('SELECT k,data,updated_at FROM imgs WHERE k > ? ORDER BY k LIMIT 25');
+  const sel = source.prepare('SELECT k,data,updated_at FROM imgs WHERE k > ? ORDER BY k LIMIT 25');
   let last = '', first = true;
   for (;;) {
     if (st.gone) return false;
@@ -1429,6 +1438,33 @@ async function fullWrite(gz, st, onImg) {
     await new Promise(r => setImmediate(r));
   }
   await put(']}'); return !st.gone;
+}
+// v134.6 خواسته صاحب اپ، عکس‌ها و اسناد از یک لحظه خوانده شوند. فایل موقت خصوصی
+// مستقل از لینک دانلود است و پس از ارسال یا در شروع بعدی سرور پاک می‌شود.
+for (const name of fs.readdirSync(BK_DIR)) {
+  if (/^dbx-[a-f0-9]{32}\.tmp$/.test(name)) fs.rmSync(path.join(BK_DIR, name), { force: true });
+}
+async function makeCloudFull(job) {
+  const { n, est } = fullEst(), disk = fs.statfsSync(DATA_DIR);
+  if (disk.bavail * disk.bsize - est < 60 * 1048576) throw Object.assign(new Error(), {code:'ENOSPC'});
+  const file = path.join(BK_DIR, 'dbx-' + crypto.randomBytes(16).toString('hex') + '.tmp');
+  const source = new DatabaseSync(path.join(DATA_DIR, 'motalla.db'), { readOnly: true });
+  const gz = zlib.createGzip({ level: zlib.constants.Z_BEST_SPEED }), st = {};
+  const written = require('node:stream/promises').pipeline(gz, fs.createWriteStream(file, { flags: 'wx', mode: 0o600 }));
+  try {
+    source.exec('BEGIN');
+    Object.assign(job, { phase: 'build', done: 0, total: n });
+    await Promise.race([fullWrite(gz, st, () => { job.done++; }, source), written]);
+    gz.end();
+    await written;
+    return { file, createdAt: st.createdAt, size: fs.statSync(file).size };
+  } catch (e) {
+    st.gone = true;
+    gz.destroy();
+    await written.catch(() => {});
+    fs.rmSync(file, { force: true });
+    throw e;
+  } finally { source.close(); }
 }
 async function backupFullStream(res) {
   const gz = zlib.createGzip({ level: 6 }), st = { gone: false };
