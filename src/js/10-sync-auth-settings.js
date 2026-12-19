@@ -147,7 +147,7 @@ async function syncNow(){if(!TOKEN||!SY.boot)return;if(typeof whHeld==='function
       if(!r&&SYNC[c].noDel){delete SY.pend[pk];continue}
       const j=r?sj(r):null;sent[pk]=j;changes.push({coll:c,id,base:SY.pend[pk]===null?null:JSON.parse(SY.pend[pk]),data:r?JSON.parse(j):null})}
     if(changes.length)setSync('busy');
-    let res=await api('/api/sync',{since:SY.since,peerScope:SY.peerScope,changes});try{if(res&&res.me)meUpdate(res.me)}catch(e){}try{if(res&&+res.v>APP_V){if(location.hostname==='raw.githack.com')checkUpdate(false);else updFound(+res.v)}}catch(e){}
+    let res=await api('/api/sync',{since:SY.since,peerScope:SY.peerScope,changes,...(isAdmin()&&!API_BASE?{pushVisible:document.visibilityState==='visible'}:{})});try{if(res&&res.me)meUpdate(res.me)}catch(e){}try{if(res&&+res.v>APP_V){if(location.hostname==='raw.githack.com')checkUpdate(false);else updFound(+res.v)}}catch(e){}
     const rejected=[...(res.rejected||[])];
     applyRemote(res,sent);try{chgNote(res.chg)}catch(e){}try{if(typeof chtCv==='function')chtCv(res.cv)}catch(e){}try{if(typeof atrCv==='function')atrCv(res.ar)}catch(e){}try{if(typeof staffTick==='function')staffTick()}catch(e){}
     while(res.more){res=await api('/api/sync',{since:SY.since,peerScope:SY.peerScope,changes:[]});rejected.push(...(res.rejected||[]));applyRemote(res,{})}
@@ -285,7 +285,8 @@ function loggedIn(r){BK=null;bkErr='';TOKEN=r.token;try{LS.setItem('m_token',TOK
 function startFresh(upload){SY.pend={};SY.since=0;if(upload){for(const c in SYNC)for(const r of SYNC[c].get())if(r&&r.id!=null)SY.pend[c+'|'+r.id]=null}rawSet('m_pend',SY.pend);syncInit();if(upload)for(const k in SY.pend){const c=k.slice(0,k.indexOf('|'));SY.base[c].delete(k.slice(k.indexOf('|')+1))}
   render(true);toast(upload?'در حال انتقال اطلاعات به سرور…':'خوش آمدید '+ME.name);syncNow().then(()=>{if(upload&&!pendN())toast('اطلاعات این گوشی به سرور منتقل شد ✓')})}
 function clearLocal(){KV.hold={};VV={};entries=[];sources=[];batches=[];creds=[];trash=[];audit=[];drafts={};for(const c in SYNC){const S=SYNC[c];rawSet(S.key,S.cache?S.cache():S.get())}SY.pend={};SY.since=0;SY.base={};['m_pend','m_since','m_srv','m_imgq','m_vv'].forEach(k=>{try{LS.removeItem(k)}catch(e){}})}
-function forceLogout(msg){/* v79.2: تغییرهای ارسال‌نشده پیش از پاک شدن نگه داشته می‌شوند (15zj) */try{heldSave()}catch(e){}TOKEN='';ME=null;try{LS.removeItem('m_token');LS.removeItem('m_me')}catch(e){}clearLocal();closeSheet();cur='home';render();showAuth(msg)}
+// v133.9 خواسته صاحب اپ، لغو اعلان هنگام خروج از حساب
+function forceLogout(msg){pnLogout();/* v79.2: تغییرهای ارسال‌نشده پیش از پاک شدن نگه داشته می‌شوند (15zj) */try{heldSave()}catch(e){}TOKEN='';ME=null;try{LS.removeItem('m_token');LS.removeItem('m_me')}catch(e){}clearLocal();closeSheet();cur='home';render();showAuth(msg)}
 /* ---------- حساب کاربری ---------- */
 /* v128.2 خواسته صاحب اپ: مدیر قابل تنظیم و مدیر کل با دسترسی کامل */ const ROLE={staff:'پرسنل',manager:'مدیر',admin:'مدیر کل'};
 const roleHint=r=>r==='admin'?'دسترسی کامل، شامل مدیریت کاربران و بازگردانی پشتیبان':r==='manager'?'مجوزهای مدیر را از فهرست زیر انتخاب کنید':'فقط کارهایی که پایین روشن کنید';
@@ -446,7 +447,7 @@ function vSettings(){const sgi=(act,icn,cls,t,sub,extra,attrs)=>`<button class="
       can('bkp')&&EQT('go','down','پشتیبان','v',' data-n="backups"',bo?['قدیمی','w']:''),
       can('ip')&&EQT('egIp','globe','آی‌پی سرور','v')]);
     const pn=PERMS.filter(x=>can(x[0])).length;
-    h+=grp('حساب من',[!isAdmin()&&EQT('myPerms','shield','دسترسی‌های من','m','',F(pn)+' از '+F(PERMS.length)),EQT('pwSheet','key','تغییر رمز','m'),EQT('lockSheet','padlock','قفل برنامه','m','',lockCfg()?['روشن','k']:'خاموش'),EQT('logout','out','خروج','r')])}
+    h+=grp('حساب من',[isAdmin()&&EQT('pnOpen','bell','اعلان‌ها','v'),!isAdmin()&&EQT('myPerms','shield','دسترسی‌های من','m','',F(pn)+' از '+F(PERMS.length)),EQT('pwSheet','key','تغییر رمز','m'),EQT('lockSheet','padlock','قفل برنامه','m','',lockCfg()?['روشن','k']:'خاموش'),EQT('logout','out','خروج','r')])}
   h+=`<div class="sgh">ظاهر</div><div class="sgr"><div class="thm">${THEMES.map(([k,t,sub,c])=>`<button class="${themePref===k?'on':''}" data-act="setTheme" data-t="${k}" aria-pressed="${themePref===k}">${pv(c)}<span>${t}</span><small>${sub}</small></button>`).join('')}</div>${IOS_SA?`<div class="thn">آیفون رنگ نوار ساعت و باتری را فقط موقع باز شدن برنامه می‌خواند؛ بعد از عوض کردن حالت، برنامه را یک بار کامل ببندید و دوباره باز کنید.</div>`:''}</div>`;
   const isAnd=/MotallaAndroid/.test(navigator.userAgent),oldApk=isAnd&&apkStale();
   if(apkMove&&apkOldKey())h+=`<div class="sgr" style="margin-top:12px;border-color:var(--gold)">${sgi('apkMove','down','g','نصب دوباره اپ اندروید لازم است','یک بار، برای امنیت · اطلاعات پاک نمی‌شود')}</div>`;

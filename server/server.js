@@ -613,6 +613,7 @@ function guardScrap(user,id,before,after){
   return book.stockIssue(accounts,cfg,rows,stockView,kind,pieces)
 }
 function doSync(user, body) {
+  const notices=new Map();
   const access = accountAccess(user);
   // تغییر مجوز، حتی بدون تغییر سند، باید نسخهٔ ذخیره‌شده روی گوشی را هم عوض کند.
   const refresh = Object.hasOwn(body,'peerScope') && body.peerScope !== access.scope;
@@ -662,6 +663,7 @@ function doSync(user, body) {
         if (coll === 'audit') continue;                         // تاریخچه هرگز حذف نمی‌شود
         if (coll === 'custs') q.keepOldDoc.run(coll, id, cur.data, now(), user.name, 'delete');
         q.putDoc.run(coll, id, null, 1, nextVer(), now(), user.name);
+        PUSH.changed(notices,coll,theirs,null,eq);
       } else {
         if (!isObj(ch.data)) continue;
         // Two editors may change different fields, but a stale amount must never silently win.
@@ -694,10 +696,12 @@ function doSync(user, body) {
         logChanges(user, coll, id, theirs, merged, splitIds);
         if (coll === 'custs' && theirs && txGone(theirs, merged).length) q.keepOldDoc.run(coll, id, cur.data, now(), user.name, 'tx-removed');
         q.putDoc.run(coll, id, JSON.stringify(merged), 0, nextVer(), now(), user.name);
+        PUSH.changed(notices,coll,theirs,merged,eq);
       }
       touched.add(coll + '\u0000' + id);
     }
   });
+  PUSH.sync(user,notices);
   let rows, more = false;
   if (since === 0) rows = q.allLive.all().concat(q.recentAudit.all());
   else { rows = q.since.all(since, 5001); if (rows.length > 5000) { more = true; rows = rows.slice(0, 5000); } }
@@ -1004,7 +1008,9 @@ async function labGet(force) {
 
 /* ---------- مسیرها ---------- */
 /* v122.3: ساعت کاری، حضور و غیاب، پیام‌رسان (server/staff.js) */
-const ST = require('./staff')({ db, q, now, send, bad, readBody, pubUser, hasPerm });
+// v133.9 خواسته صاحب اپ، اعلان پس از ثبت موفق تغییرات برای دستگاه‌های فعال مدیر کل.
+const PUSH = require('./push')({db,send,bad,readBody});
+const ST = require('./staff')({ push:PUSH.one, db, q, now, send, bad, readBody, pubUser, hasPerm });
 /* v125.8 ورود با کد پیامکی (server/otp.js) */
 const OT = require('./otp')({ db, q, now, send, bad, readBody, pubUser, newSession, sha, ST, fromPreview, PREVIEW_MSG });
 async function handle(req, res) {
@@ -1081,6 +1087,10 @@ async function handle(req, res) {
   /* v122.3: بیرون از ساعت کاری فقط وضعیت، خروج و ثبت حضور باز است */
   ST.seen(me.id);
   { const oh = ST.offFor(me); if (oh && !ST.OPEN.test(p)) return send(res, 423, { error: ST.offMsg(oh), off: oh }); }
+  if (p === '/api/push') {
+    if (fromPreview(req)) return bad(res,403,'اعلان را در برنامهٔ اصلی فعال کنید');
+    return PUSH.handle(req,res,a);
+  }
   if (p === '/api/hours' || p === '/api/att' || p.startsWith('/api/att/') || p.startsWith('/api/chat/')) { const r = await ST.handle(req, res, p, url, me); if (r !== false) return; }
 
   /* v129.5 خواسته صاحب اپ: فیلم سند خصوصی، جدا از تصاویر مشترک و پشتیبان حساب‌ها */
@@ -1096,6 +1106,7 @@ async function handle(req, res) {
       if (films.prepare('SELECT coalesce(sum(length(body)),0) AS n FROM clips').get().n+bytes.length>512*1048576) return bad(res,507,'فضای فیلم پر است');
       const saved=films.prepare('INSERT OR IGNORE INTO clips VALUES(?,?,?,?,?)').run(key,me.id,Date.now(),type,bytes);
       if (!saved.changes) return bad(res,409,'فیلم تکراری');
+      PUSH.one(me,'photo:add');
       return send(res,200,{ok:true});
     }
     if (req.method==='GET' && hasPerm(me,'hist')) {
@@ -1128,6 +1139,7 @@ async function handle(req, res) {
     if (!name || name.length > 60) return bad(res, 400, 'نام باید بین ۱ تا ۶۰ حرف باشد');
     if (av && !/^[A-Za-z0-9_.:-]{1,120}$/.test(av)) return bad(res, 400, 'عکس نامعتبر است');
     db.prepare('UPDATE users SET name=?, av=? WHERE id=?').run(name, av || null, me.id);
+    if (name!==me.name || (av||null)!==me.av) PUSH.one(me,'user:edit');
     return send(res, 200, { user: pubUser(db.prepare('SELECT * FROM users WHERE id=?').get(me.id)) });
   }
   if (p === '/api/password' && req.method === 'POST') {
@@ -1135,13 +1147,16 @@ async function handle(req, res) {
     if (!checkPass(b.old, me.pass)) return bad(res, 400, 'رمز فعلی اشتباه است');
     if (!validPass(b.password)) return bad(res, 400, 'رمز جدید باید حداقل ۸ کاراکتر باشد');
     db.prepare('UPDATE users SET pass=? WHERE id=?').run(hashPass(b.password), me.id); q.delOtherSessions.run(me.id, a.tokenHash);
-    return send(res, 200, { ok: true });
+    PUSH.one(me,'user:edit'); return send(res, 200, { ok: true });
   }
   if (p === '/api/invoice-number' && req.method === 'POST') {
     if (!CUST_PERMS.some(k=>hasPerm(me,k))) return bad(res,403,'دسترسی سند ندارید');
     return send(res,200,printNumber(me,await readBody(req,2048)));
   }
-  if (p === '/api/sync' && req.method === 'POST') { const b = await readBody(req, 30e6), iw = imgWantL(); return send(res, 200, { ...doSync(me, b), cv: ST.cv(), ar: ST.ar(me), ...(iw ? { iw } : {}) }); }
+  if (p === '/api/sync' && req.method === 'POST') { const b = await readBody(req, 30e6), iw = imgWantL();
+    const result=doSync(me,b);
+    if (me.role==='admin' && typeof b?.pushVisible==='boolean') PUSH.presence(a.tokenHash,b.pushVisible);
+    return send(res, 200, { ...result, cv: ST.cv(), ar: ST.ar(me), ...(iw ? { iw } : {}) }); }
 
   /* v124.5 «کوچک کردن عکس‌های قبلی» (فقط مدیر): گوشی مدیر عکس‌ها را صفحه‌به‌صفحه می‌گیرد، با همان کیفیت خوانا دوباره فشرده می‌کند و
      نسخه کوچک‌تر را می‌فرستد. فقط وقتی جایگزین می‌شود که عکس از لحظه خواندن عوض نشده باشد و واقعاً کوچک‌تر باشد؛ نسخه قبلی نگه داشته
@@ -1198,12 +1213,15 @@ async function handle(req, res) {
       if (me.role !== 'admin' && !th && !imgQuota(me.id, b.data.length)) return bad(res, 429, 'سقف عکس امروز برای حساب شما پر شده؛ فردا دوباره یا از مدیر بخواهید');
       tx(() => { if (old && !th) q.keepOldImg.run(now(), me.name, k); q.putImg.run(k, b.data, now()); if (old && !th) q.delImg.run(k + '.t'); });
       IMG_WANT.delete(k);
+      // v133.9 عکس خصوصی گفتگو همراه پیام فقط به اعضای آن اعلام می‌شود.
+      if (!th && !/^c[ma]:/.test(k)) PUSH.one(me,old?'photo:edit':'photo:add');
       return send(res, 200, { ok: true });
     }
     if (req.method === 'DELETE') {
       if (!q.getImg.get(k)) return send(res, 200, { ok: true });
       if (!mayChange) return bad(res, 403, 'حذف عکس برای حساب شما مجاز نیست');
       tx(() => { q.keepOldImg.run(now(), me.name, k); q.delImg.run(k); if (!/\.t$/.test(k)) q.delImg.run(k + '.t'); });
+      if (!/\.t$/.test(k) && !/^c[ma]:/.test(k)) PUSH.one(me,'photo:del');
       return send(res, 200, { ok: true });
     }
   }
@@ -1264,7 +1282,11 @@ async function handle(req, res) {
     if (p === '/api/backup/upload' && req.method === 'POST') {
       const id = String(url.searchParams.get('id') || ''); if (!UP_RE.test(id)) return bad(res, 400, 'درخواست نامعتبر');
       const part = upPath(id, '.part');
-      if (url.searchParams.get('restore') === '1') return send(res, 200, { ok: true, ...(await restoreUpload(id, me.name)) });
+      if (url.searchParams.get('restore') === '1') {
+        const result=await restoreUpload(id, me.name);
+        PUSH.one(me,'other:edit');
+        return send(res,200,{ok:true,...result});
+      }
       if (url.searchParams.get('done') === '1') {
         if (!fs.existsSync(part)) return bad(res, 404, 'فایل کامل نرسید؛ دوباره انتخاب کنید');
         const js = upPath(id, '.json'); let bk;
@@ -1294,7 +1316,7 @@ async function handle(req, res) {
       res.writeHead(200, { 'Content-Type': 'application/gzip', 'Content-Disposition': 'attachment; filename="' + bm[1] + '"', 'Cache-Control': 'no-store' });
       fs.createReadStream(f).pipe(res); return;
     }
-    if (bm && req.method === 'POST' && url.searchParams.get('restore') === '1') { const n = restoreBackup(bm[1], me.name); return send(res, 200, { ok: true, changed: n }); }
+    if (bm && req.method === 'POST' && url.searchParams.get('restore') === '1') { const n = restoreBackup(bm[1], me.name); PUSH.one(me,'other:edit'); return send(res, 200, { ok: true, changed: n }); }
     if (p === '/api/backup/full' && req.method === 'GET') {
       // نسخه کامل با عکس‌ها (فشرده) برای نگهداری بیرون از سرور
       /* v116.7: جریانی (stream) — قبلاً همه عکس‌ها یک‌جا در حافظه یک رشته می‌شد و همزمان فشرده می‌شد؛ با عکس‌های زیاد
@@ -1316,7 +1338,7 @@ async function handle(req, res) {
       if (b.otp && !ph) return bad(res, 400, 'برای ورود با کد پیامکی، شماره موبایل لازم است');
       const r = q.addUser.run(username, name.slice(0, 60), hashPass(b.password), role, now(), JSON.stringify(cleanPerms(b.perms) || DEF_STAFF));
       db.prepare('UPDATE users SET phone=?, otp=? WHERE id=?').run(ph || null, b.otp && ph ? 1 : 0, r.lastInsertRowid);
-      return send(res, 200, { user: pubUser(q.userById.get(r.lastInsertRowid)) });
+      PUSH.one(me,'user:add'); return send(res, 200, { user: pubUser(q.userById.get(r.lastInsertRowid)) });
     }
     const um = p.match(/^\/api\/users\/(\d+)$/);
     if (um) {
@@ -1334,13 +1356,14 @@ async function handle(req, res) {
           /* «دوباره با پیامک وارد شود»: نشست‌ها و اثر انگشت‌های قبلی این همکار باطل می‌شود */
           if (on && b.kick && u.id !== me.id) { q.delUserSessions.run(u.id); q.delUserBioKeys.run(u.id); } }
         if (b.password !== undefined) { if (!validPass(b.password)) return bad(res, 400, 'رمز عبور باید حداقل ۸ کاراکتر باشد'); db.prepare('UPDATE users SET pass=? WHERE id=?').run(hashPass(b.password), u.id); if (u.id !== me.id) { q.delUserSessions.run(u.id); q.delUserBioKeys.run(u.id); } }
+        if (b.kick || !eq(u,q.userById.get(u.id))) PUSH.one(me,'user:edit');
         return send(res, 200, { user: pubUser(q.userById.get(u.id)) });
       }
       if (req.method === 'DELETE') {
         if (u.id === me.id) return bad(res, 400, 'نمی‌توانید حساب خودتان را حذف کنید');
         if (u.role === 'admin' && admins <= 1) return bad(res, 400, 'حداقل یک مدیر کل لازم است');
         db.prepare('DELETE FROM users WHERE id=?').run(u.id);
-        return send(res, 200, { ok: true });
+        PUSH.one(me,'user:del'); return send(res, 200, { ok: true });
       }
     }
   }

@@ -86,7 +86,8 @@ ACT.tlChkAll=()=>{const L=(cur==='audit'&&histTab==='ev'?hsFilt(hsRange()).filte
 ACT.tlF=d=>{tlF=d.f;histOpen=new Set();const v=$('view');render();if(v)v.scrollTop=0};
 /* ---- اعلان فعالیت تازه همکاران ---- */
 const tlNtOk=()=>typeof Notification!=='undefined'&&Notification.permission==='granted';
-const tlNtBtn=()=>typeof Notification==='undefined'?'':tlNtOk()?`<span class="tlnb on">${ic('check')} اعلان روی گوشی روشن است</span>`:`<button class="tlnb" data-act="tlNtOn">${ic('bell')} روشن کردن اعلان روی گوشی</button>`;
+// v133.9 خواسته صاحب اپ، مدیر کل از تنظیمات اعلان گوشی استفاده می‌کند
+const tlNtBtn=()=>isAdmin()?`<button class="tlnb" data-act="pnOpen">${ic('bell')} تنظیم اعلان‌ها</button>`:typeof Notification==='undefined'?'':tlNtOk()?`<span class="tlnb on">${ic('check')} اعلان روی گوشی روشن است</span>`:`<button class="tlnb" data-act="tlNtOn">${ic('bell')} روشن کردن اعلان روی گوشی</button>`;
 ACT.tlNtOn=async()=>{try{const p=await Notification.requestPermission();toast(p==='granted'?'اعلان روشن شد ✓':'اجازه اعلان داده نشد',p!=='granted');render()}catch(e){toast('این مرورگر اعلان را پشتیبانی نمی‌کند',true)}};
 /* v118.6 (صاحب اپ: «نوتیفیکیشن‌ها فضای زیادی می‌گیرد و کار با نرم‌افزار را مختل می‌کند»): همه اعلان‌های بالای صفحه یک «قرص» کوچک یک‌خطی است
    (ntPill): خودش لمس نمی‌گیرد (pointer-events:none) پس هیچ دکمه‌ای را نمی‌پوشاند؛ اگر جای خالی زیرش زده شود همان کار اعلان (رفتن به تاریخچه/جزئیات) انجام می‌شود.
@@ -104,7 +105,7 @@ document.addEventListener('click',e=>{const B=$('ntp');if(!B||!B._tap)return;con
   if(e.target&&e.target.closest&&e.target.closest('button,a,input,select,textarea,label,[data-act],[role="button"]'))return;const f=B._tap;ntHide(B,1);try{f()}catch(x){}},true);
 function tlNotify(L){if(typeof secOk==='function'&&!secOk('x:hAll'))return;L=L.filter(x=>x&&x.ts&&x.type!=='acc'&&x.user!==who());if(!L.length)return;const x=L[0],[,lab,ico,col]=TLK(x);
   /* اعلان سیستم وقتی برنامه جلوی چشم نیست (مثل قبل) */
-  if(tlNtOk()&&document.visibilityState!=='visible'){const title=L.length>1?toFa(L.length)+' فعالیت تازه':(x.summary||lab),body=L.length>1?L.slice(0,3).map(z=>z.summary).join('، '):(x.user||'')+(x.detail?' · '+String(x.detail).split(' | ')[0]:''),o={body,tag:'motalla-'+x.id,icon:'icon-192.png'};(navigator.serviceWorker&&navigator.serviceWorker.ready?navigator.serviceWorker.ready.then(r=>r.showNotification(title,o)):Promise.reject()).catch(()=>{try{new Notification(title,o)}catch(e){}})}
+  if(!isAdmin()&&tlNtOk()&&document.visibilityState!=='visible'){const title=L.length>1?toFa(L.length)+' فعالیت تازه':(x.summary||lab),body=L.length>1?L.slice(0,3).map(z=>z.summary).join('، '):(x.user||'')+(x.detail?' · '+String(x.detail).split(' | ')[0]:''),o={body,tag:'motalla-'+x.id,icon:'icon-192.png'};(navigator.serviceWorker&&navigator.serviceWorker.ready?navigator.serviceWorker.ready.then(r=>r.showNotification(title,o)):Promise.reject()).catch(()=>{try{new Notification(title,o)}catch(e){}})}
   if(!tlBnOn()||cur==='audit')return;
   const now=Date.now();tlNotify.n=(tlNotify.n||0)+L.length;if(now-(tlNotify.at||0)<15000)return;const n=tlNotify.n;tlNotify.n=0;tlNotify.at=now;
   ntPill({ico,col,t:n>1?toFa(n)+' کار تازه از همکاران':((x.user?String(x.user).split(' ')[0]+': ':'')+(x.summary||lab)),ms:2600,tap:()=>{if(cur!=='audit'){histTab='ev';go('audit')}}})}

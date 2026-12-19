@@ -13,7 +13,8 @@ const isNum = v => typeof v === 'number' && Number.isFinite(v);
 const toInt = v => { const n = Number(v); return Number.isInteger(n) && n > 0 ? n : 0; };
 const jp = (s, d) => { try { const v = JSON.parse(s); return v == null ? d : v; } catch (e) { return d; } };
 
-module.exports = function staff({ db, q, now, send, bad, readBody, pubUser, hasPerm }) {
+// v133.9 خواسته صاحب اپ، خبر تغییرهای پرسنل و پیام پس از ثبت روی سرور
+module.exports = function staff({ push=()=>{}, db, q, now, send, bad, readBody, pubUser, hasPerm }) {
   const may = (u, k) => !!u && (u.role === 'admin' || (hasPerm ? hasPerm(u, k) : false));
   db.exec(`
 CREATE TABLE IF NOT EXISTS att(n INTEGER PRIMARY KEY AUTOINCREMENT, uid INTEGER NOT NULL, name TEXT, kind TEXT NOT NULL, at TEXT NOT NULL, day TEXT NOT NULL,
@@ -212,7 +213,7 @@ CREATE TABLE IF NOT EXISTS chat_reads(chat INTEGER NOT NULL, uid INTEGER NOT NUL
       if (b.tmp && typeof b.tmp === 'object') { const uid = toInt(b.tmp.uid), tu = uid && userOne.get(uid); if (tu) { if (b.tmp.off) delete h.tmp[uid]; else { const c = closedAt(h, Date.now(), tu) || closedAt(h, Date.now()), lim = Date.now() + 24 * 3600e3, u = Date.parse(b.tmp.until || '') || (c ? Date.parse(c.until) : Date.now() + 3 * 3600e3); h.tmp[uid] = Math.min(lim, u); } } }
       for (const k of Object.keys(h.tmp)) if (+h.tmp[k] < Date.now()) delete h.tmp[k];
       const f0 = h.w[0]; setMeta('hours', { on: h.on, w: h.w, tmp: h.tmp, f: f0.f, t: f0.t, d: f0.d });
-      return send(res, 200, { ok: true, h: hOut(h, Date.now()), closed: closedAt(h, Date.now()) });
+      push(me,'other:edit'); return send(res, 200, { ok: true, h: hOut(h, Date.now()), closed: closedAt(h, Date.now()) });
     }
 
     /* ---- حضور و غیاب ---- */
@@ -237,7 +238,7 @@ CREATE TABLE IF NOT EXISTS chat_reads(chat INTEGER NOT NULL, uid INTEGER NOT NUL
       if (kind === 'out' && !(last && last.kind === 'in' && ms - Date.parse(last.at) < 20 * 3600e3)) return bad(res, 409, 'ورودی باز ندارید؛ اول «ثبت ورود» را بزنید');
       const r = qa.add.run(me.id, me.name, kind, new Date(ms).toISOString(), kind === 'out' && last ? last.day : T.d, lat, lng, isNum(acc) ? acc : null, d, 0, null, null, String(req.headers['user-agent'] || '').slice(0, 160));
       if (qa.rqDrop.run(now(), 'ثبت داخل ' + (a.nm || 'مغازه'), me.id).changes) arNext();
-      return send(res, 200, { ok: true, rec: aOut(qa.one.get(r.lastInsertRowid)) });
+      push(me,'att:add'); return send(res, 200, { ok: true, rec: aOut(qa.one.get(r.lastInsertRowid)) });
     }
     /* ---- درخواست اجازه ثبت بیرون از محدوده ---- */
     if (p === '/api/att/req' && req.method === 'POST') {
@@ -252,12 +253,12 @@ CREATE TABLE IF NOT EXISTS chat_reads(chat INTEGER NOT NULL, uid INTEGER NOT NUL
       if (qa.rqCnt.get(me.id, new Date(ms - 864e5).toISOString()).c >= 12) return bad(res, 429, 'امروز درخواست زیادی فرستاده‌اید؛ به مدیر بگویید');
       qa.rqDrop.run(now(), 'درخواست تازه', me.id);
       const r = qa.rqAdd.run(me.id, me.name, kind, new Date(ms).toISOString(), has ? lat : null, has ? lng : null, has && isNum(acc) ? acc : null, d, clean(b.note, 120) || null);
-      arNext(); return send(res, 200, { ok: true, req: rqOut(qa.rqOne.get(r.lastInsertRowid)), arv: ARV });
+      arNext(); push(me,'att:add'); return send(res, 200, { ok: true, req: rqOut(qa.rqOne.get(r.lastInsertRowid)), arv: ARV });
     }
     if (p === '/api/att/req/cancel' && req.method === 'POST') {
       const b = await readBody(req, 1e4), r = qa.rqOne.get(toInt(b.n));
       if (!r || r.uid !== me.id) return bad(res, 404, 'درخواست پیدا نشد'); if (r.st !== 'w') return send(res, 200, { ok: true, req: rqOut(r) });
-      qa.rqSet.run('x', me.name, now(), null, r.n); arNext(); return send(res, 200, { ok: true, req: rqOut(qa.rqOne.get(r.n)), arv: ARV });
+      qa.rqSet.run('x', me.name, now(), null, r.n); arNext(); push(me,'att:del'); return send(res, 200, { ok: true, req: rqOut(qa.rqOne.get(r.n)), arv: ARV });
     }
     if (p === '/api/att/reqs' && req.method === 'GET') {
       if (!attA) return bad(res, 403, 'دسترسی «حضور و غیاب همه» برای حساب شما فعال نیست');
@@ -267,7 +268,7 @@ CREATE TABLE IF NOT EXISTS chat_reads(chat INTEGER NOT NULL, uid INTEGER NOT NUL
       if (!attA) return bad(res, 403, 'دسترسی «حضور و غیاب همه» برای حساب شما فعال نیست');
       const b = await readBody(req, 1e4), r = qa.rqOne.get(toInt(b.n)); if (!r) return bad(res, 404, 'درخواست پیدا نشد');
       if (r.st !== 'w') return bad(res, 409, r.st === 'ok' ? 'این درخواست قبلاً ثبت شده' : r.st === 'no' ? 'این درخواست قبلاً رد شده' : 'این درخواست لغو شده');
-      if (p.endsWith('/no')) { qa.rqSet.run('no', me.name, now(), null, r.n); arNext(); return send(res, 200, { ok: true, req: rqOut(qa.rqOne.get(r.n)), arv: ARV }); }
+      if (p.endsWith('/no')) { qa.rqSet.run('no', me.name, now(), null, r.n); arNext(); push(me,'att:edit'); return send(res, 200, { ok: true, req: rqOut(qa.rqOne.get(r.n)), arv: ARV }); }
       const u = userOne.get(r.uid); if (!u) return bad(res, 404, 'کاربر پیدا نشد'); autoOut(u);
       const ms = Date.now(), why = attFit(u, r.kind, ms);
       if (why) { qa.rqSet.run('x', me.name, now(), null, r.n); arNext(); return bad(res, 409, 'لازم نیست: ' + why); }
@@ -276,7 +277,7 @@ CREATE TABLE IF NOT EXISTS chat_reads(chat INTEGER NOT NULL, uid INTEGER NOT NUL
       const day = r.kind === 'out' && last ? last.day : teh(at).d;
       const w = qa.add.run(u.id, u.name || r.name, r.kind, new Date(at).toISOString(), day, r.lat, r.lng, r.acc, r.dist, 1, me.name, nt.slice(0, 200), null);
       qa.rqSet.run('ok', me.name, now(), Number(w.lastInsertRowid), r.n); arNext();
-      return send(res, 200, { ok: true, req: rqOut(qa.rqOne.get(r.n)), rec: aOut(qa.one.get(w.lastInsertRowid)), arv: ARV });
+      push(me,'att:edit'); return send(res, 200, { ok: true, req: rqOut(qa.rqOne.get(r.n)), rec: aOut(qa.one.get(w.lastInsertRowid)), arv: ARV });
     }
     if (p === '/api/att/cfg' && req.method === 'POST') {
       if (!attA) return bad(res, 403, 'دسترسی «حضور و غیاب همه» برای حساب شما فعال نیست');
@@ -288,7 +289,7 @@ CREATE TABLE IF NOT EXISTS chat_reads(chat INTEGER NOT NULL, uid INTEGER NOT NUL
       if (b.ask != null) a.ask = !!b.ask; if (b.must != null) a.must = !!b.must;
       if (a.on && (!isNum(a.lat) || !isNum(a.lng))) return bad(res, 400, 'اول موقعیت مغازه را تعیین کنید');
       setMeta('att', a);
-      return send(res, 200, { ok: true, cfg: aCfg(a) });
+      push(me,'att:edit'); return send(res, 200, { ok: true, cfg: aCfg(a) });
     }
     if (p === '/api/att/list' && req.method === 'GET') {
       if (!attA) return bad(res, 403, 'دسترسی «حضور و غیاب همه» برای حساب شما فعال نیست');
@@ -302,12 +303,12 @@ CREATE TABLE IF NOT EXISTS chat_reads(chat INTEGER NOT NULL, uid INTEGER NOT NUL
       const u = uid && userOne.get(uid); if (!u) return bad(res, 400, 'کاربر پیدا نشد'); if (!kind || !Number.isFinite(ms)) return bad(res, 400, 'زمان یا نوع نادرست است');
       if (ms > Date.now() + 60e3) return bad(res, 400, 'زمان آینده را نمی‌شود ثبت کرد');
       const r = qa.add.run(uid, u.name, kind, new Date(ms).toISOString(), dayOk(b.day) ? b.day : teh(ms).d, null, null, null, null, 1, me.name, clean(b.note, 200) || null, null);
-      return send(res, 200, { ok: true, rec: aOut(qa.one.get(r.lastInsertRowid)) });
+      push(me,'att:add'); return send(res, 200, { ok: true, rec: aOut(qa.one.get(r.lastInsertRowid)) });
     }
     if (p === '/api/att/del' && req.method === 'POST') {
       if (!attA) return bad(res, 403, 'دسترسی «حضور و غیاب همه» برای حساب شما فعال نیست');
       const b = await readBody(req, 1e4), r = qa.one.get(toInt(b.n)); if (!r) return bad(res, 404, 'پیدا نشد');
-      qa.del.run(' [حذف ' + me.name + ' ' + now() + ']', r.n); return send(res, 200, { ok: true });
+      qa.del.run(' [حذف ' + me.name + ' ' + now() + ']', r.n); push(me,'att:del'); return send(res, 200, { ok: true });
     }
 
     /* ---- پیام‌رسان ---- */
@@ -346,19 +347,21 @@ CREATE TABLE IF NOT EXISTS chat_reads(chat INTEGER NOT NULL, uid INTEGER NOT NUL
       let reply = toInt(b.reply) || null; if (reply) { const r = qc.msg.get(reply); if (!r || r.chat !== c.id) reply = null; }
       const v = cvNext(), r = qc.msgAdd.run(c.id, me.id, now(), text || null, img, reply, null, cid, v); qc.touch.run(now(), v, c.id);
       qc.readSet.run(c.id, me.id, Number(r.lastInsertRowid), v);
-      return send(res, 200, { msg: mOut(qc.msg.get(r.lastInsertRowid)), v: CV });
+      push(me,'chat:add',jp(c.members,[])); return send(res, 200, { msg: mOut(qc.msg.get(r.lastInsertRowid)), v: CV });
     }
     if (p === '/api/chat/edit' && req.method === 'POST') {
       const b = await readBody(req, 2e4), m = qc.msg.get(toInt(b.n)), c = m && get(m.chat);
       if (!m || !c || m.del || m.sys) return bad(res, 404, 'پیام پیدا نشد'); if (m.uid !== me.id) return bad(res, 403, 'فقط پیام خودتان را می‌توانید ویرایش کنید');
       const text = clean(b.text, 4000); if (!text && !m.img) return bad(res, 400, 'پیام خالی است');
       const v = cvNext(); qc.msgEdit.run(text || null, now(), v, m.n); qc.touch.run(c.upd, v, c.id);
+      if ((text||null)!==m.text) push(me,'chat:edit',jp(c.members,[]));
       return send(res, 200, { msg: mOut(qc.msg.get(m.n)), v: CV });
     }
     if (p === '/api/chat/del' && req.method === 'POST') {
       const b = await readBody(req, 1e4), m = qc.msg.get(toInt(b.n)), c = m && get(m.chat);
       if (!m || !c) return bad(res, 404, 'پیام پیدا نشد'); if (m.uid !== me.id && !isAdm(c, me)) return bad(res, 403, 'فقط پیام خودتان را می‌توانید پاک کنید');
       const v = cvNext(); qc.msgDel.run(v, m.n); qc.touch.run(c.upd, v, c.id);
+      if (!m.del) push(me,'chat:del',jp(c.members,[]));
       return send(res, 200, { ok: true, v: CV });
     }
     if (p === '/api/chat/read' && req.method === 'POST') {
@@ -380,7 +383,7 @@ CREATE TABLE IF NOT EXISTS chat_reads(chat INTEGER NOT NULL, uid INTEGER NOT NUL
       const av = b.av && IMG.test(String(b.av)) ? String(b.av) : null;
       const r = qc.add.run(kind, title, clean(b.about, 300) || null, av, me.id, JSON.stringify(mem), JSON.stringify([me.id]), null, now(), now(), cvNext());
       sysMsg(Number(r.lastInsertRowid), me.id, (kind === 'channel' ? 'کانال' : 'گروه') + ' «' + title + '» را ساخت');
-      return send(res, 200, { chat: cOut(qc.one.get(r.lastInsertRowid)), v: CV });
+      push(me,'chat:add',mem); return send(res, 200, { chat: cOut(qc.one.get(r.lastInsertRowid)), v: CV });
     }
     if (p === '/api/chat/upd' && req.method === 'POST') {
       const b = await readBody(req, 2e4), c = get(b.chat); if (!c) return bad(res, 404, 'گفتگو پیدا نشد');
@@ -396,7 +399,7 @@ CREATE TABLE IF NOT EXISTS chat_reads(chat INTEGER NOT NULL, uid INTEGER NOT NUL
       if (added.length) sysMsg(c.id, me.id, added.map(uName).join('، ') + ' را اضافه کرد');
       if (gone.length) sysMsg(c.id, me.id, gone.map(uName).join('، ') + ' را بیرون کرد');
       if (b.title != null && title !== c.title) sysMsg(c.id, me.id, 'نام را «' + title + '» گذاشت');
-      return send(res, 200, { chat: cOut(qc.one.get(c.id)), v: CV });
+      push(me,'chat:edit',mem); return send(res, 200, { chat: cOut(qc.one.get(c.id)), v: CV });
     }
     if (p === '/api/chat/leave' && req.method === 'POST') {
       const b = await readBody(req, 1e4), c = get(b.chat); if (!c) return bad(res, 404, 'گفتگو پیدا نشد');
@@ -405,13 +408,13 @@ CREATE TABLE IF NOT EXISTS chat_reads(chat INTEGER NOT NULL, uid INTEGER NOT NUL
       if (owner === me.id) { owner = adm[0] || mem[0] || null; if (owner && !adm.includes(owner)) adm.push(owner); }
       qc.upd.run(c.title, c.about, c.av, JSON.stringify(mem), JSON.stringify(adm), owner, now(), cvNext(), mem.length ? 0 : 1, c.id);
       if (mem.length) sysMsg(c.id, me.id, 'از ' + (c.kind === 'channel' ? 'کانال' : 'گروه') + ' بیرون رفت');
-      return send(res, 200, { ok: true, v: CV });
+      push(me,'chat:edit',mem); return send(res, 200, { ok: true, v: CV });
     }
     if (p === '/api/chat/rm' && req.method === 'POST') {
       const b = await readBody(req, 1e4), c = get(b.chat); if (!c) return bad(res, 404, 'گفتگو پیدا نشد');
       if (c.kind === 'dm' || !(admin || c.owner === me.id)) return bad(res, 403, 'فقط سازنده ' + (c.kind === 'channel' ? 'کانال' : 'گروه') + ' یا مدیر برنامه می‌تواند پاکش کند');
       qc.upd.run(c.title, c.about, c.av, c.members, c.admins, c.owner, now(), cvNext(), 1, c.id);
-      return send(res, 200, { ok: true, v: CV });
+      push(me,'chat:del',jp(c.members,[])); return send(res, 200, { ok: true, v: CV });
     }
     return bad(res, 404, 'not found');
   }

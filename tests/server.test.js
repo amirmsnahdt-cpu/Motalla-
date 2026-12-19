@@ -1169,3 +1169,118 @@ test('انتقال در همان سند، کنترل تکه و مجوز انبا
   assert.deepEqual(await send(one),[]);
   assert.equal((await send({...one,id:'extra-coin'})).length,1);
 });
+
+// v133.9 خواسته صاحب اپ، فرستندهٔ آزمایشی به سرویس بیرونی متصل نمی‌شود.
+test('اعلان گوشی، مجوز، فیلتر، حریم خصوصی، خروج و تحویل به مرورگر',async t=>{
+  const crypto=require('node:crypto'), receiver=crypto.createECDH('prime256v1');
+  const sub={endpoint:'https://fcm.googleapis.com/fcm/send/mock-device',keys:{
+    p256dh:receiver.generateKeys('base64url'),auth:crypto.randomBytes(16).toString('base64url')}};
+  const calls=[], real=global.fetch;
+  let status=201;
+  t.mock.method(global,'fetch',async(url,options)=>{
+    if(String(url).startsWith(base+'/'))return real(url,options);
+    if(url!==sub.endpoint)throw Error('تماس بیرونی مجاز نیست');
+    calls.push(options);return new Response(null,{status});
+  });
+  const post=(path,body,token=admin)=>api('/api/'+path,{method:'POST',token,body});
+  const phone=(await post('login',{username:'boss',password:'secret123'})).j.token;
+  assert.ok(phone);
+  const push=(action,body={})=>post('push',{action,...body},phone);
+  const info=async()=>(await api('/api/push',{token:phone})).j;
+  assert.equal((await api('/api/push')).status,401);
+  assert.equal((await api('/api/push',{token:staff})).status,403);
+  const {publicKey,prefs:initial}=await info();
+  assert.equal(initial,null);
+  const prefs={groups:['dep','chat','photo'],ops:['add','edit','del'],by:false,own:false};
+  for(const endpoint of ['http://127.0.0.1','https://fcm.googleapis.com.example.org/fcm/send/1','https://fcm.googleapis.com/other']){
+    assert.equal((await push('on',{sub:{...sub,endpoint},prefs})).status,400);
+  }
+  assert.equal((await push('on',{sub,prefs:{...prefs,groups:[]}})).status,400);
+  assert.equal((await post('push',{action:'on',prefs,sub},staff)).status,403);
+  assert.equal((await push('on',{sub,prefs})).status,200);
+  assert.deepEqual((await info()).prefs,prefs);
+  assert.equal((await push('test')).status,200);
+  assert.equal((await push('test')).status,429);
+  // بررسی سازگاری امضای VAPID و محتوای دریافتی با کلید همین مرورگر ساختگی
+  function read(i){
+    const {headers,body,redirect}=calls[i];
+    assert.equal(redirect,'error');
+    assert.equal(headers['Content-Encoding'],'aes128gcm');
+    const [,jwt,key]=/^vapid t=(.+), k=(.+)$/.exec(headers.Authorization);
+    assert.equal(key,publicKey);
+    const raw=Buffer.from(key,'base64url'), [h,p,sig]=jwt.split('.');
+    const pub=crypto.createPublicKey({format:'jwk',key:{kty:'EC',crv:'P-256',
+      x:raw.subarray(1,33).toString('base64url'),y:raw.subarray(33).toString('base64url')}});
+    assert.ok(crypto.verify('sha256',Buffer.from(h+'.'+p),{key:pub,dsaEncoding:'ieee-p1363'},Buffer.from(sig,'base64url')));
+    assert.equal(JSON.parse(Buffer.from(p,'base64url')).aud,'https://fcm.googleapis.com');
+    assert.equal(body.readUInt32BE(16),4096);assert.equal(body[20],65);
+    const salt=body.subarray(0,16),sender=body.subarray(21,86);
+    const ikm=crypto.hkdfSync('sha256',receiver.computeSecret(sender),Buffer.from(sub.keys.auth,'base64url'),
+      Buffer.concat([Buffer.from('WebPush: info\0'),receiver.getPublicKey(),sender]),32);
+    const d=crypto.createDecipheriv('aes-128-gcm',crypto.hkdfSync('sha256',ikm,salt,'Content-Encoding: aes128gcm\0',16),
+      crypto.hkdfSync('sha256',ikm,salt,'Content-Encoding: nonce\0',12));
+    d.setAuthTag(body.subarray(-16));
+    const data=Buffer.concat([d.update(body.subarray(86,-16)),d.final()]);
+    assert.equal(data.at(-1),2);
+    return JSON.parse(data.subarray(0,-1));
+  }
+  assert.equal(read(0).test,true);
+  async function waitFor(n){
+    for(let i=0;i<80&&calls.length<n;i++)await new Promise(r=>setTimeout(r,15));
+    await new Promise(r=>setTimeout(r,45));
+    assert.equal(calls.length,n);
+  }
+  const data={id:'pn-entry',name:'محرمانه',amt:111111,iban:'شماره حساب'};
+  const change=(x,token=staff,prev)=>post('sync',{changes:[{coll:'entries',id:data.id,data:x,base:prev}]},token);
+  assert.deepEqual((await change(data)).j.rejected,[]);
+  await post('sync',{pushVisible:true},phone);
+  await push('away');
+  await waitFor(1);
+  const edited={...data,amt:222222};
+  assert.deepEqual((await change(edited,staff,data)).j.rejected,[]);
+  await waitFor(2);
+  assert.deepEqual(read(1),{by:'',body:'ویرایش واریزی یا تسویه',at:read(1).at});
+  await change(edited);
+  assert.equal((await change(null)).j.rejected.length,1);
+  await change(data,admin,edited);
+  await waitFor(2);
+  const only={...prefs,groups:['doc'],ops:['edit'],by:true,own:true};
+  assert.equal((await push('save',{prefs:only})).status,200);
+  const c={id:'pn-ct',name:'نام محرمانه',txs:[{id:123,type:'inv',date:'2026-03-05',items:[],xr:[],pays:[]}]};
+  const sync=(data,base)=>post('sync',{changes:[{coll:'custs',id:c.id,data,base}]});
+  assert.deepEqual((await sync(c)).j.rejected,[]);
+  await waitFor(2);
+  const v2={...c,txs:[{...c.txs[0],del:true},{...c.txs[0],id:124,edOf:123}]};
+  assert.deepEqual((await sync(v2,c)).j.rejected,[]);
+  await waitFor(3);
+  assert.equal(read(2).body,'ویرایش سند');
+  assert.equal(read(2).by,(await api('/api/me',{token:admin})).j.user.name);
+  await push('save',{prefs});
+  const uid=async token=>(await api('/api/me',{token})).j.user.id;
+  const message=async to=>{
+    const chat=(await post('chat/dm',{uid:await uid(to)},staff)).j.chat;
+    assert.equal((await post('chat/send',{chat:chat.id,text:'متن محرمانه'},staff)).status,200);
+  };
+  assert.equal((await api('/api/img/cm:7:example',{method:'PUT',token:staff,body:{data:IMG}})).status,200);
+  await message(viewer);
+  await waitFor(3);
+  await message(admin);
+  await waitFor(4);
+  assert.equal(read(3).body,'ثبت پیام');
+  const docs=['pn-other-1','pn-other-2'].map(id=>({id,coll:'entries',data:{id,amt:50}}));
+  assert.deepEqual((await post('sync',{changes:docs},staff)).j.rejected,[]);
+  await waitFor(5);
+  assert.equal(read(4).body,'ثبت ۲ واریزی یا تسویه');
+  status=410;
+  await change(edited,staff,data);
+  await waitFor(6);
+  assert.equal((await info()).prefs,null);
+  await push('on',{sub,prefs});
+  await push('off');
+  assert.equal((await info()).prefs,null);
+  await push('on',{sub,prefs});
+  await push('away');
+  await post('logout',{},phone);
+  await change(data,staff,edited);
+  await waitFor(6);
+});

@@ -30,3 +30,27 @@ self.addEventListener('fetch', e => {
   e.respondWith(fetch(r).then(res => { if (res.ok) { const cp = res.clone(); caches.open(CACHE).then(c => c.put(key, cp)); } return res; })
     .catch(() => caches.match(key).then(m => m || caches.match(r, { ignoreSearch: true })).then(m => m || (r.mode === 'navigate' ? caches.match(scope + 'index.html') : Response.error()))));
 });
+
+// v133.9 خواسته صاحب اپ، نمایش اعلان با برنامه بسته و بازگشت بدون کنار زدن قفل یا کار جاری.
+self.addEventListener('push', event => {
+  let msg;
+  try { msg = event.data?.json(); } catch {}
+  const title = 'مطلا' + (msg?.by ? ' · ' + String(msg.by).slice(0,50) : '');
+  event.waitUntil(self.registration.showNotification(title, {
+    body: String(msg?.body || 'فعالیت تازه در مطلا').slice(0,260),
+    dir: 'rtl', lang: 'fa', timestamp: Number(msg?.at) || Date.now(),
+    icon: new URL('icon-192.png', self.registration.scope).href,
+    data: {motallaPush:true}
+  }));
+});
+self.addEventListener('notificationclick', event => {
+  if (!event.notification.data?.motallaPush) return;
+  event.notification.close();
+  event.waitUntil((async () => {
+    const scope = self.registration.scope;
+    const windows = await self.clients.matchAll({type:'window', includeUncontrolled:true});
+    const app = windows.find(w => w.url.startsWith(scope) && 'focus' in w);
+    if (app) return app.focus();
+    return self.clients.openWindow(new URL('index.html',scope).href);
+  })());
+});
