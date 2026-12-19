@@ -1401,7 +1401,8 @@ async function makeDataFile() {
   for (const user of snapshot.users) delete user.pass;
   const stamp = new Date(Date.parse(snapshot.created_at) + 3.5 * 3600e3).toISOString().slice(0, 19).replace('T', '-').replaceAll(':', '');
   const bytes = await gzipBackup(JSON.stringify(snapshot), { level: zlib.constants.Z_BEST_SPEED });
-  return { bytes, name: 'motalla-data-' + stamp + '.json.gz' };
+  // v134.5 خواسته صاحب اپ، نام دراپ‌باکس از زمان ثبت‌شده در فایل ساخته شود.
+  return { bytes, name: 'motalla-data-' + stamp + '.json.gz', createdAt: snapshot.created_at };
 }
 async function downloadDataBackup(res) {
   const { bytes: file, name } = await makeDataFile();

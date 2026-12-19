@@ -238,6 +238,11 @@ test('مسیر پشتیبان بدون عکس در دراپ‌باکس و ذخی
   assert.equal(fake.saved[0].mode, 'add');
   const doc = JSON.parse(require('node:zlib').gunzipSync(fake.saved[0].body));
   assert.equal(doc.kind, 'data');
+  // v134.5 خواسته صاحب اپ، زمان نام نسخهٔ دستی از زمان داخل خود فایل و به وقت تهران است.
+  const iran = new Date(Date.parse(doc.created_at) + 3.5 * 3600e3);
+  const time = iran.toISOString().slice(11,19).replaceAll(':','-');
+  const day = iran.toLocaleDateString('fa-IR-u-nu-latn',{timeZone:'UTC',year:'numeric',month:'2-digit',day:'2-digit'}).replaceAll('/','-');
+  assert.equal(up.j.last.name, day+'_'+time+'.json.gz');
   assert.ok(!doc.imgs && doc.docs.length && !doc.users.some(u => 'pass' in u));
   assert.ok(!JSON.stringify(doc).includes('synthetic-'));
   assert.equal((await action('upload')).status, 200);
@@ -253,7 +258,7 @@ test('مسیر پشتیبان بدون عکس در دراپ‌باکس و ذخی
   assert.equal((await action('upload')).status, 409);
   fake.expired = false;
   const again = require('../server/dropbox')({ db, dir: process.env.DATA_DIR,
-    snapshot: async () => ({ bytes: fake.saved[0].body, name: 'night.json.gz' }) });
+    snapshot: async () => ({ bytes: fake.saved[0].body, createdAt: '2026-03-20T20:30:01.000Z' }) });
   const count = fake.saved.length;
   const date = new Date(Date.now() + 86400000 * 2); date.setUTCHours(1, 0, 0, 0);
   await again.tick(date);
@@ -264,11 +269,16 @@ test('مسیر پشتیبان بدون عکس در دراپ‌باکس و ذخی
   revision = next.j.revision;
   await again.tick(date); await again.tick(date);
   assert.equal(fake.saved.length, count + 1);
-  assert.ok(fake.saved.at(-1).path.startsWith('/آرشیو/'));
+  // v134.5 نیمه‌شب نوروز در تهران و تکرار همان زمان بدون جایگزینی فایل قبلی
+  assert.equal(fake.saved.at(-1).path,'/آرشیو/1405-01-01_00-00-01.json.gz');
+  await again.tick(new Date(+date + 86400000));
+  assert.equal(fake.saved.length,count+2);
+  assert.match(fake.saved.at(-1).path,/^\/آرشیو\/1405-01-01_00-00-01-[a-f0-9]+\.json\.gz$/);
+  assert.equal((await state()).last.name,fake.saved.at(-1).path.split('/').pop());
   assert.equal((await action('disconnect')).j.connected, false);
   assert.ok(fake.revoked);
-  await again.tick(new Date(+date + 86400000));
-  assert.equal(fake.saved.length, count + 1);
+  await again.tick(new Date(+date + 2*86400000));
+  assert.equal(fake.saved.length, count + 2);
   assert.equal((await state()).connected, false);
 });
 

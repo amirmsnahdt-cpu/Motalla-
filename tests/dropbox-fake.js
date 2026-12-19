@@ -31,7 +31,11 @@ module.exports = function fakeDropbox() {
     if (url === 'https://content.dropboxapi.com/2/files/upload') {
       const arg = headers['Dropbox-API-Arg'];
       if (/[^\x20-\x7e]/.test(arg)) throw Error('non-ASCII header');
-      mock.saved.push({ ...JSON.parse(arg), body });
+      // v134.5 خواسته صاحب اپ، دو نسخه با زمان یکسان نباید روی هم نوشته شوند.
+      const meta=JSON.parse(arg);
+      if(meta.mode==='add' && !meta.autorename && mock.saved.some(f=>f.path===meta.path))
+        return Response.json({error_summary:'path/conflict/file/...'},{status:409});
+      mock.saved.push({ ...meta, body });
       return ok({ size: body.length, content_hash: mock.corrupt ? 'bad' : digest(digest(body)).toString('hex') });
     }
     if (u.hostname !== 'api.dropboxapi.com') throw Error('unexpected host');

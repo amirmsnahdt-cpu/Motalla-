@@ -12,6 +12,16 @@ const api = 'https://api.dropboxapi.com';
 // دامنهٔ ثبت‌شده ثابت است تا از Host، پارامتر درخواست یا لینک پیش‌نمایش گرفته نشود.
 const callbackPath='/api/backup/dropbox/return';
 const callback='https://talayemotalla.ir'+callbackPath;
+// v134.5 خواسته صاحب اپ، نام کوتاه با تاریخ شمسی و زمان تهران در ابتدای نام فایل دراپ‌باکس
+const backupClock = new Intl.DateTimeFormat('en-US-u-ca-persian-nu-latn', {
+  timeZone:'Asia/Tehran', year:'numeric', month:'2-digit', day:'2-digit',
+  hour:'2-digit', minute:'2-digit', second:'2-digit', hourCycle:'h23'
+});
+function backupStamp(createdAt) {
+  const parts = backupClock.formatToParts(new Date(createdAt));
+  const {year,month,day,hour,minute,second} = Object.fromEntries(parts.map(p=>[p.type,p.value]));
+  return [year,month,day].join('-') + '_' + [hour,minute,second].join('-');
+}
 class DropboxError extends Error {
   constructor(message, status) { super(message); this.status = status; }
 }
@@ -81,6 +91,7 @@ async function request(url, headers, body, allowMissing = false) {
   if (detail.includes('path/conflict')) {
     const e=issue('این نام در دراپ‌باکس وجود دارد. فهرست را تازه کنید یا نام دیگری بدهید.',409);
     e.folderConflict=detail.includes('path/conflict/folder') || result?.error?.path?.conflict?.['.tag']==='folder';
+    e.fileConflict=/path\/conflict\/file\b/.test(detail) || result?.error?.path?.conflict?.['.tag']==='file';
     throw e;
   }
   if (r.status === 403 || detail.includes('scope')) throw issue('دسترسی لازم در دراپ‌باکس فعال نیست. مجوزهای برنامه را بررسی کنید.', 409);
@@ -241,10 +252,21 @@ module.exports = function createDropbox({ db, dir, snapshot, appKey = process.en
         const f = await rpc(a, 'files/get_metadata', { path: c.path });
         if (!f || f.id !== c.folderId) throw issue('پوشه جابه‌جا یا حذف شده است. مسیر را دوباره انتخاب کنید.', 409);
       }
-      const { name, bytes } = await snapshot();
-      if (!permitted.get(id) || read(id)?.revision !== c.revision) throw issue('مسیر یا دسترسی مدیر تغییر کرده است.', 409);
-      const filename = name.replace('.json.gz', '-' + crypto.randomBytes(5).toString('hex') + '.json.gz');
-      await upload(a, (c.path === '/' ? '' : c.path) + '/' + filename, bytes);
+      const { createdAt, bytes } = await snapshot();
+      // v134.5 پسوند یکتا فقط هنگام تکرار نام، بدون بازنویسی نسخهٔ پیشین
+      const stamp = backupStamp(createdAt), prefix = c.path === '/' ? '/' : c.path + '/';
+      const uploadAs = filename => {
+        if (!permitted.get(id) || read(id)?.revision !== c.revision) throw issue('مسیر یا دسترسی مدیر تغییر کرده است.', 409);
+        return upload(a, prefix + filename, bytes);
+      };
+      let filename = stamp + '.json.gz';
+      try {
+        await uploadAs(filename);
+      } catch (e) {
+        if (!e.fileConflict) throw e;
+        filename = stamp + '-' + crypto.randomBytes(5).toString('hex') + '.json.gz';
+        await uploadAs(filename);
+      }
       c.last = { name: filename, at: new Date().toISOString(), size: bytes.length };
       c.error = '';
       if (day) c.day = day;
