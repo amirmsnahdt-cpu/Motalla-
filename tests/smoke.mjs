@@ -1174,6 +1174,90 @@ try {
       if(bank.pby!==user||bank.pat!==sv.xr[0].pat)throw Error('مشخصات ردیف بانکی');
     } finally {user=actor;sv=before;custs.splice(custs.indexOf(c),1);memoClear()}
   });
+  // v135.1 خواسته صاحب اپ، سند چندنوعی در ویرایش، تغییر فرم، تسویه و همگام‌سازی
+  if (!STYLES) await page.evaluate(async()=>{
+    // پاسخ همگام‌سازی تست قبلی نباید وسط آزمایش حساب‌های موقت را عوض کند.
+    SY.boot=false;
+    for(let i=0;SY.busy&&i<100;i++)await new Promise(r=>setTimeout(r,50));
+    if(SY.busy)throw Error('همگام‌سازی قبلی تمام نشد');
+    window.__wauto=1;warnClose(true);closeSheet();
+    const bank={id:nid++,name:'پست بانک (نمونه)',bank:'سینا',grp:'بانک',txs:[]};
+    const sina={...bank,id:nid++,name:'بانک سینا (نمونه)',txs:[]};
+    custs.push(bank,sina);
+    const c={id:nid++,name:'آزمایش سند',grp:'مشتری',txs:[]};custs.push(c);memoClear();ACT.svNew({cu:c.id,fresh:1});
+    sv.rate=25000000;
+    sv.items=[
+      {k:'النگو',w:2,ay:750,pp:7,cat:'نو',imgs:['item-a']},
+      {k:'گردنبند',w:5,ay:750,pp:8,cat:'نو',imgs:['item-b']},
+      {k:'انگشتر',w:4,ay:750,pp:7,cat:'نو',imgs:['item-c']},
+      {k:'سکه پارسیان',pz:1,cnt:2,w:0.3,ay:750,pp:5,cat:'نو',imgs:['item-d']},
+      {k:'آبشده',ab:1,lab:'نمونه',ang:'۱۲۳',w:3,ay:755,pp:0,cat:'آبشده',imgs:['item-e']}];
+    sv.xr=[
+      {a:'USD',t:'buy',q:22,pg:70000},
+      {a:'امامی',t:'sell',q:2,pg:44000000},
+      {a:'EUR',t:'out',q:5},
+      {a:'نیم',t:'in',q:1},
+      {t:'buy',a:'کالا',nt:'نمونه کالا',dpr:1,q:1,amT:1800000,pg:1800000},
+      {a:'gold',t:'buy',cat:'پارسیان',w:0.15,ay:900,pz:1,cnt:1},
+      {a:'gold',t:'buy',cat:'مرجوعی',w:1.75,ay:750},
+      {a:'gold',t:'buy',cat:'تعویض',w:2,ay:740},
+      {a:'gold',t:'out',cat:'متفرقه',w:2,ay:750},
+      {a:'gold',t:'in',cat:'آبشده',lab:'نمونه',ang:'100',w:3,ay:750},
+      {a:'gold',t:'sell',cat:'قلک',w:5,ay:750,pul:true},
+      {a:'gold',t:'sell',cat:'',w:1,ay:750,pul:true}].map((x,i)=>({...x,imgs:['row-x'+i]}));
+    sv.pays=[
+      {m:'cash',amount:200000},
+      {m:'cash',amount:-35000},
+      {m:'hav',amount:-65000,srcId:100,tn:'555',ds:'تست'},
+      {m:'pos',amount:990000,cuId:bank.id,cuName:bank.name,bk:1},
+      {m:'nm',cuName:'طرف حواله',amount:650000},
+      {m:'chk',ct:'امانی',cdir:'in',amount:0,cv:8000000,cb:'ملت',cn:'123',cd:todayISO(),ck:'ex'}];
+    svKeep();render();
+    const log=[],ok=(b,msg)=>{if(!b)throw Error(msg)};
+    for(const [d,choice,kind,label] of [
+      ['sell','g:pz','it','سکه پارسیان'],['sell','g:abs','ab','آبشده شرطی'],
+      ['buy','g:pz','xr','سکه پارسیان'],['swap','g:misc','xr','متفرقه'],
+      ['ret','','xr','طلای برگشتی'],['in','a:USD','xr','دلار'],['out','a:نیم','xr','نیم سکه']
+    ]){
+      ACT.svItEdit({i:0});ACT.dkD({d});if(choice)ACT.dkF({id:choice});
+      ok(stKind()===kind&&stTag().D[0]===d&&stTag().it===label&&!sv.qa.editRow&&!sv.qa.w,'انتخاب '+d+' '+choice);
+      ACT.qaCancel();
+    }
+    ACT.svItEdit({i:0});sv.qa.st=2;ACT.svXrEdit({i:0});ok(!sv.qa.k&&sv.qa.i==null&&!sv.qa.st&&stTag().D[0]==='buy','خرید');
+    ACT.svPayEdit({i:1});ok(!sv.qa.x&&!sv.qa.k&&stTag().D[0]==='out','پرداخت');ACT.qaCancel();
+    ACT.svItEdit({i:1});const old=sv.items.shift();ACT.qaDel();ok(sv.items[1].k==='انگشتر','حذف اشتباه');sv.qa.w='3';ok(!svFlush()&&sv.items[1].w===4,'ویرایش اشتباه');
+    sv.items.unshift(old);ACT.qaCancel();warnClose(true);
+    const id=(r)=>[r.k,r.t,r.a,r.nt,r.m,!!r.ab,!!r.pz,!!r.pul,r.cat||'',r.ay||0,+(r.w||0),+(r.q||0),r.cnt||0,r.pat,r.pby,r.imgs?.join(),r.ds,r.dpr,r.ck,r.ct,r.cdir,r.cv,r.cn,r.cuId,r.tn||'',r.amount||0];
+    const all=()=>JSON.stringify([sv.items.map(id),sv.xr.map(id),sv.pays.map(id)]);
+    for(const [list,method] of [['items','svItEdit'],['xr','svXrEdit'],['pays','svPayEdit']]){
+      for(let i=0;i<sv[list].length;i++){
+        const was=all(),orig=id(sv[list][i]);ACT[method]({i});
+        if(!svFlush()){log.push(['blocked',list,i,document.querySelector('#toast')?.textContent]);ACT.qaCancel();warnClose(true);continue}
+        if(was!==all())log.push(['changed',list,i,orig,id(sv[list][i])]);
+      }
+    }
+    ok(!pyNew('pos').cuId&&!pyNew('hav').cuId,'انتخاب ناخواسته حساب');
+    ok(bkAvH(bank).includes('Postbank.svg')&&bkAvH(sina).includes('Sina.svg'),'نشان بانک');
+    for(const name of ['پست بانک','پست‌بانک','پستبانک','پست-بانک'])ok(bkNameBank(name+' (نمونه)')==='پست بانک','نام پست بانک');
+    for(const name of BK_PICK)ok(bkNameBank('بانک '+name+' (نمونه)')===name,'تشخیص '+name);
+    ok(!bkNameBank('مهدی'),'نام غیر بانک');
+    ACT.svItEdit({i:0});sv.qa.k='گردنبند';ok(!svFlush()&&sv.items[0].k==='النگو','تغییر بی‌اجازه کالا');ACT.qaCancel();warnClose(true);
+    ACT.svXrEdit({i:1});sv.qa.x.t='buy';ok(!svFlush()&&sv.xr[1].t==='sell','تغییر بی‌اجازه نوع معامله');ACT.qaCancel();warnClose(true);
+    ACT.svXrEdit({i:1});sv.qa.x.q=5;svKeep();sv=JSON.parse(JSON.stringify(sv));svFix();render();ok(svFlush()&&+sv.xr[1].q===5,'بازگشایی فرم ویرایش');
+    const n=sv.xr.length;GTK={w:'f',m:'dl',wt:'1',ay:750,cat:'حذف‌شده'};ok(!gkAddCore()&&sv.xr.length===n,'تبدیل جنس به آبشده');GTK=null;warnClose(true);
+    ACT.svPayEdit({i:0});ACT.stFin();ACT.svItEdit({i:1});await new Promise(r=>setTimeout(r,510));ok(sv.qa.k==='گردنبند'&&sv.qa.i===1,'تأیید با تأخیر');ACT.qaCancel();
+    pvStart({dir:'in',r:'200000',g:'1',xs:[{k:'USD',v:'8'}]});ACT.pvSave();const G=pvGroups(sv.pays,sv.xr).L.at(-1);ok(G&&G.x.length===2&&G.p.length===1,'مانده قبلی');
+    ACT.svPvEdit({i:G.id});ok(svFlush()&&pvGroups(sv.pays,sv.xr).L.length===1,'ویرایش مانده قبلی');
+    ok(svCu()===c,'حساب آزمایشی سند باز '+sv?.cuId+' / '+c.id+' '+custs.includes(c));
+    const before=all(); const err=svMoneyError();const {t}=svCommit();sv=invSv(c,t);const after=all();
+    if(before!==after)log.push('roundtrip');
+    ok(!log.length&&!err,'تغییر ردیف '+JSON.stringify(log)+err);
+    const remote=t.items[1].k;t.items[1].k='تغییر همکار';ok(svConflict(c),'تداخل سند');t.items[1].k=remote;
+    const saved=svCommit().t;sv=invSv(c,saved);ok(all()===after&&saved.edOf===t.id,'ویرایش و بازخوانی سند');
+    sv.xr[0].t='';let refused=false;
+    try{svCommit()}catch(e){refused=e.message.includes('نوع معامله')}
+    ok(refused&&!saved.del&&c.txs.filter(t=>!t.del).length===1,'رد سند ناقص پیش از تغییر سند قبلی');
+  });
   if (STYLES) fs.writeFileSync(STYLES, JSON.stringify(out));
 } catch (e) { fail.push(String(e && e.stack || e)); }
 finally { if (browser) await browser.close(); srv.kill(); fs.rmSync(DATA, { recursive: true, force: true }); }

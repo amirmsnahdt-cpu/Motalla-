@@ -97,9 +97,11 @@ ACT.scDoc=async()=>{const S=SCN;if(!S)return;const w=scNum(S.w);if(!(w>0)){toast
   if(!ayValid(S.ay)){toast('عیار باید عدد صحیح بین ۳۰۰ تا ۱۰۰۰ باشد',true);return}
   if(w>3000){toast('وزن بیش از ۳ کیلو است؛ عدد را بررسی کنید',true);return}
   if(S.wSrc==='ocr'&&!S.wOk){toast('عدد از روی عکس خوانده شده؛ اول آن را با عکس ترازو مقایسه و تأیید کنید',true);const b=document.querySelector('#sheet .scok');if(b){b.scrollIntoView({block:'center',behavior:'smooth'});b.classList.add('nd');setTimeout(()=>b.classList.remove('nd'),900)}return}
-  S.rt0=scRt();let key='';try{const k=newImgKey('xr');if(await imgPut(k,S.img))key=k}catch(_){}
+  // v135.1 خواسته صاحب اپ، اسکن فقط به همان سندی که آن را باز کرده برگردد.
+  const before=docFormGuard();S.rt0=scRt();let key='';try{const k=newImgKey('xr');if(await imgPut(k,S.img))key=k}catch(_){}
+  if(SCN!==S||S.doc&&!before())return;
   const sell=S.job==='sell',kd=S.kd,ph=key?{imgs:[key],img:key}:{},inDoc=S.doc&&cur==='sell'&&!!sv;SCN=null;closeSheet();if(!inDoc)ACT.svNew({fresh:1,...(sell?{}:{dk:'buy'})});
-  setTimeout(()=>{if(cur!=='sell'||!sv)return;sv.qa.d=sell?'sell':'buy';sv.qa.s='';sv.qa.q='';
+  const current=docFormGuard();setTimeout(()=>{if(!current())return;sv.qa.d=sell?'sell':'buy';sv.qa.s='';sv.qa.q='';
     const rt=scNum(S.rt0)||0,rM=rt>0&&sv.rate&&Math.abs(rt-sv.rate)>=1?String(mzOf(rt)):'';if(rt>0&&!sv.rate){sv.rate=rt;sv.mz=mzOf(rt)}
     if(sell){if(kd==='آبشده')ACT.dkF({id:'g:ab'});else ACT.qaK({k:kd});const a=sv.qa;a.w=String(w);if(+S.ay&&+S.ay!==750)a.ay=+S.ay;if(rM){a.mz=rM;a.mzE=rt*MZK}if(kd!=='آبشده'&&kd!=='متفرقه'){a.ajP=S.ajP===''?'':+S.ajP||'';if(S.ajT)a.ajT=S.ajT}a.pp=+S.pp||0;if(+S.amT>0)stItAm(a).set(S.amT);Object.assign(a,ph);svKeep();qaRe()}
     else{if(!sv.rate){const r=+rtRef0()||0;if(r){sv.rate=r;sv.mz=mzOf(r)}}const x=xrNew('buy','gold',{cat:kd,ay:S.ay,fl:'gold',fd:'buy'});x.w=String(w);if(rM){x.mz=rM;x.mzE=rt*MZK}if(+S.amT>0)x.amT=String(Math.round(+S.amT));Object.assign(x,ph);xrStart(x)}
@@ -151,8 +153,8 @@ ACT.scDep=async d=>{const S=SCN;if(!S)return;if(!can('track')){toast('دسترس
   toast(tn?'رسید پیوست شد و پیگیری نوشته شد؛ بررسی و «ذخیره» کنید':'رسید پیوست شد؛ بررسی و «ذخیره» کنید')};
 /* سند دریافت/پرداخت: سند تازه با ردیف آماده (مبلغ، پیگیری، عکس)؛ مشتری و حساب بانک در خود سند */
 ACT.scPay=async d=>{const S=SCN;if(!S)return;const a=Math.round(scNum(S.rc.amount));if(!(a>0)){toast('مبلغ را بزنید',true);return}
-  const m=d.m==='pos'?'pos':'hav',dir=d.dir==='out'?'out':'in',tn=m==='pos'?'':(S.rc.tn||''),key=await scRcpKey('xr'),inDoc=S.doc&&cur==='sell'&&!!sv;SCN=null;closeSheet();if(!inDoc)ACT.svNew({fresh:1});
-  setTimeout(()=>{if(cur!=='sell'||!sv)return;sv.qa.d=dir;sv.qa.s='';sv.qa.q='';const p=pyNew(m,{dir,fl:1,tn,...(key?{imgs:[key],img:key}:{})});p.amount=a;pyStart(p);
+  const m=d.m==='pos'?'pos':'hav',dir=d.dir==='out'?'out':'in',tn=m==='pos'?'':(S.rc.tn||''),before=docFormGuard(),key=await scRcpKey('xr');if(SCN!==S||S.doc&&!before())return;const inDoc=S.doc&&cur==='sell'&&!!sv;SCN=null;closeSheet();if(!inDoc)ACT.svNew({fresh:1});
+  const current=docFormGuard();setTimeout(()=>{if(!current())return;sv.qa.d=dir;sv.qa.s='';sv.qa.q='';const p=pyNew(m,{dir,fl:1,tn,...(key?{imgs:[key],img:key}:{})});p.amount=a;pyStart(p);
     toast(svCu()?'ردیف با مبلغ رسید آماده است؛ حساب بانک را انتخاب و «افزودن» را بزنید':'ردیف با مبلغ رسید آماده است؛ مشتری و حساب بانک را انتخاب کنید')},inDoc?60:160)};
 /* خواندن وزن: موتور هفت‌قطعه‌ای (sgsRead). نتیجه همیشه «برای بررسی» است — کنار عکس و قابل ویرایش */
 async function scScale(img,o){if(typeof sgsRead!=='function')return null;return sgsRead(img,o||{})}

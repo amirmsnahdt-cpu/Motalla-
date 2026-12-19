@@ -82,15 +82,66 @@ const pvDs=(G,pays,xr)=>{const o=[...G.p.map(i=>pays[i]),...G.x.map(i=>xr[i])].f
 const pvPh=(G,pays,xr)=>[...G.p.map(i=>pays[i]),...G.x.map(i=>xr[i])].reduce((K,o)=>K.concat(o?xrPh(o):[]),[]);
 const pvHas=p=>!!(+p.r||parseFloat(p.g)||(p.xs||[]).some(z=>parseFloat(z.v)));
 /* v61.62: ورود مانده قبلی با همان پله‌ها (stHTML، stSteps کلید pv): مبلغ · طلا · مانده‌های اضافه · «+ مانده دیگر» */
-function pvStart(p){qaRead();const d=sv.qa.d||p.dir;sv.qa={...qaBlank(),d,pv:{dir:p.dir,r:p.r||'',g:p.g||'',xs:p.xs||[],gid:p.gid||'',ds:p.ds||'',...(p.imgs&&p.imgs.length?{imgs:p.imgs,img:p.imgs[0]}:{})},st:0,stMax:p.gid?1+(p.xs||[]).length:0};svKeep();stRe();
+// v135.1 خواسته صاحب اپ، جای ردیف به‌تنهایی برای ویرایش یا حذف کافی نیست.
+// تصویر ردیف فقط داخل فرم پیش‌نویس است، در سند ثبت‌شده ذخیره نمی‌شود.
+// پاسخ دیررس دوربین، اسکن و انیمیشن به فرم تازه منتقل نشود.
+function docFormGuard(){
+  const doc=sv,a=doc?.qa,x=a?.x,p=a?.p,d=a?.d,cu=doc?.cuId;
+  return ()=>cur==='sell'&&!!a&&sv===doc&&sv.cuId===cu&&sv.qa===a&&a.x===x&&a.p===p&&a.d===d
+}
+function docRows(kind){return kind==='it'?sv.items:kind==='xr'?sv.xr:kind==='py'?sv.pays:null}
+function docRowSource(kind,i){
+  if(kind==='pv'){
+    const p=sv.pays.filter(z=>z.m==='prev'&&String(z.pv)===i),x=sv.xr.filter(z=>z.cat==='مانده قبلی'&&String(z.pv)===i);
+    return p.length||x.length?JSON.stringify([p,x]):''
+  }
+  return Number.isInteger(i)&&i>=0?JSON.stringify(docRows(kind)?.[i]):''
+}
+// نام و نوع انتخابی فقط در مسیر انتخاب صریح کاربر عوض می‌شوند.
+function docChoice(a){
+  const x=a.x,p=a.p;
+  if(a.pv)return JSON.stringify(['pv',a.pv.dir,a.pv.gid]);
+  if(p)return JSON.stringify(['py',p.m==='dep'?'cust':p.m,p.dir,p.k]);
+  if(x)return JSON.stringify(['xr',x.t,x.a,x.nt,x.cat,!!x.sw,!!x.hv,!!x.pul,!!x.pz]);
+  return a.k?JSON.stringify(['it',a.k,!!a.ab,!!a.pz]):''
+}
+function docRowPin(kind,i){
+  if(i==null||i==='')return;
+  stampDocRows(sv);
+  sv.qa.editRow={kind,i,source:docRowSource(kind,i)}
+}
+function docRowOK(kind,form){
+  const a=sv.qa,pin=a.editRow,i=kind==='pv'?form.gid:form.i;
+  if((!a.choice||a.choice===docChoice(a))&&[a.k,a.x,a.p,a.pv].filter(Boolean).length===1&&(kind==='it'?a.k&&form===a:form===(kind==='pv'?a.pv:kind==='py'?a.p:a.x))){
+    if(!pin&&(i==null||kind==='pv'&&!i))return true;
+    if(pin&&pin.kind===kind&&pin.i===i&&pin.source&&pin.source===docRowSource(kind,i))return true
+  }
+  toast('ردیف تغییر کرده است. ویرایش را ببندید و ردیف را دوباره باز کنید',true);return false
+}
+function docRowRemove(kind,form){
+  if(!form||form.i==null||!docRowOK(kind,form))return;
+  const doc=sv,i=form.i,[row]=docRows(kind).splice(i,1);qaDone();
+  docRowUndo(doc,kind,i,row)
+}
+function docRowUndo(doc,kind,i,row){
+  toast(kind==='it'?'«'+row.k+'» از سند حذف شد':'ردیف حذف شد','','بازگردانی',()=>{
+    if(sv!==doc||cur!=='sell')return;
+    if(kind==='dc'){if(sv.disc)return;sv.disc=row}
+    else docRows(kind).splice(i,0,row);
+    svKeep();svRe()
+  })
+}
+function pvStart(p){qaRead();const d=p.gid?p.dir:sv.qa.d||p.dir;sv.qa={...qaBlank(),d,pv:{dir:p.dir,r:p.r||'',g:p.g||'',xs:p.xs||[],gid:p.gid||'',ds:p.ds||'',...(p.imgs&&p.imgs.length?{imgs:p.imgs,img:p.imgs[0]}:{})},st:0,stMax:p.gid?1+(p.xs||[]).length:0};docRowPin('pv',p.gid);svKeep();stRe();
   const q=$('qa');if(q&&p.gid)q.scrollIntoView({behavior:'smooth',block:'center'})}
 ACT.svPvEdit=d=>{const id=String(d.i),G=pvGroups(sv.pays,sv.xr||[]).L.find(z=>z.id===id);if(!G)return;const p={dir:G.dir,gid:id,r:'',g:'',xs:[]};
+  if(G.p.some(i=>pyTagK(sv.pays[i])!==G.dir)||G.x.some(i=>sv.xr[i].t!==G.dir))return toast('جهت ردیف‌های مانده قبلی یکسان نیست. سند را بررسی کنید',true);
   G.p.forEach(i=>{p.r=String((+p.r||0)+Math.abs(pAmt(sv.pays[i])))});
   G.x.forEach(i=>{const x=sv.xr[i];if(x.a==='gold')p.g=String(Math.round(((parseFloat(p.g)||0)+(parseFloat(x.w)||0))*1000)/1000);else p.xs.push({k:x.a,v:String(x.q||'')})});
   p.imgs=pvPh(G,sv.pays,sv.xr||[]);p.ds=pvDs(G,sv.pays,sv.xr||[]);pvStart(p)};
 function pvDrop(gid){const id=String(gid),pi=[],xi=[];sv.pays.forEach((p,i)=>{if(String(p.pv||'')===id&&p.m==='prev')pi.push([i,p])});(sv.xr||[]).forEach((x,i)=>{if(String(x.pv||'')===id&&x.cat==='مانده قبلی')xi.push([i,x])});
   sv.pays=sv.pays.filter((p,i)=>!pi.some(z=>z[0]===i));sv.xr=(sv.xr||[]).filter((x,i)=>!xi.some(z=>z[0]===i));return{pi,xi}}
-ACT.pvSave=()=>{if($('stI'))stRead();const p=sv.qa.pv;if(!p)return;if(!pvHas(p)){toast('مبلغ یا طلای مانده قبلی را بزنید',true);const I=$('pvR');if(I)I.focus();return}
+ACT.pvSave=()=>{if($('stI'))stRead();const p=sv.qa.pv;if(!p||!docRowOK('pv',p))return;if(!pvHas(p)){toast('مبلغ یا طلای مانده قبلی را بزنید',true);const I=$('pvR');if(I)I.focus();return}
+  if(p.xs.some(z=>parseFloat(z.v)&&!XA[z.k]))return toast('نوع سکه یا ارز مانده قبلی را بررسی کنید',true);
   const gid=p.gid||('p'+Date.now().toString(36)),sg=p.dir==='out'?-1:1;// v133.8 خواسته صاحب اپ، «مانده قبلی» حتی بعد از ویرایش یک ردیف است.
   const prev=p.gid&&pvDrop(p.gid),reg=prev?rowOrigin(prev.pi[0]?.[1]||prev.xi[0]?.[1]):rowOrigin(pyStamp({}));
   if(+p.r)sv.pays.push({...reg,m:'prev',amount:sg*Math.round(+p.r),pv:gid});
@@ -98,8 +149,11 @@ ACT.pvSave=()=>{if($('stI'))stRead();const p=sv.qa.pv;if(!p)return;if(!pvHas(p))
   p.xs.forEach(z=>{if(parseFloat(z.v)&&XA[z.k])sv.xr.push(xrNew(p.dir,z.k,{...reg,cat:'مانده قبلی',pul:true,q:String(parseFloat(z.v)),pv:gid,fd:p.dir}))});
   {const K=xrPh(p),f=sv.pays.find(z=>String(z.pv||'')===gid&&z.m==='prev')||(sv.xr||[]).find(z=>String(z.pv||'')===gid&&z.cat==='مانده قبلی');if(K.length&&f){f.imgs=K;f.img=K[0]}if(p.ds&&f)f.ds=p.ds}
   D6OP.delete('spv'+gid);qaDone();toast(p.gid?'مانده قبلی ذخیره شد':'مانده قبلی به سند اضافه شد')};
-function pvDel(gid){const R=pvDrop(gid);if(sv.qa.pv&&String(sv.qa.pv.gid)===String(gid))sv.qa=qaBlank();svKeep();qaRe();svRe();
-  toast('مانده قبلی حذف شد','','بازگردانی',()=>{R.pi.forEach(([i,o])=>sv.pays.splice(Math.min(i,sv.pays.length),0,o));R.xi.forEach(([i,o])=>sv.xr.splice(Math.min(i,sv.xr.length),0,o));svKeep();svRe()})}
+function pvDel(gid){
+  if(!gid||!docRowSource('pv',String(gid)))return;
+  if(sv.qa.pv&&String(sv.qa.pv.gid)===String(gid)&&!docRowOK('pv',sv.qa.pv))return;
+  const doc=sv,R=pvDrop(gid);if(sv.qa.pv&&String(sv.qa.pv.gid)===String(gid))sv.qa=qaBlank();svKeep();qaRe();svRe();
+  toast('مانده قبلی حذف شد','','بازگردانی',()=>{if(sv!==doc||cur!=='sell'||docRowSource('pv',String(gid)))return;R.pi.forEach(([i,o])=>sv.pays.splice(Math.min(i,sv.pays.length),0,o));R.xi.forEach(([i,o])=>sv.xr.splice(Math.min(i,sv.xr.length),0,o));svKeep();svRe()})}
 ACT.pvDel=d=>pvDel(d.i);
 
 /* ============ v61.62 (خواسته صاحب اپ): آبشده شرطی ============
@@ -218,10 +272,12 @@ function peerInOpts(q,skip){const nq=nzName(toEn(q||''));
   /* با جستجو: بقیه مشتری‌ها هم (بدون طلب)، تا حواله به هر حسابی ممکن باشد */
   const O=nq?CU().filter(c=>String(c.id)!==String(sv.cuId)&&cuSeen(c)&&!A.some(z=>String(z.v)===String(c.id))&&cuHit(c,nq,pDig(q||''))&&!cuDeps(c,skip).length&&!cuDepPend(c)).slice(0,8).map(c=>{const r=cuBal(c).R;return {v:c.id,t:cuName(c),sub:[c.grp||'',c.phone?toFa(c.phone):''].filter(Boolean).join('، ')||'حساب مشتری',amt:r?fmt(Math.abs(r)):'۰',lab:ourLab(r),ico:'user',cls:r<0?'d':'z'}}):[];
   return [...A2.filter(Boolean),...D2,...O]}
-function peerInSet(p,v){const s=String(v||'');if(s[0]==='d'){const x=validated().find(z=>String(z.id)===s.slice(1));if(!x)return;p.m='dep';p.entId=x.id;p.entName=fullName(x);delete p.cuId;delete p.cuName;const r=depLeft(x,p.i);p.amount=Math.min(pyLeft(p)||r,r);return}
-  const c=CU().find(z=>String(z.id)===s);if(!c)return;const f=cuFree(c,p.i),D=cuDeps(c,p.i);
+// v135.1 خواسته صاحب اپ، انتخاب منقضی یا مبهم نباید واریزی دیگری را جایگزین کند.
+function peerInSet(p,v){const s=String(v||'');if(s[0]==='d'){const x=validated().find(z=>String(z.id)===s.slice(1));if(!x||!(depLeft(x,p.i)>0)){toast('واریزی را دوباره انتخاب کنید',true);return false}if(String(p.entId)!==String(x.id))delete p.stlId;p.m='dep';p.entId=x.id;p.entName=fullName(x);delete p.cuId;delete p.cuName;const r=depLeft(x,p.i);p.amount=Math.min(pyLeft(p)||r,r);return}
+  const c=CU().find(z=>String(z.id)===s);if(!c){toast('حساب را دوباره انتخاب کنید',true);return false}const f=cuFree(c,p.i),D=cuDeps(c,p.i);
+  if(!(f>0)&&D.length>1){toast('این حساب چند واریزی دارد. واریزی مورد نظر را از زیر نام حساب انتخاب کنید');return false}
   /* طلب آزاد ندارد ولی واریزی ارسال‌نشده دارد → همان واریزی (یک ردیف = یک طرف؛ بقیه در ردیف بعدی) */
-  if(!(f>0)&&D.length){const [x,l]=D[0];p.m='dep';p.entId=x.id;p.entName=fullName(x);delete p.cuId;delete p.cuName;p.amount=Math.min(pyLeft(p)||l,l);if(D.length>1||D.reduce((a,z)=>a+z[1],0)<pyLeft(p))toast('حواله روی واریزی «'+fullName(x)+'» نشست؛ بقیه را در ردیف بعد بزنید');return}
+  if(!(f>0)&&D.length){const [x,l]=D[0];if(String(p.entId)!==String(x.id))delete p.stlId;p.m='dep';p.entId=x.id;p.entName=fullName(x);delete p.cuId;delete p.cuName;p.amount=Math.min(pyLeft(p)||l,l);if(D.length>1||D.reduce((a,z)=>a+z[1],0)<pyLeft(p))toast('حواله روی واریزی «'+fullName(x)+'» نشست؛ بقیه را در ردیف بعد بزنید');return}
   p.m='cust';p.cuId=c.id;p.cuName=cuName(c);delete p.entId;delete p.entName;delete p.stlId;p.amount=pyLeft(p);pyCuCap(p)}
 
 /* ============ v61.77 (خواسته صاحب اپ): از همان پنل حواله، اطلاعات حساب فروشنده واریزی با «مبلغ همین حواله» کپی یا فرستاده شود ============

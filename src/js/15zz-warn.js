@@ -73,7 +73,7 @@ function xrWarn(x){{const D=xrDupOf(x);if(D){const g=x.a==='gold',q=g?wFmt(D.n)+
 function hdrWarn(){const r=+sv.rate||0;if(!r||sv.edit||typeof glOk!=='function'||!glOk()||!GL||!(+GL.g18>0)||glMin()>20)return null;const d=(r-GL.g18)/GL.g18*100;
   return Math.abs(d)>W_HDR?{kind:'warn',t:'نرخ سند با بازار فرق زیادی دارد',h:'هر گرم ۱۸ در این سند <b>'+fmt(r)+'</b> است؛ قیمت لحظه‌ای بازار <b>'+fmt(GL.g18)+'</b> (<b>'+wPct(d)+'</b> '+(d<0?'کمتر':'بیشتر')+').<small>اگر مظنه را اشتباه زده‌اید همین‌جا اصلاح کنید؛ همه ردیف‌های طلا با این نرخ حساب می‌شوند.</small>'}:null}
 /* اگر ایرادی هست پنجره را نشان می‌دهد و true برمی‌گرداند (ثبت متوقف)؛ «با همین ثبت شود» همان کار را دوباره صدا می‌زند */
-function warnGate(sig,w,again,focus){if(!w||window.__wauto)return false;if(WOK===sig)return false;askWarn({ok:'اصلاح می‌کنم',goT:'با همین ثبت شود',...w,go:w.hard?null:()=>{WOK=sig;again()},focus});return true}
+function warnGate(sig,w,again,focus){if(!w||window.__wauto)return false;if(WOK===sig)return false;const current=cur==='sell'?docFormGuard():null;askWarn({ok:'اصلاح می‌کنم',goT:'با همین ثبت شود',...w,go:w.hard?null:()=>{if(current&&!current())return;WOK=sig;again()},focus});return true}
 /* عددهای پرت یک ردیف (خطای تایپ): عیار، وزن، درصدها */
 function rowSane(o){const ay=+o.ay||0,w=parseFloat(o.w)||0;
   if(o.gold&&ay&&!ayValid(ay))return {hard:1,t:'عیار درست نیست',h:'عیار باید عدد صحیح بین ۳۰۰ و ۱۰۰۰ باشد (مثلاً ۷۵۰ یا ۷۳۵)؛ الان <b class="rd">'+toFa(String(ay))+'</b> زده شده.'};

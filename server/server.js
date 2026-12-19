@@ -612,6 +612,72 @@ function guardScrap(user,id,before,after){
   };
   return book.stockIssue(accounts,cfg,rows,stockView,kind,pieces)
 }
+// v135.1 خواسته صاحب اپ، دو ویرایش از یک نسخهٔ فاکتور نباید دو مانده بسازند.
+// قبل از ثبت واریزی‌ها، شناسهٔ ردیف‌های متعارض و زنجیرهٔ ویرایش محلی را پیدا می‌کنیم.
+function invoiceConflicts(changes,user,access) {
+  const blocked=new Map();
+  const index=rows=>new Map((Array.isArray(rows)?rows:[]).filter(t=>t?.type==='inv'&&t.id!=null).map(t=>[String(t.id),t]));
+  const fields=t=>t&&[!!t.del,t.items,t.xr,t.pays,t.rate,t.mz,t.tax,t.disc,t.gc];
+  for(const ch of changes){
+    if(ch?.coll!=='custs'||!Array.isArray(ch.data?.txs)||ch.id==null)continue;
+    const id=String(ch.id),row=q.getDoc.get('custs',id);
+    if(!row||row.deleted)continue;
+    const remote=JSON.parse(row.data);
+    if(access.blocked(remote)||deny(user,'custs',false,remote,ch.data))continue;
+    if(eq(ch.base?.txs,remote.txs))continue;
+    const base=index(ch.base?.txs),mine=index(ch.data.txs),server=index(remote.txs);
+    const bad=new Set(),children=new Map();
+    for(const [key,t] of mine){
+      const b=base.get(key),r=server.get(key);
+      // ارسال دوبارهٔ همان شناسه پس از قطع شبکه تعارض نیست.
+      if(b||r){
+        // بعد از رزرو چاپ ممکن است نسخهٔ پیشین فقط روی سرور مانده باشد.
+        if(!b&&r&&!r.del&&t.del&&eq(fields({...t,del:false}),fields(r)))continue;
+        if(!eq(fields(b),fields(r))&&!eq(fields(t),fields(b))&&!eq(fields(t),fields(r)))bad.add(key);
+        continue;
+      }
+      if(t.edOf==null)continue;
+      const parent=String(t.edOf),start=base.get(parent),now=server.get(parent);
+      if(!children.has(parent))children.set(parent,[]);
+      children.get(parent).push(key);
+      if(start&&(!now||now.del||!eq(fields(start),fields(now))))bad.add(parent);
+    }
+    for(const [key,t] of base)if(!mine.has(key)&&server.has(key)&&!eq(fields(t),fields(server.get(key))))bad.add(key);
+    // چند بار ویرایش آفلاین هم یک شاخه است، حتی اگر ترتیب آرایه عوض شده باشد.
+    for(const key of bad)for(const child of children.get(key)||[])bad.add(child);
+    if(bad.size)blocked.set(id,bad);
+  }
+  return blocked;
+}
+// فقط دادهٔ همان سند و پیوندهای آن از سرور حفظ می‌شود. سند مستقل همکار در همین حساب قابل ثبت است.
+function keepServerInvoices(blocked,coll,id,base,mine,remote,merged) {
+  if(!blocked.size||!isObj(merged))return false;
+  const linked=ref=>ref&&blocked.get(String(ref.cu))?.has(String(ref.tx));
+  const isAccount=coll==='custs',field=isAccount?'txs':'settles';
+  const own=isAccount?blocked.get(id):undefined;
+  if(!isAccount&&coll!=='entries')return false;
+  const rows=o=>Array.isArray(o?.[field])?o[field]:[];
+  const affected=t=>isAccount?own?.has(String(t?.id))||linked(t?.lk):linked(t?.byInv);
+  const keys=new Set();
+  for(const o of [base,mine,remote])for(const t of rows(o))if(affected(t))keys.add(String(t.id));
+  if(!keys.size&&!own)return false;
+  const keep=t=>keys.has(String(t?.id));
+  if(keys.size){
+    const fromServer=new Map(rows(remote).filter(keep).map(t=>[String(t.id),t]));
+    const out=[];
+    for(const t of rows(merged)){
+      if(!keep(t)){out.push(t);continue}
+      const k=String(t.id);
+      if(fromServer.has(k)){out.push(fromServer.get(k));fromServer.delete(k)}
+    }
+    merged[field]=out.concat([...fromServer.values()]);
+  }
+  if(isAccount&&own)for(const k of ['goldPickup','collectBy']){
+    if(![base,mine,remote].some(o=>own.has(String(o?.[k]?.tx))))continue;
+    if(remote&&Object.hasOwn(remote,k))merged[k]=remote[k];else delete merged[k];
+  }
+  return true;
+}
 function doSync(user, body) {
   const notices=new Map();
   const access = accountAccess(user);
@@ -629,6 +695,7 @@ function doSync(user, body) {
     try { const d = JSON.parse(r.data); if (d && d.splitOf != null) splitIds.add(sv(d.splitOf)); } catch (_) {}
   }
   tx(() => {
+    const conflicts=invoiceConflicts(changes,user,access);
     let usedNumbers, maxNumber = 0;
     function assignNumber(record, previous) {
       const proposed = Number(record.cno), old = Number(previous?.cno);
@@ -676,6 +743,10 @@ function doSync(user, body) {
         }
         const merged = theirs ? merge3(ch.base === undefined ? null : ch.base, ch.data, theirs) : ch.data;
         if (isObj(merged)) merged.id = ch.data.id;
+        if(keepServerInvoices(conflicts,coll,id,ch.base,ch.data,theirs,merged)){
+          rejected.push({coll,id,why:'سند هم‌زمان تغییر کرد. نسخهٔ سرور حفظ شد. سند را از گردش حساب دوباره باز کنید'});
+          touched.add(coll+'\u0000'+id);
+        }
         // v78.8 امنیت: ردیف تازه تاریخچه همیشه به نام همان کسی ثبت می‌شود که فرستاده (کارمند نمی‌تواند به نام همکار فعالیت بسازد)
         // v134.7 خواسته صاحب اپ، شناسهٔ انجام‌دهنده کنار نام همان نشست ثبت می‌شود.
         // این مشخصات متعلق به رویداد است و با ویرایش سند یا همگام‌سازی بعدی عوض نمی‌شود.

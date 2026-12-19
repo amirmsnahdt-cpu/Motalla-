@@ -178,7 +178,10 @@ ACT.bphUse=()=>{if(cur!=='sell'||!sv||!sv.qa)return;const o=bphCur(),gp=gnphFor(
   const key=bphKey(o),ref={k:"row",fin:key};
   sheet(`<div class="gph"><div class="sh-h"><div><b>عکس این ردیف</b><small class="shsub">همان عکسی که موقع ساختن «${esc(gp.k)}» گرفتید</small></div><button class="x" data-act="close" aria-label="بستن">×</button></div>
     <div class="gphi"><img id="gphI" alt=""><span class="scsp"></span></div><div class="gphr"><small>یا عکس دیگری بگیرید</small>${phPair(ref,{multi:false})}</div><button class="xgo" data-act="gphOk">${ic("check")} تأیید و ثبت</button></div>`);
-  imgGet(gp.key).then(v=>{const i=$('gphI');if(i&&v){i.src=v;i.parentElement.classList.add('on')}}).catch(()=>{})};
-ACT.gphOk=async()=>{const o=cur==='sell'&&sv&&sv.qa?bphCur():null,gp=gnphFor(o);if(!gp){closeSheet();return}let v=null;try{v=await imgGet(gp.key)}catch(_){}
+  const i=$('gphI');imgGet(gp.key).then(v=>{if(i?.isConnected&&v){i.src=v;i.parentElement.classList.add('on')}}).catch(()=>{})};
+// v135.1 خواسته صاحب اپ، تأیید عکس از فرم بسته‌شده روی ردیف جدید اجرا نشود.
+ACT.gphOk=async()=>{const current=docFormGuard(),i=$('gphI'),o=cur==='sell'&&sv&&sv.qa?bphCur():null,gp=gnphFor(o);if(!gp){closeSheet();return}let v=null;try{v=await imgGet(gp.key)}catch(_){}
+  if(!current()||!i?.isConnected)return;
   if(!v){toast('عکس کالا پیدا نشد؛ عکس دیگری بگیرید',true);return}const k=newImgKey('xr');if(!(await imgPut(k,v))){toast('حافظه پر است؛ عکس ذخیره نشد',true);return}
-  o.imgs=[...xrPh(o),k];o.img=o.imgs[0];GNPH=null;svKeep();closeSheet();setTimeout(()=>{try{stFinish()}catch(_){}},40)};
+  if(!current()||!i.isConnected||o!==bphCur())return;
+  o.imgs=[...xrPh(o),k];o.img=o.imgs[0];GNPH=null;svKeep();closeSheet();setTimeout(()=>{if(current()&&o===bphCur())stFinish()},40)};

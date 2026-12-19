@@ -93,7 +93,10 @@ ACT.svtOpen=()=>{if(!can('debt')){toast('دسترسی این بخش برای ح�
   if(!sv){const d=ls.get('m_svd',null);if(d&&(d.v===1||d.v===2)&&(svtRows(d)||d.cuId))sv=d;else{const L=svtL().sort((a,b)=>(a.pk||0)-(b.pk||0)),o=L.pop();if(!o)return;svtTake(x=>x.tk===o.tk);sv=o}}
   svFix();svKeep();svtReset();PARENT.sell=['cust','custs','banks','home','bank'].includes(cur)?cur:'custs';go('sell')};
 /* ثبت یک سند کنار گذاشته بی آنکه باز شود */
-function svtCommit(o){const keep=sv;try{sv=JSON.parse(JSON.stringify(o));svFix();if(!svRows())return 1;if(sv.edit&&sv.sig0&&svSig()===sv.sig0)return 1;
+// v135.1 خواسته صاحب اپ، ردیف باز از زبانهٔ دیگر با اطلاعات فرم روی صفحه ثبت نشود.
+function svtCommit(o){const keep=sv;try{sv=JSON.parse(JSON.stringify(o));svFix();
+  if(stKind()){toast('ردیف باز سند «'+svtNm(o)+'» را کامل کنید یا ببندید',true);return 0}
+  if(!svRows())return 1;if(sv.edit&&sv.sig0&&svSig()===sv.sig0)return 1;
   const er=svErr();if(er){toast('سند «'+svtNm(o)+'» ثبت نشد: '+er+' · بازش کنید و کامل کنید',true);return 0}const R=svCommit();toast(invTitle(R.t)+' «'+svtNm(o)+'» ثبت شد','', 'دیدن سند',()=>invOpen(R.c.id,R.t.id));return 2}
   catch(e){toast('ثبت این سند نشد؛ بازش کنید و دوباره امتحان کنید',true);return 0}finally{sv=keep}}
 ACT.svtX=d=>{const o=svtL().find(x=>x.tk===d.k);if(!o)return;const n=svtRows(o),done=()=>{svtTake(x=>x.tk===d.k);render()};

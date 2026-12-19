@@ -292,7 +292,8 @@ document.addEventListener('click',e=>{const b=e.target&&e.target.closest&&e.targ
 document.addEventListener('dblclick',e=>{if(e.target&&e.target.closest&&e.target.closest('.ptm-keys'))e.preventDefault()},true);
 function ckPosGo(){const D=$('posD'),M=$('posM');if(!D||D.classList.contains('run'))return;D.classList.add('run');if(M)M.innerHTML='<span class="ptm-dots"><i></i><i></i><i></i></span>در حال ارتباط با بانک';
   setTimeout(()=>{if(!D.isConnected)return;D.classList.add('ok');if(M)M.innerHTML=`${ic('check')} تراکنش موفق · ${fmt(+CK.amount)}`;try{navigator.vibrate&&navigator.vibrate([12,40,18])}catch(_){}},700);
-  setTimeout(()=>{if(D.isConnected)ACT.ckAdd()},1550)}
+  // v135.1 خواسته صاحب اپ، تأیید با تأخیر متعلق به همان تسویه باشد.
+  const current=docFormGuard(),ck=CK;setTimeout(()=>{if(current()&&CK===ck&&D.isConnected)ACT.ckAdd()},1550)}
 /* ---- v101.3 (خواسته صاحب اپ: «تعویض طلا، تبدیل به طلا، پرداخت طلا و پولی کردن، و تحویل/دریافت طلا و دلار و سکه مثل همان کارتخوان؛
    پنجره به پنجره در صفحه نمایش گزینه‌ها را بخواهد») ----
    یک دستگاه مرحله‌ای (همان بدنه روشن ckDev): بالای صفحه نمایش نوار مرحله‌ها (هر مرحله با مقدارش؛ زدن = برگشت به همان مرحله)، وسط فقط
@@ -431,7 +432,7 @@ ACT.ckM=d=>{ckRead();const m=d.m||'';/* v126.9 امانت نزد مغازه */if
     /* v100.7 (صاحب اپ: «ارز را که می‌خواهم تحویل بدهم قسمت تحویل را نمی‌آورد؛ برای همه باید باشد»): کاشی و زدن مانده آن جنس در نوار پایین سند
        فرم خودش را باز می‌کند (همان دستگاه روشن): تعداد با صفحه‌کلید، پیش‌فرض کل مانده، بعد «تأیید» */
     if(kk==='x'){const tg=CK&&CK.tg;CK={m:'xq:'+k,tg,amount:Math.abs(v),q:'',pre:1};ckRe('ckA');return}
-    closeSheet();setTimeout(()=>xrStart(xrNew(v>0?'sell':'buy',k,{pul:true,q,fl:'one',fd:v>0?'sell':'buy'})),80);return}
+    const current=docFormGuard();closeSheet();setTimeout(()=>current()&&xrStart(xrNew(v>0?'sell':'buy',k,{pul:true,q,fl:'one',fd:v>0?'sell':'buy'})),80);return}
   if(m==='rg'&&!sv.rate){toast('اول مظنه یا نرخ گرم را بالای سند بزنید',true);return}
   const tg=CK&&CK.tg;CK={m,tg,amount:m==='gx'||m==='bfix'?0:ckLeft(),q:'',pg:m==='rg'?sv.rate:'',pre:1,st:0};if(m==='gx'){CK.w='';CK.ay='';CK.gr='';CK.gv=''}if(m==='rg'){CK.amount='';CK.pg='';CK.rw=''}if(m==='pos'||m==='hav'){const L=bkCus().filter(c=>String(c.id)!==String(sv.cuId)),last=ls.get('m_bk_cu',''),s0=L.find(c=>String(c.id)===String(last));CK.srcId=((s0||L[0]||{}).id);if(CK.srcId==null)CK.srcId='';if(m==='hav'&&s0)CK.pk=1}
   if(d.next&&typeof d.next==='object'){
@@ -483,7 +484,12 @@ function ckBackToDoc(){if(ckFin){ckFin=0;svKeep();ckCompleteDoc();return}svKeep(
   /* v116.9: حواله مشتری به مشتری → همان‌جا «پیام به پرداخت‌کننده» (شبا و مبلغ حساب گیرنده) */
   const Y=M&&custs.find(z=>String(z.id)===String(M.py));if(Y)toast(mt,false,'پیام به «'+cuName(Y).replace(/\s*\(.*?\)\s*/g,' ').trim()+'»',()=>M.e!=null?ACT.dpMsg({e:M.e,a:M.a,cu:M.py,no:sv&&sv.edit?sv.edit.no:''}):ACT.cwMsg({py:M.py,rc:M.rc,a:M.a,no:sv&&sv.edit?sv.edit.no:''}));else toast(mt)}
 let CKMSG=null;
-ACT.ckDel=d=>{const L=d.k==='xr'?sv.xr:sv.pays;if(d.k!=='xr'&&L[+d.i]&&L[+d.i].m==='wd'){ACT.svWdRow();return}L.splice(+d.i,1);svKeep();svRe();ckRe()};
+ACT.ckDel=d=>{
+  const L=docRows(d.k),i=+d.i;
+  if(!['xr','py'].includes(d.k)||!Number.isInteger(i)||d.i===''||d.i==null||!L?.[i])return;
+  if(d.k==='py'&&L[i].m==='wd'){ACT.svWdRow();return}
+  L.splice(i,1);svKeep();svRe();ckRe()
+};
 /* «پایان» = ثبت و خروج از سند (همان ثبت خودکار خروج) */
 /* v80.4 رفع باگ: اگر فرم یک روش (حواله، نقد، کارتخوان…) باز و مبلغ پر بود و «پایان و ثبت» زده می‌شد، آن ردیف بی‌صدا دور ریخته
    می‌شد. حالا اول همان ردیف (با همان بررسی‌ها) اضافه می‌شود و بعد سند ثبت؛ اگر چیزی کم باشد پیام می‌دهد و پنجره می‌ماند */
@@ -580,7 +586,7 @@ function ckDocGo(m,tg){if(!sv)return;const g=svBalL().find(z=>z[0]==='g')||['g',
     const D=gr>0?'in':'out',w=Math.abs(gr);f=()=>{ACT.dkD({d:D});sv.qa.gw=w>0?{d:D,w}:null;dkShow();setTimeout(()=>{const h=document.querySelector('.dkbox.open .dksh.kg'),L=h&&(h.closest('.dkl')||h.parentElement);if(h&&L&&L.scrollHeight>L.clientHeight)L.scrollTop+=h.getBoundingClientRect().top-L.getBoundingClientRect().top},60)}}
   else{const D=m==='rg'?(CK&&ckOut()?'sell':'buy'):(gr>0?'sell':'buy'),w=m==='rg'?'':String(Math.abs(gr)||''),am=m==='rg'?Math.round(ckLeft()):0;
     f=()=>{sv.qa.d=D;sv.qa.s='';sv.qa.q='';const x=xrNew(D,'gold',{pul:true,ay:750,fl:'gold',fd:D,cat:''});if(w&&+w>0)x.w=w;if(am>0)x.am=am;xrStart(x)}}
-  const open=$('sheet')&&CK;if(open)closeSheet();CK=null;setTimeout(()=>{if(cur==='sell'&&sv)f()},open?90:0)}
+  const open=$('sheet')&&CK;if(open)closeSheet();CK=null;const current=docFormGuard();setTimeout(()=>{if(current())f()},open?90:0)}
 function gkRe(){if(!GTK||!$('sheet').querySelector('.gkw'))return;$('sheet').innerHTML=gkHTML();gkBind()}
 function gkHTML(){const c=svCu(),r=gkRest(),L=svBalL(),g=L.find(z=>z[0]==='g')||['g',0,0,0],TL={p:'مانده طلای قبلی',d:'طلای این سند',f:'مانده طلای نهایی'}[GTK.w];
   const mini=c?`<div class="ckbl">${[['p','قبلی',1],['d','سند',2],['f','نهایی',3]].map(([w,l,ix])=>`<button type="button" class="ckbc${GTK.w===w?' on':''}" data-act="gkTg" data-w="${w}"><small>${l}</small><span class="${ftCls(g[ix])}"><b>${g[ix]?balV('g',g[ix]):'۰'}</b><i>گرم</i></span></button>`).join('')}</div>`:'';
@@ -613,7 +619,10 @@ const gkAy0=cat=>xrAy(gkRest()>0?'in':'out',false,cat);
 ACT.gkCat=d=>{if(!GTK)return;gkRead();if(+GTK.ay===gkAy0(GTK.cat)){GTK.ay=gkAy0(d.k);const Y=$('gkY');if(Y){Y.value=GTK.ay;if(Y.oninput)Y.oninput()}}GTK.cat=d.k;document.querySelectorAll('#sheet .gktc:not(.abpb)').forEach(b=>b.classList.toggle('on',b.dataset.k===d.k));/* v96.1: برچسب‌های «آبشده‌های موجود» فقط برای نوع آبشده */if(GTK.pc||$('gkPcs')||gkPcH()){if(d.k!=='آبشده')GTK.pc='';gkRe()}};
 function gkAddCore(){const r=gkRest(),w=parseFloat(GTK.wt)||0;if(!(w>0)){toast('وزن را بزنید',true);const W=$('gkW');if(W)W.focus();return false}
   if(GTK.m==='cv'){if(!(+GTK.pg>0)){toast('نرخ هر گرم را بزنید',true);return false}const x=xrNew(r>0?'sell':'buy','gold',{pul:true,ay:750,cat:''});x.w=String(GTK.wt);if(+GTK.pg!==+sv.rate){x.pg=+GTK.pg;x.pgM=true}sv.xr.push(x)}
-  else{const ay=+GTK.ay||750;if(!ayValid(ay)){toast(ayMsg,true);return false}const cat=gkCats().includes(GTK.cat)?GTK.cat:'آبشده',x=xrNew(r>0?'in':'out','gold',{cat,ay});x.w=String(GTK.wt);if(clean(GTK.ds||''))x.ds=clean(GTK.ds);/* v96.1: تکه آبشده (15zz) */if(abIn(x))x.pid='P'+(nid++);if(abOutX(x)&&GTK.pc){/* v128.9 خواسته صاحب اپ: خروج با تکه نامعتبر بی‌صدا بدون تکه نشود */const p=abList({}).find(z=>z.key===GTK.pc);if(!p){toast('این تکه دیگر موجود نیست؛ دوباره انتخاب کنید',true);GTK.pc='';gkRe();return false}if(w>p.av+0.0004){toast('وزن از موجودی این آبشده بیشتر است · موجود '+wFmt(p.av)+' گرم',true);return false}x.pc=p.key;if(p.lab)x.lab=p.lab;if(p.ang)x.ang=p.ang}sv.xr.push(x);ls.set('m_gk_cat',cat)}return true}
+  else{const ay=+GTK.ay||750;if(!ayValid(ay)){toast(ayMsg,true);return false}const cat=GTK.cat;
+    // v135.1 خواسته صاحب اپ، اگر نوع انتخابی دیگر در فهرست نیست اجازهٔ تغییر خودکار به آبشده نداریم.
+    if(!cat||!gkCats().includes(cat)){toast('نوع طلا تغییر کرده است. دوباره انتخاب کنید',true);return false}
+    const x=xrNew(r>0?'in':'out','gold',{cat,ay});x.w=String(GTK.wt);if(clean(GTK.ds||''))x.ds=clean(GTK.ds);/* v96.1: تکه آبشده (15zz) */if(abIn(x))x.pid='P'+(nid++);if(abOutX(x)&&GTK.pc){/* v128.9 خواسته صاحب اپ: خروج با تکه نامعتبر بی‌صدا بدون تکه نشود */const p=abList({}).find(z=>z.key===GTK.pc);if(!p){toast('این تکه دیگر موجود نیست؛ دوباره انتخاب کنید',true);GTK.pc='';gkRe();return false}if(w>p.av+0.0004){toast('وزن از موجودی این آبشده بیشتر است · موجود '+wFmt(p.av)+' گرم',true);return false}x.pc=p.key;if(p.lab)x.lab=p.lab;if(p.ang)x.ang=p.ang}sv.xr.push(x);ls.set('m_gk_cat',cat)}return true}
 ACT.gkAdd=()=>{gkRead();if(!gkAddCore())return;
   GTK=null;svKeep();closeSheet();svAdd=-1;svRe();setTimeout(()=>{const R=document.querySelectorAll('#svRows .d6r'),el=R[R.length-1];if(el&&el.scrollIntoView)el.scrollIntoView({behavior:RM()?'auto':'smooth',block:'center'})},120);
   const g=(svBalL().find(z=>z[0]==='g')||[])[3]||0;toast(g?'ردیف به سند اضافه شد · مانده طلا '+wFmt(Math.abs(g))+' گرم':'طلا تسویه شد ✓')};

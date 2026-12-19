@@ -14,7 +14,11 @@ ACT.bxDoc=d=>{const s=sources.find(x=>String(x.id)===String(d.id));if(!s)return;
 const svBkRows=q0=>{const q=clean(q0||'');if(!q||q.length<2||!can('src'))return '';const L=ownL().filter(s=>bkHit(s,q)).slice(0,3);
   return L.length?`<div class="cblh">حساب بانک مغازه<small>طرف سند نمی‌شود؛ ردیف حواله روی آن می‌نشیند</small></div>${L.map(s=>{const bk=acBank(s);return cbRow('svBk',{id:s.id},bk?bankBadge(bk):ic('bank'),esc(s.name),esc(bkSub(s)),'','bk')}).join('')}`:''};
 ACT.svBk=d=>{const s=sources.find(x=>String(x.id)===String(d.id));if(!s||!sv)return;const p0=sv.qa&&sv.qa.p;
-  sv.qa={...qaBlank(),p:p0&&p0.m!=='disc'&&p0.m!=='gold'?{...p0,m:'hav',srcId:s.id,chId:''}:pyNew('hav',{dir:'in',srcId:s.id})};sv.q='';svQO=0;svKeep();render();
+  // v135.1 خواسته صاحب اپ، انتخاب بانک از جستجو نباید ویرایش یا پرداخت دیگری را به حواله تبدیل کند.
+  if(stKind()&&(!p0||p0.m!=='hav'||p0.i!=null))return toast('اول ردیف باز را کامل کنید یا ببندید',true);
+  const p=p0?{...p0,srcId:s.id,chId:''}:pyNew('hav',{dir:'in',srcId:s.id});
+  delete p.cuId;delete p.cuName;delete p.bk;
+  sv.qa={...qaBlank(),p};sv.q='';svQO=0;svKeep();render();
   toast('ردیف حواله روی «'+s.name+'» آماده شد'+(svCu()?'':'؛ حالا مشتری سند را انتخاب کنید'));setTimeout(()=>{const q=$('svQ');if(q&&!svCu())q.focus({preventScroll:true})},80)};
 /* ===== v67.3 انتقال «حساب مشتری» اشتباهی به نام بانک به حساب بانک مغازه =====
    ردیف‌های سندهای این حساب دو نوع‌اند:

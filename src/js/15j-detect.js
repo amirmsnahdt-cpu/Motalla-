@@ -202,7 +202,8 @@ function gdRe(){const r=$('qKs');if(r&&sv&&sv.qa)r.innerHTML=dkList()}
 ACT.dkPk0=()=>{sv.qa.pk='';svKeep();const r=$('qKs');if(r)r.innerHTML=dkList()};
 ACT.dkPul=d=>{const a=sv.qa,D=a.d,k=d.k;if(!k||!XA[k])return;a.pk='';a.q='';xrStart(xrNew(D,k,{pul:true,fl:'one',fd:D}))};
 /* انتخاب از موارد ثابت */
-ACT.dkF=d=>{qaRead();const a=sv.qa,D=a.d,[ty,v]=String(d.id).split(':');a.q='';a.nc=0;const PO=D==='sell'||D==='out'?'out':'in';
+// v135.1 خواسته صاحب اپ، اطلاعات کالای قبلی روی آبشده یا شرطی باقی نماند.
+ACT.dkF=d=>{qaRead();const D=sv.qa.d,a=stKind()?(sv.qa={...qaBlank(),d:D}):sv.qa,[ty,v]=String(d.id).split(':');a.q='';a.nc=0;const PO=D==='sell'||D==='out'?'out':'in';
   /* v94.5 (خواسته صاحب اپ: «تعویض باید مثل سند خرید همه چیز داشته باشد؛ مثلاً با سکه تعویض شود»): تعویض = خرید از مشتری با برچسب تعویض (sw:1 روی ردیف)؛
      «متفرقه» همان ردیف قدیمی تعویض است (cat تعویض، عیار ۷۴۰)، بقیه (آبشده، سکه، ارز، کالا) ردیف خرید معمولی‌اند که sw دارند */
   const SW=D==='swap',T=SW?'buy':D,X=SW?{sw:1}:{},BUY=D==='buy'||SW;
@@ -222,7 +223,7 @@ ACT.dkF=d=>{qaRead();const a=sv.qa,D=a.d,[ty,v]=String(d.id).split(':');a.q='';a
       if(BUY&&!dkRateOk())return;xrStart(xrNew(D==='swap'||D==='ret'?'buy':D,'gold',{cat:'آبشده',sh:1,ay:750,fl:'gold',fd:D,...X}));return}
     if(v==='ab'&&D==='sell'){qaNewCharges(a);delete a.sh;a.k='آبشده';a.ab=1;a.ay=750;a.pp=PROFIT_AB;a.mz='';a.mzk='';a.lab='';a.ang='';a.i=null;svKeep();qaRe('qW');return}
     if(v==='misc'&&D==='sell'){ACT.qaK({k:'متفرقه'});return}
-    if(v==='pz'){if(D==='sell'){ACT.qaK({k:'سکه پارسیان'});Object.assign(sv.qa,{pz:1,cnt:'',ajP:'',ajT:''});svKeep();qaRe();return}
+    if(v==='pz'){if(D==='sell'){ACT.qaK({k:'سکه پارسیان'});Object.assign(sv.qa,{pz:1,cnt:'',ajP:'',ajT:''});sv.qa.choice=docChoice(sv.qa);svKeep();qaRe();return}
       if(BUY&&!dkRateOk())return;xrStart(xrNew(T,'gold',{cat:'پارسیان',pz:1,cnt:'',ay:BUY?735:750,fl:'gold',fd:D,...X}))/* v61.60: خرید پارسیان عیار ۷۳۵، مظنه خرید */;return}
     if(v==='pul'){if(!dkRateOk())return;xrStart(xrNew(D,'gold',{pul:true,pp:D==='sell'?PROFIT_AB:'',ay:750,fl:'gold',fd:D,cat:''}));return}
     if(v==='qlk'){if(!dkRateOk())return;xrStart(xrNew(D,'gold',{pul:true,pp:D==='sell'?PROFIT_AB:'',ay:750,fl:'gold',fd:D,cat:'قلک'}));return}
@@ -279,14 +280,14 @@ const dkRateOk=()=>{if(sv.rate)return true;toast('اول مظنه یا نرخ گ
 ACT.dkD=(d,event)=>{
   const btn=event?.target?.closest('.dkTiles button');
   if(btn){dkFly(btn,()=>ACT.dkD({d:d.d}));return}
-  qaRead();const a=sv.qa,k=d.d||'';a.d=k;a.s='';a.q='';a.pk='';a.gw=null;hfObserve(sv,k);
+  qaRead();const a=stKind()?(sv.qa=qaBlank()):sv.qa,k=d.d||'';a.d=k;a.s='';a.q='';a.pk='';a.gw=null;hfObserve(sv,k);
   if(dkBk()&&BKX[k]&&BKX[k][1]){pyStart(pyNew('bkx',{k,dir:BKX[k][1]>0?'out':'in',fl:1}));return}
   if(k==='add'||k==='sub'){pyStart(pyNew('adj',{dir:k==='add'?'in':'out',fl:1}));return}
   if(k==='ret'){if(!dkRateOk()){a.d='';svKeep();qaRe();return}a.d='';xrStart(xrNew('buy','gold',{cat:'مرجوعی',ay:750,fl:'gold',fd:k}));return}
   svKeep();qaRe('qK')};
 /* عکس سکه (یا هر جنس) در ردیف: در IndexedDB مثل رسیدها؛ کلید روی ردیف (img) */
 document.addEventListener('change',async ev=>{const t=ev.target;if(!t||!(t.id==='xrF'||t.dataset&&t.dataset.xrf)||!sv||!sv.qa.x)return;const f=t.files&&t.files[0];t.value='';if(!f)return;
-  try{const d=await shrink(f),k=newImgKey('xr');if(await imgPut(k,d)){xrRead();sv.qa.x.img=k;svKeep();qaRe();toast('عکس ضمیمه شد')}else toast('حافظه پر است؛ عکس ذخیره نشد',true)}catch(e){toast('این عکس خوانده نشد',true)}});
+  const current=docFormGuard();try{const d=await shrink(f),k=newImgKey('xr');if(!current())return;if(await imgPut(k,d)){if(!current())return;xrRead();sv.qa.x.img=k;svKeep();qaRe();toast('عکس ضمیمه شد')}else toast('حافظه پر است؛ عکس ذخیره نشد',true)}catch(e){toast('این عکس خوانده نشد',true)}});
 async function xrImgPaint(){const x=sv&&sv.qa&&sv.qa.x,el=$('xrFi');if(!x||!x.img||!el)return;const v=await imgGet(x.img);if(v&&el.isConnected)el.style.backgroundImage=`url(${v})`;else if(el.isConnected)el.classList.add('miss')}
 
 /* v61.46: فهرست تشخیص با بستن کیبورد بسته نمی‌شود (خواسته صاحب اپ: «ثابت بماند»)؛ فقط با زدن بیرون از کادر تشخیص

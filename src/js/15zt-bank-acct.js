@@ -106,8 +106,8 @@ function posDaySyncAll(noSave){let ch=lnkOrph();for(const c of bkCus())ch+=posDa
 function posDaySyncQ(){const s=bkDsSig();if(s===posDaySyncQ.s)return 0;const ch=posDaySyncAll();posDaySyncQ.s=ch?null:bkDsSig();return ch}
 /* ===== v84.2 (خواسته صاحب اپ: «لوگوی هر بانک خودکار در پروفایل حساب ذخیره شود و پس‌زمینه کم‌رنگ لوگوی بانک») =====
    بانک حساب نوع «بانک» از نام، شبا یا کارت تشخیص داده می‌شود و یک بار در c.bank ذخیره می‌شود؛ آواتار = لوگوی بانک، و پشت کارت لوگوی کم‌رنگ */
-/* تشخیص بانک از نام با کلمه کامل (مهدی ≠ بانک دی) */
-const bkNameBank=n=>{const W=nzName(toEn(n||'')).replace(/(^|\s)مهر(?=\s|$)/g,'$1مهر ایران').replace(/[()«»\-_,،.]/g,' ').split(/\s+/).filter(w=>w&&w!=='بانک');return BK_PICK.slice().sort((a,b)=>b.split(' ').length-a.split(' ').length||b.length-a.length).find(b=>{const B=nzName(b).split(/\s+/);for(let i=0;i+B.length<=W.length;i++)if(B.every((x,j)=>W[i+j]===x))return true;return false})||''};
+// v135.1 خواسته صاحب اپ، «بانک» جزو نام پست‌بانک است. نام‌ها هنوز با کلمهٔ کامل سنجیده می‌شوند.
+const bkNameBank=n=>{const W=nzName(toEn(n||'')).replace(/(^|\s)مهر(?=\s|$)/g,'$1مهر ایران').replace(/[()«»\-_,،.]/g,' ').replace(/(^|\s)پست\s*بانک(?=\s|$)/g,'$1پست بانک').split(/\s+/).filter(Boolean);return BK_PICK.slice().sort((a,b)=>b.split(' ').length-a.split(' ').length||b.length-a.length).find(b=>{const B=nzName(b).split(/\s+/);for(let i=0;i+B.length<=W.length;i++)if(B.every((x,j)=>W[i+j]===x))return true;return false})||''};
 const bkOfCu=c=>c?(bkNameBank(c.name||'')||c.bank||ibanBank(c.iban||'')||bankOfCard(c.card)||''):'';
 function bkLogoFix(){let ch=0;for(const c of bkCus()){const b=bkNameBank(c.name||'')||ibanBank(c.iban||'')||bankOfCard(c.card)||'';if(b&&c.bank!==b){c.bank=b;c.updatedAt=new Date().toISOString();ch=1}}if(ch)audBg(()=>saveCu());return ch}
 const bkLogo=b=>!!(b&&(BKL[b]||BKL[Object.keys(BKL).find(n=>canon(n)===canon(b))]));

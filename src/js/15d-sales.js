@@ -177,7 +177,7 @@ function invNext(){return docNoMax()+1}
 const invNoUsed=n=>custs.some(c=>(c.txs||[]).some(t=>t.type==='inv'&&!t.del&&String(t.no)===String(n)));
 // v133.8 خواسته صاحب اپ، ثبت اولیه برای تمام راه‌های افزودن ردیف، شامل بارکد و اسکن.
 // v134.8 خواسته صاحب اپ، هر پیش‌نویس از نخستین ذخیره یک کلید مستقل دارد.
-const svKeep=()=>{if(!sv)return;if(!sv.tk)sv.tk=svtKey();stampDocRows(sv);hfObserve(sv);ls.set('m_svd',sv)};
+const svKeep=()=>{if(!sv)return;if(!sv.tk)sv.tk=svtKey();stampDocRows(sv);if(sv.qa&&!sv.qa.choice)sv.qa.choice=docChoice(sv.qa);hfObserve(sv);ls.set('m_svd',sv)};
 function svBlank(cu){const r=+ls.get('m_rate',0)||0;return{v:2,rowLog:1,cuId:cu||'',date:todayISO(),rate:r,mz:+ls.get('m_mz',0)||mzOf(r),items:[],xr:[],tax:!!ls.get('m_tax',false),disc:0,pays:[],gconv:false,q:'',live:1}}
 const svFix=()=>{rowDraftRestore(sv);if(sv.gconv&&!sv.gcOld)sv.gconv=false;/* v88.7: سند قدیمی که مانده‌اش «به طلا» ثبت شده (t.gc) در ویرایش همان‌طور می‌ماند (gcOld) — قبلاً با اولین ویرایش تبدیل بی‌صدا حذف می‌شد و مانده مبلغ و طلا می‌پرید *//* v60.9: «مانده ریالی طلایی ثبت شود» فعلاً برداشته شده */if(!sv.xr)sv.xr=[];if(!sv.items)sv.items=[];if(!sv.pays)sv.pays=[];if(sv.mz==null)sv.mz=mzOf(sv.rate);if(!sv.qa)sv.qa=qaBlank();
   // پیش‌نویس بازِ نسخهٔ قبل هم ممکن است اجرت کل داشته باشد.
@@ -331,7 +331,7 @@ const dsH=o=>{const d=dsOf(o);return d?` <i class="rwds">(${esc(d)})</i>`:''};
 const dsP=o=>{const d=dsOf(o);return d?' ('+d+')':''};
 /* v94.5: ردیف خریدی که در «تعویض» زده شده (sw) به‌جای «خرید …» می‌گوید «تعویض …» */
 function xrLab(x){const l=xrLab0(x);return x&&x.sw&&x.t==='buy'?l.replace(/^خرید (پولی )?(طلا · )?/,'تعویض '):l}
-function xrLab0(x){const g=x.a==='gold',A=g?'طلا':(XA[x.a]||{t:x.a}).t;if(g&&x.ga)return x.cat+(x.why?' · '+x.why:'');if(g&&x.hv)return (x.t==='in'?'حواله طلا به ':'حواله طلا از ')+'«'+(x.cuName||'')+'»';if(!g&&XA[x.a]&&XA[x.a].k==='o')return (x.t==='sell'?'فروش ':'خرید ')+(x.nt||A);if(g&&x.sh===1&&x.cat==='آبشده')return (x.t==='buy'?'خرید':x.t==='sell'?'فروش':x.t==='in'?'دریافت':'تحویل')+' آبشده شرطی';if(g&&x.pz)return (x.t==='buy'?'خرید':x.t==='sell'?'فروش':x.t==='in'?'دریافت':'تحویل')+' سکه پارسیان';
+function xrLab0(x){const g=x.a==='gold',A=g?'طلا':(XA[x.a]||{t:x.a}).t;if(g&&x.ga)return x.cat+(x.why?' · '+x.why:'');if(g&&x.hv)return (x.t==='in'?'حواله طلا به ':'حواله طلا از ')+'«'+(x.cuName||'')+'»';if(!g&&XA[x.a]&&XA[x.a].k==='o')return (XT[x.t]||'')+' '+(x.nt||A);if(g&&x.sh===1&&x.cat==='آبشده')return (x.t==='buy'?'خرید':x.t==='sell'?'فروش':x.t==='in'?'دریافت':'تحویل')+' آبشده شرطی';if(g&&x.pz)return (x.t==='buy'?'خرید':x.t==='sell'?'فروش':x.t==='in'?'دریافت':'تحویل')+' سکه پارسیان';
   if(x.cat==='مانده قبلی')return 'مانده قبلی '+(g?'طلا':A)+' · '+(x.t==='out'?'طلبکاریم':'بدهکاریم');if(g&&x.cat==='تعویض')return 'تعویض متفرقه';if(g&&x.cat==='مرجوعی')return 'مرجوعی';if(g&&(x.t==='in'||x.t==='out')&&x.cat&&x.cat!=='متفرقه')return (x.t==='in'?'دریافت ':'تحویل ')+x.cat;if(g&&(x.t==='in'||x.t==='out')&&x.cat==='متفرقه')return (x.t==='in'?'دریافت':'تحویل')+' طلای متفرقه';
   if(g){if(x.cat==='قلک'&&x.pul)return (x.t==='buy'?'خرید':'فروش')+' قلک';if(x.t==='buy')return x.pul?'خرید پولی طلا':'خرید '+(x.cat&&x.cat!=='متفرقه'?'طلا · '+x.cat:'متفرقه');if(x.t==='sell')return x.pul?'فروش پولی طلا':'فروش '+(x.cat&&x.cat!=='متفرقه'?'طلا · '+x.cat:'متفرقه');return (x.t==='in'?'دریافت طلا':'تحویل طلا')}
   return XT[x.t]+(x.pul?' پولی ':' ')+A}
@@ -495,9 +495,10 @@ function qaKbKeep(){const q=$('qa');if(!q)return;const I=$('stI');if(I&&!I.readO
   const F=[...q.querySelectorAll('input:not([type=file]):not(.stkb),textarea')].find(x=>!x.readOnly&&!x.disabled&&x.offsetParent);if(F)try{F.focus({preventScroll:true})}catch(_){F.focus()}}
 const qaRe=f=>{const q=$('qa');if(!q)return;const dir=qaDir,kb=qaKbOn();qaDir='';q.innerHTML=qaHTML();qaBind();/* v61.57: جستجوی تشخیص/کالا خودکار فوکوس نمی‌گیرد (کیبورد فقط با زدن دوم) — مگر کیبورد از قبل باز بوده (v61.95) */const e=f&&f!=='qK'&&$(f);if(e)e.focus({preventScroll:false});else if(kb)qaKbKeep();q.classList.remove('swap','bw');/* v128.0 خواسته صاحب اپ: باز شدن ابری انیمیشن جدا و بدون چیدمان تکراری دارد */if(!q.classList.contains('dkEntering')){void q.offsetWidth;q.classList.add('swap');if(dir==='bw')q.classList.add('bw')}if(typeof qaPin==='function')qaPin()};
 /* v92.9: بعد از افزودن، پنجره بسته می‌شود (کیبورد هم) و صفحه تا ردیف تازه می‌رود — دیگر فهرست تشخیص خودش دوباره باز نمی‌شود */const qaDone=()=>{const K=new Set([...document.querySelectorAll('#svRows [data-fk]')].map(e=>e.dataset.fk));{const q=$('qa'),ae=document.activeElement;if(q&&ae&&q.contains(ae)&&ae.blur)ae.blur()}dkOpen=false;sv.qa=qaBlank();svKeep();qaRe();svRe();if(typeof qaAfter==='function')qaAfter(K)};/* v61.2: بعد از افزودن، فهرست تشخیص بسته می‌ماند تا ردیف‌ها دیده شوند */
-ACT.qaK=d=>{qaRead();const a=sv.qa;delete a.scrap;delete a.stockLot;a.k=d.k?clean(d.k):'';a.i=null;if(a.ab||a.k)Object.assign(a,{ab:0,lab:'',ang:'',mz:'',mzk:'',ay:750,pz:0,cnt:'',imgs:[],img:'',bc:''});qaNewCharges(a);a.ajEach=ajByCount(a);
+// v135.1 خواسته صاحب اپ، فرم هر کالا یا عملیات با مشخصات جدا باز شود.
+ACT.qaK=d=>{qaRead();const a=sv.qa={...qaBlank(),d:'sell'};a.k=d.k?clean(d.k):'';a.i=null;if(a.ab||a.k)Object.assign(a,{ab:0,lab:'',ang:'',mz:'',mzk:'',ay:750,pz:0,cnt:'',imgs:[],img:'',bc:''});qaNewCharges(a);a.ajEach=ajByCount(a);
   /* v134.1 خواسته صاحب اپ، انتخاب از انبار فهرست تعاریف کالا را تغییر نمی‌دهد. */if(a.k&&!d.fromStock)addGoods(a.k);a.q='';svKeep();qaRe(a.k?'qW':'qK')};
-ACT.qaAdd=()=>{qaRead();const a=sv.qa;if(!a.k){toast('کالا را انتخاب کنید',true);dkShow();return}if(a.ay!=null&&!ayValid(a.ay)){toast(ayMsg,true);return}const feeErr=!a.ab&&ajInputError(a);if(feeErr)return toast(feeErr,true);const lotError=saleLotError(a);if(lotError)return toast(lotError,true);const it0=qaIt(a);if(a.ab&&a.pc){const limit=stPcN(a);if(limit.need()){toast(limit.msg,true);return}}if(!it0.w){toast('وزن را بزنید',true);fcs('qW');return}
+ACT.qaAdd=()=>{qaRead();const a=sv.qa;if(!docRowOK('it',a))return;if(!a.k){toast('کالا را انتخاب کنید',true);dkShow();return}if(a.ay!=null&&!ayValid(a.ay)){toast(ayMsg,true);return}const feeErr=!a.ab&&ajInputError(a);if(feeErr)return toast(feeErr,true);const lotError=saleLotError(a);if(lotError)return toast(lotError,true);const it0=qaIt(a);if(a.ab&&a.pc){const limit=stPcN(a);if(limit.need()){toast(limit.msg,true);return}}if(!it0.w){toast('وزن را بزنید',true);fcs('qW');return}
   /* v90.9: ضرر، سود صفر، زیر فی خرید، نرخ پرت — پنجره خطا پیش از نشستن ردیف (15zz-warn) */
   if(warnGate('it|'+JSON.stringify(it0),itWarn(it0),()=>ACT.qaAdd()))return;
   /* v112.6: ردیف تازه فروش کالا بی‌عکس ثبت نمی‌شود (15zz-zzzh) */
@@ -505,10 +506,10 @@ ACT.qaAdd=()=>{qaRead();const a=sv.qa;if(!a.k){toast('کالا را انتخاب
   const old=a.i!=null?sv.items[a.i]:null,it={...it0,cat:it0.ab?'آبشده':old&&old.cat?old.cat:GK.includes(a.k)?a.k:'نو',n:old?old.n||'':''};
   // v133.8 خواسته صاحب اپ، ویرایش فقط مقادیر کالا را تغییر می‌دهد.
   if(a.i!=null){Object.assign(it,rowOrigin(old));sv.items[a.i]=it;svAdd=a.i}else{sv.items.push(it);svAdd=sv.items.length-1;svUsed[it.k]=(svUsed[it.k]||0)+1}const ay=it.ay;qaDone();sv.qa.ay=ay};
-ACT.qaDel=()=>{const a=sv.qa;if(a.i==null)return;const k=sv.items.splice(a.i,1)[0];qaDone();toast('«'+(k&&k.k)+'» از سند حذف شد','', 'بازگردانی',()=>{if(k){sv.items.push(k);svKeep();svRe()}})};
-ACT.svItEdit=d=>{const it=sv.items[+d.i];if(!it)return;qaRead();const J=ajPT(it);sv.qa={...qaBlank(),...(it.scrap?{scrap:{...it.scrap}}:{}),stockLot:it.stockLot,mz:it.mz||'',mzE:it.mzE||'',k:it.k,w:String(it.w),ay:it.ay||750,ajP:J.P||'',...ajEditFields(it,J.T),pp:it.pp,...ppEditFields(it),amT:it.amT||'',amN0:it.amF||(+it.amT&&!it.amN)?1:0,pz:it.pz?1:0,cnt:it.cnt||'',imgs:xrPh(it),ds:dsOf(it),bc:it.bc||'',i:+d.i,...(it.amn?{amn:{...it.amn}}:{}),...(it.ab?{ab:1,...invLabContact(it),lab:it.lab||'',ang:it.ang||'',sh:it.sh||0,sht:it.sht,pc:it.pc||''}:{})};svKeep();qaRe('qW');const q=$('qa');if(q)q.scrollIntoView({behavior:'smooth',block:'center'})};
+ACT.qaDel=()=>docRowRemove('it',sv.qa);
+ACT.svItEdit=d=>{const it=sv.items[+d.i];if(!it)return;qaRead();const J=ajPT(it);sv.qa={...qaBlank(),...(it.scrap?{scrap:{...it.scrap}}:{}),stockLot:it.stockLot,mz:it.mz||'',mzE:it.mzE||'',k:it.k,w:String(it.w),ay:it.ay||750,ajP:J.P||'',...ajEditFields(it,J.T),pp:it.pp,...ppEditFields(it),amT:it.amT||'',amN0:it.amF||(+it.amT&&!it.amN)?1:0,pz:it.pz?1:0,cnt:it.cnt||'',imgs:xrPh(it),ds:dsOf(it),bc:it.bc||'',i:+d.i,...(it.amn?{amn:{...it.amn}}:{}),...(it.ab?{ab:1,...invLabContact(it),lab:it.lab||'',ang:it.ang||'',sh:it.sh||0,sht:it.sht,pc:it.pc||''}:{})};docRowPin('it',sv.qa.i);svKeep();qaRe('qW');const q=$('qa');if(q)q.scrollIntoView({behavior:'smooth',block:'center'})};
 /* ----- ردیف طلا / سکه / ارز ----- */
-const xrStart=x=>{qaRead();if(xrAjOn(x))x.ajEach=ajByCount(x);/* v106.2: «پرداخت/دریافت طلا» از تسویه = فهرست همان کار؛ ردیف طلایی که از آن فهرست انتخاب شود وزنش = مانده طلا (فقط یک بار) */const gw=sv.qa.gw;if(gw){sv.qa.gw=null;if(x&&x.a==='gold'&&!x.pul&&x.t===gw.d&&!x.sh&&!(+x.w)&&gw.w>0)x.w=String(gw.w)}sv.qa.x=x;sv.qa.p=null;sv.qa.q='';svKeep();qaRe()};
+const xrStart=x=>{qaRead();if(xrAjOn(x))x.ajEach=ajByCount(x);/* v106.2: «پرداخت/دریافت طلا» از تسویه = فهرست همان کار؛ ردیف طلایی که از آن فهرست انتخاب شود وزنش = مانده طلا (فقط یک بار) */const gw=sv.qa.gw;if(gw&&x.i==null){sv.qa.gw=null;if(x&&x.a==='gold'&&!x.pul&&x.t===gw.d&&!x.sh&&!(+x.w)&&gw.w>0)x.w=String(gw.w)}sv.qa={...qaBlank(),d:x.i!=null?dkOfX(x):x.fd||dkOfX(x),x};docRowPin('xr',x.i);svKeep();qaRe()};
 function xrHTML(){const x=sv.qa.x,g=x.a==='gold',m=x.t==='sell'||x.t==='buy',ed=x.i!=null,C=xrCalc(x,sv.rate),fl=x.fl||'';
   /* v61: پنجره از «تشخیص» باز شده → فقط همان نوع جنس، بدون انتخاب دوباره فروش/خرید/دریافت/تحویل */
   const KL=fl==='coin'?COINS():fl==='fx'?FXS():fl==='gold'||fl==='one'?[]:['gold',...Object.keys(XA).filter(k=>XA[k].k!=='o')];
@@ -534,16 +535,16 @@ function xrHint(){const B=$('qB'),x=sv.qa.x;if(!B||!x)return;const C=xrCalc(x,sv
   B.innerHTML=!C.n?'<small>'+(x.a==='gold'?'وزن را بزنید':'تعداد را بزنید')+'</small>':P.length?'<span class="t">'+P.join(' · ')+'</span>':'<small>فقط موجودی مغازه عوض می‌شود</small>'}
 function xrBind(){const x=sv.qa.x,keep=()=>{xrRead();svKeep();xrHint()},ent=e=>{if(e.key==='Enter'){e.preventDefault();ACT.xrSave()}};
   [['xrW','d'],['xrQ','d'],['xrY','d'],['xrG','n']].forEach(([id,k])=>{const el=$(id);if(!el)return;selOnFocus(el);el.onkeydown=ent;el.oninput=()=>{if(k==='d')el.value=decIn(el.value);else if(k==='i')el.value=toEn(el.value).replace(/\D/g,'').slice(0,3);else{const v=num(el.value);el.value=v?v.toLocaleString('en-US'):''}keep()}});
-  const P=$('xrP');if(P)P.onchange=()=>{const was=!P.checked;if(x.a==='gold'&&+x.ay===xrAy(x.t,was)){x.ay=xrAy(x.t,P.checked);const Y=$('xrY');if(Y)Y.value=x.ay}xrRead();svKeep();qaRe()};xrHint();
+  const P=$('xrP');if(P)P.onchange=()=>{const was=!P.checked;if(x.a==='gold'&&+x.ay===xrAy(x.t,was)){x.ay=xrAy(x.t,P.checked);const Y=$('xrY');if(Y)Y.value=x.ay}xrRead();sv.qa.choice=docChoice(sv.qa);svKeep();qaRe()};xrHint();
   ['xrL','xrN'].forEach(id=>{const el=$(id);if(el){el.oninput=keep;el.onkeydown=ent}});xrImgPaint();
   setTimeout(()=>{if(!$('ov').classList.contains('hide'))return;const f=$('xrW')||$('xrQ');if(f&&!f.value&&document.activeElement!==f)f.focus({preventScroll:true})},40)}
 // v131.0 خواسته صاحب اپ: تغییر کالا یا نوع معامله نباید فی و اجرت پنهان باقی بگذارد.
 function xrClearCharges(x){for(const k of ['fb','fs','ajP','ajT','ajUnit','ajLegacy','ajEach','pp','amT','am'])delete x[k]}
-ACT.xrT=d=>{xrRead();const x=sv.qa.x;if(x.t===d.t)return;xrClearCharges(x);const g=x.a==='gold',np=(d.t==='sell'||d.t==='buy')&&x.pul;if(g&&+x.ay===xrAy(x.t,x.pul,x.cat))x.ay=xrAy(d.t,np,x.cat);x.t=d.t;x.pul=np;if(xrAjOn(x))x.ajEach=ajByCount(x);svKeep();qaRe()};
-ACT.xrA=d=>{xrRead();const x=sv.qa.x;if(x.a===d.a)return;const n=xrNew(x.t,d.a,{pul:x.pul,i:x.i,fl:x.fl,fd:x.fd});if(d.a==='gold'&&(x.t==='sell'||x.t==='buy')&&!sv.rate){toast('اول مظنه یا نرخ گرم را بالای سند بزنید',true)}sv.qa.x=n;svKeep();qaRe()};
-ACT.xrCat=d=>{xrRead();const x=sv.qa.x;if(x.cat===d.k)return;delete x.scrap;xrClearCharges(x);if(+x.ay===xrAy(x.t,x.pul,x.cat))x.ay=xrAy(x.t,x.pul,d.k);x.cat=d.k;x.cnt='';x.pz=0;if(xrAjOn(x))x.ajEach=ajByCount(x);svKeep();qaRe()};
+ACT.xrT=d=>{xrRead();const x=sv.qa.x;if(x.t===d.t)return;xrClearCharges(x);const g=x.a==='gold',np=(d.t==='sell'||d.t==='buy')&&x.pul;if(g&&+x.ay===xrAy(x.t,x.pul,x.cat))x.ay=xrAy(d.t,np,x.cat);x.t=d.t;x.pul=np;if(xrAjOn(x))x.ajEach=ajByCount(x);sv.qa.d=dkOfX(sv.qa.x);sv.qa.choice=docChoice(sv.qa);svKeep();qaRe()};
+ACT.xrA=d=>{xrRead();const x=sv.qa.x;if(x.a===d.a)return;const n=xrNew(x.t,d.a,{pul:x.pul,i:x.i,fl:x.fl,fd:x.fd});if(d.a==='gold'&&(x.t==='sell'||x.t==='buy')&&!sv.rate){toast('اول مظنه یا نرخ گرم را بالای سند بزنید',true)}sv.qa.x=n;sv.qa.choice=docChoice(sv.qa);svKeep();qaRe()};
+ACT.xrCat=d=>{xrRead();const x=sv.qa.x;if(x.cat===d.k)return;delete x.scrap;xrClearCharges(x);if(+x.ay===xrAy(x.t,x.pul,x.cat))x.ay=xrAy(x.t,x.pul,d.k);x.cat=d.k;x.cnt='';x.pz=0;if(xrAjOn(x))x.ajEach=ajByCount(x);sv.qa.choice=docChoice(sv.qa);svKeep();qaRe()};
 ACT.xrPgR=()=>{xrRead();const x=sv.qa.x;x.pgM=false;x.pg=0;svKeep();qaRe()};
-ACT.xrSave=()=>{xrRead();const x=sv.qa.x;if(!x)return;const lotError=saleLotError(sv.qa);if(lotError)return toast(lotError,true);const C=xrCalc(x,sv.rate),g=x.a==='gold',m=x.t==='sell'||x.t==='buy';
+ACT.xrSave=()=>{xrRead();const x=sv.qa.x;if(!x||!docRowOK('xr',x))return;const lotError=saleLotError(sv.qa);if(lotError)return toast(lotError,true);const C=xrCalc(x,sv.rate),g=x.a==='gold',m=x.t==='sell'||x.t==='buy';
   if(x.scrap&&x.pc){const limit=stPcN(x);if(limit.need?.())return toast(limit.msg,true)}
   const feeErr=xrAjOn(x)?ajInputError(x):g&&ajBadCount(x)?'تعداد باید عدد صحیح و مثبت باشد':'';if(feeErr)return toast(feeErr,true);
   /* v128.7 خواسته صاحب اپ: اصلاح طلا فقط روی مانده، با وزن مثبت و بدون اجرت */ if(x.ga&&!clean(x.why||'')){toast('علت کسر یا اضافه را انتخاب کنید',true);return}
@@ -556,7 +557,7 @@ ACT.xrSave=()=>{xrRead();const x=sv.qa.x;if(!x)return;const lotError=saleLotErro
   if(warnGate('xr|'+JSON.stringify([x.t,x.a,x.pul,x.w,x.q,x.ay,x.pg,x.mz,x.am,x.amT,x.cat,x.ajP,x.ajT,x.cnt,x.ajEach,x.pp]),xrWarn(x),()=>ACT.xrSave()))return;
   /* v112.5 (صاحب اپ: «خرید از مشتری بدون عکس ثبت نشود»): ردیف تازه خرید طلا/سکه بی‌عکس ثبت نمی‌شود (15zz-zzzh) */
   if(bphGate(x,'xr'))return;labLearn(x);
-  if(!g&&m)ls.set('m_px_'+x.a,x.pg);const o={t:x.t,a:x.a,pul:!!x.pul,w:g?C.n:0,q:g?0:C.n,ay:g?+x.ay:0,pg:x.pgM||!g?+x.pg:0,pgM:!!(g&&x.pgM),cat:g?x.cat||'متفرقه':''};if(x.lab)o.lab=x.lab;if(x.sw&&x.t==='buy')o.sw=1;if(g&&x.ayw&&x.t==='buy'&&!x.pul&&!x.pgM)o.ayw=1;if(clean(x.ds||''))o.ds=clean(x.ds);if(x.ang)o.ang=x.ang;if(x.sh)o.sh=x.sh;if(x.sht)o.sht=x.sht;if(x.pv)o.pv=x.pv;if(x.pz){o.pz=1;o.cnt=+x.cnt||0}if(x.img)o.img=x.img;if(Array.isArray(x.imgs)&&x.imgs.length){o.imgs=x.imgs.slice();o.img=x.imgs[0]}if(g&&m&&+x.am)o.am=Math.round(+x.am);if(m&&!(g&&+x.am)&&+x.amT)o.amT=Math.round(+x.amT);if(g&&m&&+x.mz){o.mz=+x.mz;if(+x.mzE&&Math.abs(x.mzE-x.mz)<=8)o.mzE=+x.mzE};
+  if(!g&&m)ls.set('m_px_'+x.a,x.pg);const o={t:x.t,a:x.a,pul:!!x.pul,w:g?C.n:0,q:g?0:C.n,ay:g?+x.ay:0,pg:x.pgM||!g?+x.pg:0,pgM:!!(g&&x.pgM),cat:g?x.cat||(x.pul?'':'متفرقه'):x.pv?x.cat:''};if(x.nt)o.nt=x.nt;if(x.dpr&&x.t==='buy')o.dpr=x.dpr;if(x.lab)o.lab=x.lab;if(x.sw&&x.t==='buy')o.sw=1;if(g&&x.ayw&&x.t==='buy'&&!x.pul&&!x.pgM)o.ayw=1;if(clean(x.ds||''))o.ds=clean(x.ds);if(x.ang)o.ang=x.ang;if(x.sh)o.sh=x.sh;if(x.sht)o.sht=x.sht;if(x.pv)o.pv=x.pv;if(x.pz){o.pz=1;o.cnt=+x.cnt||0}if(x.img)o.img=x.img;if(Array.isArray(x.imgs)&&x.imgs.length){o.imgs=x.imgs.slice();o.img=x.imgs[0]}if(g&&m&&+x.am)o.am=Math.round(+x.am);if(m&&!(g&&+x.am)&&+x.amT)o.amT=Math.round(+x.amT);if(g&&m&&+x.mz){o.mz=+x.mz;if(+x.mzE&&Math.abs(x.mzE-x.mz)<=8)o.mzE=+x.mzE};
   // v131.0 فی واردشده با تأیید ردیف در تنظیمات عمومی کالا نوشته نمی‌شود.
   if(x.ga){o.ga=1;o.why=clean(x.why);if(!bdReasons().includes(o.why)){const c=cfgRec(1);c.adj=[...(c.adj||[]),o.why];saveCu()}}
   if(o.pul&&o.t==='sell'&&g&&+x.pp>0)o.pp=+x.pp;if(xrAjOn(o)){if(+x.ajP>0)o.ajP=+x.ajP;if(+x.pp>0)o.pp=+x.pp;if(+x.ajT>0||ajPz(x)&&x.ajEach)Object.assign(o,ajFields(x))}
@@ -570,7 +571,7 @@ ACT.xrSave=()=>{xrRead();const x=sv.qa.x;if(!x)return;const lotError=saleLotErro
   Object.assign(o,scrapFields(x));
   // v133.8 خواسته صاحب اپ، تاریخ و نام ثبت‌کنندهٔ طلا و ارز نیز ثابت است.
   if(x.i!=null){Object.assign(o,rowOrigin(sv.xr[x.i]));sv.xr[x.i]=o}else sv.xr.push(o);qaDone()};
-ACT.xrDel=()=>{const x=sv.qa.x;if(!x||x.i==null)return;const o=sv.xr.splice(x.i,1)[0];qaDone();toast('ردیف حذف شد','', 'بازگردانی',()=>{if(o){sv.xr.push(o);svKeep();svRe()}})};
+ACT.xrDel=()=>docRowRemove('xr',sv.qa.x);
 ACT.svXrEdit=d=>{const o=sv.xr[+d.i];if(!o)return;qaRead();xrStart({...o,...(xrAjOn(o)?{...ajEditFields(o),ajUnit:undefined}:{}),w:o.w?String(o.w):'',q:o.q?String(o.q):'',i:+d.i});const q=$('qa');if(q)q.scrollIntoView({behavior:'smooth',block:'center'})};
 /* ----- ردیف پول: دریافت یا پرداخت · نقد، کارتخوان، حواله (حساب‌های ما) یا حساب مشتری دیگر ----- */
 function pyLeft(p){const T=svTot(),r=T.total-svPaid(p.i),c=svCu();if(!r&&c&&!sv.items.length&&!(sv.xr||[]).length){const b=svCuBal(c).R-svPaid(p.i);return p.dir==='out'?Math.max(0,b):Math.max(0,-b)}return p.dir==='out'?Math.max(0,-r):Math.max(0,r)}
@@ -589,9 +590,9 @@ const offLeft=p=>{const b=svRBal(p.i),v=p.dir==='out'?Math.max(0,b):Math.max(0,-
    (طلبکاریم → +، بدهکاریم → −)؛ برچسب ردیف (اضافه/کسر · تخفیف) خودش از علامت ساخته می‌شود. همه ردیف‌های تخفیف این سند یک ردیف‌اند */
 function svOffApply(T){const v=offBal(),A=Math.abs(v);if(!v){toast('مانده مبلغ صفر است');return}T=Math.round(+T);if(!(T>=0)){toast('مانده نهایی را بزنید',true);return}
   const d=A-T;if(!d){closeSheet();toast('مانده همان است؛ چیزی ثبت نشد');return}
-  const sg=v<0?1:-1,i=sv.pays.findIndex(p=>p.m==='adj'&&p.why==='تخفیف'),old=i>=0?{...sv.pays[i]}:null,na=(old?pAmt(old):0)+sg*d;
+  const doc=sv,sg=v<0?1:-1,i=sv.pays.findIndex(p=>p.m==='adj'&&p.why==='تخفیف'),old=i>=0?{...sv.pays[i]}:null,na=(old?pAmt(old):0)+sg*d;
   if(i>=0){if(na)sv.pays[i].amount=na;else sv.pays.splice(i,1)}else sv.pays.push({m:'adj',why:'تخفیف',amount:na});svKeep();closeSheet();svRe();
-  toast((sg*d>0?'اضافه · تخفیف ':'کسر · تخفیف ')+fmt(Math.abs(d))+(T?' · مانده '+fmt(T):' · مانده صفر شد'),'','بازگردانی',()=>{const j=sv.pays.findIndex(p=>p.m==='adj'&&p.why==='تخفیف');if(old){if(j>=0)sv.pays[j]=old;else sv.pays.push(old)}else if(j>=0)sv.pays.splice(j,1);svKeep();svRe()})}
+  toast((sg*d>0?'اضافه · تخفیف ':'کسر · تخفیف ')+fmt(Math.abs(d))+(T?' · مانده '+fmt(T):' · مانده صفر شد'),'','بازگردانی',()=>{if(sv!==doc||cur!=='sell')return;const j=sv.pays.findIndex(p=>p.m==='adj'&&p.why==='تخفیف');if((j<0?0:pAmt(sv.pays[j]))!==na)return;if(old){if(j>=0)sv.pays[j]=old;else sv.pays.push(old)}else if(j>=0)sv.pays.splice(j,1);svKeep();svRe()})}
 let OFF=null;
 /* مانده هدف تخفیف: از پنجره تسویه = مانده همین سند؛ از خانه مبلغ پایین سند = مانده حساب (منفی = طلبکاریم) */
 const offBal=()=>OFF&&OFF.doc?-ckRest():svRBal();
@@ -626,12 +627,21 @@ const bkCus=()=>CU().filter(c=>c.grp==='بانک');
 const bkCuBal=c=>-Math.round(cuBal(c).R||0);
 function bkCuOpts(q){const nq=nzName(toEn(q||'')),me=String(sv&&sv.cuId);return bkCus().filter(c=>String(c.id)!==me&&(!nq||nzName(toEn(cuName(c))).includes(nq))).map(c=>{const b=bkCuBal(c);return {v:c.id,t:cuName(c),sub:'حساب بانک',ico:'bank',amt:(b<0?'−':'')+fmt(Math.abs(b)),lab:'مانده',cls:'bkm'}})}
 function bkCuNew(n){n=clean(n||'');if(!n)return null;const ex=bkCus().find(c=>cuName(c)===n);if(ex)return ex.id;if(!cuAddOk('بانک')){toast(cuAddNo('بانک'),true);return null}const c=cuMakeBy({name:n},'سند');c.grp='بانک';{const b=bkNameBank(n);if(b)c.bank=b}saveCu();toast('حساب بانک «'+n+'» ساخته شد');return c.id}
-function pyAcc(p){if((p.m==='pos'||p.m==='hav')&&!p.cuId&&(p.srcId==null||p.srcId==='')&&!p.chId){const L=bkCus().filter(c=>String(c.id)!==String(sv&&sv.cuId)),last=ls.get('m_bk_cu','');const z=L.find(c=>String(c.id)===String(last))||L[0];if(z){p.cuId=z.id;p.cuName=cuName(z);p.bk=1}}
-  if(p.m==='hav'&&p.srcId==null&&!p.chId){const last=ls.get('m_src_hav',''),O=ownL();const s=O.find(z=>String(z.id)===String(last))||O[0];if(s)p.srcId=s.id;else{const B=CH('bank');if(B[0])p.chId=B[0].id}}}
+// v135.1 خواسته صاحب اپ، در صورت تعدد حساب‌ها، فرم کارتخوان و حواله منتظر انتخاب کاربر بماند.
+function pyAcc(p){
+  if(!['pos','hav'].includes(p.m)||p.cuId||p.srcId!=null&&p.srcId!==''||p.chId)return;
+  const L=bkCus().filter(c=>String(c.id)!==String(sv?.cuId));
+  if(L.length===1){const z=L[0];p.cuId=z.id;p.cuName=cuName(z);p.bk=1}
+  if(!L.length&&p.m==='hav'){
+    const own=ownL();
+    if(own.length===1)p.srcId=own[0].id;
+    else if(!own.length){const B=CH('bank');if(B.length===1)p.chId=B[0].id}
+  }
+}
 function pyCuCap(p){const c=CU().find(z=>String(z.id)===String(p.cuId));if(!c)return;p.cuName=cuName(c);if(p.dir==='in'){/* v71.2: فقط طلب آزاد (بدون بخشی که پشتش واریزی است) */const cr=cuFree(c,p.i);if(cr)p.amount=Math.min(pyLeft(p)||cr,cr)}}
 /* v66.0: حساب (یا کارتخوان) خودکار انتخاب‌شده → از همان اول پله «مبلغ»؛ حساب در نوار پله‌ها با یک لمس عوض می‌شود */
-const pyStart=p=>{qaRead();sv.qa.p=p;sv.qa.x=null;sv.qa.q='';sv.qa.sq='';const pre=(p.m==='hav'&&p.srcId!=null&&p.srcId!=='')||(p.m==='pos'&&(!!p.chId||p.srcId!=null&&p.srcId!==''))||((p.m==='pos'||p.m==='hav')&&p.bk&&!!p.cuId);sv.qa.st=pre?1:0;sv.qa.stMax=sv.qa.st;svKeep();qaRe()};
-ACT.qaX=()=>{sv.qa.p=null;sv.qa.x=null;sv.qa.i=null;sv.qa.k='';svKeep();qaRe('qK')};
+const pyStart=p=>{qaRead();const d=p.m==='bkx'&&BKX[p.k]?.[1]?p.k:p.i!=null||stKind()?p.dir:sv.qa.d||p.dir;sv.qa={...qaBlank(),p,d,sq:''};docRowPin('py',p.i);const pre=(p.m==='hav'&&p.srcId!=null&&p.srcId!=='')||(p.m==='pos'&&(!!p.chId||p.srcId!=null&&p.srcId!==''))||((p.m==='pos'||p.m==='hav')&&p.bk&&!!p.cuId);sv.qa.st=pre?1:0;sv.qa.stMax=sv.qa.st;svKeep();qaRe()};
+ACT.qaX=()=>{sv.qa=qaBlank();svKeep();qaRe('qK')};
 function pyHTML(){const p=sv.qa.p,ed=p.i!=null;let b='';
   if(p.m==='disc')return `<div class="d6qh"><b><span class="d6ti pm-disc">${ic('tag')}</span>تخفیف</b><button class="lnk" data-act="qaX">${ed||sv.disc?'بستن':'انصراف'}</button></div>
   <div class="d6g g1">${cell('pyA','مبلغ تخفیف (تومان)',numV(p.amount),{im:'numeric',cls:'w'})}</div><div class="d6br" id="qB"></div><div class="d6qf"><button class="qago" data-act="pySave">${ic('check')} ثبت تخفیف</button></div>`;
@@ -659,35 +669,46 @@ function pyBind(){const p=sv.qa.p,A=$('pyA'),Q=$('pyQ'),CN=$('pyCn'),T=$('pyT'),
   if(Q){Q.oninput=()=>{p.q=Q.value;$('pyCr').innerHTML=pyCrHTML()};const R=$('pyCr');if(R)R.onpointerdown=e=>{if(e.target.closest('button'))e.preventDefault()}}
   if(CN)CN.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();ACT.pyChAdd()}};
   pyHint();setTimeout(()=>{if(!$('ov').classList.contains('hide')||p.m==='gold')return;const f=Q&&!p.cuId?Q:A;if(f&&document.activeElement!==f)f.focus({preventScroll:true})},40)}
-ACT.pyD=d=>{pyRead();const p=sv.qa.p;if(p.dir===d.d||(p.m==='pos'&&d.d==='out'))return;p.dir=d.d;p.amount=pyLeft(p);if(p.m==='cust')pyCuCap(p);svKeep();qaRe()};
-ACT.pyM=d=>{pyRead();const p=sv.qa.p;if(p.m===d.m)return;if(d.m==='cust'&&!svCu()){toast('اول مشتری سند را انتخاب کنید',true);return}p.m=d.m;if(d.m==='pos')p.dir='in';if(d.m!=='cust'){delete p.cuId;delete p.cuName}if(d.m!=='hav')delete p.srcId;if(d.m!=='pos'&&d.m!=='hav')p.chId='';else if(d.m==='pos'||d.m==='hav'){const c=p.chId&&CH().find(z=>String(z.id)===String(p.chId));if(c&&(c.kind==='pos')!==(d.m==='pos'))p.chId=''}pyAcc(p);if(!p.amount)p.amount=pyLeft(p);svKeep();qaRe(d.m==='cust'?'pyQ':'')};
+ACT.pyD=d=>{pyRead();const p=sv.qa.p;if(p.dir===d.d||(p.m==='pos'&&d.d==='out'))return;p.dir=d.d;p.amount=pyLeft(p);if(p.m==='cust')pyCuCap(p);sv.qa.d=p.dir;sv.qa.choice=docChoice(sv.qa);svKeep();qaRe()};
+ACT.pyM=d=>{pyRead();const p=sv.qa.p;if(p.m===d.m)return;if(d.m==='cust'&&!svCu()){toast('اول مشتری سند را انتخاب کنید',true);return}p.m=d.m;if(d.m==='pos')p.dir='in';if(d.m!=='cust'){delete p.cuId;delete p.cuName}if(d.m!=='hav')delete p.srcId;if(d.m!=='pos'&&d.m!=='hav')p.chId='';else if(d.m==='pos'||d.m==='hav'){const c=p.chId&&CH().find(z=>String(z.id)===String(p.chId));if(c&&(c.kind==='pos')!==(d.m==='pos'))p.chId=''}pyAcc(p);if(!p.amount)p.amount=pyLeft(p);sv.qa.d=p.dir;sv.qa.choice=docChoice(sv.qa);svKeep();qaRe(d.m==='cust'?'pyQ':'')};
 ACT.pyCh=d=>{pyRead();const p=sv.qa.p;p.chId=d.id;delete p.srcId;svKeep();qaRe()};
 ACT.pySrc=d=>{pyRead();const p=sv.qa.p;p.srcId=+d.id||d.id;p.chId='';svKeep();qaRe()};
-ACT.pyCu=d=>{pyRead();const p=sv.qa.p;if(d.id){if(!svCu()){toast('اول مشتری سند را انتخاب کنید',true);return}p.m='cust';p.cuId=d.id;p.chId='';delete p.srcId;p.amount=pyLeft(p);pyCuCap(p)}else{p.cuId='';p.q=''}svKeep();qaRe(d.id?'':'pyQ')};
+ACT.pyCu=d=>{pyRead();const p=sv.qa.p;if(d.id){if(!svCu()){toast('اول مشتری سند را انتخاب کنید',true);return}p.m='cust';p.cuId=d.id;p.chId='';delete p.srcId;p.amount=pyLeft(p);pyCuCap(p)}else{p.cuId='';p.q=''}sv.qa.choice=docChoice(sv.qa);svKeep();qaRe(d.id?'':'pyQ')};
 ACT.pyAll=()=>{pyRead();const p=sv.qa.p;p.amount=pyLeft(p);svKeep();qaRe()};
 ACT.pyChAdd=()=>{pyRead();const p=sv.qa.p,n=$('pyCn'),name=clean((n&&n.value)||'');if(!name){toast(p.m==='pos'?'نام کارتخوان را بنویسید':'نام حساب را بنویسید',true);if(n)n.focus();return}
 const s=srcQuick(name);if(s){p.srcId=s.id;p.chId='';svKeep();qaRe();toast('حساب «'+name+'» اضافه شد')}};
-ACT.pySave=()=>{pyRead();const p=sv.qa.p;if(!p)return;const amt=+p.amount||0;
+ACT.pySave=()=>{pyRead();const p=sv.qa.p;if(!p||!docRowOK('py',p))return;const amt=+p.amount||0;
   if(p.m==='disc'){if(BPHDRY)return;sv.disc=amt;if(amt)toast('تخفیف '+fmt(amt)+' تومان ثبت شد');qaDone();return}
-  if(p.m==='pos'&&!p.bk&&!p.chId&&(p.srcId==null||p.srcId==='')){toast('حساب کارتخوان را انتخاب کنید',true);return}if(p.m==='hav'&&!p.bk&&p.srcId==null&&!p.chId){toast('حساب را انتخاب یا اضافه کنید',true);return}
+  if((p.m==='hav'||p.m==='pos')&&p.bk&&!bkCus().some(z=>String(z.id)===String(p.cuId)))return toast('حساب بانک را دوباره انتخاب کنید',true);
+  if(p.m==='pos'&&!p.bk&&!p.chId&&(p.srcId==null||p.srcId==='')){toast('حساب کارتخوان را انتخاب کنید',true);return}if(p.m==='hav'&&!p.bk&&(p.srcId==null||p.srcId==='')&&!p.chId){toast('حساب را انتخاب یا اضافه کنید',true);return}
   if(p.m==='cust'&&String(p.cuId)===String(sv.cuId)){toast('طرف حواله باید حساب دیگری باشد',true);return}if(p.m==='cust'&&!p.cuId){toast('حساب مشتری را انتخاب کنید',true);return}if((p.m==='adj'||p.m==='bkx'&&(BKX[p.k]||[])[2])&&!clean(p.why||'')){toast('علت را انتخاب کنید یا بنویسید',true);return}if(p.m==='nm'&&!clean(p.cuName||'')){toast('نام طرف حواله را بنویسید',true);return}
   if(!(amt>0)){toast('مبلغ را وارد کنید',true);const a=$('pyA');if(a)a.focus();return}
   if(p.m==='chk'){const e=chkErr(p);if(e){toast(e,true);return}}
   /* v120.4: همه بررسی‌ها پیش از دروازه عکس (اجرای آزمایشی پیش از باز شدن دوربین هیچ چیز را عوض نمی‌کند) */if((p.m==='pos'||p.m==='hav')&&p.bk&&p.cuId&&String(p.cuId)===String(sv.cuId)){toast('حساب دیگری انتخاب کنید',true);return}if(p.m==='dep'&&!p.entId){toast('واریزی این حواله پیدا نشد؛ ردیف را حذف و دوباره اضافه کنید',true);return}
   if(bphGate(p,'py'))return;
-  const sg=p.dir==='out'&&p.m!=='pos'?-1:1,o={m:p.m,amount:sg*amt};if(p.m==='chk')chkPut(o,p,amt);
+  const sg=p.dir==='out'&&p.m!=='pos'?-1:1,o={m:p.m,amount:sg*amt};if(p.ds)o.ds=p.ds;if(p.pv&&p.m==='prev')o.pv=p.pv;if(p.m==='chk')chkPut(o,p,amt);
   if((p.m==='pos'||p.m==='hav')&&p.bk&&p.cuId){Object.assign(o,{cuId:p.cuId,cuName:p.cuName||'',bk:1});if(p.m==='hav')o.tn=p.tn||'';ls.set('m_bk_cu',p.cuId)}
   else if(p.m==='pos'){if(p.srcId!=null&&p.srcId!==''){o.srcId=p.srcId;ls.set('m_src_pos',p.srcId)}else o.chId=p.chId}
-  else if(p.m==='hav'){if(p.srcId!=null){o.srcId=p.srcId;ls.set('m_src_hav',p.srcId)}else o.chId=p.chId;o.tn=p.tn||''}
+  else if(p.m==='hav'){if(p.srcId!=null&&p.srcId!==''){o.srcId=p.srcId;ls.set('m_src_hav',p.srcId)}else o.chId=p.chId;o.tn=p.tn||''}
   const pk=xrPh(p);if(pk.length&&!PHNO.includes(p.m)){o.imgs=pk;o.img=pk[0]}if(typeof prvKeep==='function')prvKeep(o,p);
   if(p.m==='cust')Object.assign(o,{cuId:p.cuId,cuName:p.cuName||''});if(p.m==='bkx'){o.k=p.k;if(clean(p.why||''))o.why=clean(p.why);if((BKX[p.k]||[])[2]&&!bdReasons().includes(o.why)){const c=cfgRec(1);c.adj=[...(c.adj||[]),o.why];saveCu()}}if(p.m==='adj'){o.why=clean(p.why);if(!bdReasons().includes(o.why)){const c=cfgRec(1);c.adj=[...(c.adj||[]),o.why];saveCu()}}if(p.m==='nm')o.cuName=clean(p.cuName||'');
   /* v61.75: ویرایش ردیف «حواله به فروشنده واریزی» پیوند واریزی را نگه می‌دارد (قبلاً entId پاک می‌شد → سند ثبت نمی‌شد و موقت می‌ماند) */if(p.m==='dep'){if(!p.entId){toast('واریزی این حواله پیدا نشد؛ ردیف را حذف و دوباره اضافه کنید',true);return}Object.assign(o,{entId:p.entId,entName:p.entName||depName(p),...(p.stlId?{stlId:p.stlId}:{})})}
   if(p.i!=null){const q=sv.pays[p.i]||{};['pat','pby','_ld','allocBase','allocFrom'].forEach(k=>{if(q[k]!=null&&o[k]==null)o[k]=q[k]});sv.pays[p.i]=o}else sv.pays.push(pyStamp(o));qaDone()};
-ACT.pyDel=()=>{const p=sv.qa.p;if(!p||p.i==null)return;const o=sv.pays.splice(p.i,1)[0];qaDone();toast('ردیف حذف شد','', 'بازگردانی',()=>{if(o){sv.pays.push(o);svKeep();svRe()}})};
+ACT.pyDel=()=>docRowRemove('py',sv.qa.p);
 ACT.svPayEdit=d=>{const o=sv.pays[+d.i];if(!o)return;qaRead();if(o.m==='adj')sv.qa.d=pAmt(o)<0?'out':'in';if(o.m==='bkx')sv.qa.d=(BKX[o.k]||[])[1]?o.k:pAmt(o)<0?'out':'in';const p={...o,i:+d.i,dir:o.m==='chk'?(chkOut(o)?'out':'in'):pAmt(o)<0?'out':'in',amount:o.m==='chk'?chkV(o):Math.abs(pAmt(o)),q:''};pyStart(p);const q=$('qa');if(q)q.scrollIntoView({behavior:'smooth',block:'center'})};
 ACT.svDisc=()=>{qaRead();pyStart(pyNew('disc'));const q=$('qa');if(q)q.scrollIntoView({behavior:'smooth',block:'center'})};
-ACT.svRowDel=d=>{if(d.k==='pv'){pvDel(d.i);return}if(d.k==='py'&&sv.pays[+d.i]&&sv.pays[+d.i].m==='wd'){ACT.svWdRow();svRe();return}const L=d.k==='it'?sv.items:d.k==='xr'?sv.xr:d.k==='py'?sv.pays:null;let o;if(d.k==='dc'){o=sv.disc;sv.disc=0}else if(L)o=L.splice(+d.i,1)[0];if(sv.qa.i!=null||(sv.qa.p&&sv.qa.p.i!=null)||(sv.qa.x&&sv.qa.x.i!=null))sv.qa=qaBlank();svKeep();qaRe();svRe();
-  toast('ردیف حذف شد','', 'بازگردانی',()=>{if(d.k==='dc')sv.disc=o;else if(L&&o)L.splice(+d.i,0,o);svKeep();svRe()})};
+ACT.svRowDel=d=>{
+  const k=d.k,i=+d.i;
+  if(k==='pv'){pvDel(d.i);return}
+  if(k==='dc'){const old=sv.disc;sv.disc=0;svKeep();svRe();docRowUndo(sv,k,i,old);return}
+  const L=docRows(k);
+  if(d.i==null||d.i===''||!Number.isInteger(i)||i<0||!L?.[i])return;
+  if(k==='py'&&L[i].m==='wd'){ACT.svWdRow();svRe();return}
+  const a=sv.qa,form=k==='it'?a:k==='xr'?a.x:a.p;
+  if(form?.i===i){docRowRemove(k,form);return}
+  const [row]=L.splice(i,1);
+  svKeep();svRe();docRowUndo(sv,k,i,row)
+};
 /* ----- ردیف‌های سند: مثل جدول کیمیا، هر ردیف با اثرش بر حساب مشتری (بدهکار / طلبکار) ----- */
 /* v61.6: برچسب تشخیص روی هر ردیف سند */
 const dkOfX=x=>x.cat==='تعویض'||(x.sw&&x.t==='buy')?'swap':x.cat==='مرجوعی'?'ret':x.t;
@@ -814,7 +835,7 @@ function svDetHTML(o){o=o||{};const c=svCu(),T=svTot(),ng=v=>'<bdi dir="ltr">−
 /* شمارش عددها از صفر (یک بار، با باز شدن پنجره) */
 function rdCount(root){if(!root)return;root.querySelectorAll('.rdn[data-n]').forEach((el,i)=>{const to=+el.dataset.n;if(RM()||!to||cupOff()){el.textContent=fmt(to);return}el.textContent=fmt(0);const t0=performance.now()+120+i*60,D=520,O={};
   const st=n=>{const k=cupEnd(O,n)?1:Math.max(0,Math.min(1,(n-t0)/D)),e=1-Math.pow(1-k,3);el.textContent=fmt(Math.round(to*e));if(k<1)requestAnimationFrame(st)};requestAnimationFrame(st)})}
-ACT.svDetGo=()=>{closeSheet();setTimeout(()=>ACT.svSave(),60)};
+ACT.svDetGo=()=>{const current=docFormGuard();closeSheet();setTimeout(()=>{if(current())ACT.svSave()},60)};
 /* v61.43: انگشت بعد از باز شدن جزئیات هنوز روی صفحه است؛ آیفون آن را «نگه داشتن روی متن» می‌گیرد و متن انتخاب می‌شود.
    تا انگشت برداشته نشده هیچ انتخابی شروع نمی‌شود و هر انتخابی پاک می‌شود؛ متن پنجره جزئیات هم اصلاً انتخاب‌شدنی نیست */
 let lpHold=0;document.addEventListener('selectstart',e=>{if(lpHold)e.preventDefault()},true);
@@ -869,7 +890,21 @@ const svSig=()=>sv?JSON.stringify([sv.cuId,sv.date,+sv.rate||0,+sv.mz||0,sv.item
 const svRows=()=>!!(sv&&(sv.items.length||sv.pays.length||(sv.xr||[]).length));
 /* ردیف نیمه‌کاره‌ای که کامل است اول به سند اضافه می‌شود */
 // v134.8 خواسته صاحب اپ، پیش از تمام شدن عکس از ثبت ناقص یا ثبت پس‌زمینه جلوگیری شود.
-function svFlush(){if(sv&&rowPhotoBusy===sv){toast('صبر کنید عکس ذخیره شود');return false}const a=sv.qa;if(a&&a.pv){if($('stI'))stRead();if(pvHas(a.pv)){ACT.pvSave();if(sv.qa.pv)return false}}if(a&&a.k&&parseFloat(a.w)){ACT.qaAdd();if($('wrnp')||sv.qa.k)return false/* v90.9: پنجره خطای همین ردیف باز شد؛ v120.4: ردیف ثبت نشد (مثلاً عکس لازم) → سند هم ثبت نمی‌شود تا ردیف گم نشود */}if(a&&a.x&&(parseFloat(a.x.w)||parseFloat(a.x.q))){ACT.xrSave();if(sv.qa.x)return false}if(a&&a.p&&(+a.p.amount>0)){ACT.pySave();if(sv.qa.p)return false}return true}
+// v135.1 خواسته صاحب اپ، فقط فرم فعال اجازهٔ افزودن دارد. پیش‌نویس مبهم بدون تغییر می‌ماند.
+function svFlush(){
+  if(sv&&rowPhotoBusy===sv){toast('صبر کنید عکس ذخیره شود');return false}
+  const a=sv.qa;if(!a)return true;
+  if(a.choice&&a.choice!==docChoice(a)){toast('نوع ردیف تغییر کرده است. ردیف را دوباره انتخاب کنید',true);return false}
+  if([a.k,a.x,a.p,a.pv].filter(Boolean).length>1){toast('فرم ردیف مبهم است. آن را ببندید و ردیف را دوباره انتخاب کنید',true);return false}
+  if($('stI')){stRead();stTkC()}
+  const editing=a.editRow||a.i!=null||a.x?.i!=null||a.p?.i!=null||a.pv?.gid;
+  if(a.pv&&(editing||pvHas(a.pv)))ACT.pvSave();
+  else if(a.p&&(editing||+a.p.amount))ACT.pySave();
+  else if(a.x&&(editing||parseFloat(a.x.w)||parseFloat(a.x.q)||+a.x.am))ACT.xrSave();
+  else if(a.k&&(editing||parseFloat(a.w)))ACT.qaAdd();
+  else return !editing;
+  return sv.qa!==a
+}
 /* خطای ثبت (خالی = قابل ثبت) */
 function invLabContact(row){
   if(!row.lab||!(row.ab||row.a==='gold'&&row.cat==='آبشده'))return {};
@@ -877,12 +912,25 @@ function invLabContact(row){
   const phone=old?.name===name?old.phone:asyIx().Z.get(name)?.T?.[0]?.t;
   return phone?{assayContact:{name,phone}}:{}
 }
+// v135.1 خواسته صاحب اپ، کنترل مشترک پیش از ثبت عادی، ثبت مستقیم و تبدیل واریزی به سند
+function docIdentityError(doc){
+  for(const [i,it] of (doc.items||[]).entries())if(!clean(it?.k||''))return 'نام کالای ردیف '+fmt(i+1)+' مشخص نیست';
+  for(const [i,x] of (doc.xr||[]).entries())if(!x?.a||!Object.hasOwn(XT,x.t))return 'نوع معامله یا کالای ردیف '+fmt(i+1)+' مشخص نیست';
+  for(const [i,p] of (doc.pays||[]).entries())if(!p?.m)return 'نوع دریافت یا پرداخت ردیف '+fmt(i+1)+' را بررسی کنید';
+  return ''
+}
 function svMoneyError(){
+  const identity=docIdentityError(sv);if(identity)return identity;
   // v132.7 خواسته صاحب اپ، کنترل ماندهٔ تخصیص در ذخیره دستی، خودکار و چاپ
   const partError=pyAllocationError(svCu(),sv.pays,sv.edit?.tx);if(partError)return partError;
   if(sv.edit&&!svCu()?.txs?.some(t=>!t.del&&t.type==='inv'&&String(t.id)===String(sv.edit.tx)))return 'این سند حذف یا ویرایش شده است. آخرین نسخه را از حساب مشتری باز کنید';
   if(svHasG()&&(!Number.isSafeInteger(+sv.rate)||+sv.rate<=0))return 'قیمت هر گرم باید عدد صحیح و بیشتر از صفر باشد';
   for(const [i,p] of sv.pays.entries()){
+    // v135.1 خواسته صاحب اپ، مبلغ واقعی چک امانی از اثر صفر آن بر مانده جداست.
+    if(p.m==='chk'&&chkAm0(p)){
+      if(+p.amount!==0||!Number.isSafeInteger(+p.cv)||+p.cv<=0)return 'مبلغ چک امانی ردیف '+fmt(i+1)+' معتبر نیست';
+      continue
+    }
     if(!Number.isSafeInteger(+p.amount)||+p.amount===0)return 'مبلغ ردیف دریافت یا پرداخت '+fmt(i+1)+' را به تومان و بیشتر از صفر وارد کنید';
   }
   // v131.0 جلوگیری از محاسبه با مقدار خراب یا جمع ناامن ردیف‌ها
@@ -910,9 +958,13 @@ function svMoneyError(){
 }
 // v130.2 خواسته صاحب اپ: کنترل نوبت پیش از هر نوع ثبت
 // v134.8 خواسته صاحب اپ، ویرایش منقضی یا نسخهٔ تکراری هرگز تبدیل به سند تازه نشود.
+// v135.1 خواسته صاحب اپ، تغییر هم‌زمان ردیف‌های همین شناسه در فاصلهٔ باز کردن تا ثبت
+function svEditSource(t){return sj([t.items,t.xr,t.pays,t.rate,t.mz,t.tax,t.disc,t.gc])}
+function svEditRef(t){return {tx:t.id,no:t.no,source:svEditSource(t)}}
 function svConflict(c){
   if(!c||!sv)return '';
-  if(sv.edit&&!(c.txs||[]).some(t=>String(t.id)===String(sv.edit.tx)&&!t.del))
+  const live=sv.edit&&(c.txs||[]).find(t=>String(t.id)===String(sv.edit.tx)&&!t.del);
+  if(sv.edit&&(!live||sv.edit.source&&sv.edit.source!==svEditSource(live)))
     return 'این سند حذف یا ویرایش شده است. آخرین نسخه را از حساب باز کنید';
   if(!sv.edit&&sv.tk&&(c.txs||[]).some(t=>svDraftLinked(sv,t)))
     return 'این پیش‌نویس قبلاً ثبت شده است. سند را از گردش حساب باز کنید';
@@ -929,7 +981,7 @@ function svErr(){const c=svCu();if(svConflict(c))return svConflict(c);if(sv.cash
   if(sv.edit){const c0=svCu(),t0=c0&&(c0.txs||[]).find(z=>String(z.id)===String(sv.edit.tx));for(const p of (t0&&t0.pays)||[]){if(p.m!=='dep')continue;const e=entries.find(z=>String(z.id)===String(p.entId));if(!e||!depBkFix(e)||remCan())continue;const z=(e.settles||[]).find(q=>q.id===p.stlId);if(z&&ckUsedDep(p.entId)<(+z.amount||0))return REMNO}}
   return ''}
 /* ثبت واقعی سند (تازه یا جایگزین نسخه قبلی در ویرایش) — برمی‌گرداند {c,t} */
-function svCommit(){const c=svCu();const conflict=svConflict(c);if(conflict)throw new Error(conflict);let depOld=null,depOff=null;/* v98.6: بدهی و واریزی‌های در راه پیش از ثبت (wdFit بعد از ثبت، 15q) */const R0=c?wdOwe(c):0,D0=c?wdPend(c):0;
+function svCommit(){const c=svCu();if(!c)throw Error('حساب سند در دسترس نیست. مشتری را دوباره بررسی کنید');const conflict=svConflict(c)||docIdentityError(sv);if(conflict)throw new Error(conflict);let depOld=null,depOff=null;/* v98.6: بدهی و واریزی‌های در راه پیش از ثبت (wdFit بعد از ثبت، 15q) */const R0=c?wdOwe(c):0,D0=c?wdPend(c):0;
   /* v61.7: ویرایش سند ثبت‌شده: نسخه قبلی (و ردیف‌های مرتبطش) کنار می‌رود و همین سند با همان شماره دوباره ثبت می‌شود */
   let OLD=null;if(sv.edit){const t0=(c.txs||[]).find(x=>String(x.id)===String(sv.edit.tx)&&!x.del);if(t0){OLD=t0;const at=new Date().toISOString();t0.del=true;t0.delAt=at;t0.delBy=who();t0.edBy=1;txLinked(c,t0).forEach(x=>{x.t.del=true;x.t.delAt=at;x.t.delBy=who()});depOld=depKeep(t0);depOff=invDepOff(t0,1)}}
   // v133.8 خواسته صاحب اپ، مسیر ثبت مستقیم و سندهای خودکار که پیش‌نویس ندارند.
@@ -987,11 +1039,13 @@ function svDraftTx(){const c=svCu(),T=svTot(),items=sv.items.map(it=>{const c2=i
   else if(O?.delivery)t.delivery={...O.delivery};
   if(O){const c2={...c,txs:(c.txs||[]).filter(x=>x!==O)};return {c:c2,t}}return {c,t}}
 ACT.svPrint=async()=>{if(!sv)return;const e=!svCu()?'اول مشتری سند را انتخاب کنید':!svRows()?'سند هنوز ردیفی ندارد':svHasG()&&!sv.rate?'اول مظنه یا نرخ گرم را بزنید':'';if(e){toast(e,true);return}if(sv.qa&&(sv.qa.k||sv.qa.x||sv.qa.p||sv.qa.pv)&&$('stI'))stRead();
-  const error=svMoneyError();if(error)return toast(error,true);
+  // v135.1 خواسته صاحب اپ، پیش‌نمایش، نسخهٔ قبلی ردیف در حال ویرایش را فاکتور نکند.
+  if(sv.qa?.editRow||sv.qa?.i!=null||sv.qa?.x?.i!=null||sv.qa?.p?.i!=null||sv.qa?.pv?.gid)return toast('پیش از چاپ، ویرایش ردیف را ذخیره کنید یا ببندید',true);
+  const error=svConflict(svCu())||svMoneyError();if(error)return toast(error,true);
   const sig=svSig();
   try{if(!await prepareDraftNumber())return;const s=sv,X=svDraftTx();await invImgLoad(X.t);
     if(s!==sv)return;
-    if(sig!==svSig()||!svCu()||svMoneyError())return toast('سند هنگام آماده‌سازی چاپ تغییر کرد. ردیف‌ها را بررسی کنید و دوباره چاپ بگیرید',true);
+    if(sig!==svSig()||!svCu()||svConflict(svCu())||svMoneyError())return toast('سند هنگام آماده‌سازی چاپ تغییر کرد. ردیف‌ها را بررسی کنید و دوباره چاپ بگیرید',true);
     openPrint(()=>invDoc(X.c,X.t))}
   catch(err){toast(err.message,true)}};
 /* دکمه پایین سند: «تسویه» */
@@ -1014,7 +1068,7 @@ function svAuto(why){if(!sv||svAutoBusy||rowPhotoBusy===sv)return false;svAutoBu
   if(sv.edit&&sv.sig0&&svSig()===sv.sig0){if(why!=='bg'){sv=null;ls.set('m_svd',null)}return false}
   const er=svErr();if(er){svKeep();if(why!=='bg')toast('سند ثبت نشد: '+er+' · پیش‌نویس در صفحه مشتری ماند',true);return false}
   const fromInv=PARENT.sell==='inv',{c,t}=svCommit();
-  if(why==='bg'){if(fromInv&&invV)invV.tx=t.id;sv.edit={tx:t.id,no:t.no};sv.sig0=svSig();
+  if(why==='bg'){if(fromInv&&invV)invV.tx=t.id;sv.edit=svEditRef(t);sv.sig0=svSig();
     // نسخهٔ ذخیره‌شده فقط در ویرایشگر باز می‌ماند و پس از بارگذاری دوباره پیش‌نویس نیست.
     ls.set('m_svd',null);TITLES.sell='ویرایش سند '+toFa(t.no);return true}
   if(fromInv&&invV)invV.tx=t.id;sv=null;ls.set('m_svd',null);svAuto.last={c,t};toast(invTitle(t)+' ثبت شد','', 'دیدن سند',()=>invOpen(c.id,t.id));return true}
@@ -1131,7 +1185,7 @@ ACT.invBal=d=>{if(!invGet())return;ACT.invEdit();requestAnimationFrame(()=>{if(c
 /* سند ثبت‌شده به شکل «سند در حال ویرایش» (برای ویرایش و برای پنجره جزئیات فاکتور) */
 // v133.8 خواسته صاحب اپ، ردیف قدیمی فاقد زمان را در ویرایش به کاربر فعلی نسبت نده.
 function invSv(c,t){const items=(t.items||[]).map(it=>{const o={...it,...rowOrigin(it)};['gold','ajv','prv','taxv','tot'].forEach(k=>delete o[k]);return o}),xr=(t.xr||[]).map((x,xi)=>{const o={...x,...rowOrigin(x)};['n','q750','amount','e','q0','ajg','prg','xfId'].forEach(k=>delete o[k]);if(o.a==='gold'&&!o.pgM)o.pg=0;if((o.pgM||o.a!=='gold')&&o.rawPg!=null)o.pg=+o.rawPg;delete o.rawPg;/* v96.1: تکه آبشده قدیمی (بدون pid) شناسه‌اش را با ویرایش سند نگه می‌دارد */if(abIn(o)&&!o.pid)o.pid=abKey(x,t,xi);return o}),pays=(t.pays||[]).map(p=>{const o={...p};delete o.xfId;if(!o.pat)o._ld=1;return o});
-  const keep=sv;sv={v:2,rowLog:1,cuId:c.id,date:t.date,rate:+t.rate||0,mz:+t.mz||mzOf(t.rate),items,xr,pays,tax:!!t.tax,disc:+t.disc||0,gconv:!!t.gc,gcOld:!!t.gc,q:'',dk:t.dk||'',fixCu:true,edit:{tx:t.id,no:t.no},...(amnPhK(t).length?{amnI:amnPhK(t)}:{}),...(fvPhK(t).length?{fvI:fvPhK(t)}:{})};svFix();const r=sv;sv=keep;return r}
+  const keep=sv;sv={v:2,rowLog:1,cuId:c.id,date:t.date,rate:+t.rate||0,mz:+t.mz||mzOf(t.rate),items,xr,pays,tax:!!t.tax,disc:+t.disc||0,gconv:!!t.gc,gcOld:!!t.gc,q:'',dk:t.dk||'',fixCu:true,edit:svEditRef(t),...(amnPhK(t).length?{amnI:amnPhK(t)}:{}),...(fvPhK(t).length?{fvI:fvPhK(t)}:{})};svFix();const r=sv;sv=keep;return r}
 /* v61.56 (خواسته صاحب اپ): در صفحه سند ثبت‌شده هم نگه داشتن روی مانده‌های پایین = جزئیات فاکتور (همان پنجره صفحه سند) */
 function invDetHTML(){const X=invGet();if(!X)return '';const keep=sv;try{sv=invSv(X.c,X.t);return svDetHTML({inv:1})}finally{sv=keep}}
 ACT.invEdit=()=>{const X=invGet();if(!X)return;if(X.t.bd){bdGoTx(X.t,'ویرایش');return}if(X.t.lk||X.t.bl||X.t.pd){lkGoTx(X.t,'ویرایش');return}if(X.t.legacy){toast('این سند قدیمی است و ویرایش ندارد؛ در صورت نیاز حذف و دوباره ثبت کنید',true);return}if(!can('debt')){toast('دسترسی این بخش برای حساب شما فعال نیست',true);return}const {c,t}=X;

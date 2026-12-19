@@ -1579,3 +1579,35 @@ test('اعلان گوشی، مجوز، فیلتر، حریم خصوصی، خرو
   await change(data,staff,edited);
   await waitFor(6);
 });
+
+// v135.1 خواسته صاحب اپ، دو نسخهٔ رقیب یک فاکتور نباید هر دو در مانده اثر بگذارند.
+test('تداخل ردیف‌های سند، ارسال مجدد و حفظ سند مستقل در همان حساب', async () => {
+  const cust=(id,txs)=>({coll:'custs',id,data:{id,name:'آزمایش',grp:'مشتری',txs}});
+  const inv=(id,k,extra={})=>({id,type:'inv',items:[{k,w:1,ay:750}],xr:[],pays:[],...extra});
+  const send=async(...changes)=>(await api('/api/sync',{method:'POST',token:admin,body:{since:0,changes}})).j;
+  const live=(res,id)=>res.changes.find(ch=>ch.id===id).data.txs.filter(t=>!t.del);
+  const a='conflict-a',b='conflict-b',old=inv(1,'انگشتر'),first=cust(a,[old]),other=cust(b,[]);
+  await send(first,other);
+  const edit=(id,k,more=[])=>({...cust(a,[{...old,del:true,edBy:1},inv(id,k,{edOf:1}),...more]),base:first.data});
+  const winner=edit(2,'النگو');
+  await send(winner);
+  const retry=await send(winner);
+  assert.equal(retry.rejected.length,0);
+  assert.deepEqual(live(retry,a).map(t=>t.id),[2]);
+  const dep={coll:'entries',id:'conflict-ent',data:{id:'conflict-ent',amount:5000,settles:[]}};
+  await send(dep);
+  const mirrored={...cust(b,[inv(6,'حواله',{lk:{cu:a,tx:3}})]),base:other.data};
+  const link={...dep,base:dep.data,data:{...dep.data,settles:[{id:7,amount:5000,byInv:{cu:a,tx:3}}]}};
+  const clash=await send(mirrored,link,edit(3,'گردنبند',[inv(4,'دستبند')]));
+  assert.match(clash.rejected.find(ch=>ch.id===a)?.why||'',/هم‌زمان/);
+  assert.deepEqual(live(clash,a).map(t=>t.items[0].k).sort(),['النگو','دستبند'].sort());
+  assert.deepEqual(live(clash,b),[]);
+  assert.deepEqual(clash.changes.find(ch=>ch.id===dep.id).data.settles,[]);
+  const id='conflict-direct',base=cust(id,[old]);
+  await send(base);
+  const overwrite=k=>({...cust(id,[inv(1,k)]),base:base.data});
+  await send(overwrite('گردنبند'));
+  const r=await send(overwrite('النگو'));
+  assert.match(r.rejected[0].why,/هم‌زمان/);
+  assert.equal(live(r,id)[0].items[0].k,'گردنبند');
+});
