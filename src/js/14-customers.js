@@ -831,7 +831,36 @@ function sxGet(){const X=SXC;if(X&&X.c===custs&&X.cn===custs.length&&X.cv===(DVN
   return SXC={c:custs,cn:custs.length,cv:DVN.m_custs||0,e:entries,en:entries.length,ev:DVN.m_entries||0,cu:new WeakMap(),pp:null,nm:null,warm:0}}
 /* v109.8 (خواسته صاحب اپ: «بانک‌ها را بتوانم سرچ کنم»): متن جستجوی حساب = خود حساب + بانک، صاحب حساب و رقم‌های شبای همه حساب‌های بانکی‌اش (cuIbL)؛ رقم‌های شبا جدا (ib) و از ۴ رقم به بالا */
 // v132.3 خواسته صاحب اپ، پیدا کردن مشتری با شبایی که قبلاً فقط در مشخصات بود
-const cuIbHay=c=>{if(typeof cuIbL!=='function'||c.grp==='بانک')return {t:'',d:''};const L=c.ibPast?.length?cibHistory(c):cuIbL(c);return {t:L.map(o=>[ibBk(o),'بانک '+ibBk(o),o.h,o.nm].filter(Boolean).join(' ')).join(' '),d:L.map(o=>o.d+(o.cd?' '+String(o.cd).replace(/\D/g,''):'')).join(' ')}};
+// v134.8 خواسته صاحب اپ، اطلاعات بانکی تک‌تک بخش‌ها فقط برای جستجو است.
+// بخش بدون شناسهٔ حساب از ریشه ارث می‌برد. حساب صریحِ بخش اولویت دارد.
+function cuEntryBanks(id){
+  const x=sxGet();
+  if(!x.banks){
+    const map=x.banks=new Map(),byId=new Map(entries.filter(e=>!e.del).map(e=>[String(e.id),e]));
+    for(const e of byId.values()){
+      let z=e,cu=mgCu(z);
+      const seen=new Set();
+      while((cu==null||cu==='')&&z?.splitOf!=null&&!seen.has(z)){
+        seen.add(z);z=byId.get(String(z.splitOf));cu=mgCu(z)
+      }
+      if(cu==null||cu==='')continue;
+      const d=ibD(e.iban),cd=ibD(e.card),k=String(cu);
+      const bank=ibanBank('IR'+d),card=cd.length===16?bankOfCard(cd):'';
+      if(!bank&&!card&&!d&&!cd&&!e.bank)continue;
+      if(!map.has(k))map.set(k,new Set());
+      map.get(k).add([bank,card,e.bank,e.holder,d,cd].filter(Boolean).join(' '))
+    }
+  }
+  return x.banks.get(String(id))||[]
+}
+function cuIbHay(c){
+  if(typeof cuIbL!=='function'||c.grp==='بانک'||!cuSeen(c))return {t:'',d:''};
+  const L=c.ibPast?.length?cibHistory(c):cuIbL(c);
+  const items=L.map(o=>[ibBk(o),o.h,o.nm,o.d,ibD(o.cd)].filter(Boolean).join(' '));
+  for(const z of cuEntryBanks(c.id))items.push(z);
+  const t=items.join(' ');
+  return {t:items.map(v=>'بانک '+toEn(v).replace(/[0-9]{4,}/g,'')).join(' '),d:toEn(t).replace(/[^0-9]+/g,' ')}
+}
 const cuHayC=c=>{const X=sxGet();let h=X.cu.get(c);if(!h){const s=cuHay(c),I=cuIbHay(c);h={s:nzName(s+' '+I.t),d:toEn(s).replace(/\D/g,''),ib:I.d};X.cu.set(c,h)}return h};
 /* v118.7: نوشتار یکسان، هم‌صداها، ترتیب کلمه‌ها و فاصله هم (smHit، 15zz-zzzo) */const cuHit=(c,q,dOk)=>{if(!cuSeen(c))return false;const h=cuHayC(c),qd=dOk?dOk.qd:null;return h.s.includes(q)||smHit(c,q)||(qd!=null?(qd.length>=3&&h.d.includes(qd))||(qd.length>=4&&!!h.ib&&h.ib.includes(qd)):!!dOk&&(dOk(cuHay(c))||(!!h.ib&&dOk(h.ib))))};
 /* ساختن نمایه در تکه‌های چند میلی‌ثانیه‌ای، بیرون از کار کاربر */

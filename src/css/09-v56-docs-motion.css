@@ -9428,42 +9428,10 @@ html[data-theme=dark] .sqhero{background:linear-gradient(125deg,#1d47a9,#112d6b)
 .dbxOpen button{display:grid;place-items:center;flex:none;width:48px;height:48px;background:var(--blu2);border-radius:16px}
 .dbx .sh-h .btn.bkgo{flex:none}
 /* v134.1 خواسته صاحب اپ، انتخاب از انبار در فروش و پوشهٔ پیشنهادی در پشتیبان */
-.dbx .dbxQuick:not([hidden]),#qa .ssOpen,#ssPanel :is(.sh-h,.ssFind,.ssTabs,.ssRow,.ssMore){display:flex;align-items:center;gap:9px}
+.dbx .dbxQuick:not([hidden]){display:flex;align-items:center;gap:9px}
 .dbx .dbxQuick:not([hidden]){width:100%;margin-top:10px;background:var(--blu2);border-radius:14px;color:var(--blu);padding:10px 12px;font-size:14px;text-align:right;font-weight:750}
 .dbxQuick span{flex:1}
 .dbxQuick bdi{display:block;color:var(--ink);font-weight:550;font-size:13px;margin-top:3px}
-#qa .ssOpen{border:0;appearance:none;width:100%;padding:6px 12px;min-height:44px;background:var(--blu2);color:var(--blu);border-radius:14px;margin:6px 0 9px;text-align:right;font-size:14px}
-#qa .ssOpen b,#ssPanel .sh-h b{flex:1}
-#qa .ssOpen>.i{color:var(--blu)}
-#qa .ssAmount,#ssPanel .ssRow strong{font-weight:850;font-size:15px;white-space:nowrap;color:var(--ink);font-variant-numeric:tabular-nums}
-#qa .ssAmount.zero,#ssPanel .ssRow strong i,#qa .ssAmount i{color:var(--mut);font-weight:650;font-size:12px;font-style:normal}
-#ssPanel .sh-h b{text-align:right}
-#ssPanel .ssRow:not(.selected)>.i,#qa .ssOpen>.i:last-child{transform:rotate(90deg)}
-#ssPanel .sh-h>.i,#ssPanel .ssFind>.i{color:var(--blu)}
-#ssResultCount{background:var(--blu2);color:var(--blu);padding:3px 10px;border-radius:20px;font-size:13px;font-weight:800}
-#ssPanel .ssFind{margin:12px 0 8px;min-height:48px;padding:0 12px;background:var(--bg);border-radius:15px;border:1px solid var(--line)}
-#ssPanel .ssFind:focus-within{box-shadow:0 0 0 2px var(--blu)}
-#sheet #ssQ{margin:0;flex:1;min-width:0;background:transparent;color:var(--ink);font-size:16px;border:0;box-shadow:none;padding:0;text-align:right}
-#ssPanel .ssTabs{gap:3px;padding-bottom:7px}
-#ssPanel .ssTabs button,#ssPanel .ssMore{border:0;appearance:none;background:transparent;display:flex;justify-content:center;align-items:center;gap:4px;flex:1;min-width:0;min-height:48px;padding:4px 0;color:var(--mut);font-size:12px;font-weight:750;border-radius:13px}
-#ssPanel .ssTabs button{flex-direction:column;white-space:nowrap}
-#ssPanel .ssTabs button[aria-pressed=true]{color:var(--blu);background:var(--blu2)}
-#ssPanel .ssTabs .i{height:17px;width:17px}
-#ssItems{max-height:min(50dvh,520px);overflow-y:auto;overscroll-behavior:contain}
-#ssPanel .ssRow{background:transparent;appearance:none;border:0;width:100%;text-align:right;padding:10px 6px;border-bottom:1px solid var(--line);min-height:62px;color:var(--ink)}
-#ssPanel .ssRow.selected{background:var(--blu2);border-radius:16px;border-color:transparent}
-#ssPanel .av{width:38px;height:38px;border-radius:13px;display:grid;place-items:center;flex:none;color:var(--blu);background:var(--blu2);overflow:hidden}
-#ssPanel .av img{width:100%;height:100%;object-fit:cover}
-#ssPanel .ssRow>.i,#qa .ssOpen>.i:last-child{width:16px;height:16px;flex:none;color:var(--mut)}
-#ssPanel .ssRow.selected>.i{color:var(--blu)}
-#ssPanel .ssInfo{min-width:0;flex:1;line-height:1.55}
-#ssPanel .ssInfo b{display:-webkit-box;overflow:hidden;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere;font-weight:800;font-size:14px}
-#ssPanel .ssInfo small{display:block;color:var(--mut);font-size:12px}
-#ssPanel .ssMore{margin:auto;min-width:130px;color:var(--blu)}
-#ssPanel .ssEmpty{display:grid;justify-items:center;gap:12px;padding:30px 5px;color:var(--mut)}
-#ssPanel .ssEmpty .i{width:35px;height:35px}
-#ssPanel button:active,#qa .ssOpen:active{opacity:.72}
-
 /* v134.3 خواسته صاحب اپ، صفحهٔ کوچک ورود و تغییر برنامه فقط در پنجرهٔ دراپ‌باکس */
 #sheet .dbAuth .sh-h button[data-do=back]{flex:0 0 44px;width:44px;min-height:44px}
 .dbAuth .sh-h>b{min-width:0;font-size:16px}
@@ -9505,3 +9473,24 @@ html[data-theme=dark] .sqhero{background:linear-gradient(125deg,#1d47a9,#112d6b)
 .bkCloudProgress .bk9bar{margin:5px 0 0}
 .bkPair .bkContinue{color:var(--mut)}
 .dbx .bkdSwitch+.bkdSwitch{margin-top:8px;padding-top:8px}
+
+/* v134.8 خواسته صاحب اپ، موجودی تصویری همان کالا و مدیریت موعد تحویل */
+#stPk .lotList{background:var(--card);border-radius:16px;overflow:hidden}
+.lotList .lotHead,.lotList .lotRow,.pickLine{display:flex;align-items:center;gap:9px}
+.lotList .lotHead{padding:10px 12px;color:var(--blu);background:var(--blu2);font-weight:800;font-size:14px}
+.lotList .lotHead small{margin-inline-start:auto}
+.lotList button,.pickLine .pickManage,.ckw .ckDiscard{background:transparent;color:var(--ink);border:0;font:inherit;appearance:none}
+.lotList .lotRow{padding:10px 6px;width:100%;text-align:right;border-bottom:1px solid var(--line);font-size:14px}
+.lotList .lotRow:active,.lotList .lotRow[aria-pressed=true]{background:var(--blu2)}
+.lotList .lotRow>span{min-width:0;flex:1;overflow-wrap:anywhere;line-height:1.55}
+.lotList .lotRow>b,.lotList .lotRow strong{color:var(--ok);font-size:14px}
+.lotList small,.lotEmpty{display:block;color:var(--mut);font-size:12px}
+.lotEmpty{padding:12px;text-align:center}
+.lotList .lotRow>.i{width:14px;transform:rotate(90deg);color:var(--mut)}
+.lotList .skph{width:50px;height:50px;flex:none;border-radius:14px;display:grid;place-items:center;overflow:hidden;background:var(--blu2);color:var(--blu)}
+.lotList .skph img{width:100%;height:100%;object-fit:cover}
+.lotList .lotMore{width:100%;min-height:44px;color:var(--blu);font-weight:750;font-size:14px}
+.pickLine>.rprw{flex:1;min-width:0}
+.pickLine .pickManage{flex:none;padding:7px;min-width:48px;color:var(--blu);background:var(--blu2);border-radius:14px;display:grid;justify-items:center;gap:3px;font-size:13px;font-weight:750}
+#sheet .promform .pickClear,.ckw .ckDiscard{display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;color:var(--red);font-size:14px;font-weight:750}
+.ckw .ckDiscard{width:100%;margin-top:8px}

@@ -98,7 +98,7 @@ async function pdfMake(html,title,keep){
     /* v99.3 «تنظیم جای چاپ» برای آیفون: آنجا چاپ از خود همین فایل PDF است، پس عکس صفحه داخل صفحه PDF کوچک/بزرگ و جابه‌جا می‌شود (اندازه صفحه همان کاغذ می‌ماند).
        اپ اندروید فایل PDF را دست نمی‌زند (pdfPrintAnd فقط هنگام چاپ اعمال می‌کند). */
     const CI=isIOS()&&!window.AndroidBridge?prCal(mmW,mmH,'i'):null;if(CI)PP.forEach(o=>{const kx=CI.kx,ky=CI.ky;o.x=PW*(1-kx)/2+o.x*kx+pt(CI.x);o.y=PH*(1-ky)/2+MY*ky+pt(CI.y);o.iw*=kx;o.ih*=ky;o.r=CI.r||0});
-    const blob=pdfBuild(PP,PW,PH,MX,MY);
+    const blob=pdfBuild(PP,PW,PH,MX,MY,isIOS()&&mmW===210&&mmH===148);
     const fl=new File([blob],String(title||'motalla').replace(/[\\/:*?"<>|]/g,'-').replace(/[۰-۹]/g,d=>d.charCodeAt(0)-1776).replace(/[٠-٩]/g,d=>d.charCodeAt(0)-1632)/* v61.87: عددهای نام فایل ارسالی انگلیسی */+'.pdf',{type:'application/pdf'});
     /* keep: عکس صفحه‌ها هم برگردانده می‌شود (چاپ اندروید همان صفحه‌ها را چاپ می‌کند تا دقیقاً همان PDF باشد) */
     fl._pb={PP,PW,PH,MX,MY};if(keep)fl._pages=PP.map(o=>({j:o.j,pn:o.pn,pt:o.pt,wmm:(mmW-2*Q.mh)*o.k,hmm:(mmW-2*Q.mh)*o.k*o.hp/W})),fl._spec=Q;return fl}
@@ -114,14 +114,17 @@ async function pdfFlateD(D,w,h){try{if(typeof CompressionStream!=='function')ret
   const st=new Blob([R]).stream().pipeThrough(new CompressionStream('deflate'));return new Uint8Array(await new Response(st).arrayBuffer())}catch(e){return null}}
 async function pdfFlate(x,w,h){try{if(typeof CompressionStream!=='function')return null;const D=x.getImageData(0,0,w,h).data,R=new Uint8Array(w*h*3);for(let i=0,k=0;i<D.length;i+=4){R[k++]=D[i];R[k++]=D[i+1];R[k++]=D[i+2]}
   const st=new Blob([R]).stream().pipeThrough(new CompressionStream('deflate'));return new Uint8Array(await new Response(st).arrayBuffer())}catch(e){return null}}
-function pdfBuild(P,PW,PH,M,MY){if(MY==null)MY=M;const enc=new TextEncoder(),parts=[],off=[];let len=0;const put=x=>{const u=typeof x==='string'?enc.encode(x):x;parts.push(u);len+=u.length};
+// v134.8 خواسته صاحب اپ، کاغذ استاندارد عمودی با جهت افقی PDF برای تشخیص AirPrint
+function pdfBuild(P,PW,PH,M,MY,a5Turn=false){if(MY==null)MY=M;const enc=new TextEncoder(),parts=[],off=[];let len=0;const put=x=>{const u=typeof x==='string'?enc.encode(x):x;parts.push(u);len+=u.length};
   const obj=(n,body)=>{off[n]=len;put(n+' 0 obj\n');if(Array.isArray(body))body.forEach(put);else put(body);put('\nendobj\n')};
   const n=P.length,f=v=>(Math.round(v*10000)/10000).toString();put('%PDF-1.7\n%\xE2\xE3\xCF\xD3\n');
   obj(1,'<< /Type /Catalog /Pages 2 0 R /ViewerPreferences << /PrintScaling /None /PickTrayByPDFSize true >> >>');
   obj(2,`<< /Type /Pages /Count ${n} /Kids [${P.map((_,i)=>(3+i*3)+' 0 R').join(' ')}] >>`);
   P.forEach((p,i)=>{const pg=3+i*3,ct=pg+1,im=pg+2,x0=p.x!=null?p.x:M,y0=PH-(p.y!=null?p.y:MY)-p.ih,fi=-(p.r||0)*Math.PI/180,cs=Math.cos(fi),sn=Math.sin(fi),cx=x0+p.iw/2,cy=y0+p.ih/2,/* v99.6 چرخش جبرانی دور مرکز عکس */s=p.r?`q ${f(p.iw*cs)} ${f(p.iw*sn)} ${f(-p.ih*sn)} ${f(p.ih*cs)} ${f(cx-(p.iw/2*cs-p.ih/2*sn))} ${f(cy-(p.iw/2*sn+p.ih/2*cs))} cm /Im0 Do Q`:`q ${f(p.iw)} 0 0 ${f(p.ih)} ${f(x0)} ${f(y0)} cm /Im0 Do Q`;
-    obj(pg,`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${f(PW)} ${f(PH)}] /CropBox [0 0 ${f(PW)} ${f(PH)}] /Resources << /XObject << /Im0 ${im} 0 R >> >> /Contents ${ct} 0 R >>`);
-    obj(ct,[`<< /Length ${s.length} >>\nstream\n`,s,'\nendstream']);
+    const box=a5Turn?'[0 0 '+f(PH)+' '+f(PW)+']':'[0 0 '+f(PW)+' '+f(PH)+']';
+    obj(pg,`<< /Type /Page /Parent 2 0 R /MediaBox ${box} /CropBox ${box} ${a5Turn?'/TrimBox '+box+' /Rotate 90 ':''}/Resources << /XObject << /Im0 ${im} 0 R >> >> /Contents ${ct} 0 R >>`);
+    const stream=a5Turn?'q 0 1 -1 0 '+f(PH)+' 0 cm '+s+' Q':s;
+    obj(ct,[`<< /Length ${stream.length} >>\nstream\n`,stream,'\nendstream']);
     obj(im,[`<< /Type /XObject /Subtype /Image /Width ${p.w} /Height ${p.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter ${p.fl?'/FlateDecode':'/DCTDecode'} /Length ${p.b.length} >>\nstream\n`,p.b,'\nendstream'])});
   const N=3+n*3,xr=len;put(`xref\n0 ${N}\n0000000000 65535 f \n`);for(let i=1;i<N;i++)put(String(off[i]).padStart(10,'0')+' 00000 n \n');
   put(`trailer\n<< /Size ${N} /Root 1 0 R >>\nstartxref\n${xr}\n%%EOF`);return new Blob(parts,{type:'application/pdf'})}
@@ -138,10 +141,11 @@ function pdfPrep(html){PDFK.html=html;PDFK.file=null;PDFK.p=pdfMake(html,pdfTtl(
 function iosPrintFile(fl,copies){
   const B=fl?._pb;if(!B)return fl;
   const short=Math.abs(B.PW*25.4/72-210)<.01&&Math.abs(B.PH*25.4/72-140)<.01;
-  if(!short&&copies===1&&!B.PP.some(o=>o.bt))return fl;
+  const turn=short||Math.abs(B.PW*25.4/72-210)<.01&&Math.abs(B.PH*25.4/72-148)<.01;
+  if(!turn&&copies===1&&!B.PP.some(o=>o.bt))return fl;
   const height=short?148*72/25.4:B.PH,offset=(height-B.PH)/2;
   const pages=B.PP.map(o=>({...o,...(o.bt?{b:o.bt,fl:true}:{}),y:(o.y??B.MY)+offset}));
-  return new File([pdfBuild(copies>1?pvCpRep(pages):pages,B.PW,height,B.MX,B.MY)],fl.name,{type:'application/pdf'})
+  return new File([pdfBuild(copies>1?pvCpRep(pages):pages,B.PW,height,B.MX,B.MY,turn)],fl.name,{type:'application/pdf'})
 }
 function pdfShare(cp){let fl=PDFK.file;if(cp&&isIOS())fl=iosPrintFile(fl,PVCP);if(!fl||!navigator.canShare||!navigator.canShare({files:[fl]}))return false;
   navigator.share({files:[fl],title:fl.name.replace(/\.pdf$/,'')}).catch(e=>{if(e&&e.name!=='AbortError')toast('اشتراک PDF انجام نشد',true)});return true}

@@ -245,7 +245,8 @@ let imgL=null;const IMGF=new Map();
   /* v126.0 (صاحب اپ: «عکسی که آپلود شده پیدا نمی‌شود»): ریشه — کلید عکس فقط بعد از «شکست» ارسال در صف m_imgq می‌رفت؛ اگر برنامه وسط
      ارسال بسته یا در پس‌زمینه کشته می‌شد (عکس بزرگ است و چند ثانیه طول می‌کشد، سند کوچک زود می‌رسد) آن catch هرگز اجرا نمی‌شد و عکس
      برای همیشه فقط روی همان گوشی می‌ماند. حالا کلید پیش از ارسال در صف نوشته می‌شود و فقط بعد از جواب درست سرور برداشته می‌شود (imgUp) */
-  imgPut=async(k,v)=>{const ok=await _put(k,v);if(/\.t$/.test(k)){if(TOKEN)api('/api/img/'+encodeURIComponent(k),{data:v},'PUT').catch(()=>{})}else{imgQAdd(k);if(TOKEN)imgUp(k,v)}
+  // v134.8 خواسته صاحب اپ، عکس ذخیره‌نشده وارد صف بارگذاری نشود.
+  imgPut=async(k,v)=>{const ok=await _put(k,v);if(!ok)return false;if(/\.t$/.test(k)){if(TOKEN)api('/api/img/'+encodeURIComponent(k),{data:v},'PUT').catch(()=>{})}else{imgQAdd(k);if(TOKEN)imgUp(k,v)}
     /* v124.8: هر عکس تازه همان لحظه نسخه کوچک هم می‌گیرد (گوشی‌های دیگر فقط همان را برای فهرست‌ها دانلود می‌کنند) */if(!/\.t$/.test(k)&&typeof v==='string'&&v.startsWith('data:image/')&&typeof thFromFull==='function')setTimeout(()=>{thFromFull(k,v,1)},60);return ok};
   imgGet=k=>{if(IMGF.has(k))return IMGF.get(k);const p=(async()=>{let v=await _get(k);if(!v&&TOKEN){try{const j=await api('/api/img/'+encodeURIComponent(k));if(j&&j.data){v=j.data;_put(k,v)}}catch(e){/* v126.0: عکسی که روی سرور نیست از گوشی‌ای که دارد خواسته می‌شود (15zz-zzzz-zsd) */if(e&&e.status===404&&typeof imgWant==='function')imgWant(k)}}return v})().finally(()=>IMGF.delete(k));IMGF.set(k,p);return p};
   imgDel=async k=>{await _del(k);if(!/\.t$/.test(k)){try{await _del(k+'.t')}catch(e){}if(typeof THM!=='undefined')THM.delete(k)}if(TOKEN)api('/api/img/'+encodeURIComponent(k),undefined,'DELETE').catch(e=>{if(e&&e.status===403)toastBg(e.message)})}}

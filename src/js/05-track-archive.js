@@ -1,15 +1,56 @@
 /* ---------- عکس رسید (IndexedDB با پشتیبان) ---------- */
 let _db=null;
-function idb(){return _db||(_db=new Promise((res,rej)=>{try{const r=indexedDB.open('motalla',1);r.onupgradeneeded=()=>r.result.createObjectStore('img');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}}))}
+// v134.8 خواسته صاحب اپ، بازگشت از دوربین نباید روی باز شدن پایگاه محلی یا تراکنش نیمه‌کاره بماند.
+function idb(){
+  if(_db)return _db;
+  const opening=new Promise((res,rej)=>{
+    const r=indexedDB.open('motalla',1);
+    let expired=false;
+    const timeout=setTimeout(()=>{expired=true;rej(new Error('image database timeout'))},6500);
+    r.onupgradeneeded=()=>r.result.createObjectStore('img');
+    r.onerror=()=>{clearTimeout(timeout);rej(r.error)};
+    r.onsuccess=()=>{
+      clearTimeout(timeout);const db=r.result;
+      if(expired){db.close();return}
+      db.onversionchange=db.onclose=()=>{if(_db===opening)_db=null;db.close()};
+      res(db)
+    }
+  });
+  _db=opening;
+  opening.catch(()=>{if(_db===opening)_db=null});
+  return opening
+}
 /* v78.9 امنیت: در پیش‌نمایش (githack، دامنه مشترک) عکس‌ها در IndexedDB نوشته نمی‌شوند؛ فقط در حافظه همین زبانه.
    پایگاه قدیمی پیش‌نمایش فقط برای خواندن عکس‌های هنوز‌آپلودنشده می‌ماند و وقتی صف خالی شد پاک می‌شود */
 const IMEM=new Map();
 if(PVW){let n=0;const t=setInterval(()=>{n++;let q=[];try{q=JSON.parse(LS.getItem('m_imgq')||'[]')}catch(e){}if(!q.length){clearInterval(t);const d=_db;_db=null;Promise.resolve(d).then(x=>{try{x&&x.close()}catch(e){}}).catch(()=>{}).finally(()=>{try{indexedDB.deleteDatabase('motalla')}catch(e){}})}else if(n>120)clearInterval(t)},30e3)}
-async function imgPut(k,v){if(PVW){try{LS.setItem('m_img_'+k,v)}catch(e){IMEM.set(k,v)}return true}try{const db=await idb();await new Promise((res,rej)=>{const t=db.transaction('img','readwrite');t.objectStore('img').put(v,k);t.oncomplete=res;t.onerror=()=>rej(t.error)});return true}catch(e){try{LS.setItem('m_img_'+k,v);return true}catch(x){return false}}}
+async function imgPut(k,v){if(PVW){try{LS.setItem('m_img_'+k,v)}catch(e){IMEM.set(k,v)}return true}try{const db=await idb();await new Promise((res,rej)=>{const t=db.transaction('img','readwrite');t.objectStore('img').put(v,k);
+    const timer=setTimeout(()=>{try{t.abort()}catch(_){}rej(new Error('image write timeout'))},8000);
+    t.oncomplete=()=>{clearTimeout(timer);res()};t.onerror=t.onabort=()=>{clearTimeout(timer);rej(t.error)}});return true}catch(e){try{LS.setItem('m_img_'+k,v);return true}catch(x){return false}}}
 async function imgGet(k){let v=null;if(PVW){v=IMEM.get(k)||null;if(!v){try{v=LS.getItem('m_img_'+k)}catch(e){}}if(v)return v}try{const db=await idb();v=await new Promise(res=>{const r=db.transaction('img').objectStore('img').get(k);r.onsuccess=()=>res(r.result||null);r.onerror=()=>res(null)})}catch(e){}if(!v){try{v=LS.getItem('m_img_'+k)}catch(e){}}return v}
 async function imgDel(k){IMEM.delete(k);try{const db=await idb();db.transaction('img','readwrite').objectStore('img').delete(k)}catch(e){}try{LS.removeItem('m_img_'+k)}catch(e){}}
 const ikey=(b,x)=>b.id+':'+x.id;
-function shrink(file){return new Promise((res,rej)=>{const fr=new FileReader();fr.onerror=rej;fr.onload=()=>{const im=new Image();im.onerror=rej;im.onload=()=>{const m=1600/* v124.5: ۱۸۰۰→۱۶۰۰ و کیفیت ۸۲→۷۶٪ (حدود یک‌سوم کوچک‌تر، رسید هنوز خوانا) تا دیسک سرور زود پر نشود */,sc=Math.min(1,m/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);c.getContext('2d').drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',.76))};im.src=fr.result};fr.readAsDataURL(file)})}
+// v134.8 خواسته صاحب اپ، تصویر اصلی در حافظه به رشتهٔ بزرگ تبدیل نمی‌شود و خطای بوم بی‌پاسخ نمی‌ماند.
+function shrink(file){
+  return new Promise((resolve,reject)=>{
+    const url=URL.createObjectURL(file),im=new Image();
+    const timer=setTimeout(()=>finish(null),20000);
+    function finish(data){
+      clearTimeout(timer);im.onload=im.onerror=null;URL.revokeObjectURL(url);
+      if(data&&data.startsWith('data:image/'))resolve(data);else reject(new Error('image decode failed'))
+    }
+    im.onerror=()=>finish(null);
+    im.onload=()=>{
+      const c=document.createElement('canvas');
+      try{
+        const sc=Math.min(1,1600/Math.max(im.naturalWidth,im.naturalHeight));
+        c.width=Math.max(1,Math.round(im.naturalWidth*sc));c.height=Math.max(1,Math.round(im.naturalHeight*sc));
+        c.getContext('2d').drawImage(im,0,0,c.width,c.height);finish(c.toDataURL('image/jpeg',.76))
+      }catch(_){finish(null)}finally{c.width=c.height=0}
+    };
+    im.src=url
+  })
+}
 /* ---------- ارسال: واریزی‌ها از تقسیم خارج و وارد پیگیری می‌شوند ---------- */
 function commitAlloc(A,quiet){if(!A||!A.res)return null;let b=A.bid&&batches.find(x=>x.id===A.bid);if(b)return b;
   const items=[],used={};A.res.forEach(R=>{if(R.src.id!=null)used[R.src.id]=sum(R.items);R.items.forEach(r=>items.push({id:r.id,name:r.name,code:r.code||'',amount:r.amount,iban:r.iban,bank:r.bankShow||'',src:R.src.name,st:'pending'}))});

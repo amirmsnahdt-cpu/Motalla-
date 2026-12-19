@@ -138,6 +138,8 @@ const prShV=(S,pl)=>PRK.map(k=>{const v=+S[k+pl];return isFinite(v)&&S[k+pl]!=nu
 function prEff(S,pl){if(!can('inv'))return S;const L=prLoc()[pl];if(!S||!L||!Array.isArray(L.v)||L.b!==prShV(S,pl))return S;const o={...S};PRK.forEach((k,i)=>{const v=+L.v[i];o[k+pl]=isFinite(v)?v:prK0(k)});return o}
 function prCal(mmW,mmH,pl){let S;try{S=invCfg('sale')}catch(e){return null}pl=pl||prPlat();return prCalS(prEff(S,pl),mmW,mmH,pl)}
 function invDoc(c,t,o){o=o||{};const PF=o.prof||invProf(t),S=o.S?invClean({...INVD,...(INVT[PF]||{}),...o.S}):invCfg(PF);
+  // v134.8 خواسته صاحب اپ، پیش‌نمایش، اشتراک و چاپ فاکتور آیفون همگی روی A5
+  if(isIOS()&&!window.AndroidBridge)S.paper='a5';
   const nl=v=>String(v).replace(/ · (طلبکاریم|بدهکاریم)$/,''),D=dates(t.date),its=t.items||[],xs=t.xr||[],pays=t.pays||[],hMz=+t.mz||(t.rate?Math.round(t.rate*MZK):0),mzOf2=x=>+x.mz||hMz;
   const P=cuBalBefore(c,t),d=txD(t),dX=d.x||{},KO=Object.keys(XA),ko=k=>{const i=KO.indexOf(k);return i<0?99:i};
   const keys=[...new Set([...Object.keys(P.X),...Object.keys(dX)])].filter(k=>Math.round(((P.X[k]||0)+(+dX[k]||0))*100)||+dX[k]||P.X[k]).sort((a,b)=>ko(a)-ko(b));
@@ -149,6 +151,9 @@ function invDoc(c,t,o){o=o||{};const PF=o.prof||invProf(t),S=o.S?invClean({...IN
   /* واژه‌های دو طرف حساب: از دید مطلا (طلبکاریم/بدهکاریم) یا از دید مشتری (بدهکار/بستانکار) */
   /* v129.3 خواسته صاحب اپ: نرخ پایه قبل از سود و فی نهایی بعد از آن */ const gramRates=xs.map(x=>((x.cat==='قلک'&&x.pul)?S.qlRate:S.buyRate)&&xrGramRates(x,x,t.rate));
   if(gramRates.some(Boolean))S.rt='g';
+  // v134.8 خواسته صاحب اپ، وزن مبنای فی خرید در چاپ نیز مشخص باشد
+  const cost750Column=gramRates.some((gr,i)=>gr&&(+xs[i].ay||750)!==750);
+  if(cost750Column)S.cw7='y';
   const WR=S.wr==='c'?['تسویه','بدهکار','بستانکار']:['تسویه','طلبکاریم','بدهکاریم'],side=v=>!v?WR[0]:v<0?WR[1]:WR[2],cls=v=>v<0?'vd':v>0?'vc':'vz',nm=v=>'<bdi dir="ltr">'+fmt(Math.abs(Math.round(v)))+'</bdi>',sdH=v=>`<em class="sdw ${cls(v)}">${side(v)}</em>`,amS=(r,a)=>S.rsd&&r&&r.sd&&!r.dl?a+sdH(r.sd):a,pctT=v=>toFa(String(Math.round(v*100)/100))+'٪',/* v117.9 (صاحب اپ: «سود بیشتر از ۷٪ همان ۷ نوشته شود؛ کمتر از ۷٪ سود واقعی») — سقف، نه گرد کردن: ۶٫۷۱ → ۶٫۷۱، ۷٫۰۱ و ۸ → ۷ */ppN=v=>{const r=Math.round((+v||0)*100)/100,cap=PROFIT_DEF();return S.ppi&&r>cap?cap:r},ppT=v=>toFa(String(ppN(v)))+'٪';
   /* رنگ‌ها: رنگی (کاغذ کرم یا سفید) یا سیاه‌وسفید برای چاپگر لیزری */
   /* v92.1 (صاحب اپ: «سیاه‌وسفید نمی‌خواهم؛ همان رنگ‌ها، فقط خط‌ها و نوشته‌ها پررنگ‌تر»): طلایی و رنگ‌های برگه می‌مانند ولی پرمایه‌تر؛ خط‌ها ضخیم‌تر (مو .۲۲، کادر .۳، طلایی .۳۵/.۶ میلی‌متر)،
@@ -239,7 +244,7 @@ function invDoc(c,t,o){o=o||{};const PF=o.prof||invProf(t),S=o.S?invClean({...IN
   const G7=ALLR.some(r=>r.gq);if(G7){UC=UC.filter(f=>f!=='w7');UC.push('w7');const i=KD.findIndex(K=>K.k==='g');if(i>=0&&i<KD.length-2)KD.splice(KD.length-2,0,KD.splice(i,1)[0])}
   const tw=s=>{let w=0;for(const ch of String(s||'').replace(/<[^>]+>/g,''))w+=/[۰-۹0-9]/.test(ch)?1.95:/[,٬٫.·\s]/.test(ch)?.95:/[٪+]/.test(ch)?2.5:1.35;return w};
   const nW=(s,pt)=>{let w=0;for(const ch of String(s))w+=/[۰-۹]/.test(ch)?2.05:1.05;return w*pt/8.9},KR=KD[KD.length-1],fT=KR.F(KR.v[2]);
-  const HN=Object.fromEntries(INVCOL);HN.rt=gramRates.some(Boolean)?'فی خام هر گرم':S.rt==='g'?'فی هر گرم':'نرخ';
+  const HN=Object.fromEntries(INVCOL);if(cost750Column)HN.qlRate='فی تمام‌شده گرم ۷۵۰';HN.rt=gramRates.some(Boolean)?'فی خام هر گرم':S.rt==='g'?'فی هر گرم':'نرخ';
   let CW,AMW,FPT,NMW,KW;const SDW=S.rsd&&ALLR.some(r=>r.sd&&!r.dl)?+(Math.max(...[WR[1],WR[2]].map(w=>w.length))*1.4*6.2/8.9*Math.max(1,fz)+2).toFixed(1):0;const TBW=185.6,MN={w:19,ay:10.5,w7:15,lab:17,ang:13,rt:21,qlRate:27,gv:22,aj:13,pp:15,ppT:20,tx:16},MX={w:30,ay:13,w7:24,lab:34,ang:26,rt:31,qlRate:36,gv:34,aj:34,pp:24,ppT:34,tx:31};
   const lay=()=>{CW={};UC.forEach(f=>{const m=Math.max(tw(HN[f])*.8,...ALLR.map(r=>{const v=(r.c&&r.c[f])||[];return Math.max(tw(v[0]),v[1]?tw(v[1])*.8:0)}),...(f==='w'&&S.sum?[...'sbiouv'].map(k=>{const w=(GR[k]||[]).reduce((a,r)=>a+(r.wv||0),0);return w?tw(wFmt(Math.round(w*1000)/1000)+' گرم')*1.1:0}):f==='w7'&&S.sum?[...'sbiouv'].map(k=>{const w=(GR[k]||[]).reduce((a,r)=>a+(r.w7v||0),0);return w?tw(wFmt(r3(w)))*1.1:0}):[]));CW[f]=Math.min(MX[f]*fz,Math.max(MN[f]*Math.min(1,fz),Math.ceil((m*fz+4.4)*2)/2))});
     /* ستون مبلغ (و ستون تومانِ «حساب مشتری» که درست زیر آن است) به اندازه بلندترین عدد؛ مانده نهایی درشت نوشته می‌شود و اگر خیلی بلند باشد یک پله ریزتر */

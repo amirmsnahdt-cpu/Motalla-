@@ -46,7 +46,11 @@ function cuHistoryPush(frame){
       cuPopTo=cur;history.back();return
     }
     const last=cuTop();
-    if(last?.replace){delete last.replace;history.replaceState(cuHistoryState(),'');return}
+    // v134.8 خواسته صاحب اپ، سند تمام‌شده حتی در ورود مستقیم از خانه در مسیر برگشت نماند.
+    if(last?.replace||navBack&&cur==='cust'&&!sv&&history.state?.n==='sell'){
+      if(last)delete last.replace;
+      history.replaceState(cuHistoryState(),'');return
+    }
     history.pushState(cuHistoryState(),'')
   }catch(_){cuPopTo=null}
 }
@@ -75,6 +79,9 @@ function cuLayerBack(exit=false){
     if(exit||!bkDbBack())closeSheet();
     return true
   }
+  if(s.querySelector('[data-act="ckDiscardBack"]')){ACT.ckDiscardBack();return true}
+  if(s.querySelector('[data-act="pickupCancel"]')){ACT.pickupCancel();return true}
+  if(s.querySelector('[data-act="pickupBack"]')){ACT.pickupBack();return true}
   if(s.querySelector('.gaHead')){
     s.style.transform='';
     if(!exit&&GAC.stack.length)ACT.gacReturn();
@@ -98,11 +105,29 @@ function cuLayerBack(exit=false){
 }
 function cuBrowserBack(e){
   if(cuPopTo!==null){const expected=cuPopTo;cuPopTo=null;if(e.state?.n===expected)return true}
+  // v134.8 خواسته صاحب اپ، برگشت در پیش‌نمایش فقط عکس را می‌بندد.
+  if(cur==='sell'&&sv&&(PCF||rowPhotoBusy===sv)){
+    const state=cuHistoryState();
+    if(!$('ov').classList.contains('hide')&&$('sheet').querySelector('.ckw,.galg'))state.ck=1;
+    try{history.pushState(state,'')}catch(_){}
+    if(PCF)ACT.pcfNo();else toast('ذخیرهٔ عکس هنوز تمام نشده است');
+    return true
+  }
+  // v134.8 خواسته صاحب اپ، برگشت گوشی روی ردّ قدیمی فرم پایان‌یافته، سند سفید نسازد.
+  if(e.state?.n==='sell'&&cur!=='sell'&&!sv&&!ls.get('m_svd',null)&&$('ov').classList.contains('hide')){
+    const next=cuTop()?.child===cur?cuTop().from:PARENT[cur]||'home';
+    if(next!=='sell'&&next!==cur){
+      navBack=true;go(next,true);
+      try{history.replaceState(cuHistoryState(),'')}catch(_){}
+      return true
+    }
+  }
   const s=$('sheet'),layer=$('cntp')&&CUNT||!$('ov').classList.contains('hide')&&(
-    s.querySelector('.gaHead,.cntsh,.wdw,.cibw2,.cuf2,.cufs,#bkDestSheet,#ssPanel')||s.querySelector('.calg')&&cal.o?.onBack);
+    s.querySelector('.gaHead,.cntsh,.wdw,.cibw2,.cuf2,.cufs,#bkDestSheet,[data-act=ckDiscardBack],[data-act=pickupBack],[data-act=pickupCancel]')||s.querySelector('.calg')&&cal.o?.onBack);
   if(layer){
     // این پنجره‌ها جای صفحه را نگرفته‌اند. پلهٔ صفحه را پیش از بستن پنجره برگردان.
     const state=cuHistoryState();
+    if(cur==='sell'&&sv&&(pickupDraft?.draft===sv||s.querySelector('[data-act=ckDiscardBack]')))state.ck=1;
     if(WD&&!WD.ibanFrom&&(s.querySelector('.wdw')||s.querySelector('.calg')&&cal.o?.onBack))state.ck=1;
     try{history.pushState(state,'')}catch(_){}
     ACT.close();return true

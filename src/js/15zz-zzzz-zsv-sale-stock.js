@@ -1,5 +1,4 @@
 // v134.1 خواسته صاحب اپ، انتخاب از موجودی واقعی در فروش و دیدن مانده کنار تعداد یا وزن
-const ssGroups=[['all','همه','skBox'],['c','سکه','skCoin'],['m','ساخته','ring'],['g','طلای خام','skBar'],['f','ارز','usd'],['o','سایر','tag']];
 function saleStockKey(a){
   if(a.x){
     const x=a.x;
@@ -23,79 +22,87 @@ function saleRemaining(r,delta){
   const d=delta.get(r.k),w=abR3((r.w||0)+(d?.w||0)),n=abR3((r.n||0)+(d?.n||0));
   return {...r,w,n,v:r.isX?n:w}
 }
-function saleStockBtn(a,step){
-  if(dkBk()||dkIO()||a.pk||!svCu())return '';
-  const k=saleStockKey(a);
-  if(step&&(!k||!['q','w','cnt','pc'].includes(step.k)))return '';
-  let amount='';
-  if(k){
-    const stock=gdStockAll().get(k),r=saleRemaining({...stock,k,isX:!!GPU(k)},saleStockDelta());
-    amount=`<span class="ssAmount${r.v<=0?' zero':''}">${r.v>0?stkVal(r):'ناموجود'}</span>`
-  }
-  return `<button type="button" class="ssOpen" data-act="saleStock" aria-haspopup="dialog">${ic('skBox')}<b>کالاهای موجود</b>${amount}${ic('chev')}</button>`
-}
 function saleStockList(){
   const delta=saleStockDelta(),hidden=new Set(gdC().ghide||[]);
   return stkAll().map(r=>saleRemaining(r,delta)).filter(r=>r.v>0&&!hidden.has(r.k))
 }
-function saleStockPanel(){
-  const m=$('ssPanel')?.model;
-  return cur==='sell'&&m&&sv?.qa===m.a&&svCu()?.id===m.cu?m:null
+// v134.8 خواسته صاحب اپ، انتخاب ورودی همین کالا در پلهٔ اول فروش.
+// برای اسناد قدیمیِ بدون پیوند، همان ترتیب قدیمی انبار به کار می‌رود.
+function saleLots(a,k){
+  const c=svCu();if(!c)return [];
+  const old=sv.edit&&c.txs?.find(t=>String(t.id)===String(sv.edit.tx));
+  const pending={id:old?.id||'pending',type:'inv',at:old?.at0||old?.at||ns(),date:sv.date,
+    items:sv.items.map((o,i)=>a.i===i?{w:0}:o),xr:sv.xr.map((o,i)=>a.x?.i===i?null:o)};
+  const {P,over}=gdPieces(k,{old,c:{id:c.id,name:c.name,txs:[pending]}});
+  const U=!!GPU(k),b=gdC().gstk?.[k];
+  let shortage=over+Math.max(0,-(+(U?b?.n:b?.w)||0));
+  const out=[],accounts=new Map(custs.map(c=>[c.id,c]));
+  for(const p of P){
+    const used=Math.min(p.av,shortage);shortage-=used;
+    if(p.av-used<.0005)continue;
+    if(p.cuId!=null&&!cuSeen(accounts.get(p.cuId)))continue;
+    out.push({...p,av:abR3(p.av-used)})
+  }
+  return out.reverse()
 }
-function saleStockPaint(m){
-  const Q=srQ($('ssQ').value);
-  const hits=m.list.filter(r=>(m.group==='all'||r.g===m.group)&&(!Q||srHit(r.t+' '+r.k,Q)))
-    .sort((a,b)=>(b.k===m.key)-(a.k===m.key)||srRank(a.t,Q)-srRank(b.t,Q)||String(b.la).localeCompare(String(a.la))||a.t.localeCompare(b.t,'fa'));
-  $('ssResultCount').textContent=fmt(hits.length);
-  $('ssItems').innerHTML=hits.slice(0,m.limit).map(r=>{
-    const same=r.k===m.key,extra=!r.isX&&r.n>0?`${qFmt(r.n)} عدد`:'';
-    const group=ssGroups.find(g=>g[0]===r.g)?.[1]||'';
-    const row=`<button type="button" class="ssRow${same?' selected':''}" data-act="salePick" data-k="${esc(r.k)}">
-      <span class="av">${stkIc(r)}</span>
-      <span class="ssInfo"><b>${esc(r.t)}</b><small>${[group,extra,same?'در حال فروش':''].filter(Boolean).join(' · ')}</small></span>
-      <strong>${stkVal(r)}</strong>${ic(same?'check':'chev')}</button>`;
-    return gimRow(row,r.k)
-  }).join('')+(hits.length>m.limit?`<button type="button" class="ssMore" data-act="saleMore">${ic('plus')} نمایش بیشتر</button>`:'')||
-    `<div class="ssEmpty">${ic('skBox')}${m.list.length?'کالایی با این مشخصات پیدا نشد':'کالایی با موجودی مثبت ثبت نشده است'}</div>`
+// دوباره درست پیش از ثبت، چون ممکن است همکار دیگری همان ورودی را فروخته باشد.
+function saleDocumentError(){
+  for(const [i,it] of sv.items.entries())if(it.stockLot){
+    const err=saleLotError({...it,i});if(err)return err
+  }
+  for(const [i,x] of sv.xr.entries())if(x.stockLot){
+    const err=saleLotError({x:{...x,i}});if(err)return err
+  }
+  return ''
 }
-ACT.saleStock=()=>{
-  if(cur!=='sell'||!svCu()||stTag().D[0]!=='sell'||dkBk()||dkIO()||sv.qa.pk)return;
-  qaRead();
-  const a=sv.qa,key=saleStockKey(a),list=saleStockList();
-  const m={a,key,list,cu:svCu().id,group:'all',limit:40};
-  const groups=ssGroups.filter(([g])=>g==='all'||list.some(r=>r.g===g));
-  sheet(`<div id="ssPanel"><div class="sh-h">${ic('skBox')}<b>کالاهای موجود</b><span id="ssResultCount"></span><button type="button" class="x" data-act="close" aria-label="بستن">${ic('x')}</button></div>
-    <div class="ssFind">${ic('search')}<input type="search" id="ssQ" aria-label="جستجوی کالا" placeholder="نام کالا، سکه یا ارز…" autocomplete="off"></div>
-    ${groups.length>2?`<div class="ssTabs">${groups.map(([g,name,s])=>`<button type="button" data-act="saleGroup" data-g="${g}" aria-pressed="${g==='all'}">${ic(s)}${name}</button>`).join('')}</div>`:''}
-    <div id="ssItems"></div></div>`);
-  $('ssPanel').model=m;
-  $('ssQ').oninput=()=>{m.limit=40;saleStockPaint(m);$('ssItems').scrollTop=0};
-  saleStockPaint(m)
-};
-ACT.saleGroup=d=>{
-  const m=saleStockPanel();if(!m)return;
-  m.group=d.g;m.limit=40;
-  $('ssPanel').querySelectorAll('[data-g]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.g===m.group)));
-  saleStockPaint(m);$('ssItems').scrollTop=0
-};
-ACT.saleMore=()=>{const m=saleStockPanel();if(m){m.limit+=40;saleStockPaint(m)}};
-ACT.salePick=d=>{
-  const m=saleStockPanel();if(!m)return;
-  const a=m.a,o=a.x||a,k=d.k;
-  if(k===m.key){closeSheet();return}
-  if(o.i!=null){toast('برای فروش کالای دیگر، ابتدا ویرایش این ردیف را تمام کنید.',true);return}
-  const choose=()=>{
-    if(cur!=='sell'||sv?.qa!==a||svCu()?.id!==m.cu)return;
-    const r=saleStockList().find(z=>z.k===k);
-    if(!r){toast('موجودی این کالا تغییر کرده است. فهرست را دوباره باز کنید.',true);return}
-    closeSheet();
-    sv.qa={...qaBlank(),d:'sell'};
-    const id=r.g==='c'||r.g==='f'?'a:'+k:k===STK_SH?'g:abs':k==='آبشده'?'g:ab':k==='متفرقه'?'g:misc':k==='سکه پارسیان'?'g:pz':'';
-    if(id)ACT.dkF({id});
-    else if(r.g==='o')xrStart(xrNew('sell',k,{fl:'one',fd:'sell'}));
-    else ACT.qaK({k,fromStock:true});
+function saleLotError(a){
+  const o=a.x||a,k=saleStockKey(a);
+  if(!o.stockLot||!k)return '';
+  const p=saleLots(a,k).find(p=>p.lotKey===o.stockLot);
+  if(!p)return 'ورودی انتخاب‌شده دیگر موجود نیست. موجودی را دوباره انتخاب کنید';
+  if((GPU(k)?+o.q:+o.w)>p.av+.0004||!GPU(k)&&p.n>0&&+o.cnt>(p.left??p.n))return 'مقدار فروش از ماندهٔ ورودی انتخاب‌شده بیشتر است';
+  return ''
+}
+function saleLotStep(a){
+  const o=a.x||a,k=saleStockKey(a);
+  if(!k||k==='آبشده'||k===STK_SH||a.ab||a.pk||a.d&&a.d!=='sell'||dkBk()||dkIO()||gdC().ghide?.includes(k))return [];
+  const unit=GPU(k)?XA[k]?.u||'عدد':'گرم',fmtV=GPU(k)?qFmt:wFmt;
+  const pick=v=>{
+    if(v==='-'){delete o.stockLot;return}
+    const p=saleLots(a,k).find(p=>p.lotKey===v);
+    if(!p){toast('ورودی تغییر کرده؛ دوباره انتخاب کنید',true);return false}
+    o.stockLot=v;o.amT='';o.amB=null;
+    if(GPU(k))o.q=String(p.av);
+    else{
+      o.w=String(p.av);if(ayValid(p.ay))o.ay=p.ay;
+      if(ajCounted(o))o.cnt=(p.left??p.n)>0?String(p.left??p.n):'';
+    }
+    if(p.ds)o.ds=p.ds
   };
-  if(m.key&&(o.w||o.q||o.cnt||o.ds||a.dq||o.ang||o.lab||o.amT||o.ajP||o.ajT||o.bc||o.pc||o.pg&&!o.pgA||xrPh(o).length)){
-    askConfirm('با تغییر کالا اطلاعات واردشده در این ردیف پاک می‌شود. کالا عوض شود؟','تغییر کالا',choose);
-  }else choose()
+  const opts=q=>{
+    const rows=saleLots(a,k).map(p=>{
+      const title=p.ds||p.cu||(p.base?'موجودی اولیه':k);
+      const note=[p.ds&&p.cu,p.no?'سند '+toFa(p.no):'',p.date?payLab(p.date):'',p.ay?'عیار '+toFa(p.ay):'',!GPU(k)&&p.n?fmt(p.left??p.n)+' عدد':''].filter(Boolean).join(' · ');
+      return {p,t:title,sub:note,v:p.lotKey}
+    }).filter(r=>!q||srHit([r.t,r.sub,fmtV(r.p.av)].join(' '),q));
+    return rows.concat({v:'-',t:'ادامه بدون انتخاب'})
+  };
+  const tbl=(L,v)=>{
+    const rows=L.filter(o=>o.p),limit=a.stockLimit||30;
+    return `<div class="lotList"><div class="lotHead">${ic('skBox')}${esc(XA[k]?.t||k)}<small>${fmt(rows.length)} ورودی</small></div>
+      ${rows.slice(0,limit).map(r=>{
+        const ph=r.p.ph?.length?r.p.ph:gimOf(k)?[gimOf(k)]:[];
+        return `<button type="button" class="lotRow" data-act="stPickV" data-v="${esc(r.v)}" aria-pressed="${r.v===v}">${skPhH(ph,r.t)}
+          <span><b>${esc(r.t)}</b><small>${esc(r.sub)}</small></span><strong>${fmtV(r.p.av)} ${esc(unit)}</strong>${ic('chev')}</button>`
+      }).join('')||'<small class="lotEmpty">ورودی موجودی پیدا نشد</small>'}
+      ${rows.length>limit?'<button class="lotMore" data-act="saleLotMore">نمایش بیشتر</button>':''}
+      <button type="button" class="lotMore" data-act="stPickV" data-v="-">ادامه بدون انتخاب</button></div>`
+  };
+  return [stS('stockLot','موجودی','','pick',()=>o.stockLot||'',pick,{opt:1,search:1,opts,tbl,lab0:v=>v?'انتخاب شد':'',ph:'جستجوی موجودی، شرح یا شماره سند…'})]
+}
+ACT.saleLotMore=()=>{
+  const a=sv?.qa,s=a&&stSteps()[a.st||0],list=$('stPk');
+  if(!list||s?.k!=='stockLot')return;
+  a.stockLimit=(a.stockLimit||30)+30;
+  const y=list.firstElementChild?.scrollTop||0;list.innerHTML=stPick(s);list.firstElementChild.scrollTop=y
 };

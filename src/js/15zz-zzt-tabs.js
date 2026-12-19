@@ -60,19 +60,20 @@ ACT.svtX=d=>{const o=svtL().find(x=>x.tk===d.k);if(!o)return;const n=svtRows(o),
   if(!n){askConfirm('سند خالی «'+svtNm(o)+'» بسته شود؟','بستن',done);return}
   askConfirm('سند «'+svtNm(o)+'» با '+toFa(n)+' ردیف ثبت و بسته شود؟ (مثل «پایان و ثبت سند»، بدون تسویه)','ثبت و بستن',()=>{if(svtCommit(o))done()})};
 /* خروج از صفحه سند (go در 01-core): با سند باز دیگر، سند جاری هم باز می‌ماند؛ وگرنه ثبت خودکار قبلی */
-function svLeave(){if(svtL().length){const p=svtPark();sv=null;ls.set('m_svd',null);if(p)toast(toFa(svtL().length)+' سند باز ماند · از دکمه «سند باز» برگردید');return}svAuto('leave')}
+function svLeave(){if(!sv)return;if(sv.edit&&sv.sig0===svSig()&&!sv.qa?.k&&!sv.qa?.p&&!sv.qa?.x&&!sv.qa?.pv){sv=null;ls.set('m_svd',null);return}if(svtL().length){const p=svtPark();sv=null;ls.set('m_svd',null);if(p)toast(toFa(svtL().length)+' سند باز ماند · از دکمه «سند باز» برگردید');return}svAuto('leave')}
 /* «پایان و ثبت سند» (15i): ثبت سند جاری؛ اگر سند باز دیگری هست همان باز می‌شود */
 /* v112.2 (صاحب اپ: «ثبت سند باید وارد پنجره حساب مشتری شود که بتوانیم چاپ بگیریم، نه جای دیگر یا فهرست مشتری‌ها»): بعد از «پایان و ثبت سند»
    صفحه حساب همان مشتری باز می‌شود (سند تازه بالای گردش) و پیام «… ثبت شد» دکمه «چاپ فاکتور» دارد. ویرایش سندی که از صفحه خود سند باز شده بود به همان سند برمی‌گردد */
-function svGoCu(cid){const c=cid!=null&&custs.find(x=>String(x.id)===String(cid)&&!x.del);if(!c||PARENT.sell==='inv'){back();return}const L=svAuto.last;svAuto('leave');
+function svGoCu(cid){const c=cid!=null&&custs.find(x=>String(x.id)===String(cid)&&!x.del);if(!c||PARENT.sell==='inv'){back();return}const L=svAuto.last;svAuto('leave');if(sv)return;
   custId=c.id;PARENT.cust=c.grp==='بانک'?'banks':'custs';navBack=true;go('cust');try{$('view').scrollTop=0}catch(e){}
   const R=svAuto.last;if(R&&R!==L&&String(R.c.id)===String(c.id))setTimeout(()=>toast(invTitle(R.t)+' ثبت شد','','چاپ فاکتور',()=>{invOpen(R.c.id,R.t.id);setTimeout(()=>{if(cur==='inv'&&ACT.invPrint)ACT.invPrint()},420)}),120)}
-function svFinish(){if(!svtL().length){svGoCu(sv&&sv.cuId);return}svAuto('leave');if(sv){render();return}
+// v134.8 خواسته صاحب اپ، با ثبت ناموفق همان سند برای اصلاح باقی بماند.
+function svFinish(){if(!sv||cur!=='sell')return;if(!svtL().length){svGoCu(sv&&sv.cuId);return}svAuto('leave');if(sv){render();return}
   const L=svtL().sort((a,b)=>(a.pk||0)-(b.pk||0)),o=L.pop();if(!o){back();return}svtTake(x=>x.tk===o.tk);sv=o;svFix();svKeep();svtReset();render();try{$('view').scrollTop=0}catch(e){}
   setTimeout(()=>{const b=document.querySelector('.svtc.on');if(b)b.classList.add('pop');toast('سند «'+svtNm(o)+'» باز شد')},700)}
 /* سندهای باز همان مشتری در صفحه حساب (svDraftHTML در 15d) */
 function svtCuHTML(c){return svtL().filter(o=>String(o.cuId||'')===String(c.id)).map(o=>{const n=svtRows(o),r=svtRest(o);
-  return `<div class="c6dr"><button class="c6drb" data-act="svtOpenK" data-k="${esc(o.tk)}"><span class="c6ni">${ic('edit')}</span><span><b>${o.edit?'ویرایش ناتمام سند '+toFa(o.edit.no):'سند باز (ثبت‌نشده)'}</b><small>${toFa(n)} ردیف${o.date?'، '+esc(dates(o.date).fa):''}${r?'، '+ourLab(-r)+' '+fmt(Math.abs(r)):''} · برای ادامه بزنید</small></span>${ic('back').replace('class="i"','class="i flip"')}</button><button class="c6drx" data-act="svtX" data-k="${esc(o.tk)}" aria-label="ثبت و بستن">${ic('trash')}</button></div>`}).join('')}
+  return `<div class="c6dr"><button class="c6drb" data-act="svtOpenK" data-k="${esc(o.tk)}"><span class="c6ni">${ic('edit')}</span><span><b>${o.edit?'ویرایش ناتمام سند '+toFa(o.edit.no):'سند باز (ثبت‌نشده)'}</b><small>${toFa(n)} ردیف${o.date?'، '+esc(dates(o.date).fa):''}${r?'، '+ourLab(-r)+' '+fmt(Math.abs(r)):''} · برای ادامه بزنید</small></span>${ic('back').replace('class="i"','class="i flip"')}</button><button class="c6drx" data-act="svDraftDel" data-cu="${esc(c.id)}" data-k="${esc(o.tk)}" aria-label="دور انداختن پیش‌نویس">${ic('trash')}</button></div>`}).join('')}
 /* دکمه شناور «N سند باز» در صفحه‌های دیگر (render در 01-core) */
 /* v114.0 (عکس صاحب اپ: دکمه «۲ سند باز · مشتری انتخاب نشده» روی نوار مانده صفحه سند افتاده بود): جای دکمه قبلاً وقتی اندازه گرفته می‌شد که
    نوار پایین هنوز با انیمیشن از پایین بالا می‌آمد (getBoundingClientRect با transform → نوار «زیر صفحه» دیده می‌شد → دکمه ته صفحه). حالا بالای #bottom

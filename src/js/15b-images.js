@@ -36,8 +36,10 @@ const galGalIn=()=>`<input type="file" accept="image/*"${picMulti()?' multiple':
 const phCam=()=>picCam()||!/MotallaAndroid/.test(navigator.userAgent)&&!!(window.matchMedia&&matchMedia('(pointer:coarse)').matches);
 function phPair(ref,o){o=o||{};const at=o.attr||'data-galadd="1"',L=(cam,lab,icn)=>`<label class="php2b${cam?' cam':' gal'}"><i>${ic(icn)}</i><span>${lab}</span><input type="file" accept="image/*"${cam?' capture="environment"':(o.multi!==false&&picMulti()?' multiple':'')} ${at} hidden></label>`;
   return `<span class="php2${o.cls?' '+o.cls:''}"${ref?` data-gref="${esc(JSON.stringify(ref))}"`:''}>${phCam()?L(1,'دوربین','cam'):''}${L(0,'گالری','gal')}</span>`}
-document.addEventListener('click',e=>{const g=e.target&&e.target.closest&&e.target.closest('[data-gref]');if(!g)return;let r=null;try{r=JSON.parse(g.dataset.gref)}catch(_){}if(!r)return;
-  if(r.k==='row'){if(!r.ck&&typeof qaRead==='function'&&sv&&sv.qa)try{qaRead()}catch(_){}GAL=r;if(!phT()){e.preventDefault();GAL=null;toast('اول ردیف را کامل کنید',true);return}}else GAL=r},true);
+document.addEventListener('click',e=>{const g=e.target&&e.target.closest&&e.target.closest('[data-gref]');if(!g)return;
+  if(rowPhotoBusy){e.preventDefault();e.stopImmediatePropagation();toast('ذخیرهٔ عکس هنوز تمام نشده است');return}let r=null;try{r=JSON.parse(g.dataset.gref)}catch(_){}if(!r)return;
+  if(r.k==='row'){if(!r.ck&&typeof qaRead==='function'&&sv&&sv.qa)try{qaRead()}catch(_){}GAL=r;if(!phT()){e.preventDefault();GAL=null;toast('اول ردیف را کامل کنید',true);return}
+    if(e.target.type==='file')e.target.rowPick={row:phT(),doc:sv,ref:r}}else GAL=r},true);
 function galAddHTML(c){if(!c||!c.ed)return '';return phPair(null,{cls:'gt'})}
 function galHTML(){const c=galCtx();if(!c)return `<div class="sh-h"><b>رسید</b><button class="x" data-act="close" aria-label="بستن">×</button></div><div class="spempty"><b>پیدا نشد</b></div>`;const K=c.keys;
   /* v118.5 (صاحب اپ: «تأیید واریز باید بالا کنار اشتراک و ذخیره باشد»): دکمه تأیید/لغو تأیید واریز در سرتیتر (15zz-zzv rcvGalHd) */const hd=typeof rcvGalHd==='function'?rcvGalHd():'';
@@ -48,17 +50,33 @@ function openGal(ref){GAL=ref;sheet(galHTML());galThumbs();/* v111.8: موتور
 function galThumbs(){const c=galCtx();if(!c)return;c.keys.forEach(async(k,i)=>{const d=await imgThumb(k),el=$('gal'+i);if(el&&d)el.style.backgroundImage=`url(${d})`;else if(el)el.classList.add('miss')})}
 function galRefresh(){if(GAL&&GAL.ck){if($('sheet').querySelector('.ckw'))ckRe();else if($('sheet').querySelector('.galg'))$('sheet').innerHTML=galHTML(),galThumbs();return}if(GAL&&GAL.k==='row'&&cur==='sell'&&typeof qaRe==='function')qaRe();const ig=$('itgal');if(!$('ov').classList.contains('hide')&&GAL&&ig){ig.innerHTML=itGalHTML();galThumbs()}else if(!$('ov').classList.contains('hide')&&GAL&&$('sheet').querySelector('.galg'))$('sheet').innerHTML=galHTML(),galThumbs();if(['ent','lday','part','batch','day'].includes(cur)){const v=$('view'),y=v.scrollTop;render();v.scrollTop=y}}
 const galFiles=c=>c.keys.map(k=>({key:k,...c.meta}));
-document.addEventListener('change',async ev=>{const t=ev.target;if(!t||!t.dataset||t.dataset.galadd==null)return;const F=[...(t.files||[])];t.value='';if(!F.length)return;const c=galCtx();if(!c||!c.ed){toast(c?'اجازه افزودن عکس ندارید':'ردیف این عکس دیگر باز نیست؛ ردیف را دوباره باز کنید و عکس را اضافه کنید',true);return}
-  /* v72.0: اول پیش‌نمایش و تأیید نهایی، بعد ذخیره */
-  const target=GAL,row=GAL.k==='row'?phT():null,same=()=>GAL===target&&(!row||phT()===row);
+// v134.8 خواسته صاحب اپ، درخواست عکس فقط با همان فرم و همان ردیف تمام می‌شود.
+let rowPhotoBusy=null;
+document.addEventListener('change',async ev=>{const t=ev.target;if(!t||!t.dataset||t.dataset.galadd==null)return;const F=[...(t.files||[])];t.value='';if(!F.length)return;
+  const pick=t.rowPick;delete t.rowPick;
+  if(pick&&(pick.doc!==sv||pick.ref!==GAL||pick.row!==phT()))return toast('ردیف تغییر کرد. عکس اضافه نشد',true);
+  const c=galCtx();if(!c||!c.ed){toast(c?'اجازه افزودن عکس ندارید':'ردیف این عکس دیگر باز نیست؛ ردیف را دوباره باز کنید و عکس را اضافه کنید',true);return}
+  // v72.0: اول پیش‌نمایش و تأیید نهایی، بعد ذخیره
+  const target=GAL,row=GAL.k==='row'?phT():null,doc=row&&sv;
+  const same=()=>GAL===target&&(!row||sv===doc&&phT()===row);
+  if(row&&rowPhotoBusy)return toast('عکس قبلی در حال ذخیره است');
+  if(row){rowPhotoBusy=doc;toast('در حال آماده‌سازی عکس…')}
+  try{
   const D=await picPrep(F,c.meta);if(!D)return;const c2=galCtx();if(!same()||!c2||!c2.ed){toast('ردیف این عکس دیگر باز نیست؛ ردیف را دوباره باز کنید و عکس را اضافه کنید',true);return}
+  if(row)toast('در حال ذخیرهٔ عکس…');
   const K=c2.keys,NK=[];let n=0;for(const d of D){const k=newImgKey(c2.pre);if(await imgPut(k,d)){K.push(k);NK.push(k);n++}else{toast('حافظه پر است؛ عکس ذخیره نشد',true);break}}
   if(!same()){toast('ردیف عوض شد. عکس به سند پیوست نشد',true);return}
   if(n&&n===D.length&&prvFor(row)){
     if(n===1)setTimeout(()=>prvRun(row,D[0],NK[0]),400);
     else toast('عکس‌ها پیوست شدند. جمع مبالغ چند عکس را با ردیف بررسی کنید')
   }
-  if(n){c2.set(K);/* v77.7: کلید عکس‌ها و واریزی در تاریخچه، تا جزئیات فعالیت خود عکس را نشان دهد */if(GAL.k!=='row')logA('edit',GAL.k==='amn'?'افزودن عکس امانت':GAL.k==='fv'?'افزودن عکس فاکتور طرف حساب':'افزودن رسید',c2.meta.name+' | '+fmt(n)+' عکس',{imgs:NK,...(GAL.eid!=null?{ids:[GAL.eid]}:{})});galRefresh();if(n===D.length&&GAL.k!=='it'&&!prvFor(row))toast(n>1?fmt(n)+' عکس اضافه شد':'عکس اضافه شد');/* v108.8: بررسی خودکار رسید واریز بانکی */if(n===D.length&&GAL&&GAL.k==='it'&&typeof rcvRun==='function'){const ei=GAL.eid,u=D.slice(0,n);setTimeout(()=>rcvRun(ei,NK,u),350)}/* v112.6: اثر عکس کالا برای «جستجو با عکس» (15zz-zzzi) */if(GAL&&GAL.k==='row'&&typeof phdAdd==='function')phdAdd(NK,D.slice(0,n));/* v112.5: دکمه «عکس و ثبت» خرید = بعد از عکس همان ردیف ثبت می‌شود */if(GAL&&GAL.k==='row'&&GAL.fin&&typeof bphDone==='function')setTimeout(bphDone,180)}});
+  if(n){c2.set(K);/* v77.7: کلید عکس‌ها و واریزی در تاریخچه، تا جزئیات فعالیت خود عکس را نشان دهد */if(GAL.k!=='row')logA('edit',GAL.k==='amn'?'افزودن عکس امانت':GAL.k==='fv'?'افزودن عکس فاکتور طرف حساب':'افزودن رسید',c2.meta.name+' | '+fmt(n)+' عکس',{imgs:NK,...(GAL.eid!=null?{ids:[GAL.eid]}:{})});galRefresh();if(n===D.length&&GAL&&GAL.k!=='it'&&!prvFor(row))toast(n>1?fmt(n)+' عکس اضافه شد':'عکس اضافه شد');/* v108.8: بررسی خودکار رسید واریز بانکی */if(n===D.length&&GAL&&GAL.k==='it'&&typeof rcvRun==='function'){const ei=GAL.eid,u=D.slice(0,n);setTimeout(()=>rcvRun(ei,NK,u),350)}/* v112.6: اثر عکس کالا برای «جستجو با عکس» (15zz-zzzi) */if(GAL&&GAL.k==='row'&&typeof phdAdd==='function')phdAdd(NK,D.slice(0,n));/* v112.5: دکمه «عکس و ثبت» خرید = بعد از عکس همان ردیف ثبت می‌شود */if(row&&n===D.length&&D.length===F.length&&target.fin&&same()){
+      rowPhotoBusy=null;
+      bphDone()
+    }}
+  }catch(e){toast('ذخیرهٔ عکس کامل نشد. ردیف را بررسی کنید و دوباره بزنید',true)}
+  finally{if(row&&rowPhotoBusy===doc)rowPhotoBusy=null}
+});
 ACT.galIt=d=>{const e=entries.find(z=>String(z.id)===String(d.id));if(!e||!entBI(e)){toast('این واریزی هنوز ارسال نشده است',true);return}openGal({k:'it',eid:e.id})};
 /* v61.2: رسید تسویه‌های یک واریزیِ کامل با مشتری — یک پنجره با همه تسویه‌ها؛ هر تسویه عکس‌هایش و دکمه گالری/دوربین همان‌جا */
 let FSE=null;

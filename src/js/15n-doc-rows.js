@@ -268,7 +268,7 @@ function itDet(it,rate,tax,saved){const c=saved&&it.tot!=null?{gold:+it.gold||0,
   return [scrapText(it),'تشخیص: فروش'+(it.sh===1?' شرطی':''),'شرح: '+esc(it.k||'کالا')+esc(dsP(it)),'وزن: '+wFmt(w)+' گرم',shAyL(it)||'عیار: '+toFa(ay),
     !it.ab&&J.T?'اجرت تومانی: '+ajExpr(it,J.T):'',!it.ab&&J.P?'٪ اجرت: '+toFa(J.P)+'٪'+(c.aj?' = '+dtT(Math.round((c.gold||0)*J.P/100)):''):'',!it.ab&&!J.P&&!J.T?'اجرت: ۰':'',
     r?'قیمت طلا: '+dtT(r):'',r?'عیار قیمت: '+toFa(750):'','٪ سود: '+prLab(it)+(c.pr&&(+it.pp||!+it.ppT)?' = '+dtT(c.pr):''),
-    +it.cnt?'تعداد: '+qFmt(it.cnt)+' عدد':'','وزن ۷۵۰: '+wFmt(Math.round(w*ay/750*1000)/1000)+' گرم','مبلغ: '+dtT(c.tot),+it.cnt?ajCostText(c.tot,w,it.cnt):'',c.fx?'مبلغ دستی':'',
+    +it.cnt?'تعداد: '+qFmt(it.cnt)+' عدد':'','وزن ۷۵۰: '+wFmt(Math.round(w*ay/750*1000)/1000)+' گرم','مبلغ: '+dtT(c.tot),+it.cnt?ajCostText(c.tot,costWeight750(w,ay),it.cnt):'',c.fx?'مبلغ دستی':'',
     r?'مظنه: '+fmt(Math.round(r*MZK))+' تومان':'',c.gold?'بهای طلا: '+dtT(c.gold):'',c.tax?'مالیات: '+dtT(c.tax):'',shEff(it),
     it.lab?'آزمایشگاه '+esc(it.lab):'',it.ang?'انگ '+esc(it.ang):''].filter(Boolean).join(' · ')}
 function xrDet(x,C,rate){const g=x.a==='gold',m=x.t==='sell'||x.t==='buy',u=g?'گرم':((XA[x.a]||{}).u||'واحد'),ay=+x.ay||750,q=C.q!=null?C.q:x.q750!=null?+x.q750:(g?Math.round((+C.n||0)*ay/750*1000)/1000:C.n),r=+x.mz?(+x.mz)/MZK:(+rate||0),aj=C.q0!=null;
@@ -282,12 +282,13 @@ function xrDet(x,C,rate){const g=x.a==='gold',m=x.t==='sell'||x.t==='buy',u=g?'�
     m&&g&&pr?(rates?'فی خام هر گرم: ':'قیمت طلا: ')+dtT(pr):'',m&&g&&pr?'عیار قیمت: '+toFa(pM?ay:750):'',m&&!g?'فی هر '+u+': '+dtT(C.pg):'',
     x.pul&&x.t==='sell'&&+x.pp?'٪ سود: '+toFa(String(+x.pp))+'٪'+(C.prT?' = '+dtT(C.prT):''):'',aj&&+x.pp?'٪ سود: '+toFa(String(+x.pp))+'٪'+(C.prg?' = '+wFmt(C.prg)+' گرم':''):'',+x.cnt?'تعداد: '+qFmt(x.cnt)+' عدد':'',
     rates&&rates.manual&&rates.pp&&rates.raw&&rates.withProfit!==rates.final?'فی طبق درصد سود: '+dtT(rates.withProfit):'',
-    rates?'فی تمام‌شده هر گرم: '+dtT(rates.final):'',
+    // v134.8 خواسته صاحب اپ، فی معادل عیار ۷۵۰ کنار وزن تبدیل‌شده
+    rates?((+x.ay||750)===750?'فی تمام‌شده هر گرم: ':'فی تمام‌شده گرم ۷۵۰: ')+dtT(rates.final):'',
     g?'وزن ۷۵۰: '+wFmt(C.q0!=null?C.q0:q)+' گرم':'',
     m?'مبلغ: '+dtT(C.amount):'',!m&&C.amount&&!aj?'مبلغ: '+dtT(C.amount)+' '+ourLab(xrR(x,C.amount)):'',C.fx||(+x.amT>0&&!+x.am)?'مبلغ دستی':'',
     m&&g&&r&&!pM?'مظنه: '+fmt(Math.round(r*MZK))+' تومان':'',
     cost?'وزن تمام‌شده: '+wFmt(cost.g)+' گرم':'',
-    cost?.sum?'معادل با نرخ سند: '+dtT(cost.sum)+' · '+ajCostText(cost.sum,C.n,x.cnt):'',
+    cost?.sum?'معادل با نرخ سند: '+dtT(cost.sum)+' · '+ajCostText(cost.sum,costWeight750(C.n,x.ay),x.cnt):'',
     aj&&!m&&C.amount?'اثر بر تومان: '+dtT(C.amount)+' '+ourLab(xrR(x,C.amount)):'',
     C.e?'اثر بر '+(g?'طلا':esc((XA[x.a]||{t:x.a}).t))+': '+(g?wFmt(Math.abs(C.e))+' گرم ۱۸':qFmt(Math.abs(C.e))+' '+u)+' '+ourLab(C.e):'',shEff(x),
     x.lab?'آزمایشگاه '+esc(x.lab):'',x.ang?'انگ '+esc(x.ang):'',x.note?'توضیح: '+esc(x.note):''].filter(Boolean).join(' · ')}

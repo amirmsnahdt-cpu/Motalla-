@@ -500,6 +500,46 @@ try {
       if(myTradeAllowed()||myTradeActions().includes('data-act="myTrade"'))throw Error('hidden trade report');
     }finally{custs.splice(start);ME=me;followDay='';memoClear()}
   });
+  // v134.8 خواسته صاحب اپ، جستجوی شبا در همهٔ بخش‌ها و حفظ وزن واقعی در کنار تمام‌شدهٔ ۷۵۰
+  if(!STYLES)await page.evaluate(()=>{
+    const keep=sv,prior=custs,oldEntries=entries,filters=cuF,query=cuQ,date=cuDt;
+    const c={id:88601,grp:'مشتری',name:'آزمایشی الف',txs:[]};
+    const b={...c,id:88602,name:'آزمایشی ب',txs:[]},d={...b,id:88603,name:'آزمایشی پ',txs:[]};
+    const iban='IR00017'+'0'.repeat(19);
+    try{
+      custs=[c,b,d];
+      entries=[{id:80,wd:{cu:c.id}},{id:81,splitOf:80},{id:82,splitOf:81,iban},
+        {id:83,splitOf:80,cuId:b.id,iban},{id:84,cuId:d.id,iban,del:true},
+        {id:85,splitOf:86,iban},{id:86,splitOf:85,iban}];
+      cuF={g:'',b:''};cuQ='ملي';cuDt='';memoClear();
+      const hits=()=>cuFilterData(false).B.map(([cc])=>cc.id).sort().join();
+      if(hits()!=='88601,88602')throw Error('split banks '+hits());
+      entries=entries.filter(e=>e.id!==82);memoClear();
+      if(hits()!=='88602')throw Error('split owner override '+hits());
+      sv=svBlank(c.id);sv.rate=25000000;
+      const x=xrNew('buy','gold',{w:.15,ay:900,pz:1,cnt:1,cat:'سکه پارسیان'});
+      stCost750(x).set(26000000);
+      const calc=xrCalc(x,sv.rate),cost=xrGramRates(x,calc,sv.rate);
+      if(+x.w!==.15||calc.amount!==4680000||cost.basis!==.18||cost.final!==26000000)throw Error('750 cost '+JSON.stringify(cost));
+      const buy={id:91,at:ns(),type:'inv',items:[],xr:[{...x,imgs:['test-photo']}]};
+      c.txs.push(buy);memoClear();
+      const item={k:'سکه پارسیان',pz:1,cnt:1,ay:900,w:.15},lots=saleLots(item,item.k);
+      if(lots.length!==1||lots[0].av!==.15||lots[0].ph[0]!=='test-photo')throw Error('sale lot with photo');
+      sv.items=[{...item,stockLot:lots[0].lotKey}];
+      if(saleDocumentError()||saleLots(item,item.k).length)throw Error('lot consumed twice');
+      buy.del=true;memoClear();
+      if(!saleDocumentError())throw Error('missing lot at commit');
+      sv.tk='local-test';buy.draftKey=sv.tk;
+      if(!svConflict(c))throw Error('duplicate draft');
+      sv.edit={tx:buy.id};
+      if(!svConflict(c))throw Error('deleted edit became new invoice');
+      delete buy.del;memoClear();if(svConflict(c))throw Error('live invoice edit');
+      const plan={id:92,type:'inv',at:ns(),ge:15,total:0,items:[],xr:[],pays:[]};
+      b.txs.push(plan);b.goldPickup={skip:{tx:plan.id,weight:15}};memoClear();
+      if(!pickupInfo(b)?.dismissed||pickupList().some(a=>a.c===b)||cuBal(b).G!==15)throw Error('dismissed delivery changed balance');
+      plan.ge=16;memoClear();if(!pickupList().some(a=>a.c===b))throw Error('new balance stayed dismissed')
+    }finally{custs=prior;entries=oldEntries;cuF=filters;cuQ=query;cuDt=date;sv=keep;memoClear();cuWPRe()}
+  });
   // v134.1 خواسته صاحب اپ، فقط ماندهٔ مثبت در فروش، بدون احتساب دوبارهٔ سند در حال ویرایش
   if(!STYLES)await page.evaluate(()=>{
     const keep=sv, prior=custs;
@@ -686,7 +726,7 @@ try {
     if(cwOriginal({pays:[a,b]},mirror,2)!==b)throw Error('wrong pending transfer');
     const f={name:'invoice.pdf',_pb:{PP:[{b:new Uint8Array([0]),w:1,h:1,x:0,y:0,iw:595,ih:397}],PW:210*72/25.4,PH:140*72/25.4,MX:0,MY:0}};
     const pdf=await iosPrintFile(f,1).text();
-    if(!pdf.includes('/MediaBox [0 0 595.2756 419.5276]')||!pdf.includes('/CropBox [0 0 595.2756 419.5276]'))throw Error('iOS A5');
+    if(!pdf.includes('/MediaBox [0 0 419.5276 595.2756]')||!pdf.includes('/CropBox [0 0 419.5276 595.2756]')||!pdf.includes('/Rotate 90'))throw Error('iOS A5');
     const a4={_pb:{...f._pb,PW:297*72/25.4,PH:210*72/25.4}};
     if(iosPrintFile(a4,1)!==a4)throw Error('changed A4');
   });

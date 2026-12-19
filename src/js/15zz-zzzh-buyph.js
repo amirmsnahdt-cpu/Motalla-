@@ -58,8 +58,11 @@ function bphCkKeyH(){const fin=bphCkFin(),ref=fin?{k:'row',ck:1,fin:bphCkKey()}:
 function bphCkMsg(){const w=bphW(bphCkKey());if(bphOpen(document.querySelector('#sheet label.ckcam'),typeof ckFin!=='undefined'&&ckFin))toast('برای ثبت «'+w.w+'» عکس لازم است');else toast('«'+w.w+'» بدون عکس ثبت نمی‌شود؛ با دکمه «دوربین» روی کاغذ دستگاه عکس بگیرید',true)}
 const bphCkGate=()=>{if(BPHDRY){BPHDRY=2;return true}if(!bphCkNeed())return false;bphCkMsg();return true};
 /* پیش از باز شدن دوربین: اگر پله‌ای ناقص است یا ثبت خطا/هشدار دارد، دوربین باز نمی‌شود و همان پیام دیده می‌شود */
-document.addEventListener('click',e=>{const b=e.target&&e.target.closest&&e.target.closest('label.stcam,label.ckcam');if(!b)return;const stop=()=>{e.preventDefault();e.stopPropagation();GAL=null};
-  const dry=f=>{BPHDRY=1;let ok=0;try{f()}catch(_){}finally{ok=BPHDRY===2;BPHDRY=0}return ok};
+document.addEventListener('click',e=>{const b=e.target&&e.target.closest&&e.target.closest('label.stcam,label.ckcam');if(!b)return;const stop=()=>{e.preventDefault();e.stopPropagation();GAL=null;PICKING=0};
+  // v134.8 خواسته صاحب اپ، بررسی یک‌باره پیش از باز شدن دوربین، حتی با کلیک روی متن برچسب
+  if(rowPhotoBusy){e.preventDefault();e.stopImmediatePropagation();toast('ذخیرهٔ عکس هنوز تمام نشده است');return}
+  if(e.target.tagName!=='INPUT')return;
+  const dry=f=>{BPHDRY=1;let ok=0;try{f()}catch(err){toast('اطلاعات ردیف را بررسی کنید و دوباره بزنید',true)}finally{ok=BPHDRY===2;BPHDRY=0}return ok};
   if(b.classList.contains('ckcam')){if(typeof CK==='undefined'||!CK||!CK.m){stop();return}try{ckRead()}catch(_){}if(!dry(()=>ACT.ckAdd()))stop();return}
   if(cur!=='sell'||!sv||!sv.qa||!bphCur())return;
   try{stRead()}catch(_){}const S=stSteps(),miss=S.findIndex(s=>!stOk(s));

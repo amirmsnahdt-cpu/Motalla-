@@ -400,6 +400,7 @@ function ckHTML(){if(CK&&CK.m==='amn')return amnCkPage();/* v126.9 صفحه ام
   return `<div class="ckw${bf?'':' cko fix'}"><div class="sh-h"><div><b>${tg==='d'&&!A?'تسویه سند':tg==='p'?'تسویه مانده قبلی':'تسویه حساب'}</b><small class="shsub">${esc(c?cuName(c):'')}${r<0?' · مانده را به مشتری می‌پردازیم':''}</small></div><button class="x" data-act="close" aria-label="بستن">×</button></div>
   ${card}${bf?'':checkoutDates(c,rr[3],gr?.[3])}${wdCkHTML()}${pz}
   ${!CK.m&&c&&c.grp==='بانک'?bfxTile():''}${bf?bfxForm():tl}
+  ${svRows()&&!bf?`<button class="ckDiscard" data-act="ckDiscard">${ic('trash')}${sv.edit?'لغو ویرایش این سند':'دور انداختن پیش‌نویس'}</button>`:''}
   <button class="xgo cksave" data-act="ckSave">${ic('check')} پایان و ثبت سند${r>0?`<small>مانده ${fmt(r)} به حساب مشتری</small>`:''}</button></div>`}
 function ckRead(){const g=id=>{const e=$(id);return e?e.value:undefined};if($('ckA'))CK.amount=num(g('ckA'));if($('ckT'))CK.tn=toEn(g('ckT')||'').trim();if($('ckW'))CK.w=decIn(g('ckW'));if($('ckY'))CK.ay=+decIn(g('ckY'))||'';if($('ckQ'))CK.q=g('ckQ');if($('ckS'))CK.sq=g('ckS');if($('ckP'))CK.pg=num(g('ckP'));if($('ckNB'))CK.nbn=g('ckNB');if($('ckDs'))CK.ds=clean(g('ckDs'))}
 /* صفحه‌کلید فیزیکی (کامپیوتر) برای صفحه‌کلید مبلغ */
@@ -471,7 +472,7 @@ ACT.ckAdd=()=>{ckRead();CKMSG=null;if(CK.m==='rg'){if(CK.amount===''||CK.amount=
       else{const x=validated().find(z=>String(z.id)===String(s.id));if(!x)return;const av=depAvail(x)-ckUsedDep(x.id);if(a>av){toast('بیشتر از مانده واریزی «'+fullName(x)+'» است ('+fmt(av)+')',true);return}if(bphCkGate())return;sv.pays.push({m:'dep',amount:a,entId:x.id,entName:fullName(x)});CKMSG={py:sv.cuId,e:x.id,a}}}}
   if(BPHDRY)return;ckPhPut(n0);ckOkrPut(n0);if(CK.next)return pyNextSave();CK={m:''};ckBackToDoc()};
 /* v61.32: بعد از افزودن هر دریافت/پرداخت در تسویه، پنجره بسته می‌شود و سند با ردیف تازه و مانده تازه دیده می‌شود */
-function ckBackToDoc(){if(ckFin){ckFin=0;svKeep();closeSheet();setTimeout(()=>{if(cur==='sell'){if(typeof svFinish==='function')svFinish();else back()}},60);return}svKeep();closeSheet();svAdd=-1;svRe();setTimeout(()=>{const r=document.querySelector('#svRows .d6r:last-child');if(r&&r.scrollIntoView)r.scrollIntoView({behavior:RM()?'auto':'smooth',block:'center'});if(r&&!RM()&&r.animate)r.animate([{background:'color-mix(in srgb,var(--blu) 14%,transparent)'},{background:'transparent'}],{duration:900,easing:'ease-out'})},120);
+function ckBackToDoc(){if(ckFin){ckFin=0;svKeep();ckCompleteDoc();return}svKeep();closeSheet();svAdd=-1;svRe();setTimeout(()=>{const r=document.querySelector('#svRows .d6r:last-child');if(r&&r.scrollIntoView)r.scrollIntoView({behavior:RM()?'auto':'smooth',block:'center'});if(r&&!RM()&&r.animate)r.animate([{background:'color-mix(in srgb,var(--blu) 14%,transparent)'},{background:'transparent'}],{duration:900,easing:'ease-out'})},120);
   const r=ckRest(),mt=r?('ردیف به سند اضافه شد · مانده '+fmt(Math.abs(r))):(ckAcct()?'حساب تسویه شد ✓':'سند تسویه شد ✓'),M=CKMSG;CKMSG=null;
   /* v116.9: حواله مشتری به مشتری → همان‌جا «پیام به پرداخت‌کننده» (شبا و مبلغ حساب گیرنده) */
   const Y=M&&custs.find(z=>String(z.id)===String(M.py));if(Y)toast(mt,false,'پیام به «'+cuName(Y).replace(/\s*\(.*?\)\s*/g,' ').trim()+'»',()=>M.e!=null?ACT.dpMsg({e:M.e,a:M.a,cu:M.py,no:sv&&sv.edit?sv.edit.no:''}):ACT.cwMsg({py:M.py,rc:M.rc,a:M.a,no:sv&&sv.edit?sv.edit.no:''}));else toast(mt)}
@@ -480,8 +481,40 @@ ACT.ckDel=d=>{const L=d.k==='xr'?sv.xr:sv.pays;if(d.k!=='xr'&&L[+d.i]&&L[+d.i].m
 /* «پایان» = ثبت و خروج از سند (همان ثبت خودکار خروج) */
 /* v80.4 رفع باگ: اگر فرم یک روش (حواله، نقد، کارتخوان…) باز و مبلغ پر بود و «پایان و ثبت» زده می‌شد، آن ردیف بی‌صدا دور ریخته
    می‌شد. حالا اول همان ردیف (با همان بررسی‌ها) اضافه می‌شود و بعد سند ثبت؛ اگر چیزی کم باشد پیام می‌دهد و پنجره می‌ماند */
+// v134.8 خواسته صاحب اپ، پایان تسویه به خروج واقعی از لایهٔ مرورگر وابسته است.
+ACT.ckDiscard=()=>{
+  const doc=sv;if(!doc||ckClosing||rowPhotoBusy)return;
+  const tg=ckTg();
+  sheet(`<div class="ckw"><div class="sh-h"><b>${doc.edit?'تغییرات ذخیره‌نشده کنار گذاشته شود؟':'این پیش‌نویس دور انداخته شود؟'}</b></div>
+    <p>سندهای قبلی، ماندهٔ حساب و موعد ثبت‌شده حفظ می‌شوند.</p>
+    <div class="row"><button class="btn sec" data-act="ckDiscardBack">انصراف</button><button class="btn red" data-act="ckDiscardOk">تأیید</button></div></div>`);
+  $('sheet').discard={doc,tg}
+};
+ACT.ckDiscardBack=()=>{const f=$('sheet').discard;if(f?.doc===sv)ckOpen(f.tg)};
+ACT.ckDiscardOk=()=>{
+  const f=$('sheet').discard;
+  if(!f||f.doc!==sv||!sv||!$('sheet').querySelector('[data-act="ckDiscardOk"]'))return;
+  ckCompleteDoc(true)
+};
+let ckClosing=null;
+function ckCompleteDoc(discard=false){
+  const doc=sv;
+  if(!doc||ckClosing)return;
+  ckClosing=doc;
+  closeSheet();
+  const finish=()=>{
+    clearTimeout(timer);window.removeEventListener('popstate',finish);
+    ckClosing=null;
+    if(cur!=='sell'||sv!==doc)return;
+    if(!discard)return svFinish();
+    if(doc.tk)svtSet(svtL().filter(x=>x.tk!==doc.tk));
+    sv=null;ls.set('m_svd',null);back()
+  };
+  const timer=setTimeout(finish,window.__ckPopIgn?1200:0);
+  if(window.__ckPopIgn)window.addEventListener('popstate',finish)
+}
 let ckFin=0;
-ACT.ckSave=()=>{ckRead();if(sv?.cashPlan&&cashError(svCu()))return toast(cashError(svCu()),true);if(sv?.pickPlan&&pickupError(svCu()))return toast(pickupError(svCu()),true);if(CK&&CK.m==='bfix'){bfxRead();if(CK.bt!==''&&CK.bt!=null){ckFin=1;try{bfxApply()}finally{ckFin=0}return}}if(CK&&CK.m&&(+CK.amount>0||+CK.w>0)){ckFin=1;try{ACT.ckAdd()}finally{ckFin=0}return}closeSheet();setTimeout(()=>{if(cur==='sell'){if(typeof svFinish==='function')svFinish();else back()}},60)};
+ACT.ckSave=()=>{if(!sv||ckClosing)return;if(rowPhotoBusy===sv)return toast('صبر کنید عکس ذخیره شود');if(svConflict(svCu()))return toast(svConflict(svCu()),true);ckRead();if(sv?.cashPlan&&cashError(svCu()))return toast(cashError(svCu()),true);if(sv?.pickPlan&&pickupError(svCu()))return toast(pickupError(svCu()),true);if(CK&&CK.m==='bfix'){bfxRead();if(CK.bt!==''&&CK.bt!=null){ckFin=1;try{bfxApply()}finally{ckFin=0}return}}if(CK&&CK.m&&(+CK.amount>0||+CK.w>0)){ckFin=1;try{ACT.ckAdd()}finally{ckFin=0}return}ckCompleteDoc()};
 /* ثبت تسویه‌های «حواله به فروشنده واریزی» روی همان واریزی‌ها (بعد از ساخته شدن سند) */
 /* v61.75 (خواسته صاحب اپ): حواله دوطرفه — تسویه روی واریزی به حساب همین مشتری پیوند دارد (cuId، مثل ثبت دستی با انتخاب مشتری؛
    اثرش فقط در سند است، byInv)، عکس‌های ردیف سند همان عکس‌های تسویه‌اند، و با ویرایش سند وضعیت/عکس/پیگیری تسویه قبلی می‌ماند (old) */

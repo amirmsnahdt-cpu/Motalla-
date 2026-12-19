@@ -7,18 +7,44 @@
    فقط نمایش؛ حساب موجودی همان gdStockAll است (همان کلید هر ردیف، همان مبنای cfg.gstk). */
 const GPU=k=>XA[k]||gCat(k)==='سایر';/* کالای شمارشی (بدون وزن) */
 // v132.6 خواسته صاحب اپ، اتصال گردش متفرقه به سند مبدأ
-function gdMoves(k){if(!k||k==='آبشده'||(typeof STK_SH!=='undefined'&&k===STK_SH))return [];const L=[];
-  /* v129.0 خواسته صاحب اپ: گردش کالا و مانده انبار یک منبع داشته باشند. */ gdStockAll('',(key,w,n,at,date,ctx)=>{
+function gdMoves(k,draft){if(!k||k==='آبشده'||(typeof STK_SH!=='undefined'&&k===STK_SH))return [];const L=[];
+  // v134.8 خواسته صاحب اپ، سند در حال ویرایش فقط یک بار در ماندهٔ هر ورودی اثر دارد.
+  const collect=(key,w,n,at,date,ctx)=>{
+    if(draft?.old&&ctx?.t===draft.old)return;
     if(key!==k||!ctx)return;
     const {c,t,o,i}=ctx,v=GPU(k)?n:w;if(!v)return;
-    L.push({at,date,s:v>0?1:-1,w:Math.abs(w),n:Math.abs(n),move:ctx.move,cu:ctx.move?stockCaption(ctx.move,v>0):cuName(c),cuId:c.id,tx:t.id,no:t.no,ds:dsOf(o),ay:+o.ay||0,i,ph:xrPh(o)})
-  },true);
+    const lotKey=JSON.stringify([c.id,t.at0||t.at||t.id,o.pat||i,i]);
+    L.push({lotKey,lot:o.stockLot,at,date,s:v>0?1:-1,w:Math.abs(w),n:Math.abs(n),move:ctx.move,cu:ctx.move?stockCaption(ctx.move,v>0):cuName(c),cuId:c.id,tx:t.id,no:t.no,ds:dsOf(o),ay:+o.ay||0,i,ph:xrPh(o)})
+  };
+  gdStockAll('',collect,true);
+  if(draft)stockWalk([draft.c],gdC(),'',collect,true);
   return L.sort((a,b2)=>a.at<b2.at?-1:a.at>b2.at?1:0)}
 /* تکه‌های موجود (FIFO) */
-function gdPieces(k){const U=GPU(k),M=gdMoves(k),b=(gdC().gstk||{})[k],P=[];let over=0;const v=o=>U?o.n:o.w;
-  if(b&&(+b.w||+b.n))P.push({base:1,at:String(b.at||''),date:b.at?String(b.at).slice(0,10):'',w:+b.w||0,n:+b.n||0,av:U?+b.n||0:+b.w||0});
-  for(const m of M){if(m.s>0){P.push({...m,av:v(m)});continue}let r=v(m);for(const p of P){if(r<=0)break;if(p.av<=0)continue;const d=Math.min(p.av,r);p.av-=d;r-=d}if(r>0)over+=r}
-  return {P:P.filter(p=>p.av>0.0004),over:Math.round(over*1000)/1000,M}}
+function gdPieces(k,draft){
+  const U=GPU(k),M=gdMoves(k,draft),b=(gdC().gstk||{})[k],P=[],lots=new Map();
+  let over=0,first=0;
+  if(b&&(+b.w||+b.n)){
+    const base={base:1,lotKey:'base:'+String(b.at||''),at:String(b.at||''),date:b.at?String(b.at).slice(0,10):'',w:+b.w||0,n:+b.n||0,av:U?+b.n||0:+b.w||0};
+    P.push(base);lots.set(base.lotKey,base)
+  }
+  for(const m of M){
+    let rest=U?m.n:m.w,count=m.n;
+    if(m.s>0){
+      const p={...m,av:rest,left:m.n};
+      P.push(p);lots.set(m.lotKey,p);continue
+    }
+    const take=p=>{
+      if(!p||p.av<=0||rest<=0)return;
+      const used=Math.min(p.av,rest);
+      if(!U&&p.n){const n=Math.min(p.left??p.n,count);p.left=(p.left??p.n)-n;count-=n}
+      p.av=abR3(p.av-used);rest=abR3(rest-used)
+    };
+    if(m.lot)take(lots.get(m.lot));
+    while(rest>0&&first<P.length){take(P[first]);if(P[first].av<=0)first++}
+    over+=rest
+  }
+  return {P:P.filter(p=>p.av>0.0004),over:abR3(over),M}
+}
 /* v129.2 خواسته صاحب اپ: خالص انبار، علت اختلاف و سند هر حرکت در دو نمای مجزا. */ function gdPcsHTML(k,tab){
   const {P,M}=gdPieces(k);return skPanel(k,tab,P,M,false)
 }
