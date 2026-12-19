@@ -209,14 +209,9 @@ ACT.svDraftDel=d=>{
   const parked=!!d?.k,read=()=>parked?svtL().find(x=>x.tk===d.k):ls.get('m_svd',null),o=read();
   if(!o||d?.cu!=null&&String(o.cuId)!==String(d.cu))return;
   const snapshot=JSON.stringify(o);
-  askConfirm('پیش‌نویس «'+svtNm(o)+'» دور انداخته شود؟ سندهای ثبت‌شده و ماندهٔ حساب حفظ می‌شوند.','دور انداختن',()=>{
+  askConfirm('پیش‌نویس «'+svtNm(o)+'» دور انداخته شود؟ سندهای ثبت‌شده و ماندهٔ حساب حفظ می‌شوند.',ic('trash')+' حذف پیش‌نویس',()=>{
     if(JSON.stringify(read())!==snapshot)return toast('پیش‌نویس تغییر کرد. دوباره بررسی کنید',true);
-    if(parked)svtTake(x=>x.tk===o.tk);
-    else{
-      if(sv&&(o.tk?sv.tk===o.tk:String(sv.cuId)===String(o.cuId)))sv=null;
-      ls.set('m_svd',null)
-    }
-    if(o.tk)svtSet(svtL().filter(x=>x.tk!==o.tk));
+    svDiscardLocal(o);
     render();toast('پیش‌نویس دور انداخته شد','','برگرداندن',()=>{
       if(!parked&&!sv&&!ls.get('m_svd',null))ls.set('m_svd',o);
       else if(!o.tk||!svtL().some(x=>x.tk===o.tk))svtKeepOld(o);
@@ -919,7 +914,7 @@ function svConflict(c){
   if(!c||!sv)return '';
   if(sv.edit&&!(c.txs||[]).some(t=>String(t.id)===String(sv.edit.tx)&&!t.del))
     return 'این سند حذف یا ویرایش شده است. آخرین نسخه را از حساب باز کنید';
-  if(!sv.edit&&sv.tk&&(c.txs||[]).some(t=>t.draftKey===sv.tk))
+  if(!sv.edit&&sv.tk&&(c.txs||[]).some(t=>svDraftLinked(sv,t)))
     return 'این پیش‌نویس قبلاً ثبت شده است. سند را از گردش حساب باز کنید';
   return ''
 }
@@ -972,9 +967,11 @@ function svCommit(){const c=svCu();const conflict=svConflict(c);if(conflict)thro
   }
   // v132.7 خواسته صاحب اپ، شناسه و مبلغ اولیهٔ تخصیص همراه سند ذخیره شود.
   c.lastAt=now;posDaySyncAll(1);if(t.pays.some(p=>p.srcId!=null))saveS();ckDepApply(c,t,now,depOld,depOff);saveCu();
+  // v134.9 خواسته صاحب اپ، حذف نسخهٔ محلی بعد از ثبت، حتی اگر پنجره پیش از برگشت بسته شود.
+  if(sv.tk)svDropCopies(o=>o.tk===sv.tk&&String(o.cuId)===String(c.id),true);
   logA('cust',(OLD?'ویرایش ':'')+invTitle(t),cuName(c)+(items.length?' | '+items.map(i=>i.k+' '+wFmt(i.w)+' گرم').join('، '):'')+(xr.length?' | '+xr.map(xrLab).join('، '):'')+' | جمع '+fmt(T.total)+' تومان'+(T.paid?' | دریافت/پرداخت '+fmt(T.paid):''),{cu:c.id,tx:t.id,bill:{...hsBill(t,OLD),film:dcCommit(sv),trace:hfObserve(sv,null,true)}});
   if(!(typeof rsWill==='function'&&rsWill(c,t))){const dR=Math.round((txD(t).r||0)-(OLD?txD(OLD).r||0:0)),wm=wdFit(c,no,R0,D0,{dR,own:Math.round(txD(t).r||0),auto:!!window.__docMk||!!window.__audbg});if(wm){if(window.__audbg)toastBg(wm);else setTimeout(()=>toast(wm),900)}}
-  if(sv.tk&&svtL().some(x=>x.tk===sv.tk))svtSet(svtL().filter(x=>x.tk!==sv.tk));
+
   rsAfter(c,t);/* v110.6: حواله رسیددار = تسویه واریزی (15zz-zzzd) */
   return {c,t}}
 /* v61.96 (خواسته صاحب اپ): فاکتور / PDF از داخل خود سند (پیش از ثبت) — همان برگه فاکتور با ردیف‌های فعلی، بدون ثبت و بدون تغییر حساب‌ها */

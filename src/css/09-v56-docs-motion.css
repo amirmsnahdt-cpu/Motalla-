@@ -9492,5 +9492,14 @@ html[data-theme=dark] .sqhero{background:linear-gradient(125deg,#1d47a9,#112d6b)
 .lotList .lotMore{width:100%;min-height:44px;color:var(--blu);font-weight:750;font-size:14px}
 .pickLine>.rprw{flex:1;min-width:0}
 .pickLine .pickManage{flex:none;padding:7px;min-width:48px;color:var(--blu);background:var(--blu2);border-radius:14px;display:grid;justify-items:center;gap:3px;font-size:13px;font-weight:750}
-#sheet .promform .pickClear,.ckw .ckDiscard{display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;color:var(--red);font-size:14px;font-weight:750}
+.ckw .ckDiscard{display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;color:var(--red);font-size:14px;font-weight:750}
 .ckw .ckDiscard{width:100%;margin-top:8px}
+
+/* v134.9 خواسته صاحب اپ، گزینه‌های تاریخ تحویل با آیکون مجزا و سطح لمس هم‌اندازه */
+#sheet .eqg.pickOps{display:flex;align-items:flex-start;justify-content:space-evenly;gap:4px;padding:12px 0 5px;border-top:1px solid var(--line)}
+#sheet .pickOps .eqt{flex:1;min-width:0;max-width:138px;gap:7px;padding:3px 1px}
+#sheet .pickOps .eqt span{font-size:12px;line-height:1.55;white-space:normal;text-align:center}
+#sheet .pickOps .eqt i{min-width:44px;min-height:44px}
+#sheet .pickBtns .btn{display:flex;align-items:center;justify-content:center;gap:6px;min-height:46px;padding:8px;font-size:14px}
+#sheet .pickBtns svg{width:20px;height:20px;flex-shrink:0}
+#sheet .promhead .x svg{width:19px;height:19px}

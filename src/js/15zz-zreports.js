@@ -672,7 +672,7 @@ ACT.ckCollect=()=>{
     if(day)sv.cashPlan={day,rest,prior,cu:c.id};else delete sv.cashPlan;
     svKeep();ckOpen(tg)
   };
-  const show=()=>openCal(current||prev||todayISO(),choose,{title:'تاریخ دریافت طلب',sub:fmt(-rest)+' تومان'+(prev?' · موعد حساب '+dates(prev).fa:''),top:current?'<button class="cq" data-act="calPick" data-iso="">لغو تغییر تاریخ</button>':''});
+  const show=()=>openCal(current||prev||todayISO(),choose,{title:'تاریخ دریافت طلب',sub:fmt(-rest)+' تومان'+(prev?' · موعد حساب '+dates(prev).fa:''),top:current?`<button class="cq" data-act="calPick" data-iso="">${ic('pickDateOff')} لغو تغییر تاریخ</button>`:''});
   show()
 };
 function checkoutPickup(c,w){
@@ -735,17 +735,36 @@ ACT.pickupListEdit=d=>{
   pickupDraft={list:true,cu:c.id,tx:a.t.id,weight:a.weight,prior:JSON.stringify(c.goldPickup),day:a.day||todayISO(),has:!!a.p};
   pickupForm()
 };
+// v134.9 خواسته صاحب اپ، تاریخ، عضویت در فهرست و خود پیش‌نویس سه کار جدا دارند.
+Object.assign(IC,{
+  pickDateOff:'<rect x="3" y="5" width="18" height="16" rx="4"/><path d="M7.5 3v4m9-4v4M3 10h18m-11 3.5 4 4m0-4-4 4"/>',
+  pickListOff:'<path d="M8 5h12M8 11h7M8 17h3M3.5 5h.3m-.3 6h.3m-.3 6h.3"/><circle cx="18" cy="17" r="4.25"/><path d="M16.4 17h3.2"/>'
+});
+function pickupTools(f){
+  const buttons=[];
+  if(f.has||f.draft&&f.stored){
+    const pending=f.draft&&f.has;
+    buttons.push(EQT('pickupRemove','pickDateOff',pending?'حذف تاریخ موقت':'حذف تاریخ','r',
+      pending?' aria-label="حذف تاریخ موقت پیش‌نویس"':' aria-label="حذف تاریخ از حساب"'))
+  }
+  if(!f.money&&(f.list||f.draft&&f.linked!=null&&!f.has||f.dismissed)){
+    buttons.push(f.dismissed?EQT('pickupDismiss','undo','بازگردانی به فهرست','b',' aria-label="بازگردانی به فهرست تحویل"'):
+      EQT('pickupDismiss','pickListOff','حذف از فهرست','r',' aria-label="حذف از فهرست تحویل"'))
+  }
+  if(f.draft&&sv===f.draft&&svRows()){
+    buttons.push(EQT('ckDiscard',sv.edit?'undo':'trash',sv.edit?'لغو ویرایش':'حذف پیش‌نویس',sv.edit?'m':'r',' data-pickup="1"'))
+  }
+  return EQG(buttons,'pickOps')
+}
 function pickupForm(){
   const f=pickupDraft,g=!f.money,title=g?'تحویل آبشده':'تسویه طلب';
-  sheet(`<div class="sh-h promhead ${g?'gold':'money'}"><i>${dateMark(g)}</i><div><b>${title}</b><small class="shsub">${g?wFmt(f.weight)+' گرم':fmt(f.amount)+' تومان'}</small></div><button class="x" aria-label="بستن" data-act="pickupBack">×</button></div>
+  sheet(`<div class="sh-h promhead ${g?'gold':'money'}"><i>${dateMark(g)}</i><div><b>${title}</b><small class="shsub">${g?wFmt(f.weight)+' گرم':fmt(f.amount)+' تومان'}</small></div><button class="x" aria-label="بستن" data-act="pickupBack">${ic('x')}</button></div>
   <div class="promform">
     <button data-act="pickupDay"><i>${ic('cal')}</i>تاریخ ${g?'تحویل':'دریافت'}<b>${esc(dates(f.day).fa)}</b>${ic('chev')}</button>
     ${g?`<div class="pickupHint">${dateMark(true)}<span><b>پیام روی فاکتور</b>${esc(pickupNote(invCfg("ab")))}</span></div>`:''}
     <small>${ic('info')}${f.previous?'نوبت سند '+esc(toFa(f.previous))+' به این فاکتور منتقل می‌شود.':'موعد در شرح سند و فاکتور درج می‌شود.'}</small>
-    ${g&&f.draft&&!f.has&&f.stored?`<button class="pickClear" data-act="pickupRemove">${ic('x')}حذف موعد حساب</button>`:''}
-    ${g&&(f.list||f.draft&&f.linked!=null&&!f.has||f.dismissed)?`<button class="pickClear" data-act="pickupDismiss">${ic(f.dismissed?'undo':'trash')}${f.dismissed?'بازگرداندن به فهرست تحویل':'حذف از فهرست تحویل'}</button>`:''}
-    <footer>${f.has?`<button data-act="pickupRemove">${ic('x')}${f.draft?'لغو تغییر':'حذف موعد'}</button>`:''}<button class="xgo" data-act="pickupSave">${ic('check')} ${f.draft?'اعمال':'ذخیره'}</button></footer>
-  </div>`)
+    <button class="xgo" data-act="pickupSave">${ic('check')} ${f.draft?'اعمال':'ذخیره'}</button>
+  </div>${pickupTools(f)}`)
 }
 ACT.pickupDay=()=>{const f=pickupDraft;openCal(f.day,day=>{f.day=day;pickupForm()},{title:f.money?'تاریخ دریافت طلب':'تاریخ تحویل آبشده'})};
 function pickupCurrent(f){
@@ -762,6 +781,9 @@ function pickupClearStored(f,hide){
   const c=a.c,last=a.docs.at(-1);
   if(a.p)delete a.t.delivery;
   c.goldPickup=hide?{skip:{tx:last.id,weight:a.weight}}:null;
+  if(f.draft?.pickPlan&&f.draft.pickPlan.prior===f.prior){
+    f.draft.pickPlan.prior=JSON.stringify(c.goldPickup);svKeep()
+  }
   const label=hide?'حذف از فهرست تحویل':f.dismissed?'بازگرداندن به فهرست تحویل':'حذف نوبت تحویل';
   saveCu();logA('cust',label,cuName(c),{cu:c.id,tx:a.t.id});
   pickupDraft=null;
@@ -774,8 +796,8 @@ ACT.pickupDismiss=()=>{
   if(f.dismissed)return pickupClearStored(f,false);
   sheet(`<div class="sh-h"><b>نوبت و ردیف از فهرست تحویل برداشته شود؟</b></div>
     <p>اصل فاکتور و ماندهٔ طلا حفظ می‌شوند.</p>
-    <div class="row"><button class="btn sec" data-act="pickupCancel">انصراف</button>
-    <button class="btn red" data-act="pickupDismissOk">حذف از فهرست</button></div>`)
+    <div class="row pickBtns"><button class="btn sec" data-act="pickupCancel">${ic('x')}انصراف</button>
+    <button class="btn red" data-act="pickupDismissOk">${ic('pickListOff')}حذف از فهرست</button></div>`)
 };
 ACT.pickupCancel=()=>{if(pickupDraft)pickupForm()};
 ACT.pickupDismissOk=()=>{

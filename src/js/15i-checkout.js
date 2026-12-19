@@ -482,18 +482,26 @@ ACT.ckDel=d=>{const L=d.k==='xr'?sv.xr:sv.pays;if(d.k!=='xr'&&L[+d.i]&&L[+d.i].m
 /* v80.4 رفع باگ: اگر فرم یک روش (حواله، نقد، کارتخوان…) باز و مبلغ پر بود و «پایان و ثبت» زده می‌شد، آن ردیف بی‌صدا دور ریخته
    می‌شد. حالا اول همان ردیف (با همان بررسی‌ها) اضافه می‌شود و بعد سند ثبت؛ اگر چیزی کم باشد پیام می‌دهد و پنجره می‌ماند */
 // v134.8 خواسته صاحب اپ، پایان تسویه به خروج واقعی از لایهٔ مرورگر وابسته است.
-ACT.ckDiscard=()=>{
+// v134.9 خواسته صاحب اپ، حذف قطعی پیش‌نویس از خود پنجرهٔ تاریخ تحویل با تأیید جدا
+ACT.ckDiscard=d=>{
   const doc=sv;if(!doc||ckClosing||rowPhotoBusy)return;
-  const tg=ckTg();
+  const tg=ckTg(),fromDate=d?.pickup?pickupDraft:null;
+  if(d?.pickup&&fromDate?.draft!==doc)return;
   sheet(`<div class="ckw"><div class="sh-h"><b>${doc.edit?'تغییرات ذخیره‌نشده کنار گذاشته شود؟':'این پیش‌نویس دور انداخته شود؟'}</b></div>
     <p>سندهای قبلی، ماندهٔ حساب و موعد ثبت‌شده حفظ می‌شوند.</p>
-    <div class="row"><button class="btn sec" data-act="ckDiscardBack">انصراف</button><button class="btn red" data-act="ckDiscardOk">تأیید</button></div></div>`);
-  $('sheet').discard={doc,tg}
+    <div class="row pickBtns"><button class="btn sec" data-act="ckDiscardBack">${ic('x')}انصراف</button><button class="btn red" data-act="ckDiscardOk">${doc.edit?ic('undo')+'لغو ویرایش':ic('trash')+'حذف پیش‌نویس'}</button></div></div>`);
+  $('sheet').discard={doc,tg,fromDate}
 };
-ACT.ckDiscardBack=()=>{const f=$('sheet').discard;if(f?.doc===sv)ckOpen(f.tg)};
+ACT.ckDiscardBack=()=>{
+  const f=$('sheet').discard;if(!f||f.doc!==sv)return;
+  delete $('sheet').discard;
+  if(f.fromDate&&pickupDraft===f.fromDate)pickupForm();else ckOpen(f.tg)
+};
 ACT.ckDiscardOk=()=>{
   const f=$('sheet').discard;
   if(!f||f.doc!==sv||!sv||!$('sheet').querySelector('[data-act="ckDiscardOk"]'))return;
+  if(f.fromDate===pickupDraft)pickupDraft=null;
+  delete $('sheet').discard;
   ckCompleteDoc(true)
 };
 let ckClosing=null;
@@ -507,8 +515,8 @@ function ckCompleteDoc(discard=false){
     ckClosing=null;
     if(cur!=='sell'||sv!==doc)return;
     if(!discard)return svFinish();
-    if(doc.tk)svtSet(svtL().filter(x=>x.tk!==doc.tk));
-    sv=null;ls.set('m_svd',null);back()
+    // v134.9 خواسته صاحب اپ، بستن بدون اجرای ثبت خودکار
+    svDiscardLocal(doc);back()
   };
   const timer=setTimeout(finish,window.__ckPopIgn?1200:0);
   if(window.__ckPopIgn)window.addEventListener('popstate',finish)

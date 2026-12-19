@@ -15,6 +15,46 @@ const svtRows=o=>o?(o.items||[]).length+(o.xr||[]).length+(o.pays||[]).length:0;
 const svtCuOf=o=>o&&o.cuId?custs.find(c=>!c.del&&String(c.id)===String(o.cuId))||null:null;
 const svtNm=o=>{const c=svtCuOf(o);return c?clean(String(c.name||'').replace(/\s*\([^)]*\)\s*/g,' '))||'حساب شماره '+toFa(c.cno||''):'مشتری انتخاب نشده'};
 const svtKey=()=>'t'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+// v134.9 خواسته صاحب اپ، ثبت و حذف فقط نسخه‌های محلی همان سند را می‌بندند.
+// در نسخه‌های قدیمی شناسهٔ پیش‌نویس روی فاکتور نبود. مبلغ و نام مشتری برای تشخیص کافی نیست.
+function svDraftLinked(o,t){
+  if(!o||!t||t.type!=='inv'||t.draft)return false;
+  if(o.edit)return !!(t.del&&!t.edBy&&String(o.edit.tx)===String(t.id));
+  if(o.tk&&t.draftKey)return o.tk===t.draftKey;
+  if(o.printRef&&t.printRef)return o.printRef===t.printRef;
+  if(!o.date||o.date!==t.date||!svtRows(o)||+o.rate!==+t.rate||!!o.tax!==!!t.tax||(+o.disc||0)!==(+t.disc||0))return false;
+  for(const key of ['items','xr','pays']){
+    const rows=o[key]||[],recorded=t[key]||[];
+    if(!Array.isArray(rows)||!Array.isArray(recorded)||rows.length!==recorded.length)return false;
+    const saved=key==='pays'?orderedDocPays(rows):rows;
+    if(!saved.every((r,i)=>{
+      const b=recorded[i];
+      if(!r?.pat||!r.pby||r.pat!==b?.pat||r.pby!==b.pby)return false;
+      const fields=['k','a','cat','t','pul','m','w','cnt','q','ay','ds','am','amT','pp','ppT','cuId','srcId','entId','img','imgs'];
+      if(key==='pays')fields.push('amount');
+      return fields.every(k=>JSON.stringify(r[k])===JSON.stringify(b[k]))
+    }))return false
+  }
+  return true
+}
+function svDropCopies(matches,keepEditor=false){
+  if(!keepEditor&&sv&&matches(sv))sv=null;
+  const active=ls.get('m_svd',null);
+  if(active&&matches(active))ls.set('m_svd',null);
+  const parked=svtL(),left=parked.filter(o=>!matches(o));
+  if(left.length!==parked.length)svtSet(left);
+  for(const frame of cuTrail)if(frame.old&&matches(frame.old))frame.old=null
+}
+function svDiscardLocal(o){
+  const copy=JSON.stringify(o);
+  svDropCopies(d=>d===o||String(d.cuId)===String(o.cuId)&&(o.tk?d.tk===o.tk:JSON.stringify(d)===copy))
+}
+function svReconcile(){
+  svDropCopies(o=>{
+    const c=svtCuOf(o);
+    return c&&cuSeen(c)&&(c.txs||[]).some(t=>svDraftLinked(o,t))
+  })
+}
 /* سند جاری کنار گذاشته می‌شود (ثبت نمی‌شود). سند خالی (بی مشتری و بی ردیف) نگه داشته نمی‌شود */
 function svtPark(){if(!sv)return false;try{if(cur==='sell'&&$('qa')&&typeof qaRead==='function')qaRead()}catch(e){}
   if(!sv.cuId&&!svtRows(sv))return false;if(!sv.tk)sv.tk=svtKey();sv.pk=Date.now();const k=sv.tk,L=svtL().filter(o=>o.tk!==k);L.push(sv);svtSet(L);return true}

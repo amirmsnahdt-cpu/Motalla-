@@ -500,6 +500,45 @@ try {
       if(myTradeAllowed()||myTradeActions().includes('data-act="myTrade"'))throw Error('hidden trade report');
     }finally{custs.splice(start);ME=me;followDay='';memoClear()}
   });
+  // v134.9 خواسته صاحب اپ، سند ثبت‌شده یا حذف‌شده با پیش‌نویس باز گوشی دوباره ثبت نشود.
+  if(!STYLES)await page.evaluate(()=>{
+    const saved=sv,prior=custs,local=ls.get('m_svd',null),parked=svtL();
+    const c={id:91101,name:'حساب آزمایشی',grp:'مشتری',txs:[]};
+    try{
+      custs=[c];memoClear();sv=svBlank(c.id);sv.rate=25000000;sv.mz=mzOf(sv.rate);svFix();
+      sv.xr.push(xrNew('sell','gold',{pul:true,w:15,ay:750,cat:'پولی',amT:375000000}));
+      sv.pickPlan={cu:c.id,day:isoAdd(todayISO(),4),weight:15,prior:undefined};
+      svKeep();
+      const draft=ls.get('m_svd',null),t=svDraftTx().t;
+      Object.assign(t,{type:'inv',draft:false,id:91102,draftKey:draft.tk,at:ns()});
+      delete t.delivery;
+      c.txs.push(t);memoClear();
+      const sameAmount=structuredClone(draft);
+      sameAmount.tk=svtKey();sameAmount.xr[0].pat='2026-01-03T03:04:05.125Z';
+      const other={...draft,cuId:91103};
+      svtSet([draft,sameAmount,other]);
+      svReconcile();
+      if(sv||ls.get('m_svd',null)||svtCount()!==2||svtL()[0].tk!==sameAmount.tk||svtL()[1].cuId!==other.cuId)throw Error('wrong open draft after posting');
+      if(!svDraftLinked(draft,t)||svDraftLinked(sameAmount,t)||svDraftLinked({...draft,edit:{tx:t.id}},t))throw Error('draft identity');
+      delete t.draftKey;t.del=true;memoClear();
+      const edit={...draft,tk:svtKey(),edit:{tx:t.id}};
+      svtSet([edit,sameAmount]);ls.set('m_svd',draft);
+      svReconcile();
+      if(svDraft(c)||svtCount()!==1||svtL()[0].tk!==sameAmount.tk||cuBal(c).G||c.txs.length!==1)throw Error('old deleted invoice reappeared');
+      const noStamp=structuredClone(draft);delete noStamp.xr[0].pat;
+      if(svDraftLinked(noStamp,t))throw Error('amount match erased an unrelated draft');
+      sv=sameAmount;ls.set('m_svd',sv);KV.hold.m_svd=JSON.stringify(sv);
+      svDiscardLocal(sv);
+      if(sv||ls.get('m_svd',null)||svtCount()||KV.hold.m_svd)throw Error('pending write restored discarded draft');
+      const box=document.createElement('div');
+      sv=sameAmount;box.innerHTML=pickupTools({draft:sv,has:true,linked:t.id,dismissed:true});
+      for(const action of ['pickupRemove','pickupDismiss','ckDiscard']){
+        if(!box.querySelector('[data-act="'+action+'"] svg'))throw Error('missing date action icon '+action)
+      }
+    }finally{
+      sv=saved;custs=prior;ls.set('m_svd',local);svtSet(parked);memoClear()
+    }
+  });
   // v134.8 خواسته صاحب اپ، جستجوی شبا در همهٔ بخش‌ها و حفظ وزن واقعی در کنار تمام‌شدهٔ ۷۵۰
   if(!STYLES)await page.evaluate(()=>{
     const keep=sv,prior=custs,oldEntries=entries,filters=cuF,query=cuQ,date=cuDt;
