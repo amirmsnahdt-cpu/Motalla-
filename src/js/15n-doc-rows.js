@@ -274,7 +274,7 @@ function peerInOpts(q,skip){const nq=nzName(toEn(q||''));
   return [...A2.filter(Boolean),...D2,...O]}
 // v135.1 خواسته صاحب اپ، انتخاب منقضی یا مبهم نباید واریزی دیگری را جایگزین کند.
 function peerInSet(p,v){const s=String(v||'');if(s[0]==='d'){const x=validated().find(z=>String(z.id)===s.slice(1));if(!x||!(depLeft(x,p.i)>0)){toast('واریزی را دوباره انتخاب کنید',true);return false}if(String(p.entId)!==String(x.id))delete p.stlId;p.m='dep';p.entId=x.id;p.entName=fullName(x);delete p.cuId;delete p.cuName;const r=depLeft(x,p.i);p.amount=Math.min(pyLeft(p)||r,r);return}
-  const c=CU().find(z=>String(z.id)===s);if(!c){toast('حساب را دوباره انتخاب کنید',true);return false}const f=cuFree(c,p.i),D=cuDeps(c,p.i);
+  const c=CU().find(z=>String(z.id)===s&&cuSeen(z)&&String(z.id)!==String(sv.cuId));if(!c){toast('حساب را دوباره انتخاب کنید',true);return false}const f=cuFree(c,p.i),D=cuDeps(c,p.i);
   if(!(f>0)&&D.length>1){toast('این حساب چند واریزی دارد. واریزی مورد نظر را از زیر نام حساب انتخاب کنید');return false}
   /* طلب آزاد ندارد ولی واریزی ارسال‌نشده دارد → همان واریزی (یک ردیف = یک طرف؛ بقیه در ردیف بعدی) */
   if(!(f>0)&&D.length){const [x,l]=D[0];if(String(p.entId)!==String(x.id))delete p.stlId;p.m='dep';p.entId=x.id;p.entName=fullName(x);delete p.cuId;delete p.cuName;p.amount=Math.min(pyLeft(p)||l,l);if(D.length>1||D.reduce((a,z)=>a+z[1],0)<pyLeft(p))toast('حواله روی واریزی «'+fullName(x)+'» نشست؛ بقیه را در ردیف بعد بزنید');return}

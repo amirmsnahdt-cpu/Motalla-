@@ -1258,6 +1258,73 @@ try {
     try{svCommit()}catch(e){refused=e.message.includes('نوع معامله')}
     ok(refused&&!saved.del&&c.txs.filter(t=>!t.del).length===1,'رد سند ناقص پیش از تغییر سند قبلی');
   });
+  // v135.2 خواسته صاحب اپ، ماندهٔ کالا، کنترل خرید در همهٔ مسیرها و فایل با/بدون عکس
+  if(!STYLES)await page.evaluate(async()=>{
+    const check=(v,m)=>{if(!v)throw Error(m)};
+    const c={id:nid++,name:'نمونهٔ کنترل سند',grp:'مشتری',txs:[]};
+    custs.push(c);sv=svBlank(c.id);sv.rate=25000000;sv.mz=mzOf(sv.rate);sv.live=0;sv.qa=qaBlank();
+    const savedGL=GL;GL=null;
+    const cfg=cfgRec(true);
+    cfg.gstk={USD:{n:2850,at:ns()},'نیم':{n:5,at:ns()},'امامی':{n:17,at:ns()},'سکه پارسیان':{n:15,w:8.6,at:ns()}};
+    // حرکت آزمایشی بعد از اصلاح انبار، مستقل از سندهای ساخته شده در آزمون قبل
+    await new Promise(r=>setTimeout(r,20));
+    memoClear();window.__gsc=null;
+    sv.xr=[xrNew('buy','USD',{q:22,pg:70000}),xrNew('sell','امامی',{q:2,pg:44000000}),xrNew('out','نیم',{q:1}),xrNew('sell','USD',{q:500,pul:true,pg:70000})];
+    sv.items=[{k:'سکه پارسیان',pz:1,cnt:2,w:0.3,ay:750,pp:5}];
+    const delta=saleStockDelta(),n=k=>docStock(k,delta).n;
+    check(n('USD')===2872&&n('امامی')===15&&n('نیم')===4,'مانده مستقل دلار، نیم و امامی');
+    check(n('سکه پارسیان')===13&&docStock('سکه پارسیان',delta).w===8.3,'تعداد و وزن پارسیان');
+    check(srTopHTML(srQ('دلار'),['sell','buy']).includes(qFmt(2872)),'دلار در تشخیص');
+    const before=svSig();sv.qa={x:xrNew('sell','USD',{q:1350})};
+    check(docStockBar(sv.qa).includes(qFmt(1522))&&svSig()===before,'پیش‌بینی مانده بدون تغییر سند');
+    sv.qa={x:{...sv.xr[0],i:0}};check(docStock('USD',saleStockDelta()).n===2850,'ویرایش بدون دو بار شمردن');
+    const x=xrNew('buy','gold',{cat:'آبشده',w:10,ay:748,mz:mzOf(26500000),mzk:'mz'});
+    sv.xr=[x];sv.items=[];sv.qa=qaBlank();
+    check(xrWarn({...x}).hard&&svMoneyError().includes('خام'),'قیمت خطرناک پیش از هشدار تکراری');
+    check(buyQuoteError({...x,amT:220000000})?.field==='mz','مبلغ دستی نباید مظنهٔ نادرست را پنهان کند');
+    check(!buyQuoteError({...x,mz:sv.mz})&&buyQuoteError({...x,mz:sv.mz+1})?.price===sv.mz+1,'مرز دقیق مظنهٔ خام');
+    const oldCount=c.txs.length;let blocked=false;
+    try{svCommit()}catch(e){blocked=e.message.includes('خام')}
+    check(blocked&&c.txs.length===oldCount,'رد ثبت مستقیم پیش از تغییر حساب');
+    sv.qa={...qaBlank(),x:{...x},d:'buy'};sv.qa.choice=docChoice(sv.qa);render();
+    window.__wauto=1;check(!svAuto('bg')&&sv.xr.length===1&&!c.txs.length,'ثبت خودکار خرید گران');
+    check(!$('wrnp')?.querySelector('.wrngo'),'خطای مسدودکننده قابل رد کردن نیست');warnClose(true);
+    sv.qa=qaBlank();sv.xr=[];
+    check(!buyQuoteError({...x,mz:0})&&!buyQuoteError({...x,t:'sell'})&&!buyQuoteError({...x,cat:'مرجوعی'}),'نرخ معتبر، فروش و برگشت');
+    check(buyQuoteError({...x,mz:0,amT:260000000})?.field==='amT','مبلغ دستی بالاتر از خام');
+    check(!buyQuoteError({...x,mz:0,ay:900,pz:1,cat:'پارسیان',w:.15,amT:4500000}),'خرید پارسیان ۹۰۰');
+    check(!buyQuoteError({...x,mz:0,cat:'متفرقه',ay:735,amT:250000000}),'کسر قراردادی خرید');
+    GL={at:ns(),g18:23500000,mz:mzOf(23500000)};
+    check(buyQuoteError({...x,mz:0})?.live,'کنترل نرخ تازه');
+    GL.stale=true;check(!buyQuoteError({...x,mz:0}),'بازار کهنه مبنای رد نیست');GL=savedGL;
+    sv.qa.d='buy';ACT.dkF({id:'g:missing'});check(!sv.qa.x,'کلید اشتباه نباید متفرقه شود');warnClose(true);
+    check(!srGid('x:gold:نام ناشناخته')&&srGid('x:gold:متفرقه')==='g:misc'&&srGid('x:gold:انگشتر:سفید',new Set(['انگشتر:سفید']))==='k:انگشتر:سفید','نوع کالای شرح قبلی');
+    c.txs.push({type:'inv',xr:[{a:'gold',cat:'آبشده',sh:1,ds:'آزمون شرطی'},{a:'gold',pul:true,ds:'آزمون پولی'},{a:'USD',pul:true,ds:'آزمون ارز پولی'}]});DSIX=null;
+    const matches=srDs(srQ('آزمون'));
+    check(matches.some(v=>v.gid==='g:abs'&&v.d==='آزمون شرطی')&&matches.some(v=>v.gid==='g:pul'&&v.d==='آزمون پولی')&&!matches.some(v=>v.d==='آزمون ارز پولی'),'شرح نباید به تحویل عادی تبدیل شود');
+    c.txs.pop();DSIX=null;
+    check(docIdentityError({pays:[{m:'unknown',amount:1}]})&&docIdentityError({cuId:4,pays:[{m:'cust',cuId:4,amount:120}]}),'نوع یا مقصد نامعتبر');
+    const p={m:'cust',cuId:c.id,amount:100,dir:'out'};sv.qa={p};
+    check(stSteps().find(s=>s.k==='cuId').set('missing')===false&&p.cuId===c.id,'مقصد حذف‌شده');
+    warnClose(true);sv.qa=qaBlank();
+    const iso=todayISO(),id=nid++,bid=nid++,r={id,bid,name:'آزمون',code:'0007',tn:'00010',iban:'00023',bank:'نمونه',amount:45000,st:'ok',src:'بانک',imgs:['r1','r2']};
+    const G=[{name:r.src,rows:[r]}];batches.push({id:bid,date:iso,closed:true,items:[r]});
+    const {refs}=dayPack(iso,{G,FS:[]});check(refs.length===2,'عکس‌های واریزی انتخاب‌شده');
+    const real=imgGet,canvas=document.createElement('canvas'),pic=canvas.toDataURL(),requests=[];
+    try{
+      imgGet=async k=>{if(!r.imgs.includes(k))return real(k);requests.push(k);return pic};
+      INVNOPH=1;const text=await dayReport(iso,G,[],null,null,refs);
+      check(!requests.length&&!text.includes('<figure>')&&text.includes('<!--phn:2-->'),'PDF بدون عکس');
+      INVNOPH=0;const pdf=await dayReport(iso,G,[],null,null,refs);
+      check(requests.join(',')==='r1,r2'&&pdf.split('<figure>').length===3,'PDF با عکس '+JSON.stringify([requests,pdf.split('<figure>').length]));
+      const plain=dayXlsx(iso,G,[]),withPics=dayXlsx(iso,G,[],await dayImages(refs));
+      const decode=b=>new TextDecoder().decode(b);
+      check(decode(plain).includes('rightToLeft="1"')&&decode(plain).includes('00010')&&!decode(plain).includes('xl/media/'),'Excel بدون عکس');
+      check(decode(withPics).includes('xl/media/r2.jpg')&&decode(withPics).includes('رسیدها'),'Excel با عکس');
+      imgGet=async k=>r.imgs.includes(k)?null:real(k);
+      check(await dayImages(refs).then(()=>false,e=>!!e.reportMsg),'خطای عکس گم‌شده');
+    }finally{imgGet=real;INVNOPH=0;batches.pop();window.__wauto=0}
+  });
   if (STYLES) fs.writeFileSync(STYLES, JSON.stringify(out));
 } catch (e) { fail.push(String(e && e.stack || e)); }
 finally { if (browser) await browser.close(); srv.kill(); fs.rmSync(DATA, { recursive: true, force: true }); }

@@ -200,7 +200,7 @@ function ldXHTML(){const d=ldData(ldKey),X=ldX,G=d.G.slice().sort((a,b)=>(a.name
   return `<div class="sh-h"><div><b>خروجی ${esc(pdHead(ldKey))}</b><small class="shsub">${fmt(sel.length)} واریزی انتخاب شده · ${fmt(tot)} تومان</small></div><button class="x" data-act="close" aria-label="بستن">×</button></div>
   <div class="x6top"><b>واریزی‌ها</b><button data-act="ldXAll">${sel.length===all.length?'هیچ‌کدام':'همه'}</button></div>
   <div class="x6l">${G.map(g=>grp(g.name,g.name==='تخصیص نیافته'?'تخصیص‌نیافته':g.name,g.rows)).join('')}${d.FS.length?grp('__full','تسویه با مشتری',d.FS):''}</div>
-  <div class="x6t"><button data-act="ldText"${sel.length?'':' disabled'}>${ic('copy')}<span><b>متن</b><small>تلگرام و واتس‌اپ</small></span></button><button data-act="ldPdf"${sel.length?'':' disabled'}>${ic('paste')}<span><b>PDF</b><small>جدول به تفکیک منبع</small></span></button><button data-act="ldRc"${sel.length?'':' disabled'}>${ic('cam')}<span><b>رسیدها</b><small>تکی یا گروهی</small></span></button><button data-act="ldXls"${sel.length&&typeof XLSX!=='undefined'?'':' disabled'}>${ic('list')}<span><b>Excel</b><small>${typeof XLSX==='undefined'?'نیاز به اینترنت':'هر منبع یک برگه'}</small></span></button></div>`}
+  <div class="x6t"><button data-act="ldText"${sel.length?'':' disabled'}>${ic('copy')}<span><b>متن</b><small>تلگرام و واتس‌اپ</small></span></button><button data-act="ldPdf"${sel.length?'':' disabled'}>${ic('paste')}<span><b>PDF</b><small>جدول به تفکیک منبع</small></span></button><button data-act="ldRc"${sel.length?'':' disabled'}>${ic('cam')}<span><b>رسیدها</b><small>تکی یا گروهی</small></span></button><button data-act="ldXls"${sel.length?'':' disabled'}>${ic('list')}<span><b>Excel</b><small>هر منبع یک برگه</small></span></button></div>`}
 const ldXRe=()=>{const L=document.querySelector('#sheet .x6l'),y=L?L.scrollTop:0;$('sheet').innerHTML=ldXHTML();const L2=document.querySelector('#sheet .x6l');if(L2)L2.scrollTop=y};
 ACT.ldExp=()=>{const d=ldData(ldKey);if(!d.rows.length){toast('این لیست واریزی ندارد',true);return}ldX=ldXDef(d);sheet(ldXHTML())};
 ACT.ldXR=d=>{const id=+d.id||d.id;[...ldX].some(x=>String(x)===String(id))?[...ldX].forEach(x=>{if(String(x)===String(id))ldX.delete(x)}):ldX.add(id);ldXRe()};
@@ -209,12 +209,13 @@ ACT.ldXAll=()=>{const D=ldData(ldKey),all=[...D.G.flatMap(g=>g.rows),...D.FS];ld
 /* v79.1 (خواسته صاحب اپ: «سه نقطه هر منبع کار نمی‌کند؛ برای خروجی همان منبع باشد، دکمه بالا خروجی کل لیست»):
    «⋯» هر منبع = منوی خروجی فقط واریزی‌های همان منبع (متن، PDF، Excel، رسیدها) یا انتخاب دقیق‌تر در همان پنجره خروجی */
 ACT.ldSrc=(d,e)=>{const b=e&&e.target.closest('[data-act]'),D=ldData(ldKey),g=D.G.find(x=>x.name===d.k);if(!g||!g.rows.length){toast('این منبع واریزی ندارد',true);return}
-  const k=d.k,X=typeof XLSX!=='undefined';popMenu(b,[['ldSrcGo',ic('copy'),'متن برای تلگرام و واتس‌اپ',{k,x:'t'}],['ldSrcGo',ic('paste'),'PDF',{k,x:'p'}],...(X?[['ldSrcGo',ic('list'),'Excel',{k,x:'x'}]]:[]),['ldSrcGo',ic('cam'),'رسیدها',{k,x:'r'}],['ldSrcGo',ic('check'),'انتخاب واریزی‌ها…',{k,x:'s'}]])};
+  const k=d.k;popMenu(b,[['ldSrcGo',ic('copy'),'متن برای تلگرام و واتس‌اپ',{k,x:'t'}],['ldSrcGo',ic('paste'),'PDF',{k,x:'p'}],['ldSrcGo',ic('list'),'Excel',{k,x:'x'}],['ldSrcGo',ic('cam'),'رسیدها',{k,x:'r'}],['ldSrcGo',ic('check'),'انتخاب واریزی‌ها…',{k,x:'s'}]])};
 ACT.ldSrcGo=d=>{const D=ldData(ldKey),g=D.G.find(x=>x.name===d.k);if(!g)return;ldX=new Set(g.rows.map(r=>r.id));
   if(d.x==='t')ACT.ldText();else if(d.x==='p')ACT.ldPdf();else if(d.x==='x')ACT.ldXls();else if(d.x==='r')ACT.ldRc();else sheet(ldXHTML())};
 ACT.ldText=()=>{const P=ldPick();txtGen=()=>dayTxt(ldKey,P.G,P.FS,P.T);txtName=fileBase(ldKey);openText()};
-ACT.ldPdf=()=>{const P=ldPick();closeSheet();openPrint(()=>dayReport(ldKey,P.G,P.FS,P.T,P.reg))};
-ACT.ldXls=()=>{if(typeof XLSX==='undefined')return;const P=ldPick();closeSheet();save(fileBase(ldKey)+'.xlsx',dayXlsx(ldKey,P.G,P.FS),'فایل Excel آماده شد')};
+// v135.2 خواسته صاحب اپ، هر دو خروجی از یک انتخاب ثابت تهیه می‌شوند
+ACT.ldPdf=()=>dayPdfOpen(ldKey,ldPick());
+ACT.ldXls=()=>dayExcelOpen(ldKey,ldPick());
 ACT.fTClr=()=>{fT='';fN=120;render()};
 ACT.fP=d=>{fP=fP===d.iso?'':d.iso;if(fP)fG='pay';fN=120;render()};
 ACT.fPClr=()=>{fP='';render()};

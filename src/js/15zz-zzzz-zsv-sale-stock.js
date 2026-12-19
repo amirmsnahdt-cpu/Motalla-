@@ -9,13 +9,13 @@ function saleStockKey(a){
 }
 // مقادیر سند باز تا قبل از ذخیره در مانده لحاظ شوند. هنگام ویرایش فقط تفاوت با سند ذخیره‌شده حساب می‌شود.
 function saleStockDelta(){
-  const a=sv.qa,delta=new Map(),old=sv.edit&&svCu()?.txs?.find(t=>String(t.id)===String(sv.edit.tx));
+  const a=sv.qa||{},delta=new Map(),old=sv.edit&&svCu()?.txs?.find(t=>String(t.id)===String(sv.edit.tx));
   const add=(t,sign)=>stockWalk([{txs:[t]}],gdC(),'',(k,w,n)=>{
     const d=delta.get(k)||{w:0,n:0};d.w+=sign*w;d.n+=sign*n;delta.set(k,d)
   },true);
   if(old)add(old,-1);
   if(sv.items.length||sv.xr?.length)add({type:'inv',at:old?.at0||old?.at||ns(),date:sv.date,
-    items:sv.items.filter((o,i)=>a.i!==i),xr:(sv.xr||[]).filter((o,i)=>a.x?.i!==i)},1);
+    items:sv.items.filter((o,i)=>a.i!==i),xr:(sv.xr||[]).filter((o,i)=>a.x?.i!==i).map(x=>x.am?{...x,n:xrCalc(x,sv.rate).n}:x)},1);
   return delta
 }
 function saleRemaining(r,delta){
@@ -25,6 +25,27 @@ function saleRemaining(r,delta){
 function saleStockList(){
   const delta=saleStockDelta(),hidden=new Set(gdC().ghide||[]);
   return stkAll().map(r=>saleRemaining(r,delta)).filter(r=>r.v>0&&!hidden.has(r.k))
+}
+// v135.2 خواسته صاحب اپ، موجودی هر نوع کالا با احتساب بقیهٔ ردیف‌های همین سند
+function docStock(k,delta){
+  return saleRemaining({...gdStockAll().get(k),k,isX:!!GPU(k)},delta)
+}
+function docStockBar(a){
+  const x=a.x;
+  if(a.p||a.pv||x&&(x.ga||x.hv||x.cat==='مانده قبلی'||x.pul&&x.a==='gold'))return '';
+  const k=x?x.a==='gold'?gtGK(x):x.a:a.ab&&a.sh===1?STK_SH:a.k;
+  if(!k)return '';
+  const r=docStock(k,saleStockDelta()),o=x?{...x,n:xrCalc(x,sv.rate).n}:a;
+  // از همان دفتر موجودی برای پیش‌بینی استفاده می‌شود، از جمله تاریخ اصلاح انبار و عیار شرطی.
+  const old=sv.edit&&svCu()?.txs?.find(t=>String(t.id)===String(sv.edit.tx));
+  const pending={type:'inv',at:old?.at0||old?.at||ns(),date:sv.date,items:x?[]:[o],xr:x?[o]:[]};
+  const d=new Map();
+  stockWalk([{txs:[pending]}],gdC(),'',(key,w,n)=>{
+    const b=d.get(key)||{w:0,n:0};b.w+=w;b.n+=n;d.set(key,b)
+  },true);
+  const next=saleRemaining(r,d),changed=next.v!==r.v||next.n!==r.n;
+  const amount=z=>`<b class="${z.v<0||z.n<0?'low':!z.v?'zero':''}">${gdStkTx(k,z)}</b>`;
+  return `<div class="docStock"><span>${ic('skBox')}موجودی ${amount(r)}</span>${changed?`<span class="forecast">${next.v<0||next.n<0?ic('alert'):''}پس از ردیف ${amount(next)}</span>`:x?.pul?'<small>بدون جابه‌جایی کالا</small>':''}</div>`
 }
 // v134.8 خواسته صاحب اپ، انتخاب ورودی همین کالا در پلهٔ اول فروش.
 // برای اسناد قدیمیِ بدون پیوند، همان ترتیب قدیمی انبار به کار می‌رود.

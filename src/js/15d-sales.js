@@ -554,7 +554,11 @@ ACT.xrSave=()=>{xrRead();const x=sv.qa.x;if(!x||!docRowOK('xr',x))return;const l
   if(!C.n){toast(g?'وزن را بزنید':'تعداد را بزنید',true);const f=$('xrW')||$('xrQ');if(f)f.focus();return}if(g&&!ayValid(x.ay)){toast(ayMsg,true);fcs('xrY');return}
   if(m&&!C.pg){toast(g?'مظنه یا نرخ گرم را بالای سند بزنید':'نرخ هر واحد را بزنید',true);const f=g&&!x.pgM?$('svM'):$('xrG');if(f)f.focus();return}
   /* v90.9: «خیلی بالا می‌خرید» / «زیر نرخ روز می‌فروشید» / نرخ پرت — پنجره خطا (15zz-warn) */
-  if(warnGate('xr|'+JSON.stringify([x.t,x.a,x.pul,x.w,x.q,x.ay,x.pg,x.mz,x.am,x.amT,x.cat,x.ajP,x.ajT,x.cnt,x.ajEach,x.pp]),xrWarn(x),()=>ACT.xrSave()))return;
+  const priceError=buyQuoteError(x);
+  if(priceError&&!window.__wauto&&$('stI')){
+    const field=stSteps().findIndex(s=>s.k===priceError.field);if(field>=0){sv.qa.st=field;stRe()}
+  }
+  if(warnGate('xr|'+JSON.stringify([sv.tk,sv.rate,sv.xr.length,x.i,x.t,x.a,x.pul,x.w,x.q,x.ay,x.pg,x.mz,x.am,x.amT,x.cat,x.ajP,x.ajT,x.cnt,x.ajEach,x.pp]),xrWarn(x),()=>ACT.xrSave()))return;
   /* v112.5 (صاحب اپ: «خرید از مشتری بدون عکس ثبت نشود»): ردیف تازه خرید طلا/سکه بی‌عکس ثبت نمی‌شود (15zz-zzzh) */
   if(bphGate(x,'xr'))return;labLearn(x);
   if(!g&&m)ls.set('m_px_'+x.a,x.pg);const o={t:x.t,a:x.a,pul:!!x.pul,w:g?C.n:0,q:g?0:C.n,ay:g?+x.ay:0,pg:x.pgM||!g?+x.pg:0,pgM:!!(g&&x.pgM),cat:g?x.cat||(x.pul?'':'متفرقه'):x.pv?x.cat:''};if(x.nt)o.nt=x.nt;if(x.dpr&&x.t==='buy')o.dpr=x.dpr;if(x.lab)o.lab=x.lab;if(x.sw&&x.t==='buy')o.sw=1;if(g&&x.ayw&&x.t==='buy'&&!x.pul&&!x.pgM)o.ayw=1;if(clean(x.ds||''))o.ds=clean(x.ds);if(x.ang)o.ang=x.ang;if(x.sh)o.sh=x.sh;if(x.sht)o.sht=x.sht;if(x.pv)o.pv=x.pv;if(x.pz){o.pz=1;o.cnt=+x.cnt||0}if(x.img)o.img=x.img;if(Array.isArray(x.imgs)&&x.imgs.length){o.imgs=x.imgs.slice();o.img=x.imgs[0]}if(g&&m&&+x.am)o.am=Math.round(+x.am);if(m&&!(g&&+x.am)&&+x.amT)o.amT=Math.round(+x.amT);if(g&&m&&+x.mz){o.mz=+x.mz;if(+x.mzE&&Math.abs(x.mzE-x.mz)<=8)o.mzE=+x.mzE};
@@ -756,13 +760,19 @@ function d6Row(o){
    «۷۴۸ (شرطی ۷۵۰)» با اثر تبدیل عیار بر همین ردیف (shAy) */
 const shAyL=o=>o.sh===1?'عیار: '+toFa(750)+' شرطی':o.sh===2?'عیار: '+toFa(o.ay||750)+'، از ۷۵۰ شرطی':'';
 const shEff=o=>{if(o.sh!==2||!o.shd)return '';const d=o.shd,w=v=>v<0?' کمتر':' بیشتر';return [d.r?'اثر عیار بر مبلغ: '+fmt(Math.abs(d.r))+' تومان'+w(d.r):'',d.g?'اثر عیار بر طلا: '+wFmt(Math.abs(d.g))+' گرم'+w(d.g):''].filter(Boolean).join(' · ')};
+// v135.2 خواسته صاحب اپ، با تغییر نرخ در بالای سند، خطا کنار همان ردیف دیده شود
+function quoteRowAlert(x,i){
+  const b=buyQuoteError(x);
+  if(!b)return '';
+  return `<button type="button" class="quoteRowAlert" data-act="svXrEdit" data-i="${i}">${ic('alert')}<span>${b.title} · سقف ${fmt(b.limit)} تومان</span>${ic('edit')}</button>`
+}
 function svRowsHTML(){const R=[],eff=d6Eff;
   /* v61.6: بدون ضربدر؛ کشیدن به چپ = حذف، به راست = ویرایش */
   // v133.8 خواسته صاحب اپ، منبع مشخصات هر ردیف خود آن است. در اسناد قدیمی فقط اطلاعات سند را با عنوان صریح می‌آوریم.
   const cu=svCu(),doc=rowDraftDoc(cu);
   const row=(k,i,act,ico,tag,b,sub,v,phs,ex,src)=>swW(d6Row({act,i,ico,phs,tag,b,sub,v,ex,doc,
     row:src||(k==='it'?sv.items[i]:k==='xr'?sv.xr[i]:k==='py'?sv.pays[i]:null),
-    status:k==='py'?pyOkP(sv.pays[i],'s'+i,cu):'',key:'s'+k+i,nw:k==='it'&&i===svAdd}),{r:[[act,'ویرایش','edit','#3b6fd6']],l:[['svRowDel','حذف','trash','#d23c48']],data:{k,i}});
+    status:k==='py'?pyOkP(sv.pays[i],'s'+i,cu):k==='xr'?quoteRowAlert(sv.xr[i],i):'',key:'s'+k+i,nw:k==='it'&&i===svAdd}),{r:[[act,'ویرایش','edit','#3b6fd6']],l:[['svRowDel','حذف','trash','#d23c48']],data:{k,i}});
   const PG=pvGroups(sv.pays,sv.xr||[]);
   sv.items.forEach((it,i)=>{const c=itCalc(it,sv.rate,sv.tax);R.push(row('it',i,'svItEdit',d6Ico('sell'),amnTagW(dkTag('sell'),it),esc(it.k)+(it.sh===1?' شرطی':'')+dsH(it),itDet(it,sv.rate,sv.tax),sv.rate?eff(-c.tot):'<small class="d6nr">نرخ را بزنید</small>',xrPh(it),amnBarH(it,'it',i,'s')))});
   (sv.xr||[]).forEach((x,i)=>{if(PG.sx.has(i))return;const C=xrCalc(x,sv.rate),R0=xrR(x,C.amount),k=dkOfX(x);R.push(row('xr',i,'svXrEdit',d6Ico(k,'coin'),amnTagW(dkTag(k),x),esc(xrLab(x))+dsH(x)+n7H(x,C),xrDet(x,C,sv.rate),eff(R0)+eff(C.e,x.a==='gold'?'g':x.a),xrPh(x),amnBarH(x,'xr',i,'s')))});
@@ -877,7 +887,7 @@ function svBindCu(){const Q=$('svQ');if(!Q)return;if(svCu()||svRows()||clean(Q.v
   kb2(Q,()=>svQO||!!clean(Q.value),()=>{svQO=1;cr();const w=Q.closest('.d6pick');try{(w||Q).scrollIntoView({block:'start',behavior:RM()?'auto':'smooth'})}catch(_){}});
   const out=e=>{if(!Q.isConnected){document.removeEventListener('pointerdown',out,true);return}if(!svQO||clean(Q.value)||document.activeElement===Q)return;const w=Q.closest('.d6pick');if(w&&w.contains(e.target))return;svQO=0;Q.readOnly=true;cr()};document.addEventListener('pointerdown',out,true);Q.oninput=()=>{sv.q=Q.value;/* v99.1: ساخت سبک هنگام تایپ */liteType(Q,()=>{const r=$('svCr');if(!r)return;const y=LITE.on?0:r.scrollTop;r.innerHTML=svCrHTML();if(typeof phPaint==='function')phPaint(r);r.scrollTop=y},90)};Q.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();clearTimeout(Q._t);sv.q=Q.value;const r=$('svCr');if(r)r.innerHTML=svCrHTML();const f=document.querySelector('#svCr [data-act=svCu]');if(f)svPick(f.dataset.id);else if(clean(Q.value))ACT.svCuNew()}};const C=$('svCr');if(C)C.onpointerdown=e=>{if(document.activeElement===Q&&e.target.closest('button'))e.preventDefault()}}
 function bindSell(){if(!sv)return;svBindCu();svCuBSync();phPaint($('svCu'));svBindRest();qaBind();if(typeof qaPin==='function')qaPin();const M=$('svM');TITLES.sell=sv.edit?'ویرایش سند '+toFa(sv.edit.no):'سند جدید';
-  const setRate=(r,m)=>{sv.rate=r;sv.mz=m;if(r)ls.set('m_rate',r);if(m)ls.set('m_mz',m);const x=$('svRx'),w=$('svRate');if(x)x.innerHTML=rateX();if(w)w.classList.toggle('need',!r);svKeep();glPaint();clearTimeout(bindSell._t);bindSell._t=setTimeout(()=>{if(cur!=='sell')return;svRe();if(sv.qa.x)xrHint()},140)};
+  const setRate=(r,m)=>{sv.rate=r;sv.mz=m;if(r)ls.set('m_rate',r);if(m)ls.set('m_mz',m);const x=$('svRx'),w=$('svRate');if(x)x.innerHTML=rateX();if(w)w.classList.toggle('need',!r);svKeep();glPaint();clearTimeout(bindSell._t);bindSell._t=setTimeout(()=>{if(cur!=='sell')return;svRe();if(sv.qa.x){xrHint();if($('stI'))stPaint()}},140)};
   const ref=+sv.rate||+ls.get('m_rate',0)||0;
   if(M){selOnFocus(M);M.oninput=()=>{const v=num(M.value);if(!GLset&&sv.live){sv.live=0;glPaint()}M.value=v?v.toLocaleString('en-US'):'';const k=rtDetect(v,ref);sv.rk=k;const l=$('svRl');if(l)l.textContent=v?(k==='mz'?'مظنه':'هر گرم ۱۸'):'مظنه یا هر گرم';if(k==='mz')setRate(rOfMz(v),v);else setRate(v,mzOf(v))}}
   [M].forEach(el=>{if(el)el.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();const f=!svCu()?$('svQ'):$('qW')||$('xrW')||$('pyA');if(f)f.focus()}}});
@@ -915,12 +925,19 @@ function invLabContact(row){
 // v135.1 خواسته صاحب اپ، کنترل مشترک پیش از ثبت عادی، ثبت مستقیم و تبدیل واریزی به سند
 function docIdentityError(doc){
   for(const [i,it] of (doc.items||[]).entries())if(!clean(it?.k||''))return 'نام کالای ردیف '+fmt(i+1)+' مشخص نیست';
-  for(const [i,x] of (doc.xr||[]).entries())if(!x?.a||!Object.hasOwn(XT,x.t))return 'نوع معامله یا کالای ردیف '+fmt(i+1)+' مشخص نیست';
-  for(const [i,p] of (doc.pays||[]).entries())if(!p?.m)return 'نوع دریافت یا پرداخت ردیف '+fmt(i+1)+' را بررسی کنید';
+  for(const [i,x] of (doc.xr||[]).entries())if(!clean(x?.a||'')||!Object.hasOwn(XT,x.t))return 'نوع معامله یا کالای ردیف '+fmt(i+1)+' مشخص نیست';
+  // v135.2 خواسته صاحب اپ، مقصد نامشخص یا روش پرداخت ناشناخته نباید مثل نقد نمایش داده و ثبت شود
+  for(const [i,p] of (doc.pays||[]).entries()){
+    const n=fmt(i+1);
+    if(!p||!Object.hasOwn(PM,p.m)&&p.m!=='blg')return 'نوع دریافت یا پرداخت ردیف '+n+' را بررسی کنید';
+    if((p.bk||p.m==='cust')&&(!p.cuId||String(p.cuId)===String(doc.cuId)))return 'حساب مقابل ردیف '+n+' را دوباره انتخاب کنید';
+    if(p.m==='dep'&&!p.entId)return 'واریزی مرتبط با ردیف '+n+' مشخص نیست. دوباره انتخاب کنید';
+  }
   return ''
 }
 function svMoneyError(){
-  const identity=docIdentityError(sv);if(identity)return identity;
+  // v135.2 خواسته صاحب اپ، با تغییر نرخ سند هم کنترل خرید تکرار شود
+  const identity=docIdentityError(sv)||docQuoteError(sv);if(identity)return identity;
   // v132.7 خواسته صاحب اپ، کنترل ماندهٔ تخصیص در ذخیره دستی، خودکار و چاپ
   const partError=pyAllocationError(svCu(),sv.pays,sv.edit?.tx);if(partError)return partError;
   if(sv.edit&&!svCu()?.txs?.some(t=>!t.del&&t.type==='inv'&&String(t.id)===String(sv.edit.tx)))return 'این سند حذف یا ویرایش شده است. آخرین نسخه را از حساب مشتری باز کنید';
@@ -981,7 +998,7 @@ function svErr(){const c=svCu();if(svConflict(c))return svConflict(c);if(sv.cash
   if(sv.edit){const c0=svCu(),t0=c0&&(c0.txs||[]).find(z=>String(z.id)===String(sv.edit.tx));for(const p of (t0&&t0.pays)||[]){if(p.m!=='dep')continue;const e=entries.find(z=>String(z.id)===String(p.entId));if(!e||!depBkFix(e)||remCan())continue;const z=(e.settles||[]).find(q=>q.id===p.stlId);if(z&&ckUsedDep(p.entId)<(+z.amount||0))return REMNO}}
   return ''}
 /* ثبت واقعی سند (تازه یا جایگزین نسخه قبلی در ویرایش) — برمی‌گرداند {c,t} */
-function svCommit(){const c=svCu();if(!c)throw Error('حساب سند در دسترس نیست. مشتری را دوباره بررسی کنید');const conflict=svConflict(c)||docIdentityError(sv);if(conflict)throw new Error(conflict);let depOld=null,depOff=null;/* v98.6: بدهی و واریزی‌های در راه پیش از ثبت (wdFit بعد از ثبت، 15q) */const R0=c?wdOwe(c):0,D0=c?wdPend(c):0;
+function svCommit(){const c=svCu();if(!c)throw Error('حساب سند در دسترس نیست. مشتری را دوباره بررسی کنید');const conflict=svConflict(c)||(window.__docMk?docIdentityError(sv)||docQuoteError(sv):svMoneyError());if(conflict)throw new Error(conflict);let depOld=null,depOff=null;/* v98.6: بدهی و واریزی‌های در راه پیش از ثبت (wdFit بعد از ثبت، 15q) */const R0=c?wdOwe(c):0,D0=c?wdPend(c):0;
   /* v61.7: ویرایش سند ثبت‌شده: نسخه قبلی (و ردیف‌های مرتبطش) کنار می‌رود و همین سند با همان شماره دوباره ثبت می‌شود */
   let OLD=null;if(sv.edit){const t0=(c.txs||[]).find(x=>String(x.id)===String(sv.edit.tx)&&!x.del);if(t0){OLD=t0;const at=new Date().toISOString();t0.del=true;t0.delAt=at;t0.delBy=who();t0.edBy=1;txLinked(c,t0).forEach(x=>{x.t.del=true;x.t.delAt=at;x.t.delBy=who()});depOld=depKeep(t0);depOff=invDepOff(t0,1)}}
   // v133.8 خواسته صاحب اپ، مسیر ثبت مستقیم و سندهای خودکار که پیش‌نویس ندارند.

@@ -21,9 +21,23 @@ function srHl(t,Q){const c=clean(String(t||''));if(!Q)return esc(c);const n=nzNa
   return esc(c.slice(0,i))+'<u class="srhl">'+esc(c.slice(i,i+w.length))+'</u>'+esc(c.slice(i+w.length))}
 /* ---- کادر تشخیص ---- */
 /* شناسه کالا از کلید شرح (dsKey در 15k) */
-function srGid(key){const G=goodsList();if(key.startsWith('i:')){const n=key.slice(2);return n==='ab'||n==='آبشده'?'g:ab':n==='متفرقه'?'g:misc':n==='سکه پارسیان'?'g:pz':n?'k:'+n:''}
-  if(key.startsWith('x:')){const [,a,c]=key.split(':');if(a!=='gold')return XA[a]?'a:'+a:'';if(c==='pz')return 'g:pz';if(c==='آبشده')return 'g:ab';if(c==='قلک')return 'g:qlk';if(c==='مانده قبلی')return '';
-    return c&&G.includes(c)&&!['متفرقه','تعویض','مرجوعی'].includes(c)?'k:'+c:'g:misc'}return ''}
+// v135.2 خواسته صاحب اپ، نام کامل کالا حفظ شود و شرح نامشخص به «متفرقه» تغییر نکند
+function srGid(key,goods=new Set(goodsList())){
+  if(key.startsWith('i:')){
+    const n=key.slice(2);
+    return n==='ab'||n==='آبشده'?'g:ab':n==='متفرقه'?'g:misc':n==='سکه پارسیان'?'g:pz':goods.has(n)?'k:'+n:''
+  }
+  if(!key.startsWith('x:'))return '';
+  if(!key.startsWith('x:gold:')){
+    const a=key.slice(2,-1);return key.endsWith(':')&&Object.hasOwn(XA,a)?'a:'+a:''
+  }
+  const c=key.slice(7);
+  if(c==='pz'||c==='سکه پارسیان')return 'g:pz';
+  if(c==='آبشده')return 'g:ab';
+  if(c==='قلک')return 'g:qlk';
+  if(c==='متفرقه')return 'g:misc';
+  return c&&!['مانده قبلی','تعویض','مرجوعی','حواله'].includes(c)&&goods.has(c)?'k:'+c:''
+}
 /* کارهایی که این کالا در آن‌ها هست: [[کار، action، v]] به ترتیب کاشی‌ها */
 function srJobs(gid,ORD,FX){const J=[];for(const d of ORD){if(d==='ret')continue;
     if(gid.startsWith('k:')){if(d==='sell')J.push([d,'qaK',gid.slice(2)]);else if(['buy','swap','in','out'].includes(d))J.push([d,'dkF',gid])}
@@ -35,10 +49,10 @@ function srRow(o,J){const [d0,a0,v0]=J[0],ds=o.ds?` data-ds="${esc(o.ds)}"`:'';c
   if(J.length>1)h+=`<div class="sr9j">${J.map(([d,a,v])=>`<button type="button" class="sr9c k-${d}" data-act="dkGo" data-d="${d}" data-a="${a}" data-v="${esc(v)}"${ds}>${esc(srJT(d))}</button>`).join('')}</div>`;
   h+='</div>';return o.k?gimRow(h,o.k):h}
 /* شرح‌های قبلی که با جستجو جور می‌شوند → [{gid,d,n,t}] (هر کالا+شرح یک بار) */
-function srDs(Q,ok){if(!Q)return [];const I=dsIx(),M=new Map(),hidden=cfgRec()?.dsHidden;
-  for(const [key,m] of I.K){const gid=srGid(key);if(!gid||(ok&&!ok(gid)))continue;// v132.5 خواسته صاحب اپ، شرح حذف‌شده از جستجوی پیشنهادهای سند هم برنگردد.
+function srDs(Q,ok){if(!Q)return [];const I=dsIx(),M=new Map(),hidden=cfgRec()?.dsHidden,goods=new Set(goodsList());
+  for(const [key,m] of I.K){const base=srGid(key,goods);// v132.5 خواسته صاحب اپ، شرح حذف‌شده از جستجوی پیشنهادهای سند هم برنگردد.
     const gone=hidden?.[tkScope(key)];
-    for(const x of m.values()){const S=srN(x.d);if(!srHitS(S,Q)||gone&&tkSplit(x.d).some(n=>gone[tkId(n)]))continue;const k=gid+'|'+S,o=M.get(k);if(o){o.n+=x.n;if(x.t>o.t)o.t=x.t}else M.set(k,{gid,d:x.d,n:x.n,t:x.t,r:srRank(x.d,Q)})}}
+    for(const x of m.values()){const gid=x.mode??base;if(!gid||(ok&&!ok(gid)))continue;const S=srN(x.d);if(!srHitS(S,Q)||gone&&tkSplit(x.d).some(n=>gone[tkId(n)]))continue;const k=gid+'|'+S,o=M.get(k);if(o){o.n+=x.n;if(x.t>o.t)o.t=x.t}else M.set(k,{gid,d:x.d,n:x.n,t:x.t,r:srRank(x.d,Q)})}}
   return [...M.values()].sort((a,b)=>a.r-b.r||b.n-a.n||String(b.t).localeCompare(String(a.t)))}
 /* عنوان کالا از شناسه */
 function srTitle(gid,FX){if(gid.startsWith('k:'))return gid.slice(2);for(const d in FX){const z=FX[d].find(x=>x.id===gid);if(z)return z.t}return XA[gid.slice(2)]?XA[gid.slice(2)].t:gid}
@@ -51,7 +65,12 @@ function srTopHTML(Q,ORD){if(!Q)return '';const FX={};ORD.forEach(d=>{if(d!=='re
   const A=[...T.values()].map(o=>({...o,J:ORD.map(d=>o.J.find(j=>j[0]===d)).filter(Boolean),k:''}));
   for(const k of goodsList()){if(['آبشده','سکه','سکه پارسیان','متفرقه'].includes(k)||!srHit(k,Q))continue;const J=srJobs('k:'+k,ORD,FX);if(J.length)A.push({t:k,ico:'ring',J,r:srRank(k,Q),u:(svUsed[k]||0),k})}
   A.sort((a,b)=>a.r-b.r||b.u-a.u);const N=A.slice(0,14);
-  let h='';if(N.length)h+=srSh('کالا و ردیف',A.length,'coin')+N.map(o=>srRow({th:srHl(o.t,Q),sub:o.k?esc(gCat(o.k))+' · '+gdStkTx(o.k):esc(o.J.map(j=>srJT(j[0])).join('، ')),ico:o.ico,k:o.k},o.J)).join('');
+  // v135.2 خواسته صاحب اپ، جستجوی مستقیم سکه و ارز هم مانده هر نوع را نشان می‌دهد
+  const delta=saleStockDelta(),stock=o=>{
+    const k=o.k||gdKeyOf(o.id);
+    return k?'موجودی '+gdStkTx(k,docStock(k,delta)):esc(o.J.map(j=>srJT(j[0])).join('، '))
+  };
+  let h='';if(N.length)h+=srSh('کالا و ردیف',A.length,'coin')+N.map(o=>srRow({th:srHl(o.t,Q),sub:stock(o),ico:o.ico,k:o.k},o.J)).join('');
   const D=srDs(Q,gid=>srJobs(gid,ORD,FX).length>0).slice(0,10);
   if(D.length)h+=srSh('در شرح ردیف‌های قبلی',D.length,'inv')+D.map(o=>srRow({th:esc(srTitle(o.gid,FX)),sub:'شرح: '+srHl(o.d,Q)+(o.n>1?' · '+toFa(o.n)+' بار':''),ico:srIco(o.gid,FX),ds:o.d,k:o.gid.startsWith('k:')?o.gid.slice(2):''},srJobs(o.gid,ORD,FX))).join('');
   return h}
@@ -60,5 +79,5 @@ function srDsRows(Q,D0){if(!Q)return '';const FX={[D0]:dkFixed(D0)},ORD=[D0],L=s
   return srSh('در شرح ردیف‌های قبلی',L.length,'inv')+L.map(o=>srRow({th:esc(srTitle(o.gid,FX)),sub:'شرح: '+srHl(o.d,Q)+(o.n>1?' · '+toFa(o.n)+' بار':''),ico:srIco(o.gid,FX),ds:o.d,k:o.gid.startsWith('k:')?o.gid.slice(2):''},srJobs(o.gid,ORD,FX).slice(0,1))).join('')}
 /* زدن: کار را باز می‌کند، همان کالا را می‌زند و (ردیف شرح) شرح را می‌گذارد */
 ACT.dkGo=d=>{const D=String(d.d||'');if(!D||!sv||!sv.qa)return;if(sv.qa.d!==D)ACT.dkD({d:D});if(sv.qa.d!==D)return;
-  if(d.a==='qaK')ACT.qaK({k:d.v});else ACT.dkF({id:d.v});
+  if(d.a==='qaK')ACT.qaK({k:d.v});else if(ACT.dkF({id:d.v})===false)return;
   const ds=clean(d.ds||'');if(!ds)return;const a=sv.qa,o=a.x||(a.k&&!a.p&&!a.pv?a:null);if(o&&!clean(o.ds||'')){o.ds=ds;svKeep();qaRe()}};

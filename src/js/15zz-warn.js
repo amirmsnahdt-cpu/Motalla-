@@ -10,7 +10,7 @@ function warnClose(now){clearTimeout(WRNT);const P=$('wrnp'),B=$('wrnbd');if(!P&
 function askWarn(o){o=o||{};warnClose(1);WRN={go:o.go||null,focus:o.focus||''};const k=o.kind==='warn'?'wrw':o.kind==='ok'?'wrk':o.kind==='info'?'wri':'wre';/* نام کلاس کوتاه مثل er/wr با کلاس‌های قدیمی برنامه قاطی می‌شود */
   const bd=document.createElement('div');bd.className='cntbd wrnbd';bd.id='wrnbd';bd.onclick=()=>ACT.warnX();document.body.appendChild(bd);
   const P=document.createElement('div');P.className='cntp wrnp '+k+(o.mini?' wmini':'');P.id='wrnp';P.setAttribute('role','alertdialog');P.setAttribute('aria-labelledby','wrntitle');P.setAttribute('aria-live','assertive');
-  P.innerHTML=`<div class="cnth"><span class="cnthi">${ic(o.ico||(k==='wre'?'alert':'info'))}</span><span class="tx"><b id="wrntitle">${o.t||'توجه'}</b>${o.sub?`<small>${o.sub}</small>`:''}</span><button type="button" class="cntx" data-act="warnX" aria-label="بستن">${ic('x')}</button></div>
+  P.innerHTML=`<div class="cnth"><span class="cnthi">${ic(o.ico||(k==='wre'||k==='wrw'?'alert':'info'))}</span><span class="tx"><b id="wrntitle">${o.t||'توجه'}</b>${o.sub?`<small>${o.sub}</small>`:''}</span><button type="button" class="cntx" data-act="warnX" aria-label="بستن">${ic('x')}</button></div>
   ${o.h?`<div class="wrnb">${o.h}</div>`:''}<div class="wrnf"><button type="button" class="wrnok" data-act="warnX">${o.ok||'متوجه شدم'}</button>${o.go?`<button type="button" class="wrngo${o.goMain?' pri':''}" data-act="warnGo">${o.goT||'با همین ثبت شود'}</button>`:''}</div>`;
   document.body.appendChild(P);if(document.activeElement&&document.activeElement.blur&&!o.keepKb)document.activeElement.blur();
   if(!RM()&&P.animate){P.animate([{opacity:0,transform:'translate(-50%,-12px) scale(.93)'},{opacity:1,transform:'translate(-50%,0) scale(1)'}],{duration:360,easing:'cubic-bezier(.2,1.3,.4,1)'});bd.animate([{opacity:0},{opacity:1}],{duration:220,fill:'both'});
@@ -27,7 +27,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('wrnp'))ACT.warnX
    هر تابع یا null برمی‌گرداند (ایرادی نیست) یا {t,h,kind}؛ پنجره «اصلاح می‌کنم / با همین ثبت شود» دارد — کاربر آگاهانه می‌تواند ادامه دهد (موارد خاص هست)،
    ولی بی‌خبر رد نمی‌شود. همان ردیف که یک بار تأیید شد دوباره پرسیده نمی‌شود (WOK = امضای ردیف).
    مرجع نرخ = «هر گرم ۱۸» بالای سند (rate)؛ برای خود نرخ سند، قیمت لحظه‌ای بازار (GL.g18) اگر تازه باشد. */
-let WOK='';
+let WOK='',warnOwner=null;
 const wT=v=>fmt(Math.round(v))+' تومان',wPct=v=>toFa(String(Math.round(Math.abs(v)*10)/10))+'٪';
 const W_ROW=3,W_HDR=4;/* درصد: فاصله نرخ ردیف با نرخ سند · فاصله نرخ سند با بازار */
 function itWarn(it){{const s=rowSane({gold:1,ay:it.ay,w:it.w,ajP:it.ajP,pp:it.pp});if(s)return s}const rate=+sv.rate||0;if(!rate||!(+it.w>0))return null;const c=itCalc(it,sv.rate,sv.tax),net=c.tot-(c.tax||0),base=c.gold+c.aj,nm='«'+esc(it.k||'کالا')+'»';
@@ -46,7 +46,69 @@ function itWarn(it){{const s=rowSane({gold:1,ay:it.ay,w:it.w,ajP:it.ajP,pp:it.pp
 function xrDupOf(x){if(!sv||!x)return null;let C;try{C=xrCalc(x,sv.rate)}catch(_){return null}const n=+C.n||0,a=Math.round(+C.amount||0);if(!(n>0))return null;
   for(let i=0;i<(sv.xr||[]).length;i++){if(x.i!=null&&i===+x.i)continue;const r=sv.xr[i];if(!r||r.t!==x.t||r.a!==x.a||x.hv&&String(r.cuId)!==String(x.cuId)||x.ga&&r.why!==x.why)continue;/* v119.1: فقط همان کالا تکراری است — آبشده شرطی ≠ متفرقه، عیار یا شرح دیگر = ردیف دیگر */if((r.cat||'')!==(x.cat||'')||!!r.sh!==!!x.sh||!!r.pul!==!!x.pul||!!r.pz!==!!x.pz||!!r.sw!==!!x.sw||(x.a==='gold'&&+r.ay!==+x.ay)||clean(r.ds||'')!==clean(x.ds||''))continue;let R;try{R=xrCalc(r,sv.rate)}catch(_){continue}
     const rn=+R.n||0,ra=Math.round(+R.amount||0);if(Math.abs(rn-n)<1e-6&&(!a||!ra||Math.abs(ra-a)<=Math.max(1000,a*.002)))return {r,i,n,a:ra||a}}return null}
-function xrWarn(x){{const D=xrDupOf(x);if(D){const g=x.a==='gold',q=g?wFmt(D.n)+' گرم':toFa(String(D.n))+' '+esc((XA[x.a]||{}).u||'');return {kind:'warn',t:'این ردیف تکراری است',h:'همین '+esc(xrLab(D.r))+' با <b>'+q+'</b>'+(D.a?' و <b>'+fmt(D.a)+'</b> تومان':'')+' قبلاً در این سند هست'+(D.r.dpr?' (از خرید دستی / واریزی)':'')+'.<small>اگر دوباره ثبت شود بدهی این سند '+(D.a?fmt(D.a)+' تومان ':'')+'بیشتر می‌شود.</small>'}}}if(x.a==='gold'){const s=rowSane({gold:1,ay:x.ay,w:x.w,...(xrAjOn(x)?{ajP:x.ajP,pp:x.pp}:{})});if(s)return s}const m=x.t==='sell'||x.t==='buy';if(!m)return null;const C=xrCalc(x,sv.rate),rate=+sv.rate||0;if(!(C.n>0)||!(C.amount>0))return null;
+// v135.2 خواسته صاحب اپ، سقف خرید با واحد یکسان و کنترل دوباره پیش از ذخیره
+function docMarketRate(doc){
+  return !doc.edit&&doc.date===todayISO()&&glOk()&&GL.at&&!GL.stale&&!glQuiet()&&glMin()<=20&&+GL.g18>0?+GL.g18:0
+}
+function buyQuoteError(x,doc=sv){
+  if(x?.a!=='gold'||x.t!=='buy'||x.cat==='مرجوعی'||x.dpr&&!x.mz&&!x.pgM||!(+doc.rate>0))return null;
+  const rate=+doc.rate,ay=+(x.ay??750);
+  if(!ayValid(ay))return null;
+  const a=ay>=730&&ay<750&&x.cat!=='آبشده'&&!x.sh?750:ay;
+  const market=docMarketRate(doc),C=xrCalc(x,rate);
+  // عیارِ وزنی بر حسب گرم ۷۵۰ است. گرد کردن وزن تبدیل‌شده نباید خودش باعث خطا شود.
+  const basis=x.ayw?1:a/750,ayFactor=x.ayw?1:ay/750;
+  const quoted=x.pgM?+x.pg:(+x.mz?mzX(x)/MZK:rate)*ayFactor;
+  // مظنه‌ای که دستی ثبت شده با تغییر مبلغ از کنترل خارج نشود.
+  const checkQuote=!C.fx||+x.mz>0||x.pgM,mz=!x.pgM&&stMzK(x)==='mz';
+  const unitFactor=x.pgM?1:(mz?MZK:1)*stBuyF(x)/ayFactor;
+  const rawMz=+doc.mz&&rOfMz(doc.mz)===rate?+doc.mz:mzOf(rate);
+  const ceiling=mz?Math.round(rawMz*basis*stBuyF(x)/ayFactor):Math.round(rate*basis*unitFactor);
+  const above=checkQuote&&(+x.mz||x.pgM)&&Math.round(quoted*unitFactor)>ceiling;
+  const aboveMarket=v=>market>0&&market<rate&&v>market*basis*1.003;
+  const manual=!!C.fx&&!above&&!(checkQuote&&aboveMarket(quoted));
+  if(manual&&x.cat&&!['آبشده','متفرقه','تعویض','سکه پارسیان','پولی','قلک'].includes(x.cat)&&!x.pz)return null;
+  const perGram=manual?C.amount/(x.ayw?costWeight750(C.n,ay):C.n):quoted;
+  if(!(perGram>0)||!Number.isFinite(perGram))return null;
+  // در مبلغ دستی، خطای گرد کردن وزن و تبدیل عیار با همان تلورانس قبلی سنجیده می‌شود.
+  const live=aboveMarket(perGram);
+  if(!above&&!live&&!(manual&&perGram>rate*basis*1.001))return null;
+  const factor=manual?1:unitFactor;
+  const limit=live?Math.round(market*basis*factor):manual?Math.round(rate*basis):ceiling,price=Math.round(perGram*factor);
+  const label=manual?'فی نهایی هر گرم':mz?'مظنهٔ خرید':'نرخ خرید هر گرم';
+  return {field:manual?'amT':'mz',label,price,limit,live,
+    title:label+' بالاتر از خام است',
+    text:'حد خام '+(live?'بازار':'سند')+' '+fmt(limit)+' تومان است. '+(manual?'مبلغ یا وزن':x.pgM?'فی خرید':'نرخ خرید')+' را اصلاح کنید.'}
+}
+function docQuoteError(doc){
+  for(const [i,x] of (doc.xr||[]).entries()){
+    const b=buyQuoteError(x,doc);
+    if(b)return 'خرید '+(x.pz?'سکه پارسیان':x.cat||'طلا')+'، ردیف '+fmt(i+1)+' · '+b.title+' ('+fmt(b.price)+' تومان). '+b.text
+  }
+  return ''
+}
+// خطا را فقط پس از ناموفق بودن تأیید نشان بده، تا فرم خالی از ابتدا قرمز نباشد.
+const stepErrors=new WeakMap();
+function stepInvalid(S,i){
+  const a=sv.qa,s=S[i];stepErrors.set(a,s.k);a.st=i;stRe();
+  toast(s.msg||s.lab+' را وارد کنید',true)
+}
+function quotePaint(S){
+  const box=$('quoteAlert'),input=$('stI');if(!box||!input)return;
+  const a=sv.qa,field=stepErrors.get(a),miss=field&&S.find(s=>s.k===field);
+  if(field&&(!miss||stOk(miss)))stepErrors.delete(a);
+  const b=stepErrors.has(a)?{field,title:miss.msg||miss.lab+' را وارد کنید',text:''}:buyQuoteError(a.x);
+  const active=b&&S[a.st]?.k===b.field;
+  document.querySelectorAll('#qa .stp').forEach((el,k)=>el.classList.toggle('quoteBad',!!b&&S[k]?.k===b.field));
+  input.closest('.st3')?.classList.toggle('quoteBad',!!active);
+  if(active){input.setAttribute('aria-invalid','true');input.setAttribute('aria-describedby','quoteAlert')}
+  else{input.removeAttribute('aria-invalid');input.removeAttribute('aria-describedby')}
+  const msg=b?`${ic('alert')}<span><b>${b.title}</b><small>${b.text}</small></span>`:'';
+  if(box._message!==msg){box._message=msg;box.innerHTML=msg}
+}
+function xrWarn(x){const b=buyQuoteError(x);
+  if(b)return {hard:1,t:b.title,h:`<div class="quoteCompare"><span>${b.label}<b>${fmt(b.price)}</b></span><span>خام ${b.live?'بازار':'سند'}<b>${fmt(b.limit)}</b></span></div>تا اصلاح ${b.field==='amT'?'مبلغ یا وزن':'نرخ خرید'} ثبت نمی‌شود. مبالغ به تومان است.`};
+  {const D=xrDupOf(x);if(D){const g=x.a==='gold',q=g?wFmt(D.n)+' گرم':toFa(String(D.n))+' '+esc((XA[x.a]||{}).u||'');return {kind:'warn',t:'این ردیف تکراری است',h:'همین '+esc(xrLab(D.r))+' با <b>'+q+'</b>'+(D.a?' و <b>'+fmt(D.a)+'</b> تومان':'')+' قبلاً در این سند هست'+(D.r.dpr?' (از خرید دستی / واریزی)':'')+'.<small>اگر دوباره ثبت شود بدهی این سند '+(D.a?fmt(D.a)+' تومان ':'')+'بیشتر می‌شود.</small>'}}}if(x.a==='gold'){const s=rowSane({gold:1,ay:x.ay,w:x.w,...(xrAjOn(x)?{ajP:x.ajP,pp:x.pp}:{})});if(s)return s}const m=x.t==='sell'||x.t==='buy';if(!m)return null;const C=xrCalc(x,sv.rate),rate=+sv.rate||0;if(!(C.n>0)||!(C.amount>0))return null;
   /* v101.1 (خواسته صاحب اپ: «سکه پارسیان را زیر قیمت خام خریدم ولی خطای خیلی بالا می‌خرید داد»): قیمت تمام‌شده = مبلغ ÷ وزن واقعی (نه وزن گردشده ۷۵۰)،
      در برابر «قیمت خام» همان طلا = نرخ روز × عیار/۷۵۰. در خرید، عیار ۷۳۰ تا ۷۴۹ (۷۳۵ پارسیان و متفرقه، ۷۴۰ تعویض) کسر قراردادی خرید است نه عیار واقعی،
      پس قیمت خام با ۷۵۰ سنجیده می‌شود: خرید فقط وقتی خطاست که هر گرمش از نرخ روز ۱۸ بالاتر باشد. قبلاً مبلغ بر وزن×۷۳۵ تقسیم می‌شد و هر خریدی کمی بالاتر از ۷۳۵ خطا می‌گرفت */
@@ -55,7 +117,7 @@ function xrWarn(x){{const D=xrDupOf(x);if(D){const g=x.a==='gold',q=g?wFmt(D.n)+
      (۲) در خرید، اگر قیمت لحظه‌ای بازار تازه است (۲۰ دقیقه) و از نرخ سند کمتر است، قیمت خام با بازار سنجیده می‌شود (نرخ ردیف یا سندِ بالاتر از بازار = خرید بالاتر از خام) */
   if(x.a==='gold'){if(!rate)return null;const ay=+x.ay||750,ab=x.cat==='آبشده'||!!x.sh,rAy=x.t==='buy'&&!ab&&ay>=730&&ay<750?750:ay,pgN=(C.amount-(+C.prT||0))/C.n,ref=rate*rAy/750,d=(pgN-ref)/ref*100,nm=x.cat&&x.cat!=='متفرقه'?'«'+esc(x.cat)+'»':'طلا',
       aT=rAy===750?'':' (عیار '+toFa(String(rAy))+')';
-    const lv=x.t==='buy'&&!sv.edit&&typeof glOk==='function'&&glOk()&&glMin()<=20&&+GL.g18>0&&+GL.g18<rate?+GL.g18:0,refL=lv?lv*rAy/750:0,dL=lv?(pgN-refL)/refL*100:0;
+    const mkRate=x.t==='buy'?docMarketRate(sv):0,lv=mkRate<rate?mkRate:0,refL=lv?lv*rAy/750:0,dL=lv?(pgN-refL)/refL*100:0;
     if(x.t==='buy'&&d>0.1)return {t:'بالاتر از قیمت خام می‌خرید',h:'قیمت خام هر گرم این طلا'+aT+' با نرخ روز <b>'+fmt(Math.round(ref))+'</b> است، ولی این خرید ('+nm+') هر گرم <b class="rd">'+fmt(Math.round(pgN))+'</b> تمام می‌شود — <b>'+wPct(d)+'</b> بالاتر از قیمت خام.<small>وزن، عیار، نرخ یا مبلغ را دوباره ببینید.</small>'};
     if(lv&&dL>0.3)return {t:'بالاتر از قیمت خام بازار می‌خرید',h:'با قیمت لحظه‌ای بازار (هر گرم ۱۸ <b>'+fmt(lv)+'</b>) قیمت خام هر گرم این طلا'+aT+' <b>'+fmt(Math.round(refL))+'</b> است، ولی این خرید ('+nm+') هر گرم <b class="rd">'+fmt(Math.round(pgN))+'</b> تمام می‌شود — <b>'+wPct(dL)+'</b> بالاتر.<small>نرخ این سند ('+fmt(rate)+') از بازار بالاتر است؛ نرخ یا مبلغ را دوباره ببینید.</small>'};
     if(x.t==='sell'&&d<-0.1)return {t:'زیر نرخ روز می‌فروشید',h:'قیمت خام هر گرم این طلا'+aT+' با نرخ روز <b>'+fmt(Math.round(ref))+'</b> است، ولی این فروش ('+nm+') هر گرم <b class="rd">'+fmt(Math.round(pgN))+'</b> درمی‌آید — <b>'+wPct(d)+'</b> کمتر.<small>با این مبلغ ضرر می‌کنید.</small>'};
@@ -70,10 +132,13 @@ function xrWarn(x){{const D=xrDupOf(x);if(D){const g=x.a==='gold',q=g?wFmt(D.n)+
   const last=+ls.get('m_px_'+x.a,0)||0;if(last>0&&pg>0){const d=(pg-last)/last*100;if(Math.abs(d)>15)return {kind:'warn',t:'نرخ با دفعه قبل فرق زیادی دارد',h:'آخرین نرخ '+nm+' هر '+u+' <b>'+fmt(last)+'</b> بود؛ الان <b>'+fmt(pg)+'</b> زده شده (<b>'+wPct(d)+'</b> '+(d<0?'کمتر':'بیشتر')+').<small>اگر رقمی جا افتاده اصلاح کنید.</small>'}}
   return null}
 /* نرخ بالای سند در برابر بازار (فقط وقتی قیمت لحظه‌ای تازه است) */
-function hdrWarn(){const r=+sv.rate||0;if(!r||sv.edit||typeof glOk!=='function'||!glOk()||!GL||!(+GL.g18>0)||glMin()>20)return null;const d=(r-GL.g18)/GL.g18*100;
+function hdrWarn(){const r=+sv.rate||0;if(!r||!docMarketRate(sv))return null;const d=(r-GL.g18)/GL.g18*100;
   return Math.abs(d)>W_HDR?{kind:'warn',t:'نرخ سند با بازار فرق زیادی دارد',h:'هر گرم ۱۸ در این سند <b>'+fmt(r)+'</b> است؛ قیمت لحظه‌ای بازار <b>'+fmt(GL.g18)+'</b> (<b>'+wPct(d)+'</b> '+(d<0?'کمتر':'بیشتر')+').<small>اگر مظنه را اشتباه زده‌اید همین‌جا اصلاح کنید؛ همه ردیف‌های طلا با این نرخ حساب می‌شوند.</small>'}:null}
 /* اگر ایرادی هست پنجره را نشان می‌دهد و true برمی‌گرداند (ثبت متوقف)؛ «با همین ثبت شود» همان کار را دوباره صدا می‌زند */
-function warnGate(sig,w,again,focus){if(!w||window.__wauto)return false;if(WOK===sig)return false;const current=cur==='sell'?docFormGuard():null;askWarn({ok:'اصلاح می‌کنم',goT:'با همین ثبت شود',...w,go:w.hard?null:()=>{if(current&&!current())return;WOK=sig;again()},focus});return true}
+function warnGate(sig,w,again,focus){if(!w)return false;
+  const owner=cur==='sell'?sv?.qa:null;
+  if(!w.hard&&(window.__wauto||owner===warnOwner&&WOK===sig))return false;
+  const current=cur==='sell'?docFormGuard():null;askWarn({ok:'اصلاح می‌کنم',goT:'با همین ثبت شود',...w,go:w.hard?null:()=>{if(current&&!current())return;WOK=sig;warnOwner=owner;again()},focus});return true}
 /* عددهای پرت یک ردیف (خطای تایپ): عیار، وزن، درصدها */
 function rowSane(o){const ay=+o.ay||0,w=parseFloat(o.w)||0;
   if(o.gold&&ay&&!ayValid(ay))return {hard:1,t:'عیار درست نیست',h:'عیار باید عدد صحیح بین ۳۰۰ و ۱۰۰۰ باشد (مثلاً ۷۵۰ یا ۷۳۵)؛ الان <b class="rd">'+toFa(String(ay))+'</b> زده شده.'};

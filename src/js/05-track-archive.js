@@ -136,19 +136,11 @@ function dayTxt(iso,G0,FS0,T0){const G=G0||dayGroups(iso),D=dates(iso),it=G.flat
     t+=Bo('◆ جمع '+g.name+': '+N(sum(g.rows))+' تومان')+'\n'});
   const F=FS0||fullSettled(iso);if(F.length){t+='\n'+Bo('◆ تسویه کامل از طریق مشتری ('+toFa(F.length)+')')+'\n'+LINE+'\n';F.forEach((r,i)=>{t+='\n'+Bo(toFa(i+1)+'. '+accName(r))+'\nشماره فاکتور: '+(toEn(r.code||'')||'—')+'\nمبلغ کل: '+N(r.total)+' تومان\nنحوه تسویه:\n'+r.settles.map(z=>'• '+setLine(z)).join('\n')+'\n\n'+LINE+'\n'})}
   return t+'\n'+DLINE+'\n'+Bo('مجموع کل: '+N(c.sum)+' تومان')+'\n'+Bo('واریز شده: '+N(c.okSum)+' تومان')+(c.fail?'\nناموفق: '+toFa(c.fail)+' واریزی':'')+'\n'}
-function dayXlsx(iso,G0,FS0){const G=G0||dayGroups(iso),D=dates(iso),wb=XLSX.utils.book_new();wb.Workbook={Views:[{RTL:true}]};const used={};
-  const nm=n=>{let b=n.replace(/[\\\/?*\[\]:]/g,'').slice(0,28)||'sheet',k=b,i=1;while(used[k])k=b+(++i);used[k]=1;return k};
-  const a=[['منبع','تعداد','جمع (تومان)','موفق','ناموفق','تاریخ شمسی','تاریخ میلادی']];G.forEach(g=>{const c=bStat({items:g.rows});a.push([g.name,c.all,c.sum,c.ok,c.fail,D.fa,D.iso])});
-  const s=XLSX.utils.aoa_to_sheet(a);s['!cols']=[{wch:18},{wch:8},{wch:18},{wch:8},{wch:8},{wch:16},{wch:14}];XLSX.utils.book_append_sheet(wb,s,nm('خلاصه'));
-  G.forEach(g=>{const r=[['ردیف','نام','شماره فاکتور','مبلغ (تومان)','بانک مقصد','شماره شبا','وضعیت','نوع تسویه','شماره پیگیری','ساعت واریز','یادداشت','منبع','تاریخ']];
-    g.rows.forEach((x,i)=>r.push([i+1,x.name,x.code,x.amount,x.bank,x.iban,ST[x.st][0],setType(x),x.tn||'',x.time||'',x.note||'',g.name,D.fa]));r.push(['','جمع','',sum(g.rows),'','','','','','','','','']);
-    const w=XLSX.utils.aoa_to_sheet(r);w['!cols']=[{wch:6},{wch:22},{wch:12},{wch:16},{wch:12},{wch:30},{wch:12},{wch:20},{wch:20},{wch:10},{wch:20},{wch:14},{wch:14}];for(let k=2;k<=r.length;k++)if(w['D'+k])w['D'+k].z='#,##0';XLSX.utils.book_append_sheet(wb,w,nm(g.name))});
-  if(FS0&&FS0.length){const f=[['ردیف','نام','شماره فاکتور','مبلغ کل (تومان)','نوع تسویه','نحوه تسویه']];FS0.forEach((x,i)=>f.push([i+1,x.name,x.code||'',x.total,setType(x),(x.settles||[]).map(setLine).join('؛ ')]));const w=XLSX.utils.aoa_to_sheet(f);w['!cols']=[{wch:6},{wch:22},{wch:12},{wch:16},{wch:20},{wch:50}];XLSX.utils.book_append_sheet(wb,w,nm('تسویه با مشتری'))}
-  return XLSX.write(wb,{bookType:'xlsx',type:'array'})}
+// v135.2 خواسته صاحب اپ، فایل روزانه و رسیدها در dayXlsx ساخته می‌شود.
 function openDayExport(iso){sheet(`<div class="sh-h"><b>خروجی لیست روزانه — ${dates(iso).fa}</b><button class="x" data-act="close" aria-label="بستن">×</button></div>
   <button class="opt big" data-act="dayText">${ic('copy')}<span><b>متن کامل با شماره پیگیری</b><small>برای تلگرام، واتس‌اپ یا بایگانی</small></span></button>
-  <button class="opt big" data-act="dayPdf">${ic('paste')}<span><b>PDF با رسیدها</b><small>جدول کامل + عکس رسیدها، بعد «چاپ» ← ذخیره PDF</small></span></button>
-  <button class="opt big" data-act="dayXls"${typeof XLSX==='undefined'?' disabled':''}>${ic('list')}<span><b>Excel</b><small>${typeof XLSX==='undefined'?'برای Excel اینترنت لازم است':'یک برگه برای هر منبع'}</small></span></button>`)}
+  <button class="opt big" data-act="dayPdf">${ic('paste')}<span><b>PDF</b><small>پیش‌نمایش با عکس رسیدها یا بدون عکس</small></span></button>
+  <button class="opt big" data-act="dayXls">${ic('list')}<span><b>Excel</b><small>هر منبع یک برگه · عکس رسیدها اختیاری</small></span></button>`)}
 function tkReportText(b){const c=bStat(b),f=b.items.filter(x=>x.st==='fail'),p=b.items.filter(x=>x.st==='pending');
   let t=Bo('مطلا | گزارش پیگیری واریز')+'\nتاریخ لیست: '+dates(b.date).fa+'\nموفق: '+toFa(c.ok)+' از '+toFa(c.all)+'  —  '+Bo(N(c.okSum)+' تومان')+'\n';
   if(f.length){t+='\n'+Bo('ناموفق ('+toFa(f.length)+'):')+'\n';f.forEach((x,i)=>t+=toFa(i+1)+'. '+accName(x)+' — '+N(x.amount)+' تومان — '+x.src+'\n'+Mo(ibanSp(x.iban))+'\n')}

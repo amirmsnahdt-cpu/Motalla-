@@ -170,18 +170,22 @@ function reportHTML(sc){const D=DP(),RG=alloc.reg||'',G=groups(sc).filter(g=>g.r
     <tbody><tr class="tot"><td></td><td colspan="3">جمع ${g.rows.some(r=>r.settled)?'واریز بانکی ':''}${esc(g.name)} — ${fmt(g.rows.length)} واریزی</td><td class="am">${fmt(s)}</td></tr></tbody></table>${pdfFoot()}</section>`});
   return pdfDoc(fileBase(alloc.Dp?alloc.Dp.iso:D.iso,G.length===1&&sc!=='all'?G[0].name:''),h)}
 /* لیست روزانه با وضعیت، شماره پیگیری و رسیدها */
-async function dayReport(iso,G0,FS0,T0,R0){const G=G0||dayGroups(iso),D=dates(iso),it=G.flatMap(g=>g.rows),c=bStat({items:it}),imgs={};
-  const RI=[];for(const x of it){const b=batches.find(z=>z.id===x.bid);if(!b)continue;for(const k of itImgs(b,x)){const v=await imgGet(k);if(v)RI.push({x,v})}}
+// v135.2 خواسته صاحب اپ، در حالت بدون عکس هیچ رسیدی بارگیری نمی‌شود
+async function dayReport(iso,G0,FS0,T0,R0,refs,pv){
+  const G=G0||dayGroups(iso),D=dates(iso),it=G.flatMap(g=>g.rows),c=bStat({items:it}),FS=FS0||fullSettled(iso);
+  refs=refs||dayReceipts(G,FS);
+  const ri=INVNOPH?[]:await dayImages(refs,pv);
+  if(pv&&!pv.active())return '';
   const TT=T0||'لیست روزانه واریز';let h=`<section class="pg">${pdfTop(TT,D)}${pdfSub(D,R0||'')}<div class="bar"></div>
   <div class="kp"><div><small>کل واریزی‌ها</small><b>${fmt(c.all)}</b></div><div class="ok"><small>انجام شد</small><b>${fmt(c.ok)}</b></div><div class="rd"><small>انجام نشد</small><b>${fmt(c.fail)}</b></div><div class="g"><small>واریز شده</small><b>${fmt(c.okSum)}<em>تومان</em></b></div></div>`;
   G.forEach(g=>{const s=sum(g.rows),gc=bStat({items:g.rows});h+=`<h2>${esc(g.name)}<small>${fmt(g.rows.length)} واریزی — ${fmt(s)} تومان${gc.fail?' — '+fmt(gc.fail)+' ناموفق':''}</small></h2>
     <table><thead><tr><th>#</th><th>نام و فاکتور</th><th>شبا و بانک</th><th>وضعیت و پیگیری</th><th class="am">مبلغ (تومان)</th></tr></thead>
     ${g.rows.map((x,i)=>`<tbody class="en"><tr${x.settled?' class="hs"':''}><td class="n">${fmt(i+1)}</td><td><span class="nm">${esc(fullName(x))}</span>${x.code?`<span class="s">فاکتور ${esc(toEn(x.code))}</span>`:''}</td><td><span class="ib">${esc(ibanPdf(x.iban))}</span><span class="s">${esc(x.bank||'—')}</span></td><td><span class="st ${x.st}">${ST[x.st][0]}</span><br><span class="sty">${setType(x)}</span>${x.tn?`<span class="s">پیگیری <span class="tn">${esc(x.tn)}</span></span>`:''}${x.time||x.note?`<span class="s">${x.time?'ساعت '+toFa(x.time):''}${x.time&&x.note?' — ':''}${esc(x.note||'')}</span>`:''}</td>${amCell(x)}</tr>${x.settled?stlBox(x,5,g.name):''}</tbody>`).join('')}
     <tbody><tr class="tot"><td></td><td colspan="3">جمع ${g.rows.some(r=>r.settled)?'واریز بانکی ':''}${esc(g.name)}</td><td class="am">${fmt(s)}</td></tr></tbody></table>`});
-  const FS=FS0||fullSettled(iso);if(FS.length)h+=`<h2>تسویه کامل از طریق مشتری<small>${fmt(FS.length)} مورد — ${fmt(FS.reduce((s,r)=>s+r.total,0))} تومان</small></h2><table><thead><tr><th>#</th><th>نام و فاکتور</th><th>نوع تسویه</th><th class="am">مبلغ کل (تومان)</th></tr></thead>${FS.map((r,i)=>`<tbody class="en"><tr class="hs"><td class="n">${fmt(i+1)}</td><td><span class="nm">${esc(fullName(r))}</span>${r.code?`<span class="s">فاکتور ${esc(toEn(r.code))}</span>`:''}</td><td><span class="sty">${esc(setType(r))}</span></td><td class="am">${fmt(r.total)}</td></tr>${stlBox(r,4)}</tbody>`).join('')}</table>`;
+  if(FS.length)h+=`<h2>تسویه کامل از طریق مشتری<small>${fmt(FS.length)} مورد — ${fmt(FS.reduce((s,r)=>s+r.total,0))} تومان</small></h2><table><thead><tr><th>#</th><th>نام و فاکتور</th><th>نوع تسویه</th><th class="am">مبلغ کل (تومان)</th></tr></thead>${FS.map((r,i)=>`<tbody class="en"><tr class="hs"><td class="n">${fmt(i+1)}</td><td><span class="nm">${esc(fullName(r))}</span>${r.code?`<span class="s">فاکتور ${esc(toEn(r.code))}</span>`:''}</td><td><span class="sty">${esc(setType(r))}</span></td><td class="am">${fmt(r.total)}</td></tr>${stlBox(r,4)}</tbody>`).join('')}</table>`;
   h+=`<div class="sign"><div>تهیه‌کننده</div><div>تأیید مدیر</div></div>${pdfFoot()}</section>`;
-  const ri=RI;
-  if(ri.length)h+=`<section class="pg">${pdfTop('رسیدهای واریز',D)}${pdfSub(D)}<div class="bar"></div><div class="rc">${ri.map(({x,v})=>`<figure><img src="${v}" alt=""><figcaption><b>${esc(x.name)}</b>${fmt(x.amount)} تومان${x.tn?'<br>پیگیری <span class="tn">'+esc(x.tn)+'</span>':''}</figcaption></figure>`).join('')}</div>${pdfFoot()}</section>`;
+  h+=`<!--phn:${refs.length}-->`;
+  if(ri.length)h+=`<section class="pg">${pdfTop('رسیدهای واریز',D)}${pdfSub(D)}<div class="bar"></div><div class="rc">${ri.map(({ref:x,v})=>`<figure><img src="${v}" alt=""><figcaption><b>${esc(x.name)}</b>${fmt(x.amount)} تومان${x.tn?'<br>پیگیری <span class="tn">'+esc(x.tn)+'</span>':''}</figcaption></figure>`).join('')}</div>${pdfFoot()}</section>`;
   return pdfDoc(fileBase(iso),h)}
 /* چاپ داخل همین صفحه (بدون دانلود) */
 /* v61.33: آیفون/آیپد — چاپ داخل صفحه برنامه (پشت پنجره پیش‌نمایش) در Safari گاهی هیچ کاری نمی‌کند یا برگه سفید می‌دهد؛

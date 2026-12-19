@@ -103,9 +103,10 @@ function dkGoodsRows(rows){
   });
   return html
 }
-function dkList(){const a=sv.qa,q0=clean(a.q||''),q=nzName(toEn(q0)),Q=srQ(q0),hit=t=>!Q||srHit(t,Q);/* v121.3: از وسط اسم و به هر ترتیب (15zz-zzzx) */
+// v135.2 خواسته صاحب اپ، موجودی کنار هر کالا و ارز، حتی در انتخاب نوع پولی
+function dkList(){const a=sv.qa,delta=saleStockDelta(),q0=clean(a.q||''),q=nzName(toEn(q0)),Q=srQ(q0),hit=t=>!Q||srHit(t,Q);
   /* v61.60: پولی سکه / پولی ارز — اول کدام سکه یا ارز */
-  if(a.d&&a.pk){xaSync();const K=(a.pk==='c'?COINS():FXS()).filter(k=>hit(XA[k].t));return `<div class="bzsug cbl dkl"><button type="button" class="bzsr dkrw fix" data-act="dkPk0"><span class="av">${ic('back')}</span><span class="tx"><b>${a.pk==='c'?'پولی سکه':'پولی ارز'}</b><small>بازگشت به فهرست</small></span></button>${K.map(k=>`<button type="button" class="bzsr dkrw fix gd" data-act="dkPul" data-k="${esc(k)}"><span class="av">${ic(a.pk==='c'?'coin':'usd')}</span><span class="tx"><b>پولی ${esc(XA[k].t)}</b><small>نرخ هر ${esc(XA[k].u||'واحد')} · مبلغ به حساب</small></span></button>`).join('')||'<div class="eh" style="padding:8px">چیزی پیدا نشد</div>'}</div>`}
+  if(a.d&&a.pk){xaSync();const K=(a.pk==='c'?COINS():FXS()).filter(k=>hit(XA[k].t));return `<div class="bzsug cbl dkl"><button type="button" class="bzsr dkrw fix" data-act="dkPk0"><span class="av">${ic('back')}</span><span class="tx"><b>${a.pk==='c'?'پولی سکه':'پولی ارز'}</b><small>بازگشت به فهرست</small></span></button>${K.map(k=>`<button type="button" class="bzsr dkrw fix gd" data-act="dkPul" data-k="${esc(k)}"><span class="av">${ic(a.pk==='c'?'coin':'usd')}</span><span class="tx"><b>پولی ${esc(XA[k].t)}</b><small>نرخ هر ${esc(XA[k].u||'واحد')} · مبلغ به حساب</small></span>${gdEx(k,delta)}</button>`).join('')||'<div class="eh" style="padding:8px">چیزی پیدا نشد</div>'}</div>`}
   const row=(act,data,ico,t,sub,cls,ex)=>`<button type="button" class="bzsr dkrw${cls?' '+cls:''}${ex?' hst':''}" data-act="${act}"${Object.entries(data).map(([k,v])=>` data-${k}="${esc(v)}"`).join('')}><span class="av">${ic(ico)}</span><span class="tx"><b>${t}</b><small>${sub||''}</small></span>${ex||''}</button>`;
   /* v90.9: موجودی و فی کنار هر کالا (gdEx)؛ «⋯» = فی و موجودی (برای کالاهای مغازه: ویرایش نام و حذف هم) */
   const gdAdm=isAdmin()||can('src'),wrapG=(h,k,fx)=>(h=gimRow(h,k),fx&&!gdAdm?h:`<div class="dkg">${h}<button type="button" class="dkgm" data-act="gdMenu" data-k="${esc(k)}"${fx?' data-fx="1"':''} aria-label="فی، موجودی${fx?'':'، ویرایش یا حذف'} ${esc(XA[k]?XA[k].t:k)}" aria-haspopup="menu">${ic('more')}</button></div>`);
@@ -119,11 +120,11 @@ function dkList(){const a=sv.qa,q0=clean(a.q||''),q=nzName(toEn(q0)),Q=srQ(q0),h
     const X=Q&&!dkBk()?srTopHTML(Q,ORD):'';if(X)return `<div class="bzsug cbl dkl srtop">${R.length?`<div class="dkgrid srjg">${R.join('')}</div>`:''}${X}</div>`;
     return R.length?`<div class="bzsug cbl dkl dkgrid">${R.join('')}</div>`:'<div class="eh" style="padding:8px">چیزی پیدا نشد</div>'}
   const o=a.d==='out',BKL=[['m:cash','نقدی','cash',o?'از صندوق به این بانک':'از این بانک به صندوق'],['b:chk','چک','inv',o?'چک به این حساب':'چک از این حساب'],['m:cust','حواله','swap',o?'از هر حساب (مشتری، بانک، هزینه…)':'به هر حساب (مشتری، بانک، هزینه…)'],['b:adj',o?'کسر':'اضافه','tag','تخفیف، مانده قبلی، هزینه بانکی، یارانه…','adjf '+(dkRed(a.d)?'kr':'kb')],['v:prev','مانده قبلی','clock','افتتاح حساب']];
-  const bkL=dkBk()&&(a.d==='in'||a.d==='out'),F0=bkL?BKL.map(([id,t,ico,sub,cls])=>({id,t,ico,sub,cls:cls||'',g:'m'})).filter(z=>hit(z.t+' '+z.sub)):dkFixed(a.d).filter(z=>hit(z.t+' '+z.sub)),fRow=z=>{const k=bkL?'':gdKeyOf(z.id,a.d);return k?wrapG(row('dkF',{id:z.id},z.ico,esc(z.t),esc(z.sub),'fix '+z.cls,gdEx(k)),k,1):row('dkF',{id:z.id},z.ico,esc(z.t),esc(z.sub),'fix '+z.cls)};
+  const bkL=dkBk()&&(a.d==='in'||a.d==='out'),F0=bkL?BKL.map(([id,t,ico,sub,cls])=>({id,t,ico,sub,cls:cls||'',g:'m'})).filter(z=>hit(z.t+' '+z.sub)):dkFixed(a.d).filter(z=>hit(z.t+' '+z.sub)),fRow=z=>{const k=bkL?'':gdKeyOf(z.id,a.d);return k?wrapG(row('dkF',{id:z.id},z.ico,esc(z.t),esc(z.sub),'fix '+z.cls,gdEx(k,delta)),k,1):row('dkF',{id:z.id},z.ico,esc(z.t),esc(z.sub),'fix '+z.cls)};
   /* v90.9: کالاهای مغازه در خرید، دریافت و پرداخت هم (همه حساب‌ها، نه فقط هزینه/ذوب) — ردیف طلا با نام همان کالا، تا موجودی هر کالا از سندها دربیاید */
   let G=[],renderGood;const gL=n=>goodsList().filter(k=>k!=='آبشده'&&k!=='سکه'&&k!=='سکه پارسیان'&&k!=='متفرقه'&&hit(k)).sort((x,y)=>(Q?(srRank(x,Q)-srRank(y,Q)):0)||(svUsed[y]||0)-(svUsed[x]||0)).slice(0,n);
-  if(!bkL&&(a.d==='buy'||a.d==='swap'||a.d==='in'||a.d==='out')){G=gL(400);renderGood=k=>wrapG(row('dkF',{id:'k:'+k},'ring',esc(k),(a.d==='buy'?'خرید':a.d==='swap'?'تعویض':a.d==='in'?(dkIO()?'ورود':'دریافت'):(dkIO()?'خروج':'پرداخت'))+' کالا · وزن و عیار','gd',gdEx(k)),k)}
-  /* v102.2: همه کالاهای مغازه در فهرست (قبلاً فقط ۱۰ تا / در فروش ۶ تا) */if(a.d==='sell'){G=gL(400);renderGood=k=>wrapG(row('qaK',{k},'ring',esc(k),esc(gCat(k))+(svUsed[k]?'، '+toFa(svUsed[k])+' بار':''),'gd',gdEx(k)),k)}
+  if(!bkL&&(a.d==='buy'||a.d==='swap'||a.d==='in'||a.d==='out')){G=gL(400);renderGood=k=>wrapG(row('dkF',{id:'k:'+k},'ring',esc(k),(a.d==='buy'?'خرید':a.d==='swap'?'تعویض':a.d==='in'?(dkIO()?'ورود':'دریافت'):(dkIO()?'خروج':'پرداخت'))+' کالا · وزن و عیار','gd',gdEx(k,delta)),k)}
+  /* v102.2: همه کالاهای مغازه در فهرست (قبلاً فقط ۱۰ تا / در فروش ۶ تا) */if(a.d==='sell'){G=gL(400);renderGood=k=>wrapG(row('qaK',{k},'ring',esc(k),esc(gCat(k))+(svUsed[k]?'، '+toFa(svUsed[k])+' بار':''),'gd',gdEx(k,delta)),k)}
   const known=q&&(dkFixed(a.d).some(z=>nzName(z.t)===q)||goodsList().some(k=>nzName(k)===q));
   let N='';if(q&&!known&&!/^\d+$/.test(q)&&a.d!=='in'&&a.d!=='out'||q&&!known&&(a.d==='in'||a.d==='out')&&!/^\d+$/.test(q)){
     N=a.nc?`<div class="dkcat"><small>«${esc(q0)}» در کدام دسته؟</small><div class="gks">${(a.d==='sell'?['ساخته','سایر','سکه','ارز']:['سکه','ارز']).map(c=>`<button class="tch" data-act="dkNew" data-c="${c}">${c}</button>`).join('')}</div></div>`
@@ -203,7 +204,14 @@ ACT.dkPk0=()=>{sv.qa.pk='';svKeep();const r=$('qKs');if(r)r.innerHTML=dkList()};
 ACT.dkPul=d=>{const a=sv.qa,D=a.d,k=d.k;if(!k||!XA[k])return;a.pk='';a.q='';xrStart(xrNew(D,k,{pul:true,fl:'one',fd:D}))};
 /* انتخاب از موارد ثابت */
 // v135.1 خواسته صاحب اپ، اطلاعات کالای قبلی روی آبشده یا شرطی باقی نماند.
-ACT.dkF=d=>{qaRead();const D=sv.qa.d,a=stKind()?(sv.qa={...qaBlank(),d:D}):sv.qa,[ty,v]=String(d.id).split(':');a.q='';a.nc=0;const PO=D==='sell'||D==='out'?'out':'in';
+// v135.2 خواسته صاحب اپ، کلید کهنه یا نامعتبر به خرید متفرقه تبدیل نشود
+ACT.dkF=d=>{
+  const id=String(d.id||'');
+  if(id.startsWith('g:')&&!['g:prev','g:abs','g:ab','g:misc','g:pz','g:pul','g:qlk'].includes(id)||
+    id.startsWith('a:')&&!Object.hasOwn(XA,id.slice(2))||id.startsWith('k:')&&!clean(id.slice(2))){
+    toast('نوع کالا پیدا نشد. از فهرست دوباره انتخاب کنید',true);return false
+  }
+  qaRead();const D=sv.qa.d,a=stKind()?(sv.qa={...qaBlank(),d:D}):sv.qa,[ty,v]=String(d.id).split(':');a.q='';a.nc=0;const PO=D==='sell'||D==='out'?'out':'in';
   /* v94.5 (خواسته صاحب اپ: «تعویض باید مثل سند خرید همه چیز داشته باشد؛ مثلاً با سکه تعویض شود»): تعویض = خرید از مشتری با برچسب تعویض (sw:1 روی ردیف)؛
      «متفرقه» همان ردیف قدیمی تعویض است (cat تعویض، عیار ۷۴۰)، بقیه (آبشده، سکه، ارز، کالا) ردیف خرید معمولی‌اند که sw دارند */
   const SW=D==='swap',T=SW?'buy':D,X=SW?{sw:1}:{},BUY=D==='buy'||SW;

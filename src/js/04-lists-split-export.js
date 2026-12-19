@@ -105,21 +105,44 @@ function openText(){const t=txtGen?txtGen():withCtx(txt),ln=t.split('\n').length
 /* v61.68 (خواسته صاحب اپ): آماده شدن PDF بدون لگ — پیش‌نمایش همان لحظه با «در حال آماده‌سازی» باز می‌شود؛
    ساختن برگه (h0 می‌تواند متن، تابع یا Promise باشد) بعد از نمایش پنجره انجام می‌شود و برگه بعد از بار شدن فونت‌ها و عکس‌ها
    با محو شدن نرم دیده می‌شود؛ تا آن موقع دکمه‌های چاپ و اشتراک غیرفعال‌اند */
-let pvSeq=0;
+// v135.2 خواسته صاحب اپ، وضعیت بارگذاری مستقل از اسکرول و بزرگ‌نمایی برگه
+let pvSeq=0,pvWatch=0;
+function pvBusy(on){
+  const P=$('pv');P.classList.toggle('ld',on);P.classList.remove('ld2');
+  P.querySelector('.pvw').setAttribute('aria-busy',String(on));
+  P.querySelectorAll('.pvh .btn').forEach(b=>b.disabled=on);
+  clearTimeout(pvWatch)
+}
 function openPrint(h0,o){const P=$('pv'),f=$('pvf'),seq=++pvSeq;if(!(o&&o.ph)){INVNOPH=0;PVCP=1}if(!f.parentNode.classList.contains('pvPaper')){const paper=document.createElement('div');paper.className='pvPaper';paper.style.overflow='hidden';f.before(paper);paper.append(f)}
-  $('hfprint')?.remove();window.__pvh=typeof h0==='function'?h0:null;pvPhBtn('');pvCpBtn('');pvaOff();pvaBtn('');P.classList.remove('hide');P.classList.add('ld');f.classList.remove('rdy');document.body.style.overflow='hidden';
-  const L=P.querySelector('.pvld');if(!L)P.querySelector('.pvw').insertAdjacentHTML('beforeend','<div class="pvld" role="status" aria-live="polite"><span class="pvsp"></span><b>در حال آماده‌سازی…</b><small>چند لحظه</small></div>');
-  const fail=e=>{if(seq!==pvSeq)return;P.classList.remove('ld');toast('برگه آماده نشد؛ دوباره امتحان کنید',true);closePrint()};
-  requestAnimationFrame(()=>setTimeout(async()=>{if(seq!==pvSeq)return;let html;try{html=await (typeof h0==='function'?h0():h0!=null?h0:withCtx(reportHTML))}catch(e){fail(e);return}
-    if(seq!==pvSeq||!html)return;html=String(html).replace(/<button class="pb"[^>]*>.*?<\/button>/,'');window.__pv=html;prnBar();pvaBtn(html);pvPhBtn(html);pvCpBtn(html);
+  $('hfprint')?.remove();window.__pvh=typeof h0==='function'?h0:null;window.__pv='';
+  pvPhBtn(h0?.phn?`<!--phn:${h0.phn}-->`:'');pvCpBtn('');pvaOff();pvaBtn('');
+  P.classList.remove('hide');pvBusy(true);document.body.style.overflow='hidden';
+  const box=P.querySelector('.pvw');box.scrollTop=box.scrollLeft=0;
+  f.onload=null;f._pvOff?.();f._pvOff=null;f.classList.remove('rdy');
+  f.parentNode.style.width='';f.parentNode.style.height='';
+  P.querySelector('.pvld')?.remove();
+  box.insertAdjacentHTML('beforebegin','<div class="pvld" role="status" aria-live="polite"><span class="pvsp"></span><b>آماده‌سازی گزارش</b><small>در حال چیدن ردیف‌ها…</small></div>');
+  const L=P.querySelector('.pvld'),active=()=>seq===pvSeq;
+  const progress=(t,m='')=>{if(active()){L.querySelector('b').textContent=t;L.querySelector('small').textContent=m}};
+  const fail=e=>{
+    if(!active())return;
+    if(!window.__pvh){closePrint();toast('برگه آماده نشد. دوباره امتحان کنید',true);return}
+    clearTimeout(pvWatch);pvSeq++;f.onload=null;P.classList.remove('ld2');f.classList.remove('rdy');
+    box.setAttribute('aria-busy','false');L.classList.add('pvErr');
+    L.innerHTML=`${ic('alert')}<b>گزارش آماده نشد</b><small>${esc(e?.reportMsg||'دوباره امتحان کنید.')}</small><button class="btn sec" data-act="pvRetry">تلاش دوباره</button>`
+  };
+  pvWatch=setTimeout(fail,120000);
+  requestAnimationFrame(()=>setTimeout(async()=>{if(!active())return;let html;try{html=await (typeof h0==='function'?(h0.phn?h0({active,progress}):h0()):h0!=null?h0:withCtx(reportHTML))}catch(e){fail(e);return}
+    if(!active())return;if(!html){fail();return}progress('آماده‌سازی گزارش','تنظیم اندازهٔ برگه…');
+    html=String(html).replace(/<button class="pb"[^>]*>.*?<\/button>/,'');window.__pv=html;prnBar();pvaBtn(html);pvPhBtn(html);pvCpBtn(html);
     /* v61.72: روی آیفون بعد از دیده شدن برگه، فایل PDF A5 هم ساخته می‌شود؛ دکمه‌ها تا آماده شدنش صبر می‌کنند */
-    const show=()=>{if(seq!==pvSeq)return;f.classList.add('rdy');if(!pdfOn()){P.classList.remove('ld');return}
-      const L2=P.querySelector('.pvld b');if(L2)L2.textContent='در حال ساخت PDF…';P.classList.add('ld2');
-      pdfPrep(html).then(()=>{if(seq!==pvSeq)return;P.classList.remove('ld','ld2');const b=P.querySelector('.pvld b');if(b)b.textContent='در حال آماده‌سازی…'})};
-    f.onload=()=>{if(seq!==pvSeq)return;let done=false;const ok=()=>{if(!done){done=true;show()}};try{/* v61.84: پیش‌نمایش با اندازه و حاشیه دقیق کاغذ همان برگه (@page) چیده می‌شود تا با PDF و چاپ یکی باشد */const d=f.contentDocument,Q=pageSpec(html),PXm=96/25.4,W=Math.round(Q.mmW*PXm);
+    const show=()=>{if(!active())return;f.classList.add('rdy');if(!pdfOn()){pvBusy(false);return}
+      progress('ساخت فایل PDF…');P.classList.add('ld2');
+      pdfPrep(html).then(()=>{if(active())pvBusy(false)},fail)};
+    f.onload=()=>{if(!active())return;f.onload=null;let done=false;const ok=()=>{if(!done){done=true;show()}};try{/* v61.84: پیش‌نمایش با اندازه و حاشیه دقیق کاغذ همان برگه (@page) چیده می‌شود تا با PDF و چاپ یکی باشد */const d=f.contentDocument,Q=pageSpec(html),PXm=96/25.4,W=Math.round(Q.mmW*PXm);
       const st=d.createElement('style');st.textContent=`@media screen{html{background:transparent!important;min-height:100%}body{width:${W}px!important;max-width:none!important;margin:18px auto 28px!important;padding:${Math.round(Q.mv*PXm)}px ${Math.round(Q.mh*PXm)}px!important;min-height:${Math.round(Q.mmH*PXm)}px;background:#fff!important;box-shadow:0 10px 34px rgba(16,33,58,.16),0 0 0 1px rgba(16,33,58,.06);border-radius:10px;box-sizing:border-box}}`;d.head.appendChild(st);
       const measure=pvZoomBind(f,d,W);
-      const imgs=[...d.images].filter(i=>!i.complete).map(i=>new Promise(r=>{i.onload=i.onerror=r}));Promise.all([d.fonts&&d.fonts.ready,...imgs]).then(()=>{if(seq===pvSeq){measure();ok()}},ok)}catch(e){ok()}setTimeout(ok,2500)};
+      const imgs=[...d.images].filter(i=>!i.complete).map(i=>new Promise(r=>{i.onload=i.onerror=r}));Promise.all([d.fonts&&d.fonts.ready,...imgs]).then(()=>{if(seq===pvSeq){measure();ok()}},ok)}catch(e){fail(e);return}setTimeout(ok,2500)};
     f.srcdoc=html},40))}
 /* v61.96 (خواسته صاحب اپ): زوم پیش‌نمایش روی آیفون و اندروید. آیفون iframe را به اندازه محتوا بزرگ می‌کرد (برگه بیرون از صفحه و زوم بی‌اثر)؛
    حالا اندازه iframe دقیقاً اندازه برگه بزرگ‌شده است و خود کادر پیش‌نمایش اسکرول می‌خورد. اول برگه در عرض صفحه جا می‌شود؛
@@ -145,7 +168,7 @@ function openPrint(h0,o){const P=$('pv'),f=$('pvf'),seq=++pvSeq;if(!(o&&o.ph)){I
   d.addEventListener('touchend',e=>{if(pin&&e.touches.length<2){pin=null;return}},{passive:true});
   d.addEventListener('click',()=>{if(pin)return;apply(atFit?Math.min(fz*4,Math.max(fz*2,1)):fz,true)});
   addEventListener('resize',refit);f._pvOff=()=>{removeEventListener('resize',refit);cancelAnimationFrame(raf)};return measure}
-function closePrint(){pvaOff();const f0=$('pvf');if(f0&&f0._pvOff){f0._pvOff();f0._pvOff=null}if(f0){f0.style.width='';f0.style.height=''}pvSeq++;$('pv').classList.add('hide');$('pv').classList.remove('ld','ld2');$('pvf').srcdoc='';document.body.style.overflow=''}
+function closePrint(){pvBusy(false);pvaOff();window.__pvh=null;const f0=$('pvf');if(f0&&f0._pvOff){f0._pvOff();f0._pvOff=null}if(f0){f0.style.width='';f0.style.height=''}pvSeq++;$('pv').classList.add('hide');$('pv').classList.remove('ld','ld2');$('pvf').srcdoc='';document.body.style.overflow=''}
 /* کپی با پشتیبان برای وب‌ویوهایی که clipboard ندارند */
 /* v63.9 (خواسته صاحب اپ): بازخورد کپی در همه بخش‌ها — دکمه‌ای که زده شد سبز می‌شود و «✓ کپی شد» نشان می‌دهد؛
    کپی از کشیدن ردیف (دکمه پشت ردیف) خود ردیف را یک لحظه سبز می‌کند */
