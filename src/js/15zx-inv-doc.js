@@ -197,10 +197,12 @@ function invDoc(c,t,o){o=o||{};const PF=o.prof||invProf(t),S=o.S?invClean({...IN
   let inS=0,outS=0,pvS=0,offR=0;const PY={i:[],o:[]};
   // v133.5 خواسته صاحب اپ، در چاپ سندهای قبلی هم تخفیف آخرین ردیف پیش از جمع دریافت است.
   eachDocPay(pays,(p,pi)=>{const a=pAmt(p);if(!a){/* v121.6: چک امانی — ردیف با «امانی» بدون مبلغ در جمع */if(p.m==='chk'&&chkV(p)){const o=chkOut(p),bx=[p.cbr?'شعبه '+esc(p.cbr):'',p.cac?'حساب '+esc(toFa(p.cac)):''].filter(Boolean).join('، ');PY[o?'o':'i'].push({sd:0,n:esc(nl(pyLab(p,1)).replace(/^(دریافت|پرداخت)\s*/,'')),py:o?'پرداخت':'دریافت',off:0,e:['مبلغ چک '+fmt(chkV(p))+' تومان',bx],am:'امانی',av:0})}return}if(PG.sp.has(pi)){pvS+=a;GR.p.push({n:esc(nl(pyLab(p,1))),sdw:a,e:[],am:nm(a)});return}
-    const k=a>0?'دریافت':'پرداخت',off=pyIsDiscount(p),ds=off?'تخفیف':(esc(nl(pyLab(p,1)).replace(/^(دریافت|پرداخت)\s*/,''))||k)+invHold(p);
+    const k=a>0?'دریافت':'پرداخت',off=pyIsDiscount(p),ds=off?'تخفیف':(esc(nl(pyLab(p,1)).replace(/^(دریافت|پرداخت)\s*/,''))||k);
+    // v135.0 خواسته صاحب اپ، مشخصات صاحب حساب و شبا از عنوان حواله جدا باشند
+    const transfer=!off&&(['dep','cust','hav'].includes(p.m)||p.m==='lnk'&&p.lm==='cust');
     const iban=S.wdi&&invDestination(p);
     if(a>0){inS+=a;if(off)offR=1}else outS-=a;
-    PY[a>0?'i':'o'].push({sd:a>0?1:-1,n:ds,py:k,off,e:[iban?`شبای مقصد <bdi dir="ltr" class="wib">${iban.replace(/(.{4})(?=.)/g,'$1 ')}</bdi>`:'',S.tn&&p.tn?'پیگیری '+esc(toFa(p.tn)):'',p.m==='chk'?[p.cbr?'شعبه '+esc(p.cbr):'',p.cac?'حساب '+esc(toFa(p.cac)):''].filter(Boolean).join('، '):'',p.pat?pyAtD(p).replace(/\s\S+$/,'')+' ساعت '+hm(p.pat):''],am:nm(a),av:Math.abs(a)})});
+    PY[a>0?'i':'o'].push({sd:a>0?1:-1,n:ds,py:k,off,transfer:transfer||!!iban,holder:transfer?invHold(p):'',e:[iban?`شبای مقصد <bdi dir="ltr" class="wib">${iban.replace(/(.{4})(?=.)/g,'$1 ')}</bdi>`:'',S.tn&&p.tn?'پیگیری '+esc(toFa(p.tn)):'',p.m==='chk'?[p.cbr?'شعبه '+esc(p.cbr):'',p.cac?'حساب '+esc(toFa(p.cac)):''].filter(Boolean).join('، '):'',p.pat?pyAtD(p).replace(/\s\S+$/,'')+' ساعت '+hm(p.pat):''],am:nm(a),av:Math.abs(a)})});
   const disc=+t.disc||0;if(disc){PY.i.push({sd:1,n:'تخفیف',py:'دریافت',off:1,e:[],am:nm(disc),av:disc});offR=1}
   /* v107.8 (صاحب اپ: «ستون ردیف را خراب نکند، ولی درصد سود نهایی را بزند؛ در ردیف تخفیف بزند که چقدر از سود کم شده»):
      ردیف کالا همان می‌ماند (مبلغ و سود ثبت‌شده)؛ کنار ردیف «تخفیف» نوشته می‌شود که از سود کم شده و سود نهایی کالاها چند درصد شده است */
@@ -262,11 +264,33 @@ function invDoc(c,t,o){o=o||{};const PF=o.prof||invProf(t),S=o.S?invClean({...IN
     r.x=(r.sdw?`<em class="${cls(r.sdw)}">${side(r.sdw)}</em>`:'')+((S.ex||r.py!=null)?E.join(' · '):(r.e||[]).filter(v=>/^در حساب |^امانت نزد مغازه$/.test(v)).join(' · '));if(r.contact){const who=!S.ex&&!UC.includes('lab')?r.lab+' · ':'';r.x=who+'تلفن آزمایشگاه <bdi dir="ltr">'+esc(r.contact)+'</bdi>'+(r.x?' · '+r.x:'')}r.full=UC.some(f=>r.c[f]&&r.c[f][0]);r.two=UC.some(f=>r.c[f]&&r.c[f][1])});
   /* v119.4 (صاحب اپ، عکس فاکتور: «مانده قبلی طلا (مانده از فاکتو…» — «توضیحات فاکتور درست نوشته شود»): نام ردیفی که در ستونش جا نمی‌شود دیگر با «…» بریده نمی‌شود؛
      شرح داخل پرانتز به خط دوم همان ردیف می‌رود (ردیف دوخطی، ارتفاع RH2 که صفحه‌بندی هم حسابش می‌کند) */
-  ALLR.forEach(r=>{const av=(r.full?NMW:TBW-KW-AMW)-2.5,f=Math.max(.8,fz);if(tw(r.n)*f+(r.x?tw(r.x)*.78*f+1.5:0)<=av)return;const n=String(r.n),k=n.indexOf(' (');
+  // v135.0 خواسته صاحب اپ، اندازه‌گیری همه حواله‌ها با همان قلم و فاصلهٔ چاپ پیش از صفحه‌بندی
+  const transfers=ALLR.filter(r=>r.transfer),havCSS=`
+  .havLines{font-family:Vazirmatn,Tahoma,sans-serif;direction:rtl;text-align:right;font-size:${z(8.6)}pt;line-height:1.42;white-space:normal;overflow-wrap:anywhere;font-feature-settings:"tnum";font-variant-numeric:tabular-nums}
+  .havLines>div{display:flex;flex-wrap:wrap;column-gap:4mm;align-items:baseline}
+  .havLines strong{font-weight:800}
+  .havLines .havOwner{font-weight:500;font-size:${z(8.1)}pt}
+  .havLines .havMeta{font-weight:500;font-size:${z(7.7)}pt;color:${C.t2};margin-top:.45mm}
+  .havLines .havMeta .wib{display:inline-block;direction:ltr;unicode-bidi:isolate;white-space:nowrap;font-size:${z(8.2)}pt;letter-spacing:.08mm;word-spacing:.35mm;font-weight:700;color:${C.ink}}
+  .havLines .havTime{margin-inline-start:auto}`;
+  if(transfers.length){
+    const box=document.createElement('div');
+    box.style.cssText=`position:fixed;left:-10000px;top:0;width:${TBW-KW-AMW-6}mm;visibility:hidden;pointer-events:none`;
+    const root=box.attachShadow({mode:'closed'});
+    const style=document.createElement('style');style.textContent=havCSS;root.appendChild(style);
+    const blocks=transfers.map(r=>{
+      const pre=!caps&&GM.length>1&&r.py?r.py+' · ':'',meta=r.e.map((e,i)=>e?`<span${i===3?' class="havTime"':''}>${e}</span>`:'').join('');
+      r.hav=`<div class="havLines"><div><strong>${pre}${r.n}</strong>${r.holder?`<span class="havOwner">${r.holder}</span>`:''}</div>${meta?`<div class="havMeta">${meta}</div>`:''}</div>`;
+      const el=document.createElement('div');el.innerHTML=r.hav;root.appendChild(el);return el
+    });
+    document.body.appendChild(box);
+    try{transfers.forEach((r,i)=>{r.havH=Math.ceil((blocks[i].offsetHeight*25.4/96+1.6)*10)/10})}finally{box.remove()}
+  }
+  ALLR.forEach(r=>{if(r.transfer)return;const av=(r.full?NMW:TBW-KW-AMW)-2.5,f=Math.max(.8,fz);if(tw(r.n)*f+(r.x?tw(r.x)*.78*f+1.5:0)<=av)return;const n=String(r.n),k=n.indexOf(' (');
     if(k>0){r.n=n.slice(0,k);r.x=n.slice(k+1)+(r.x?' '+r.x:'');r.two=true}else if(r.x)r.two=true;else{r.two=true;r.wn=1}if(r.x){const w=tw(r.x)*1.15*f+3;if(w>av)r.t3=Math.min(4,Math.ceil(w/av))}});
-  const XLH=()=>+(2.75*fz).toFixed(2),rhOf=r=>r.t3?+(RH2+(r.t3-1)*XLH()).toFixed(2):r.two?RH2:RH;
+  const XLH=()=>+(2.75*fz).toFixed(2),rhOf=r=>r.transfer?Math.max(RH,r.havH):r.t3?+(RH2+(r.t3-1)*XLH()).toFixed(2):r.two?RH2:RH;
   const cell=(r,f)=>{const v=r.c[f]||[];return v[1]?`<span class="d"${cs(f)}><b>${v[0]}</b><i>${v[1]}</i></span>`:`<span${f==='w7'&&G7?' class="c7"':''}${cs(f)}>${v[0]||''}</span>`};
-  const row=(r,i,pre)=>`<div class="r${r.two?' t2':''}${r.t3?' t3 x'+r.t3:''}"><span class="k">${toFa(i+1)}</span><span class="nm${r.two&&r.x?' d':''}${r.wn?' wn':''}"><b>${pre||''}${r.n}</b>${r.x?` <i>${r.x}</i>`:''}</span>${r.full?UC.map(f=>cell(r,f)).join(''):''}<span class="am${r.dl?' dl':''}">${amS(r,r.am)}</span></div>`;
+  const row=(r,i,pre)=>r.transfer?`<div class="r hav" style="height:${rhOf(r)}mm"><span class="k">${toFa(i+1)}</span><span class="nm">${r.hav}</span><span class="am${r.dl?' dl':''}">${amS(r,r.am)}</span></div>`:`<div class="r${r.two?' t2':''}${r.t3?' t3 x'+r.t3:''}"><span class="k">${toFa(i+1)}</span><span class="nm${r.two&&r.x?' d':''}${r.wn?' wn':''}"><b>${pre||''}${r.n}</b>${r.x?` <i>${r.x}</i>`:''}</span>${r.full?UC.map(f=>cell(r,f)).join(''):''}<span class="am${r.dl?' dl':''}">${amS(r,r.am)}</span></div>`;
   const DIA='<svg class="dia" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10" width="1.7mm" height="1.7mm"><path d="M5 0L10 5L5 10L0 5Z"/></svg>';
   const capR=tx=>`<div class="r cp"><span class="ct">${DIA}${tx}</span></div>`;
   /* v91.5 (خواسته صاحب اپ: «جمع وزن و مبلغ هر قسمت زیر ردیف‌ها که تمام می‌شود، در یک کادر»): ردیف جمع در پایان هر گروه — وزن طلا در ستون وزن، مبلغ در ستون مبلغ */
@@ -462,7 +486,7 @@ ${vCell('.ac.tp .a.ar .av.fn',vT,za(6.6),za(7.6))}
   /* v99.3: «تنظیم جای چاپ» دیگر داخل خود برگه نیست (پیش‌نمایش و فایل PDF دست نمی‌خورد)؛ فقط هنگام چاپ روی همان دستگاه اعمال می‌شود (prCal). */
   /* v99.8 (عکس پیش‌نمایش چاپ اندروید صاحب اپ: باز خانه‌های بعد از «شرح» و بعد از عنوان «حساب مشتری» یک ردیف پایین‌تر افتاده بودند، یعنی موتور چاپ آن گوشی
      display:table روی div/span را هم مثل جدول نمی‌چیند). ردیف‌ها حالا جدول واقعی HTML هستند (table > tr > td) که هر موتوری درست می‌چیند؛ همان کلاس‌ها و اندازه‌ها. */
-  css=css.replace(/>span/g,' td')+invOxCSS(S);body=invTbl(body);
+  css=css.replace(/>span/g,' td')+(transfers.length?havCSS:'')+invOxCSS(S);body=invTbl(body);
   const KT=A4?K4:1;
   if(KT!==1){css=invScale('<style>'+css+'</style>',KT).slice(7,-8);body=invScale(body,KT)}
   return `<!doctype html><!--phn:${PHA}--><html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(invTitle(t))} · ${esc(cuName(c))}</title><style>@page{size:${S.paper==='a5'?'A5 landscape':S.paper==='b14'?'210mm 140mm':A4?'A4 landscape':'A4'};margin:0mm}
@@ -522,4 +546,4 @@ function invHold(p){try{let h='',b='';
   if(p.m==='dep'){const e=typeof depEnt==='function'?depEnt(p):null;if(!e)return '';h=holdOf(e);if(!h&&e.splitOf!=null)h=holdOf(entries.find(z=>String(z.id)===String(e.splitOf)));b=e.iban?(ibanBank(e.iban)||''):(e.bank||'');
     if(h&&nzName(h)===nzName(typeof depName==='function'?depName(p):''))h=''}
   /* v128.7 خواسته صاحب اپ: صاحب حساب گیرنده حواله */else if((p.m==='cust'||p.m==='lnk'&&p.lm==='cust')&&pAmt(p)>0&&typeof cuIbL==='function'){const c=CU().find(z=>String(z.id)===String(p.cuId)),L=c?cuIbL(c):[];if(L.length===1&&L[0].h&&nzName(L[0].h)!==nzName(c.name||'')){h=L[0].h;b=L[0].d?(ibanBank('IR'+L[0].d)||''):''}}
-  if(!h)return '';b=String(b||'').replace(/^بانک\s*/,'');return ' · صاحب حساب «'+esc(h)+'»'+(b?' · بانک '+esc(b):'')}catch(e){return ''}}
+  if(!h)return '';b=String(b||'').replace(/^بانک\s*/,'');return 'صاحب حساب «'+esc(h)+'»'+(b?' · بانک '+esc(b):'')}catch(e){return ''}}

@@ -10,9 +10,9 @@
 let CHG=0;
 const CHF={name:'نام',code:'شماره فاکتور',iban:'شبا',card:'شماره کارت',holder:'صاحب حساب',hnid:'کد ملی صاحب حساب',bank:'بانک',phone:'تلفن',nid:'کد ملی',title:'عنوان',amount:'مبلغ'};
 const CHO=['amount','iban','card','holder','hnid','bank','name','code','phone','nid','title'],CHI={amount:'coin',iban:'bank',card:'card',holder:'user',hnid:'info',bank:'bank',name:'user',code:'tag',phone:'info',nid:'info',title:'tag'};
-const CHFL={all:['همه',()=>1],nw:['تازه',g=>g.nw],ib:['شبا و کارت',g=>g.L.some(z=>/^(iban|card|holder|hnid|bank)$/.test(z.field))],am:['مبلغ',g=>g.L.some(z=>z.field==='amount'&&!z.sp)],sp:['تقسیم بین بانک‌ها',g=>g.sp],ot:['سایر',g=>g.L.some(z=>!/^(iban|card|holder|bank|amount)$/.test(z.field))]};
+const CHFL={all:['همه',()=>1],nw:['تازه',g=>g.nw],ib:['شبا و کارت',g=>g.L.some(z=>/^(iban|card|holder|hnid|bank)$/.test(z.field))],am:['مبلغ',g=>g.L.some(z=>z.field==='amount'&&!z.sp)],sp:['تقسیم بین بانک‌ها',g=>g.sp],ot:['سایر',g=>g.L.some(z=>!/^(iban|card|holder|hnid|bank|amount)$/.test(z.field))]};
 function chgNote(n){if(!can('chg')||n==null)return;const was=CHG;CHG=+n||0;if(was!==CHG&&(cur==='home'||cur==='settings')){const v=$('view');if(!v)return;const y=v.scrollTop;render();v.scrollTop=y}}
-const CG={rows:null,seen:0,more:false,f:'all',q:'',err:'',ld:0};
+const CG={rows:null,seen:0,more:false,period:'all',f:'all',q:'',err:'',ld:0};
 const chgDy=ts=>new Date((Date.parse(ts)||0)+3.5*3600e3).toISOString().slice(0,10);/* روز به وقت تهران */
 const chgDay=ts=>{const d=chgDy(ts);return relDay(d)+'، '+dates(d).fa};
 const chgNewN=()=>CG.rows?chgEvs(CG.rows).filter(g=>g.nw).length:0;
@@ -58,22 +58,34 @@ function chgTlH(S){const M=chgSpMatch(S);let h='',d0='';for(const g of S){const 
 /* سایه بالا/پایین فقط وقتی واقعاً ادامه دارد */
 function cgTlFit(){document.querySelectorAll('.cgtl').forEach(w=>{const s=w.firstElementChild;if(!s)return;const p=()=>{const m=s.scrollHeight>s.clientHeight+2;w.classList.toggle('sct',m&&s.scrollTop>4);w.classList.toggle('scb',m&&s.scrollTop+s.clientHeight<s.scrollHeight-4)};if(!s._cgt){s._cgt=1;s.addEventListener('scroll',p,{passive:true})}p()})}
 /* ---------- نمایش مقدارها ---------- */
-const chgDig=v=>String(v||'').replace(/^IR/i,'').replace(/\s/g,'');
+const chgDig=v=>toEn(String(v||'')).replace(/[\s-]/g,'').replace(/^IR/i,'');
 function chgMark(s,o){if(!o||o.length!==s.length)return esc(s);{let k=0;for(let i=0;i<s.length;i++)if(s[i]!==o[i])k++;if(k>8)return esc(s)}/* شبای کاملاً تازه: بی‌رنگ؛ فقط چند رقم عوض‌شده رنگ می‌گیرد */let h='',on=0;for(let i=0;i<s.length;i++){const d=s[i]!==' '&&s[i]!==o[i];if(d&&!on){h+='<u>';on=1}else if(!d&&on){h+='</u>';on=0}h+=esc(s[i])}return h+(on?'</u>':'')}
-function chgVal(f,v,o,nw){if(v===''||v==null)return `<i class="cgx">${nw?'پاک شد':'نداشت'}</i>`;
-  if(f==='iban'){const d=chgDig(v),ib='IR'+d,bk=ibanBank(ib),sp=ibanSp(ib),so=o?ibanSp('IR'+chgDig(o)):'';return `<span class="cgib"><bdi dir="ltr">${nw?chgMark(sp,so):esc(sp)}</bdi><small>${bankBadge(bk)||''}${bk?'بانک '+esc(bk):'بانک نامشخص'}</small></span>`}
-  if(f==='card'){const g=s=>String(s||'').replace(/\D/g,'').replace(/(\d{4})(?=\d)/g,'$1 '),sp=g(v),bk=typeof bankOfCard==='function'?bankOfCard(String(v).replace(/\D/g,'')):'';return `<span class="cgib"><bdi dir="ltr">${nw?chgMark(sp,g(o)):esc(sp)}</bdi>${bk?`<small>${bankBadge(bk)||''}بانک ${esc(bk)}</small>`:''}</span>`}
-  if(f==='amount'){const a=+v||0,b=+o||0,df=a-b;return `<span class="cgam"><b>${fmt(a)}</b><i>تومان</i>${nw&&o!==''&&o!=null&&df?`<em class="${df>0?'up':'dn'}">${fmt(Math.abs(df))} ${df>0?'بیشتر':'کمتر'}</em>`:''}</span>`}
+function chgVal(f,v,o,nw,feed){if(v===''||v==null)return `<i class="cgx">${nw?'پاک شد':'نداشت'}</i>`;
+  if(f==='iban'){const d=chgDig(v),ib='IR'+d,bk=ibanBank(ib),sp=feed&&!/^\d{24}$/.test(d)?ib:ibanSp(ib),so=o?ibanSp('IR'+chgDig(o)):'';return `<span class="cgib"><bdi dir="ltr">${nw||feed?chgMark(sp,so):esc(sp)}</bdi><small>${bankBadge(bk)||''}${bk?'بانک '+esc(bk):'بانک نامشخص'}</small></span>`}
+  if(f==='card'){const g=s=>toEn(String(s||'')).replace(/\D/g,'').replace(/(\d{4})(?=\d)/g,'$1 '),sp=g(v),bk=typeof bankOfCard==='function'?bankOfCard(String(v).replace(/\D/g,'')):'';return `<span class="cgib"><bdi dir="ltr">${nw||feed?chgMark(sp,g(o)):esc(sp)}</bdi>${bk?`<small>${bankBadge(bk)||''}بانک ${esc(bk)}</small>`:''}</span>`}
+  if(f==='amount'){const a=+v||0,b=+o||0,df=a-b;return `<span class="cgam"><b>${fmt(a)}</b><i>تومان</i>${!feed&&nw&&o!==''&&o!=null&&df?`<em class="${df>0?'up':'dn'}">${fmt(Math.abs(df))} ${df>0?'بیشتر':'کمتر'}</em>`:''}</span>`}
   if(/^(phone|nid|hnid)$/.test(f))return `<bdi dir="ltr">${esc(toFa(v))}</bdi>`;return esc(v)}
 const chgEMap=()=>{const M=new Map();for(const e of entries)M.set(String(e.id),e);return M};
 const chgCuOf=e=>{const id=e?mgCu(e):null;return id==null||id===''?null:custs.find(c=>String(c.id)===String(id)&&!c.del)||null};
+// v135.0 خواسته صاحب اپ، تفکیک ویرایش از تقسیم و نمایش اختلاف همان لحظه، مستقل از مانده فعلی
+function chgFieldH(z){
+  const money=z.field==='amount',delta=money&&z.old!==''&&z.new!==''?Number(z.new)-Number(z.old):0;
+  const title=z.sp?'تقسیم بین بانک‌ها':(CHF[z.field]||esc(z.field))+(z.new===''?' حذف شد':z.old===''?' اضافه شد':' تغییر کرد');
+  const digits=/^(iban|card)$/.test(z.field),old=chgDig(z.old),now=chgDig(z.new);
+  const changed=digits&&old&&old.length===now.length?[...old].filter((d,i)=>d!==now[i]).length:0;
+  const diff=delta?`<strong>${ic(delta>0?'arU':'arD')}${z.sp?(delta>0?'برگشت':'جداسازی'):(delta>0?'افزایش':'کاهش')} ${fmt(Math.abs(delta))} تومان</strong>`:changed?`<strong>${toFa(changed)} رقم متفاوت</strong>`:'';
+  const value=n=>`<div class="cgside ${n?'after':'before'}"><span>${n?'بعد':'قبل'}</span><div>${chgVal(z.field,n?z.new:z.old,n?z.old:z.new,n,true)}</div></div>`;
+  return `<section class="cgdiff ${digits?'num':''}"><div class="cgwhat"><b>${ic(z.sp?'split':CHI[z.field]||'edit')}${title}</b>${diff}</div>
+    ${z.sp?'<small>فقط سهم بخش اصلی تغییر کرد. جمع واریزی ثابت ماند.</small>':z.bt?`<small>${z.en?'در واریزی و لیست واریز':'در لیست واریز'}</small>`:''}
+    ${value(0)}${value(1)}</section>`
+}
 /* کارت یک رویداد. o.noEnt = همان صفحه واریزی؛ o.day = روز هم کنار ساعت */
 function chgCard(g,EM,o){o=o||{};const e=EM.get(String(g.eid)),r=e&&e.splitOf!=null?EM.get(String(e.splitOf)):null,c=chgCuOf(r||e),nm=(e&&(fullName(e)||e.name))||g.label||'—',lst=g.L.every(z=>!z.en);
-  const sub=e?[fmt(+e.amount||0)+' تومان',(typeof payLab==='function'&&payLab(PD(e)))||dates(PD(e)).fa,r?'بخشی از واریزی':''].filter(Boolean).join(' · '):'واریزی دیگر نیست (حذف یا ادغام شده)';
-  return `<div class="cge${g.nw?' nw':g.al?' al':''}"><div class="cgeh"><span class="cgea" style="--h:${(String(nm).split('').reduce((s,ch)=>s+ch.charCodeAt(0),0)*37)%360}">${esc(userInit(nm))}</span><span class="tx"><b>${esc(nm)}</b><small>${esc(sub)}</small></span>${g.nw?'<em class="cgnw">تازه</em>':lst?'<em class="cgls">لیست واریز</em>':''}</div>
-  <div class="cgel">${g.L.map(z=>z.sp?chgSpH(z):`<div class="cgf f-${z.field}"><div class="cgfh"><span class="cgfi">${ic(CHI[z.field]||'edit')}</span><b>${CHF[z.field]||esc(z.field)}</b>${z.bt&&z.en?'<small>در واریزی و لیست واریز</small>':z.bt?'<small>در لیست واریز</small>':''}</div>
+  const sub=o.feed?(e?[r?'بخشی از واریزی':'',g.L.some(z=>z.field==='amount')?'':'مبلغ فعلی '+fmt(+e.amount||0)+' تومان'].filter(Boolean).join(' · '):'واریزی حذف یا ادغام شده'):e?[fmt(+e.amount||0)+' تومان',(typeof payLab==='function'&&payLab(PD(e)))||dates(PD(e)).fa,r?'بخشی از واریزی':''].filter(Boolean).join(' · '):'واریزی دیگر نیست (حذف یا ادغام شده)';
+  return `<div class="cge${g.nw?' nw':g.al?' al':''}"><div class="cgeh"><span class="cgea" style="--h:${(String(nm).split('').reduce((s,ch)=>s+ch.charCodeAt(0),0)*37)%360}">${esc(userInit(nm))}</span><span class="tx"><b>${esc(nm)}</b>${sub?`<small>${esc(sub)}</small>`:''}</span>${o.feed?`<time>${ic('clock')}<bdi>${hm(g.ts)}</bdi></time>`:''}${g.nw?'<em class="cgnw">تازه</em>':lst?'<em class="cgls">لیست واریز</em>':''}</div>
+  <div class="cgel">${g.L.map(z=>o.feed?chgFieldH(z):z.sp?chgSpH(z):`<div class="cgf f-${z.field}"><div class="cgfh"><span class="cgfi">${ic(CHI[z.field]||'edit')}</span><b>${CHF[z.field]||esc(z.field)}</b>${z.bt&&z.en?'<small>در واریزی و لیست واریز</small>':z.bt?'<small>در لیست واریز</small>':''}</div>
     <div class="cgfv"><div class="o"><small>قبلی</small><div>${chgVal(z.field,z.old,z.new,0)}</div></div><div class="n"><small>جدید</small><div>${chgVal(z.field,z.new,z.old,1)}</div></div></div></div>`).join('')}</div>
-  <div class="cgef"><span class="cgu"><i>${esc(userInit(g.user||'؟'))}</i><span><b>${esc(g.user||'—')}</b><small>${o.day?esc(chgDay(g.ts))+' · ':''}ساعت <bdi>${hm(g.ts)}</bdi></small></span></span>
+  <div class="cgef"><span class="cgu">${o.feed?`${ic('edit')}ویرایشگر <b>${esc(g.user||'—')}</b>`:`<i>${esc(userInit(g.user||'؟'))}</i><span><b>${esc(g.user||'—')}</b><small>${o.day?esc(chgDay(g.ts))+' · ':''}ساعت <bdi>${hm(g.ts)}</bdi></small></span>`}</span>
     <span class="cgeb">${e&&!o.noEnt?`<button type="button" class="cgbt" data-act="chgEnt" data-id="${esc(String((r||e).id))}">${ic('eye')}<span>واریزی</span></button>`:''}${c&&!o.noCu?`<button type="button" class="cgbt cu" data-act="chgCu" data-id="${c.id}">${ic('user')}<span>${esc(cuName(c))}</span></button>`:''}</span></div></div>`}
 /* ---------- صفحه ---------- */
 async function chgLoad(more){if(CG.ld)return;CG.ld=1;CG.err='';const mn=more&&CG.rows&&CG.rows.length?CG.rows[CG.rows.length-1].n:0;
@@ -81,27 +93,36 @@ async function chgLoad(more){if(CG.ld)return;CG.ld=1;CG.err='';const mn=more&&CG
   CG.ld=0;if(cur==='chg'){const v=$('view'),y=v?v.scrollTop:0;render();if(v&&more)v.scrollTop=y}}
 function chgHit(g,EM){const q=CG.q.trim();if(!q)return true;const qn=nzName(toEn(q)),qd=toEn(q).replace(/\D/g,'');const e=EM.get(String(g.eid)),c=chgCuOf(e);
   if(nzName(g.label+' '+g.user+' '+(e?(e.name||'')+' '+(e.holder||''):'')+' '+(c?cuName(c):'')+' '+g.L.filter(z=>!/^(iban|card|amount|phone|nid)$/.test(z.field)).map(z=>z.old+' '+z.new).join(' ')).includes(qn))return true;return qd.length>=3&&g.L.some(z=>(chgDig(z.old)+' '+chgDig(z.new)).includes(qd))}
-function chgListH(){const EM=chgEMap(),A=chgEvs(CG.rows),F=CHFL[CG.f]||CHFL.all,L=A.filter(g=>F[1](g)&&chgHit(g,EM));
+// v135.0 خواسته صاحب اپ، فیلترهای تاریخچه و شمارش ویرایش‌ها در بازه انتخابی به وقت تهران
+function chgFeedH(){
+  const EM=chgEMap(),A=chgEvs(CG.rows),t=todayISO(),week=new Date(Date.parse(t)-6*864e5).toISOString().slice(0,10);
+  const hits=A.filter(g=>chgHit(g,EM)),D=[['all','همهٔ روزها','clock',()=>true],['today','امروز','cal',g=>chgDy(g.ts)===t],['week','۷ روز اخیر','pickDateOff',g=>chgDy(g.ts)>=week&&chgDy(g.ts)<=t]];
+  const B=hits.filter(D.find(d=>d[0]===CG.period)[3]),L=B.filter((CHFL[CG.f]||CHFL.all)[1]);
+  const icons={all:'list',nw:'bell',ib:'bank',am:'coin',sp:'split',ot:'more'};
+  const btn=(k,l,i,n,period)=>`<button type="button" class="cgcf" data-act="chgF" data-${period?'period':'f'}="${k}" aria-pressed="${(period?CG.period:CG.f)===k}">${ic(i)}<b>${toFa(n)}</b><span>${l}</span></button>`;
+  const datesH=D.map(([k,l,i,f])=>btn(k,l,i,hits.filter(f).length,true)).join('');
+  const cats=Object.entries(CHFL).map(([k,[l,f]])=>btn(k,k==='sp'?'تقسیم بانکی':l,icons[k],B.filter(f).length)).join('');
+  const more=CG.more?`<button type="button" class="cgmore" data-act="chgMore"${CG.ld?' disabled':''}>${ic('clock')}<span>${CG.ld?'در حال دریافت…':'تغییرهای قدیمی‌تر'}</span></button>`:'';
+  return `<div class="cgdates">${datesH}</div><div class="cgc">${cats}</div><div id="cgL">${chgListH(A,L,EM)}${CG.err?`<div class="msg bad">${esc(CG.err)}</div>`:''}${more}</div>`
+}
+function chgListH(A,L,EM){
   if(!A.length)return `<div class="cgn">${ic('check')}<b>هنوز تغییری ثبت نشده</b><small>هر تغییری که بعد از ثبت واریزی روی شبا، کارت، صاحب حساب یا مبلغ زده شود این‌جا می‌آید.</small></div>`;
   if(!L.length)return `<div class="cgn">${ic('search')}<b>چیزی پیدا نشد</b><small>${CG.q?'نام، کاربر یا چند رقم از شبا را بنویسید':'در این دسته تغییری نیست'}</small></div>`;
-  let h='',d0='';for(const g of L){const d=chgDy(g.ts);if(d!==d0){d0=d;h+=`<div class="cgd"><b>${esc(relDay(d))}</b><span>${esc(dates(d).fa)}</span></div>`}h+=chgCard(g,EM)}
-  return h+(CG.more?`<button type="button" class="cgmore" data-act="chgMore"${CG.ld?' disabled':''}>${ic('clock')}<span>${CG.ld?'در حال دریافت…':'تغییرهای قدیمی‌تر'}</span></button>`:'')}
+  const days=new Map();for(const g of L){const d=chgDy(g.ts);if(!days.has(d))days.set(d,[]);days.get(d).push(g)}
+  return [...days].map(([d,list])=>`<div class="cgd">${ic('cal')}<b>${esc(relDay(d))}</b><span>${esc(dates(d).fa)}</span><small>${toFa(list.length)} تغییر</small></div>${list.map(g=>chgCard(g,EM,{feed:true})).join('')}`).join('')
+}
 function vChg(){if(!can('chg'))return '<div class="card empty"><b>دسترسی «تغییرات شبا و مبلغ» برای حساب شما فعال نیست</b></div>';if(PARENT.ent==='chg')PARENT.ent='home';if(PARENT.cust==='chg')PARENT.cust='custs';
-  if(!CG.rows){if(!CG.ld&&!CG.err)setTimeout(()=>chgLoad(),0);return `<div class="cg">${chgHero(null)}${CG.err?`<div class="msg bad">${esc(CG.err)}</div><button type="button" class="cgmore" data-act="chgRe">${ic('refresh')}<span>دوباره</span></button>`:'<div class="cgn ld"><b>در حال دریافت تغییرها…</b></div>'}</div>`}
-  const A=chgEvs(CG.rows);
-  return `<div class="cg">${chgHero(A)}<div class="fsearch cgs">${ic('search')}<input id="cgQ" type="search" placeholder="نام، کاربر یا چند رقم از شبا" value="${esc(CG.q)}" autocomplete="off" enterkeyhint="search"></div>
-    <div class="cgc">${Object.entries(CHFL).map(([k,[t,f]])=>{const n=A.filter(f).length;return k!=='all'&&!n?'':`<button type="button" class="cgcf${CG.f===k?' on':''}${k==='nw'?' nwc':''}" data-act="chgF" data-f="${k}">${t}<em>${toFa(String(n))}</em></button>`}).join('')}</div>
-    <div id="cgL">${chgListH()}</div></div>`}
-function chgHero(A){const t=todayISO();A=A&&A.filter(g=>!g.sp);const n=A?A.filter(g=>g.nw).length:0,td=A?A.filter(g=>chgDy(g.ts)===t).length:0,w=A?A.filter(g=>(Date.now()-(Date.parse(g.ts)||0))<7*864e5).length:0;
-  return `<div class="cgh"><div class="cghi">${ic('clock')}</div><div class="cght"><b>هر تغییر بعد از ثبت واریزی</b><small>شبا، کارت، صاحب حساب، مبلغ و نام — با نام کاربر و ساعت. پاک‌شدنی نیست.</small></div>
-    <div class="cghs"><div class="${n?'g':''}"><b>${A?toFa(String(n)):'…'}</b><small>تازه</small></div><div><b>${A?toFa(String(td)):'…'}</b><small>امروز</small></div><div><b>${A?toFa(String(w)):'…'}</b><small>۷ روز اخیر</small></div></div></div>`}
+  if(!CG.rows){if(!CG.ld&&!CG.err)setTimeout(()=>chgLoad(),0);return `<div class="cg">${CG.err?`<div class="msg bad">${esc(CG.err)}</div><button type="button" class="cgmore" data-act="chgRe">${ic('refresh')}<span>دوباره</span></button>`:'<div class="cgn ld"><b>در حال دریافت تغییرها…</b></div>'}</div>`}
+  return `<div class="cg"><div class="fsearch cgs">${ic('search')}<input id="cgQ" type="search" aria-label="جست‌وجوی تغییرها" placeholder="نام، ویرایشگر، مبلغ، شبا یا کارت" value="${esc(CG.q)}" autocomplete="off" enterkeyhint="search"></div>
+    <div id="cgFeed">${chgFeedH()}</div></div>`}
 const aChg=()=>'';
-function bindChg(){const Q=$('cgQ');if(Q)Q.oninput=()=>{CG.q=Q.value;const L=$('cgL');if(L)L.innerHTML=chgListH()}}
+function chgRefresh(){const L=$('cgFeed');if(L)L.innerHTML=chgFeedH()}
+function bindChg(){const Q=$('cgQ');if(Q)Q.oninput=()=>{CG.q=Q.value;chgRefresh()}}
 ACT.chgOpen=()=>{meRet=null;CG.rows=null;go('chg')};
 ACT.chgRe=()=>{CG.rows=null;CG.err='';render()};
 ACT.chgMore=()=>chgLoad(1);
-ACT.chgF=d=>{CG.f=d.f||'all';const L=$('cgL');document.querySelectorAll('#view .cgcf').forEach(b=>b.classList.toggle('on',b.dataset.f===CG.f));if(L)L.innerHTML=chgListH()};
-ACT.chgSeen=async()=>{const mx=(CG.rows||[]).reduce((m,x)=>Math.max(m,x.n),0);try{await api('/api/changes/seen',{n:mx});CG.seen=Math.max(CG.seen,mx);chgNote(0);if(cur==='chg')render();toast('تغییرها دیده شد ✓')}catch(e){toast(e.message,true)}};
+ACT.chgF=d=>{if(d.period)CG.period=d.period;else CG.f=d.f||'all';chgRefresh()};
+ACT.chgSeen=async()=>{const mx=(CG.rows||[]).reduce((m,x)=>Math.max(m,x.n),0);try{await api('/api/changes/seen',{n:mx});CG.seen=Math.max(CG.seen,mx);if(CG.f==='nw'&&!chgNewN())CG.f='all';chgNote(0);if(cur==='chg')render();toast('تغییرها دیده شد ✓')}catch(e){toast(e.message,true)}};
 ACT.chgEnt=d=>{const f=cur;closeSheet();ACT.openEnt({id:isNaN(+d.id)?d.id:+d.id});if(cur==='ent'&&f==='chg')PARENT.ent='chg'};
 ACT.chgCu=d=>{const f=cur;closeSheet();ACT.cuOpen({id:d.id});if(cur==='cust'&&f==='chg')PARENT.cust='chg'};
 /* ---------- سابقه در صفحه واریزی و حساب مشتری (بارگیری با شناسه‌ها؛ یک دقیقه نگه داشته می‌شود) ---------- */

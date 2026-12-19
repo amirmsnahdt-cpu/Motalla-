@@ -20,7 +20,13 @@ const ckCashOut=()=>CK&&CK.m==='cash'&&CK.cd?CK.cd==='o':ckOut();
 const ckDevOut=()=>{const m=CK&&CK.m||'';return m==='cash'?ckCashOut():/^xq:/.test(m)?!(ckXv(m.slice(3))>0):m==='pos'?false:ckOut()};
 function ckTone(){const m=CK&&CK.m||'',a=+CK.amount||0;if(/^xq:/.test(m)){const v=ckXv(m.slice(3));return Math.abs(Math.abs(v)-a)<1e-6?'z':v>0?'b':'r'}
   const o=ckDevOut(),R=ckRest(),af=o?R+a:R-a;return Math.abs(af)<1?'z':o?'r':'b'}
-function ckToneP(){const D=$('posD');if(!D||!CK||D.classList.contains('wz'))return;D.classList.toggle('dvz',ckTone()==='z');D.classList.toggle('dvo',ckDevOut())}
+// v135.0 خواسته صاحب اپ، اندازه مبلغ حواله با تعداد ارقام هماهنگ شود
+function ckTransferSize(){
+  const A=$('ckA');if(A&&A.closest('#posD')&&CK&&(CK.m==='cust'||CK.m==='dep')){
+    const v=A.value;A.style.setProperty('--ckUnits',Math.max(1,(v.replace(/,/g,'').length*.61+(v.match(/,/g)||[]).length*.31)).toFixed(2))
+  }
+}
+function ckToneP(){ckTransferSize();const D=$('posD');if(!D||!CK||D.classList.contains('wz'))return;D.classList.toggle('dvz',ckTone()==='z');D.classList.toggle('dvo',ckDevOut())}
 const ckCdH=()=>{const o=ckCashOut();return `<span class="ptdir" role="group" aria-label="جهت نقدی"><button type="button" class="${o?'':'on'}" data-act="ckCd" data-v="i" aria-pressed="${!o}">دریافت</button><button type="button" class="o${o?' on':''}" data-act="ckCd" data-v="o" aria-pressed="${o}">پرداخت</button></span>`};
 /* v91.7 (خواسته صاحب اپ: «کارتخوان و بقیه روش‌های تسویه با آیکون‌های انیمیشنی که با دیدنش آدم بفهمد برای چه کاری است»):
    هر روش یک نقاشی کوچک متحرک دارد (SVG درون‌خطی، حرکت با CSS): کارت که در کارتخوان می‌رود، سکه که به بانک می‌رود یا از آن بیرون می‌آید،
@@ -227,7 +233,7 @@ function ckDev(lf){const m=CK.m,pos=m==='pos',bk=pos||m==='hav',pp=m==='dep'||m=
   const list=!lst?'':bk?ckPosList():`<div class="ptm-sq">${ic('search')}<input id="ckQ" value="${esc(CK.q||'')}" placeholder="نام، بانک، شبا، کارت، مبلغ یا روز…" autocomplete="off" enterkeyhint="search"></div><div class="ptm-bl" id="ckL">${CK.lzN?ckList():'<div class="ptm-lz"><i></i><i></i><i></i></div>'}</div>`;
   const ent=CK.lastM!==m;CK.lastM=m;const ibf=pp&&!!CK.sel&&typeof ckIbfOn==='function'&&ckIbfOn();
   const xq=/^xq:/.test(m),XU=xq?((XA[m.slice(3)]||{}).u||'عدد'):'';const st=xq?(ckXv(m.slice(3))>0?'دریافت از مشتری':'تحویل به مشتری'):pos?'خرید':m==='hav'?(out?'حواله از بانک':'حواله به بانک'):m==='cash'?(ckCashOut()?'پرداخت نقدی':'دریافت نقدی'):(out?'حواله به حساب':'حواله از مشتری');
-  return `<div class="ptm${ent?' ent':''}${pos?'':' lt'}${CK.kt&&tn?' ktn':''}${lst?' pbl':''}${CK.noan?' noan':''}${tn?' wtn':''}${pp&&!CK.sel?' nopap':''}${ckOkrH()?' wok':''}${ibf?' ibf':''}${ckDevOut()?' dvo':''}${ckTone()==='z'?' dvz':''}" id="posD" style="--bk:${z?bkClr(z):pos?'#334155':'var(--blu)'}">
+  return `<div class="ptm${ent?' ent':''}${pos?'':' lt'}${CK.kt&&tn?' ktn':''}${lst?' pbl':''}${CK.noan?' noan':''}${tn?' wtn':''}${pp?' transfer':''}${pp&&!CK.sel?' nopap':''}${ckOkrH()?' wok':''}${ibf?' ibf':''}${ckDevOut()?' dvo':''}${ckTone()==='z'?' dvz':''}" id="posD" style="--bk:${z?bkClr(z):pos?'#334155':'var(--blu)'}">
   ${pp&&!CK.sel?'':`<div class="ptm-pap${K.length?' has':''}">${tn}${ckPhIn()}${ckOkrH()}</div>`}
   <div class="ptm-top"><span class="ptm-slot"></span><span class="ptm-led"></span></div>
   <div class="ptm-body">${bk&&z?shopBankLine(z,hd,true):hd}${pp&&CK.sel&&!ibf?ckSelIbH():''}
@@ -407,7 +413,7 @@ function ckRead(){const g=id=>{const e=$(id);return e?e.value:undefined};if($('c
 document.addEventListener('keydown',e=>{if(!CK||!CK.m)return;const A=$('ckA');if(!A||!A.readOnly||!A.isConnected||$('ov').classList.contains('hide'))return;const t=e.target;if(t&&t.tagName==='INPUT'&&t!==A)return;const d=toEn(e.key);
   if(/^\d$/.test(d)){e.preventDefault();ACT.ckK({k:d})}else if(e.key==='Backspace'){e.preventDefault();ACT.ckK({k:'bs'})}else if(e.key==='Enter'){e.preventDefault();ACT.ckK({k:'ok'})}});
 function ckLz(){const L=$('ckL');if(!L||!L.querySelector('.ptm-lz'))return;requestAnimationFrame(()=>setTimeout(()=>{const L2=$('ckL');if(!L2||!L2.querySelector('.ptm-lz')||!CK)return;CK.lzN=1;L2.innerHTML=ckList();CK.lzN=0},0))}
-function ckBind(f){phPaint($('sheet'));ckLz();{const BQ=$('ckBQ');if(BQ){BQ.oninput=()=>{CK.sq=BQ.value;const L=$('posLr');if(L){L.innerHTML=ckPosRows();phPaint(L)}};BQ.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();const f=document.querySelector('#posLr .ptm-br');if(f)f.click()}}}}$('sheet').querySelectorAll('.ckphb').forEach(l=>{l.onclick=()=>{ckRead();GAL={k:'row',ck:1}}});const A0=$('ckA');if(A0&&A0.readOnly){A0.onfocus=()=>A0.blur()}const A=A0&&A0.readOnly?null:A0,Q=$('ckQ'),W=$('ckW'),Y=$('ckY');const PS=$('ckS');if(PS)PS.oninput=()=>{CK.sq=PS.value;const P=$('ckPl');if(P)P.innerHTML=ckPick()};
+function ckBind(f){ckTransferSize();phPaint($('sheet'));ckLz();{const BQ=$('ckBQ');if(BQ){BQ.oninput=()=>{CK.sq=BQ.value;const L=$('posLr');if(L){L.innerHTML=ckPosRows();phPaint(L)}};BQ.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();const f=document.querySelector('#posLr .ptm-br');if(f)f.click()}}}}$('sheet').querySelectorAll('.ckphb').forEach(l=>{l.onclick=()=>{ckRead();GAL={k:'row',ck:1}}});const A0=$('ckA');if(A0&&A0.readOnly){A0.onfocus=()=>A0.blur()}const A=A0&&A0.readOnly?null:A0,Q=$('ckQ'),W=$('ckW'),Y=$('ckY');const PS=$('ckS');if(PS)PS.oninput=()=>{CK.sq=PS.value;const P=$('ckPl');if(P)P.innerHTML=ckPick()};
   if(A){selOnFocus(A);A.oninput=()=>{const v=num(A.value);A.value=v?v.toLocaleString('en-US'):''};A.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();ACT.ckAdd()}}}
   if(Q){Q.oninput=()=>{CK.q=Q.value;clearTimeout(Q._t);Q._t=setTimeout(()=>{const L=$('ckL');if(L){L.innerHTML=ckList();const u=L.firstElementChild;if(u)u.classList.add('noan')}},100)};const L=$('ckL');if(L)L.onpointerdown=e=>{if(e.target.closest('.stsr'))e.preventDefault()}}
   const GR=$('ckR'),GV=$('ckV'),nv=v=>v?Number(v).toLocaleString('en-US'):'',gx=who=>{const C=ckGxC(),el=$('ckX');if(GR&&who!=='r')GR.value=nv(C.pg);if(GV&&who!=='v')GV.value=nv(C.amount);if(el)el.innerHTML=ckGxRes()};

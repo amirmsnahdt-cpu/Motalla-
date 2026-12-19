@@ -647,9 +647,20 @@ try {
       sv.xr[0].fs=-1;if(!svMoneyError())throw Error('negative fee');
     }finally{custs.splice(custs.indexOf(c),1);sv=keep;SCN=scan}
   });
+  // v135.0 خواسته صاحب اپ، جستجوی عکس ابتدا فقط انتخاب عکس دارد و فیلترها با یک لمس باز می‌شوند.
+  if(!STYLES)await page.evaluate(()=>{
+    const saved=PHS;
+    try{
+      PHS={f:'a',w:''};
+      const root=document.createElement('div');root.innerHTML=phsHTML();
+      if(!root.querySelector('[data-phs]')||root.querySelector('#phsW'))throw Error('photo picker');
+      Object.assign(PHS,{expand:true,busy:true,qd:{},n:4,m:12});root.innerHTML=phsHTML();
+      if(!root.querySelector('#phsW')||!root.querySelector('.phsimg.scan')||root.querySelector('progress')?.value!==4)throw Error('photo search progress')
+    }finally{PHS=saved}
+  });
   // v130.3 مبلغِ فروش پولی با عبور از وزن گرد شده تغییر نکند.
   if(!STYLES)await page.evaluate(()=>{
-    const keep=sv,{c,t}=invSample('ab'),iban='IR'+String(98-Number(BigInt('0120000000000000000000182700')%97n)).padStart(2,'0')+'0120000000000000000000';
+    const keep=sv,savedCK=CK,{c,t}=invSample('ab'),iban='IR'+String(98-Number(BigInt('0120000000000000000000182700')%97n)).padStart(2,'0')+'0120000000000000000000';
     const e={id:'iban133',iban,name:'نمونه',amount:1200000};
     entries.push(e);
     try{
@@ -678,13 +689,28 @@ try {
       t.pays=[p];
       if(invDestination(p)!==iban||!invDoc(c,t,{S:{wdi:1}}).includes(iban.replace(/(.{4})(?=.)/g,'$1 ')))throw Error('missing transfer IBAN '+iban);
       if(invDoc(c,t,{S:{wdi:0}}).includes('شبای مقصد'))throw Error('hidden IBAN');
+      // v135.0 خواسته صاحب اپ، نام و شماره کامل حواله و جدایی مبلغ از تقسیم بانکی
+      const parse=html=>new DOMParser().parseFromString(html,'text/html');
+      e.holder='دارنده حساب آزمایشی با نام خانوادگی بلند و چندبخشی';
+      p.tn='1234567890123456';p.pat=ns();
+      const receipt=parse(invDoc(c,t,{S:{wdi:1,tn:1,paper:'a5'}})),row=receipt.querySelector('.r.hav');
+      if(!row||!row.querySelector('.havOwner')?.textContent.includes(e.holder)||row.querySelector('.havMeta .wib')?.textContent.replace(/\s/g,'')!==iban||!row.querySelector('.havTime'))throw Error('transfer metadata');
+      CK={m:'dep',sel:{k:'dep',id:e.id}};
+      const ac=parse(ckIbRow({d:iban.slice(2)},'')),num=ac.querySelector('.ibvn');
+      if(num.dataset.cp!==iban||num.querySelector('.ckDigits').textContent.replace(/\s/g,'')!==iban)throw Error('copy account digits');
+      const ch=(field,old,v,alert=1)=>({field,old,new:v,doc:e.id,user:'آزمایش',ts:p.pat,n:10,alert});
+      const audit=chgEvs([ch('iban',iban,iban.slice(0,-1)+'8'),ch('amount','2500000','1000000')],0);
+      const html=parse(chgCard(audit[0],chgEMap(),{feed:true}));
+      if(audit.length!==1||html.querySelectorAll('.cgside').length!==4||html.querySelector('.after .cgib u')?.textContent!=='8'||!html.body.textContent.includes('کاهش '+fmt(1500000)))throw Error('before and after');
+      const split=chgEvs([ch('amount','2500000','1000000',0)],0)[0];
+      if(!CHFL.sp[1](split)||CHFL.am[1](split)||!chgFieldH(split.L[0]).includes('جمع واریزی ثابت ماند'))throw Error('split or edit');
       const part={id:'part133',splitOf:e.id,iban};entries.push(part);
       try{
         e.iban='IR000';memoClear();
         if(invDestination({m:'wd',entId:e.id,wk:'wd'+part.id})!==iban)throw Error('wrong split destination');
       }finally{entries.pop();memoClear()}
       e.iban='IR000';if(invDestination(p))throw Error('invalid IBAN');
-    }finally{sv=keep;entries.splice(entries.indexOf(e),1)}
+    }finally{CK=savedCK;sv=keep;entries.splice(entries.indexOf(e),1)}
   });
   if (!STYLES) await page.evaluate(async()=>{
     const keep=sv,read=rcvOne;
