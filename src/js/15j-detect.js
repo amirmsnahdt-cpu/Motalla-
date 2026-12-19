@@ -76,7 +76,7 @@ function dkHTML(){const a=sv.qa,D=a.d&&(DKA().find(z=>z[0]===a.d)||DK.find(z=>z[
   /* v108.0: ثبت با عکس و خواندن بارکد از خود سند */const tl=`<button type="button" class="dkx2" data-act="scOpen" aria-label="ثبت با عکس">${ic('cam')}</button>${dkBk()||dkIO()?'':`<button type="button" class="dkx2" data-act="bcCam" aria-label="خواندن بارکد">${ic('bcd')}</button>`}`;
   if(!D)return h+`<div class="dkf dkbox${dkBk()||dkIO()?'':' dkHome'}${a.q||dkOpen?' open':''}"><div class="fsearch sm">${ic('search')}<input id="qK" readonly value="${esc(a.q||'')}" placeholder="${dkBk()?'تشخیص: واریز یا برداشت':dkIO()?'تشخیص: ورود یا خروج':'تشخیص: فروش، خرید، بارکد…'}" autocomplete="off" enterkeyhint="next">${tl}</div><div id="qKs">${dkList()}</div></div>`;
   /* v61.7: بالای نوار می‌نویسد چه عملیاتی است (بیرون از فیلد)، خود نوار فقط جستجوی کالا */
-  dkOpen=false;return h+`<div class="dkf dkbox open">${stHead(D,'',0)}<div class="fsearch sm">${ic('search')}<input id="qK" readonly value="${esc(a.q||'')}" placeholder="${a.d==='sell'?'چه می‌فروشید؟ آبشده، النگو، نیم سکه، دلار…':a.d==='buy'?'چه می‌خرید؟ متفرقه، آبشده، سکه، دلار…':a.d==='swap'?'متفرقه، آبشده، سکه، دلار…':dkBk()?(a.d==='out'?'نقدی، چک، حواله، کسر…':'نقدی، چک، حواله، اضافه…'):'حواله، نقد، آبشده، سکه…'}" autocomplete="off" enterkeyhint="next"></div><div id="qKs">${dkList()}</div></div>`}
+  dkOpen=false;return h+`<div class="dkf dkbox open">${stHead(D,'',0)}${a.d==='sell'?saleStockBtn(a):''}<div class="fsearch sm">${ic('search')}<input id="qK" readonly value="${esc(a.q||'')}" placeholder="${a.d==='sell'?'چه می‌فروشید؟ آبشده، النگو، نیم سکه، دلار…':a.d==='buy'?'چه می‌خرید؟ متفرقه، آبشده، سکه، دلار…':a.d==='swap'?'متفرقه، آبشده، سکه، دلار…':dkBk()?(a.d==='out'?'نقدی، چک، حواله، کسر…':'نقدی، چک، حواله، اضافه…'):'حواله، نقد، آبشده، سکه…'}" autocomplete="off" enterkeyhint="next"></div><div id="qKs">${dkList()}</div></div>`}
 /* v128.0 خواسته صاحب اپ: جستجو روی همه نام‌ها، ساخت ردیف‌های سنگین فقط نزدیک دید */ let dkBatchId=0;
 function dkGoodsRows(rows){
   const size=10,render=i=>rows.slice(i,i+size).map(make=>make()).join('');
@@ -215,7 +215,7 @@ ACT.dkF=d=>{qaRead();const a=sv.qa,D=a.d,[ty,v]=String(d.id).split(':');a.q='';a
   if(ty==='j'){pyStart(pyNew('adj',{dir:D==='out'?'out':'in',fl:1}));return}
   if(ty==='b'){pyStart(pyNew('bkx',{k:v,dir:D==='out'?'out':'in',fl:1}));return}
   if(ty==='m'){if(v==='cust'&&!svCu()){toast('اول مشتری سند را انتخاب کنید',true);return}pyStart(pyNew(v,{dir:D,fl:1}));return}
-  if(ty==='a'){xrStart(xrNew(T,v,{fl:'one',fd:D,...X}));return}
+  if(ty==='a'){xrStart(xrNew(T,String(d.id).slice(2),{fl:'one',fd:D,...X}));return}
   if(ty==='g'){
     // v131.0 خواسته صاحب اپ: مبلغ و اجرت کالای قبلی به آبشده منتقل نشود.
     if(v==='abs'){if(D==='sell'){qaNewCharges(a);a.k='آبشده';a.ab=1;a.sh=1;a.ay=750;a.pp=PROFIT_AB;a.mz='';a.mzk='';a.lab='';a.ang='';a.i=null;svKeep();qaRe('qW');return}

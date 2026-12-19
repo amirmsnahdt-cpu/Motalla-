@@ -39,6 +39,7 @@ function bkCloudSheet(c,setup=false){
         <input id="bkNewName" dir="auto" maxlength="255" placeholder="مثلاً پشتیبان مطلا" autocomplete="off" enterkeyhint="done">
         ${bkDbAct('new','x','انصراف')}</div><small>با تأیید، این پوشه ساخته و انتخاب می‌شود.</small></div>
       <div class="dbxList" id="bkFolders" aria-label="پوشه‌های دراپ‌باکس"></div>
+      ${!c.path?`<button type="button" class="dbxQuick" data-act="bkDb" data-do="suggest" hidden>${ic('bkFolder')}<span>انتخاب پوشهٔ پیشنهادی<bdi dir="ltr">/Motalla/Backups</bdi></span>${ic('chev')}</button>`:''}
       <label class="bkdSwitch">${ic('clock')}<span>ذخیرهٔ خودکار هر شب<small>نسخهٔ بدون عکس · ساعت ۳ بامداد تهران</small></span>
         <input type="checkbox" role="switch" id="bkNight" ${c.nightly?'checked':''}></label>`;
   }else if(setup){
@@ -63,6 +64,7 @@ function bkCloudSheet(c,setup=false){
       h+=`<div class="dbxTools">${c.automatic&&!c.denied?`<button data-act="bkDb" data-do="finish">${ic('refresh')} بررسی اتصال</button>`:''}
         <button data-act="bkDb" data-do="cancel">${ic('undo')} شروع دوباره</button>
         ${c.editable?bkDbAct('setup','gear','تنظیمات اتصال مطلا'):''}</div>`;
+      if(c.hasKey&&c.automatic&&!c.ready)h+='<button type="button" class="dbxCopy" data-act="bkDb" data-do="manual">ورود با کد دراپ‌باکس</button>';
     }else if(c.hasKey){
       h+=`<button class="btn bkgo" data-act="bkDb" data-do="start">${ic('bkCloud')} اتصال به دراپ‌باکس</button>`;
     }else{
@@ -112,6 +114,8 @@ function bkDbList(dir,res,more){
     el.replaceChildren();el.dataset.path=dir;
     const parts=dir.split('/').filter(Boolean),label=parts.pop()||'دراپ‌باکس';
     crumbs.innerHTML=`${parts.length?`<small><bdi dir="ltr">${bkPathView('/'+parts.join('/'))}</bdi></small>`:''}<bdi>${esc(label)}</bdi>`;
+    const quick=panel.querySelector('.dbxQuick');
+    if(quick)quick.hidden=dir!=='/';
     panel.querySelector('[data-do=up]').disabled=dir==='/';
     panel.querySelector('[data-do=new]').disabled=false;
     panel.querySelector('[data-do=save]').disabled=false;
@@ -126,7 +130,8 @@ function bkDbList(dir,res,more){
 }
 ACT.bkDb=async d=>{
   if(!isAdmin()||bkDbBusy||bkBusy||!BK?.dropbox)return;
-  const panel=$('bkDestSheet'),msg=$('bkCloudMsg'),el=$('bkFolders'),action=d.do,c=BK.dropbox;
+  const quick=d.do==='suggest',manual=d.do==='manual';
+  const panel=$('bkDestSheet'),msg=$('bkCloudMsg'),el=$('bkFolders'),action=quick?'save':manual?'start':d.do,c=BK.dropbox;
   if(!panel||!msg)return;
   const path=el?.dataset.path||'/', parent=path.slice(0,path.lastIndexOf('/'))||'/';
   const newBox=$('bkNewBox'),newName=$('bkNewName');
@@ -135,6 +140,8 @@ ACT.bkDb=async d=>{
   if(action==='ask'){$('bkUnlink').hidden=!$('bkUnlink').hidden;return}
   if(action==='new'){
     newBox.hidden=!newBox.hidden;el.hidden=!newBox.hidden;
+    const suggest=panel.querySelector('.dbxQuick');
+    if(suggest)suggest.hidden=path!=='/'||!newBox.hidden;
     save.innerHTML=ic('check')+(newBox.hidden?' انتخاب':' ساخت');
     if(!newBox.hidden){newName.value='';newName.focus()}
     return;
@@ -146,9 +153,10 @@ ACT.bkDb=async d=>{
   const dir=action==='up'?parent:action==='more'?path:d.path||'/';
   const create=action==='save'&&!newBox.hidden;
   if(create&&(!newName.value.trim()||/[\\/]/.test(newName.value))){msg.textContent='نام یک پوشه را وارد کن.';newName.focus();return}
-  if(action==='save'&&!el.dataset.path)return;
+  if(action==='save'&&!quick&&!el.dataset.path)return;
   const body=browse?{path:dir,cursor:action==='more'?el.dataset.cursor:null}:
-    action==='start'?{appKey:$('bkKey')?.value.trim(),automatic:true}:
+    quick?{path:'/Motalla/Backups',nightly:$('bkNight').checked}:
+    action==='start'?{appKey:$('bkKey')?.value.trim(),automatic:!manual}:
     action==='connect'?{code:$('bkCode').value.trim()}:
     action==='save'?{path:create?(path==='/'?'':path)+'/'+newName.value.trim():path,existing:!create,nightly:$('bkNight').checked}:{};
   const session=TOKEN,visible=()=>panel===$('bkDestSheet')&&session===TOKEN&&isAdmin()&&cur==='backups';
@@ -181,6 +189,8 @@ ACT.bkDb=async d=>{
     if(visible()){
       msg.textContent=e.message;
       if(browse){
+        const suggest=panel.querySelector('.dbxQuick');
+        if(suggest&&!el.dataset.path)suggest.hidden=false;
         msg.insertAdjacentHTML('beforeend',`<button data-act="bkDb" data-do="browse" data-path="${esc(dir)}">${ic('refresh')} تلاش دوباره</button>${dir!=='/'?' <button data-act="bkDb" data-do="root">پوشهٔ اصلی</button>':''}`);
       }
     }

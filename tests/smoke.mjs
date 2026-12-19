@@ -500,6 +500,29 @@ try {
       if(myTradeAllowed()||myTradeActions().includes('data-act="myTrade"'))throw Error('hidden trade report');
     }finally{custs.splice(start);ME=me;followDay='';memoClear()}
   });
+  // v134.1 خواسته صاحب اپ، فقط ماندهٔ مثبت در فروش، بدون احتساب دوبارهٔ سند در حال ویرایش
+  if(!STYLES)await page.evaluate(()=>{
+    const keep=sv, prior=custs;
+    const c={id:'stock134',name:'آزمایشی',grp:'مشتری',txs:[{id:101,type:'inv',at:ns(),items:[],
+      xr:[{a:'نیم',t:'buy',q:5},{a:'نیم',t:'sell',q:1},{a:'ربع',t:'out',q:2},{a:'USD',t:'in',q:30},
+        {a:'gold',t:'buy',w:11,cat:'حلقهٔ نمونه'},{a:'gold',t:'sell',w:11,cat:'حلقهٔ نمونه'},
+        {a:'gold',t:'sell',w:4,pul:true,cat:'قلک'}]}]};
+    const cfg={sys:'cfg',id:'cfg134',ghide:['پنهان'],gstk:{'پنهان':{w:2},'النگو':{w:12,n:4},'جعبه نمونه':{n:2}},gk:{'جعبه نمونه':'سایر'}};
+    try {
+      custs=[cfg,c];memoClear();
+      sv=svBlank(c.id);sv.qa={...qaBlank(),d:'sell'};
+      const value=k=>saleStockList().find(r=>r.k===k)?.v;
+      if(value('نیم')!==4||value('USD')!==30||value('النگو')!==12||value('جعبه نمونه')!==2||value('ربع')||value('پنهان')||value('حلقهٔ نمونه')||value('قلک'))throw Error('available stock');
+      sv.xr=[{a:'نیم',t:'sell',q:4}];sv.items=[{k:'النگو',w:2.4,cnt:1}];
+      if(value('نیم')||value('النگو')!==9.6)throw Error('pending sales');
+      sv.qa.x={...sv.xr[0],i:0};
+      if(value('نیم')!==4)throw Error('pending row edit');
+      sv.qa=qaBlank();sv.edit={tx:101};sv.items=[];sv.xr=c.txs[0].xr.slice();
+      if(value('نیم')!==4||value('USD')!==30)throw Error('current invoice counted twice');
+      sv.xr.splice(1,1);
+      if(value('نیم')!==5)throw Error('undo in draft');
+    } finally {sv=keep;custs=prior;memoClear()}
+  });
   // v131.0 خواسته صاحب اپ: فی و اجرت دستی، مالیات و مانده پس از ذخیره و باز کردن سند
   if(!STYLES)await page.evaluate(()=>{
     const keep=sv,scan=SCN,c={id:'fee131',name:'آزمایشی',grp:'مشتری',txs:[]},cat='دستبند';

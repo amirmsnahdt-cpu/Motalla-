@@ -35,31 +35,61 @@ function contentHash(bytes) {
   for (let i = 0; i < bytes.length; i += block) blocks.update(hash(bytes.subarray(i, i + block)));
   return blocks.digest('hex');
 }
+// v134.1 خواسته صاحب اپ، تفکیک خطای مجوز و مسیر. متن دریافتی ممکن است محرمانه باشد.
 async function request(url, headers, body, allowMissing = false) {
-  const r = await fetch(url, { method: 'POST', headers, body, redirect: 'error', signal: AbortSignal.timeout(Buffer.isBuffer(body) ? 120000 : 20000) });
-  const result = await r.json().catch(() => null);
+  const stage = url.endsWith('/oauth2/token') ? (body.get('grant_type') === 'refresh_token' ? 'تمدید دسترسی' : 'ورود') :
+    url.endsWith('/files/create_folder_v2') ? 'ساخت پوشه' : url.endsWith('/files/get_metadata') ? 'بررسی مسیر' :
+    url.includes('/files/list_folder') ? 'دریافت پوشه‌ها' : url.endsWith('/files/upload') ? 'ارسال پشتیبان' : 'بررسی حساب';
+  let r, raw;
+  try {
+    r = await fetch(url, { method: 'POST', headers, body, redirect: 'error', signal: AbortSignal.timeout(Buffer.isBuffer(body) ? 120000 : 20000) });
+    raw = await r.text();
+  } catch {
+    throw issue('ارتباط سرور با دراپ‌باکس هنگام ' + stage + ' قطع شد. دوباره تلاش کنید.',502);
+  }
+  let result;
+  try { result = JSON.parse(raw); } catch { /* پاسخ‌های متنی خطای ۴۰۰ */ }
   if (r.ok && (result || url.endsWith('/auth/token/revoke'))) return result;
-  const detail = String(result?.error_summary || result?.error || '');
-  if (allowMissing && r.status === 409 && detail.startsWith('path/not_found')) return null;
-  if (detail.includes('missing_scope')) throw issue('مجوزهای برنامه را در پنل دراپ‌باکس فعال و دوباره وصل کنید.', 409);
-  if (r.status === 401 || detail === 'invalid_grant') throw issue(loginAgain, 409);
+  const detail = raw.toLowerCase();
+  if (allowMissing && r.status === 409 && (detail.includes('path/not_found') || result?.error?.path?.['.tag']==='not_found')) return null;
+  if (/missing_scope|required scope|permission for this endpoint|does not have.*scope/.test(detail)) {
+    const scope=scopes.split(' ').find(s=>detail.includes(s)) ||
+      (url.includes('create_folder')||url.includes('upload')?'files.content.write':url.includes('/files/')?'files.metadata.read':'');
+    throw issue('در بخش Permissions دراپ‌باکس مجوز '+(scope||'برنامه')+' را فعال و Submit کنید. سپس دوباره وصل شوید.',409);
+  }
+  if (detail.includes('invalid_client')) throw issue('شناسهٔ برنامهٔ دراپ‌باکس معتبر نیست. App key را بررسی کنید.',409);
+  if (r.status === 401 || detail.includes('invalid_grant')) throw issue(loginAgain, 409);
+  if (detail.includes('malformed_path')) throw issue('نام یا مسیر پوشه معتبر نیست. پوشهٔ دیگری انتخاب کنید.',400);
+  if (detail.includes('path/conflict')) {
+    const e=issue('این نام در دراپ‌باکس وجود دارد. فهرست را تازه کنید یا نام دیگری بدهید.',409);
+    e.folderConflict=detail.includes('path/conflict/folder') || result?.error?.path?.conflict?.['.tag']==='folder';
+    throw e;
+  }
   if (r.status === 403 || detail.includes('scope')) throw issue('دسترسی لازم در دراپ‌باکس فعال نیست. مجوزهای برنامه را بررسی کنید.', 409);
   if (r.status === 507 || detail.includes('insufficient_space')) throw issue('فضای دراپ‌باکس کافی نیست.', 409);
   if (r.status === 409) throw issue('پوشه در دسترس نیست یا اجازهٔ نوشتن ندارید. مسیر را بررسی کنید.', 409);
   if (r.status === 429) throw issue('دراپ‌باکس موقتاً شلوغ است. کمی بعد تلاش کنید.', 429);
-  throw issue('دراپ‌باکس درخواست را نپذیرفت. اتصال و تنظیمات را بررسی کنید.', 502);
+  throw issue('خطا هنگام '+stage+' در دراپ‌باکس (HTTP '+r.status+'). '+(r.status>=500?'کمی بعد تلاش کنید.':'مجوز اتصال را بررسی کنید.'), 502);
 }
 const token = params => request(api + '/oauth2/token', { 'Content-Type': 'application/x-www-form-urlencoded' }, new URLSearchParams(params));
 const rpc = (access, method, params) => request(api + '/2/' + method, { Authorization: 'Bearer ' + access,
   'Content-Type': 'application/json' }, JSON.stringify(params), method === 'files/get_metadata');
+// v134.1 خواسته صاحب اپ، ساخت مسیر پیشنهادی از ریشه به ترتیب، حتی اگر پوشهٔ بالایی هنوز نیست.
 async function ensureFolder(access, dest) {
   if (!dest) return '';
-  let info = await rpc(access, 'files/get_metadata', { path: dest });
-  if (!info) {
-    await ensureFolder(access, dest.slice(0, dest.lastIndexOf('/')));
-    info = (await rpc(access, 'files/create_folder_v2', { path: dest, autorename: false })).metadata;
+  let current='',info;
+  for (const part of dest.slice(1).split('/')) {
+    current+='/'+part;
+    try {
+      info=(await rpc(access,'files/create_folder_v2',{path:current,autorename:false})).metadata;
+    } catch (e) {
+      if (!e.folderConflict) throw e;
+      info=await rpc(access,'files/get_metadata',{path:current});
+      if (info?.['.tag'] !== 'folder') throw issue('این مسیر پوشه نیست.');
+    }
+    // create_folder_v2 فقط FolderMetadata می‌دهد و برچسب نوع الزامی ندارد.
+    if (!info?.id || (info['.tag'] && info['.tag']!=='folder')) throw issue('ساخت پوشه تأیید نشد.',502);
   }
-  if (info?.['.tag'] !== 'folder' || !info.id) throw issue('این مسیر پوشه نیست.');
   return info.id;
 }
 async function upload(access, dest, bytes) {
@@ -142,20 +172,31 @@ module.exports = function createDropbox({ db, dir, snapshot, appKey = process.en
     const code=p.state?p.code:input;
     if (typeof code !== 'string'||!code.trim()) throw issue('ابتدا مجوز دراپ‌باکس را تأیید کنید.');
     const t = await token({ grant_type: 'authorization_code', client_id: p.client, code_verifier: p.verifier, code: code.trim(), ...(p.state?{redirect_uri:callback}:{}) })
-      .catch(e => { if (e.status === 409) throw issue('کد معتبر نیست یا منقضی شده. مجوز تازه بگیرید.'); throw e; });
+      .catch(e => { if (e.message===loginAgain) throw issue('کد معتبر نیست یا منقضی شده. مجوز تازه بگیرید.'); throw e; });
     if (!t.refresh_token || !t.access_token) throw issue('دراپ‌باکس مجوز ذخیرهٔ دائمی نداد.');
     const me = await rpc(t.access_token, 'users/get_current_account', null);
     if (!me.email || me.email_verified === false) throw issue('ابتدا ایمیل حساب دراپ‌باکس را تأیید کنید.');
     if(!permitted.get(id)||current(id,session)!==p||read(id)||
       !db.prepare('SELECT 1 FROM sessions WHERE token=? AND user_id=? AND expires_at>?').get(session,id,new Date().toISOString()))
       throw issue('نشست تغییر کرده است. دوباره وارد مطلا شوید.',409);
-    save(id, { client: p.client, email: me.email, secret: encrypt(id, t.refresh_token), revision: nonce(), path: null, nightly: false });
+    const config={ client: p.client, email: me.email, secret: encrypt(id, t.refresh_token), revision: nonce(), path: null, nightly: false };
+    save(id, config);
+    remember(id,config,t);
     if(p.state&&!appKey.trim())set.run(keyName(id),p.client);
     pending.delete(id);
   }
-  async function access(id, c) {
+  // v134.1 مجوز کوتاه‌مدت فقط در حافظه برای مرور و ساخت پوشه، وابسته به اتصال همین مدیر.
+  const temporary = new Map();
+  function remember(id,c,t) {
+    const ttl = Math.min(+t.expires_in || 0, 14400) - 90;
+    if (ttl>0) temporary.set(id,{ secret:c.secret, value:t.access_token, until:Date.now()+1000*ttl });
+  }
+  async function access(id, c, reuse = false) {
+    const active=temporary.get(id);
+    if (reuse && active?.secret===c.secret && active.until>Date.now()) return active.value;
     const t = await token({ grant_type: 'refresh_token', client_id: c.client, refresh_token: decrypt(id, c.secret) });
     if (!t.access_token) throw issue(loginAgain, 409);
+    if (reuse) remember(id,c,t);
     return t.access_token;
   }
   async function sendBackup(id, c, day) {
@@ -195,21 +236,23 @@ module.exports = function createDropbox({ db, dir, snapshot, appKey = process.en
     } else {
       if (body.revision !== c.revision) throw issue('تنظیمات تغییر کرده است. صفحهٔ پشتیبان را دوباره باز کنید.', 409);
       if (action === 'disconnect') {
+        if(!appKey.trim()&&c.client)set.run(keyName(id),c.client);
         del.run(key(id)); pending.delete(id);
         // حتی اگر شبکه قطع باشد، دسترسی روی این سرور همان لحظه حذف می‌شود.
         try {
-          const a = await access(id, c);
+          const a = await access(id, c, true);
           await rpc(a, 'auth/token/revoke', null);
         } catch { return { ...state(id, session), revokeFailed: true }; }
+        finally { temporary.delete(id); }
       } else if (action === 'folders') {
-        const a = await access(id, c);
+        const a = await access(id, c, true);
         const r = body.cursor ? await rpc(a, 'files/list_folder/continue', { cursor: body.cursor })
           : await rpc(a, 'files/list_folder', { path: folder(body.path), limit: 250 });
         return { folders: r.entries.filter(f => f['.tag'] === 'folder').map(f => f.path_display), more: r.has_more ? r.cursor : null };
       } else if (action === 'save') {
         const dest = folder(body.path);
         // v134.0 انتخاب از فهرست، پوشهٔ حذف‌شده را بی‌خبر دوباره نمی‌سازد.
-        const a=await access(id,c);
+        const a=await access(id,c,true);
         let folderId='';
         if(body.existing && dest) {
           const info=await rpc(a,'files/get_metadata',{path:dest});
@@ -217,7 +260,6 @@ module.exports = function createDropbox({ db, dir, snapshot, appKey = process.en
           folderId=info.id;
         } else if (body.existing === false) {
           if (!dest) throw issue('نام پوشه را وارد کنید.');
-          if (await rpc(a,'files/get_metadata',{path:dest})) throw issue('این نام وجود دارد. از فهرست انتخاب کنید یا نام تازه‌ای بنویسید.',409);
           const created=await rpc(a,'files/create_folder_v2',{path:dest,autorename:false});
           folderId=created?.metadata?.id;
           if (!folderId) throw issue('ساخت پوشه تأیید نشد.',502);
@@ -239,7 +281,7 @@ module.exports = function createDropbox({ db, dir, snapshot, appKey = process.en
     if (busy.has(id)) return send(res, 409, { error: 'یک عملیات دراپ‌باکس در جریان است. کمی بعد تلاش کنید.' });
     busy.add(id);
     try { return send(res, 200, await perform(id, session, body)); }
-    catch (e) { return send(res, e instanceof DropboxError ? e.status : 502, { error: safeError(e) }); }
+    catch (e) { temporary.delete(id); return send(res, e instanceof DropboxError ? e.status : 502, { error: safeError(e) }); }
     finally { busy.delete(id); }
   }
   const tehran = date => new Date(date.getTime() + 3.5 * 3600e3).toISOString();

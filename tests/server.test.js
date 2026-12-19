@@ -273,6 +273,35 @@ test('مسیر پشتیبان بدون عکس در دراپ‌باکس و ذخی
 });
 
 
+// v134.1 خواسته صاحب اپ، اتصال قدیمی، مسیر پیشنهادی و خطاهای واقعی متن ساده
+test('دراپ‌باکس با اتصال قبلی، ساخت مسیر تو در تو و تشخیص مجوز بدون افشای جزئیات', async t => {
+  const fake = require('./dropbox-fake')();
+  t.after(() => fake.restore());
+  const post = body => api('/api/backup/dropbox', { token: admin, method: 'POST', body });
+  await post({action:'start', appKey:'exampleKey'});
+  const c=(await post({action:'connect',code:'synthetic-code'})).j;
+  const save = revision => post({action:'save',revision,path:'/Motalla/Backups',nightly:true});
+  const first=(await save(c.revision)).j;
+  assert.ok(first.nightly && fake.folders.has('/Motalla') && fake.folders.has(first.path));
+  assert.equal(fake.refreshes||0,0);
+  const id=fake.folders.get(first.path);
+  const second=(await save(first.revision)).j;
+  assert.equal(second.path,first.path);
+  assert.equal(fake.folders.get(second.path),id);
+  fake.createError='Your app does not have permission for this endpoint. Required scope files.content.write. synthetic-private-value';
+  const denied=await save(second.revision);
+  assert.equal(denied.status,409);
+  assert.match(denied.j.error,/files\.content\.write/);
+  assert.doesNotMatch(denied.j.error,/synthetic-private-value/);
+  fake.createError='synthetic-internal-error';
+  const error=await save(second.revision);
+  assert.match(error.j.error,/ساخت پوشه/);
+  assert.doesNotMatch(error.j.error,/synthetic-/);
+  assert.equal((await post({action:'upload',revision:second.revision})).status,200);
+  assert.ok(fake.saved[0].path.startsWith(first.path+'/'));
+  assert.equal((await post({action:'disconnect',revision:second.revision})).j.hasKey,true);
+});
+
 // v134.0 خواسته صاحب اپ، اتصال مستقیم از مرورگر فقط برای همان نشست مدیر
 test('بازگشت از دراپ‌باکس، انتخاب پوشه و اتصال دوباره بدون ورود شناسه', async t => {
   const fake = require('./dropbox-fake')();

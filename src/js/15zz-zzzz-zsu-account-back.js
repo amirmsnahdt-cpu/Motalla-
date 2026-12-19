@@ -98,7 +98,7 @@ function cuLayerBack(exit=false){
 function cuBrowserBack(e){
   if(cuPopTo!==null){const expected=cuPopTo;cuPopTo=null;if(e.state?.n===expected)return true}
   const s=$('sheet'),layer=$('cntp')&&CUNT||!$('ov').classList.contains('hide')&&(
-    s.querySelector('.gaHead,.cntsh,.wdw,.cibw2,.cuf2,.cufs,#bkDestSheet')||s.querySelector('.calg')&&cal.o?.onBack);
+    s.querySelector('.gaHead,.cntsh,.wdw,.cibw2,.cuf2,.cufs,#bkDestSheet,#ssPanel')||s.querySelector('.calg')&&cal.o?.onBack);
   if(layer){
     // این پنجره‌ها جای صفحه را نگرفته‌اند. پلهٔ صفحه را پیش از بستن پنجره برگردان.
     const state=cuHistoryState();

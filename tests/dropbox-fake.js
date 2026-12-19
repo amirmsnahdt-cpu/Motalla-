@@ -16,10 +16,11 @@ module.exports = function fakeDropbox() {
         mock.redirect = body.get('redirect_uri');
         mock.client = body.get('client_id');
         mock.challenge = digest(body.get('code_verifier')).toString('base64url');
-        return ok({ access_token: 'synthetic-access', refresh_token: 'synthetic-refresh' });
+        return ok({ access_token: 'synthetic-access', refresh_token: 'synthetic-refresh', expires_in:14400 });
       }
       if (!mock.expired && body.get('grant_type') === 'refresh_token' && body.get('refresh_token') === 'synthetic-refresh') {
-        return ok({ access_token: 'synthetic-access' });
+        mock.refreshes=(mock.refreshes||0)+1;
+        return ok({ access_token: 'synthetic-access', expires_in:14400 });
       }
       return Response.json({ error: 'invalid_grant' }, { status: 400 });
     }
@@ -38,8 +39,13 @@ module.exports = function fakeDropbox() {
       case '/2/files/get_metadata':
         return folders.has(input.path) ? ok(metadata(input.path)) : Response.json({ error_summary: 'path/not_found/...' }, { status: 409 });
       case '/2/files/create_folder_v2':
-        folders.set(input.path, 'id:' + folders.size);
-        return ok({ metadata: metadata(input.path) });
+        // v134.1 ساخت پوشهٔ دراپ‌باکس نوع ثابت دارد و روی نام تکراری خطا می‌دهد.
+        if (mock.createError) return new Response(mock.createError, {status:400});
+        if (folders.has(input.path)) return Response.json({ error_summary:'path/conflict/folder/...' },{status:409});
+        if (input.path.lastIndexOf('/')>0 && !folders.has(input.path.slice(0,input.path.lastIndexOf('/'))))
+          return Response.json({ error_summary:'path/not_found/...' },{status:409});
+        folders.set(input.path, 'id:created-' + folders.size);
+        return ok({ metadata: { id:folders.get(input.path), path_display:input.path } });
       case '/2/files/list_folder': return ok({ entries: [...folders.keys()].filter(p => p.slice(0, p.lastIndexOf('/')) === input.path).map(metadata)
         .concat([{ '.tag': 'file', path_display: '/hidden-file' }]), has_more: false });
       case '/2/auth/token/revoke': mock.revoked = true; return ok(null);
