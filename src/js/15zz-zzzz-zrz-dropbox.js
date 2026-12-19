@@ -7,7 +7,7 @@ const bkCloudTime=ts=>`${relDay(isoOfTs(ts))} · <bdi>${hm(ts)}</bdi>`;
 function bkDestH(c,at){
   const active=!!c.path;
   const local=BK?.dir?.name;
-  const path=active?`<bdi dir="ltr">${bkPathView(c.path)}</bdi>`:c.connected?'انتخاب پوشه':c.url?'تکمیل اتصال':local?`این دستگاه · <bdi>${esc(local)}</bdi>`:'اتصال به دراپ‌باکس';
+  const path=active?(c.path==='/'?'پوشهٔ اصلی':`<bdi dir="ltr">${bkPathView(c.path)}</bdi>`):c.connected?'انتخاب پوشه':c.url?'ادامهٔ اتصال به دراپ‌باکس':local?`این دستگاه · <bdi>${esc(local)}</bdi>`:'اتصال به دراپ‌باکس';
   return `<div class="bk9f b bkdCard">
     <div class="bkFast"><div><b>پشتیبان بدون عکس</b><small>همهٔ حساب‌ها، سندها و اطلاعات</small>
     ${!active&&at?`<small>آخرین دانلود ${bkCloudTime(at)}</small>`:''}</div>
@@ -17,91 +17,176 @@ function bkDestH(c,at){
     ${c.error?`<div class="bkdNote err" role="alert">${esc(c.error)}</div>`:c.last?`<div class="bkdNote">${ic('check')} آخرین ذخیرهٔ ابری ${bkCloudTime(c.last.at)} · ${fsz(c.last.size)}</div>`:''}
     </div>`}
 const bkDbCall=(action,body={})=>api('/api/backup/dropbox',{action,revision:BK?.dropbox?.revision,...body});
-let bkDbBusy=false;
-function bkCloudSheet(c){
-  const home='https://www.dropbox.com/developers/apps/create';
+// v134.0 خواسته صاحب اپ، مجوز در مرورگر خود کاربر و انتخاب پوشه از درون پشتیبان‌ها
+IC.bkNewDir='<path d="M3 18V6a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z M12 11v6 M9 14h6"/>';
+let bkDbBusy=false,bkDbTimer;
+const bkDbAct=(op,icon,label,extra='')=>`<button type="button" data-act="bkDb" data-do="${op}" aria-label="${esc(label)}" title="${esc(label)}" ${extra}>${ic(icon)}</button>`;
+const bkDbLink=(url,label)=>`<a class="btn bkgo" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${ic('open')} ${label}</a>`;
+const bkDbConsole='https://www.dropbox.com/developers/apps';
+const bkDbSetupLink=label=>`<div class="dbxOpen">${bkDbLink(bkDbConsole,label)}${bkDbAct('copyLink','copy','کپی لینک پنل دراپ‌باکس')}</div>`;
+function bkCloudSheet(c,setup=false){
+  clearTimeout(bkDbTimer);
+  const cta=c.connected?`<button class="btn bkgo" data-act="bkDb" data-do="save" disabled>${ic('check')} انتخاب</button>`:'';
+  const back=setup?bkDbAct('back','back','برگشت'):'';
+  const title=c.connected?'انتخاب پوشه':setup?'راه‌اندازی مطلا':'مسیر ذخیره‌سازی';
   let h='';
   if(c.connected){
-    h=`<div class="bkdAccount">${ic('bkCloud')}<bdi dir="ltr">${esc(c.email)}</bdi></div>
-      <label for="bkPath">پوشهٔ دراپ‌باکس</label>
-      <div class="bkdInput"><input dir="ltr" id="bkPath" maxlength="1500" autocomplete="off" spellcheck="false" autocapitalize="off" placeholder="/Motalla/Backups" value="${esc(c.path||'/Motalla/Backups')}">
-      <button data-act="bkDb" data-do="browse" aria-label="انتخاب پوشه">${ic('bkFolder')}</button></div>
-      <small>پوشه را انتخاب کنید یا مسیر را بنویسید. پوشهٔ تازه هنگام ثبت مسیر ساخته می‌شود.</small>
-      <div id="bkFolders" hidden></div>
-      <label class="bkdSwitch">${ic('clock')}<span>ذخیرهٔ خودکار هر شب<small>حدود ساعت ۳ بامداد به وقت تهران</small></span>
-        <input type="checkbox" role="switch" id="bkNight" ${c.nightly?'checked':''}></label>
-      <div class="bkdWarn" id="bkCloudMsg" role="alert"></div>
-      <button class="btn bkgo" data-act="bkDb" data-do="save">${ic('check')} ثبت مسیر</button>
-      <button class="bkdUnlink" data-act="bkDb" data-do="ask">قطع اتصال دراپ‌باکس</button>`;
-  }else if(c.url){
-    h=`<div class="bkdLead">مجوز دسترسی را در دراپ‌باکس تأیید کنید. کدی را که نمایش می‌دهد اینجا وارد کنید.</div>
-      <a class="btn bkgo" href="${esc(c.url)}" target="_blank" rel="noopener noreferrer">${ic('open')} ورود به دراپ‌باکس</a>
-      <label for="bkCode">کد تأیید دراپ‌باکس</label><div class="bkdInput"><input type="password" dir="ltr" id="bkCode" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="1024"></div>
-      <div class="bkdWarn" id="bkCloudMsg" role="alert"></div>
-      <button class="btn sec" data-act="bkDb" data-do="connect">${ic('check')} تأیید و انتخاب پوشه</button>
-      <button class="bkdUnlink" data-act="bkDb" data-do="cancel">شروع دوباره</button>`;
+    h=`<div class="dbxWho">${ic('bkCloud')}<bdi dir="ltr">${esc(c.email)}</bdi>${bkDbAct('ask','gear','مدیریت اتصال')}</div>
+      <div id="bkUnlink" hidden><span>فایل‌های قبلی در دراپ‌باکس می‌مانند.</span><button data-act="bkDb" data-do="disconnect">قطع اتصال</button></div>
+      <div class="dbxBar">${bkDbAct('up','back','پوشهٔ بالاتر','disabled')}<div id="bkCrumbs">دراپ‌باکس</div>
+      ${bkDbAct('new','bkNewDir','پوشهٔ تازه','disabled')}</div>
+      <div id="bkNewBox" hidden><label for="bkNewName">نام پوشهٔ تازه</label><div class="bkdInput">
+        <input id="bkNewName" dir="auto" maxlength="255" placeholder="مثلاً پشتیبان مطلا" autocomplete="off" enterkeyhint="done">
+        ${bkDbAct('new','x','انصراف')}</div><small>با تأیید، این پوشه ساخته و انتخاب می‌شود.</small></div>
+      <div class="dbxList" id="bkFolders" aria-label="پوشه‌های دراپ‌باکس"></div>
+      <label class="bkdSwitch">${ic('clock')}<span>ذخیرهٔ خودکار هر شب<small>نسخهٔ بدون عکس · ساعت ۳ بامداد تهران</small></span>
+        <input type="checkbox" role="switch" id="bkNight" ${c.nightly?'checked':''}></label>`;
+  }else if(setup){
+    h=`<p>فقط برای راه‌اندازی اولیهٔ مطلا</p>
+      ${bkDbSetupLink('پنل برنامه‌های دراپ‌باکس')}
+      <label for="bkKey">شناسهٔ عمومی برنامه (App key)</label>
+      <div class="bkdInput"><input dir="ltr" id="bkKey" maxlength="80" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+      <button class="dbxCopy" data-act="bkDb" data-do="copy">${ic('copy')} کپی نشانی بازگشت مطلا</button>
+      <details><summary>تنظیمات اتصال</summary><p>نشانی بازگشت را در Redirect URIs ثبت کنید. مجوزهای لازم</p>
+      <bdi dir="ltr">account_info.read · files.metadata.read · files.content.write</bdi></details>
+      <button class="btn bkgo" data-act="bkDb" data-do="start">${ic('check')} ادامه</button>`;
   }else{
-    h=`<div class="bkdAccount">${ic('bkCloud')} دراپ‌باکس</div>
-      <div class="bkdLead">پوشه را یک‌بار انتخاب کنید تا هر بار نسخهٔ بدون عکس در همان مسیر ذخیره شود.</div>
-      ${c.hasKey?'':`<label for="bkKey">کلید عمومی برنامه در دراپ‌باکس</label>
-      <div class="bkdInput"><input dir="ltr" id="bkKey" maxlength="80" placeholder="App key" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
-      <details><summary>کلید را از کجا بگیرم؟</summary>
-      <ol><li>در <a href="${home}" target="_blank" rel="noopener noreferrer">پنل دراپ‌باکس ${ic('open')}</a> یک برنامه با <bdi>Scoped access</bdi> و <bdi>App folder</bdi> بسازید.</li>
-      <li>در <bdi>Permissions</bdi> گزینه‌های <bdi>account_info.read</bdi>، <bdi>files.metadata.read</bdi> و <bdi>files.content.write</bdi> را فعال کنید و <bdi>Submit</bdi> را بزنید.</li>
-      <li>از <bdi>Settings</bdi> فقط <bdi>App key</bdi> برنامهٔ خودتان را اینجا بچسبانید. مسیر از پوشهٔ برنامه در <bdi>Apps</bdi> شروع می‌شود.</li></ol></details>`}
-      <div class="bkdWarn" id="bkCloudMsg" role="alert"></div>
-      <button class="btn bkgo" data-act="bkDb" data-do="start">${ic('bkCloud')} اتصال به دراپ‌باکس</button>`;
+    h=`<div class="dbxIntro"><i>${ic('bkCloud')}</i><div><b>دراپ‌باکس</b><small>یک بار پوشه را انتخاب کن تا پشتیبان‌های بدون عکس در همان پوشه ذخیره شوند.</small></div></div>`;
+    if(c.url){
+      if(c.denied)h+='<p>مجوز داده نشد. برای اتصال دوباره تلاش کن.</p>';
+      else if(c.ready)h+='<p>در حال اتصال…</p>';
+      else{
+        h+=bkDbLink(c.url,'ورود به دراپ‌باکس');
+        if(!c.automatic)h+=`<label for="bkCode">کد تأیید دراپ‌باکس</label><div class="bkdInput"><input type="password" dir="ltr" id="bkCode" autocomplete="off" maxlength="1024"></div>
+          <button class="btn sec" data-act="bkDb" data-do="connect">${ic('check')} ادامه</button>`;
+      }
+      h+=`<div class="dbxTools">${c.automatic&&!c.denied?`<button data-act="bkDb" data-do="finish">${ic('refresh')} بررسی اتصال</button>`:''}
+        <button data-act="bkDb" data-do="cancel">${ic('undo')} شروع دوباره</button>
+        ${c.editable?bkDbAct('setup','gear','تنظیمات اتصال مطلا'):''}</div>`;
+    }else if(c.hasKey){
+      h+=`<button class="btn bkgo" data-act="bkDb" data-do="start">${ic('bkCloud')} اتصال به دراپ‌باکس</button>`;
+    }else{
+      h+=bkDbSetupLink('راه‌اندازی در دراپ‌باکس');
+      h+=`<button class="dbxCopy" data-act="bkDb" data-do="setup">${ic('gear')} تنظیمات اتصال مطلا</button>`;
+    }
   }
-  sheet(`<div id="bkDestSheet" class="bkdSheet"><div class="sh-h"><b>مسیر ذخیره‌سازی</b><button class="x" data-act="close" aria-label="بستن">${ic('x')}</button></div>${h}${!c.url?bkDirH():''}</div>`);
+  sheet(`<div id="bkDestSheet" class="bkdSheet dbx"><div class="sh-h">${back}<b>${title}</b>${cta}<button class="x" data-act="close" aria-label="بستن">${ic('x')}</button></div>
+    ${h}<div class="bkdWarn" id="bkCloudMsg" role="status"></div>${!setup?bkDirH():''}</div>`);
   $('sheet').scrollTop=0;
-  if($('bkPath'))$('bkPath').oninput=()=>{$('bkFolders').hidden=true};
+  if(c.connected){
+    $('bkNewName').oninput=()=>{$('bkCloudMsg').textContent=''};
+    $('bkNewName').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();ACT.bkDb({do:'save'})}};
+    return ACT.bkDb({do:'browse',path:c.path||'/'});
+  }
+  if(setup)return;
+  if(!c.url&&c.hasKey)return ACT.bkDb({do:'start'});
+  if(c.url&&c.automatic&&!c.denied){
+    const link=$('bkDestSheet').querySelector('a');
+    if(link)link.addEventListener('click',()=>bkDbWatch(1200));
+    if(c.ready)bkDbWatch(50);
+  }
 }
 ACT.bkDest=()=>{if(isAdmin()&&BK?.dropbox&&!bkBusy&&!bkDbBusy)bkCloudSheet(BK.dropbox)};
+function bkDbBack(){
+  const action=$('bkKey')?'back':$('bkUnlink')&&!$('bkUnlink').hidden?'ask':
+    $('bkNewBox')&&!$('bkNewBox').hidden?'new':$('bkFolders')?.dataset.path?.length>1?'up':'';
+  if(!action)return false;
+  ACT.bkDb({do:action});
+  return true;
+}
+function bkDbWatch(ms){
+  clearTimeout(bkDbTimer);
+  const panel=$('bkDestSheet');
+  if(!panel||!panel.querySelector('[data-do=finish]')||!BK?.dropbox?.automatic||BK.dropbox.denied||!BK.dropbox.url)return;
+  bkDbTimer=setTimeout(()=>{
+    if(panel!==$('bkDestSheet')||document.hidden||cur!=='backups')return;
+    if(bkDbBusy)return bkDbWatch(1500);
+    ACT.bkDb({do:'finish',silent:true});
+  },ms);
+}
+window.addEventListener('focus',()=>bkDbWatch(300));
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)bkDbWatch(300)});
 function bkDbList(dir,res,more){
-  const el=$('bkFolders');el.hidden=false;
-  const parent=dir.slice(0,dir.lastIndexOf('/'))||'/';
-  const b=(action,icon,label,value)=>`<button data-act="bkDb" data-do="${action}" data-path="${esc(value)}">${ic(icon)}<bdi>${esc(label)}</bdi></button>`;
-  if(!more)el.innerHTML=`<div>${dir!=='/'?b('browse','back','پوشهٔ بالاتر',parent):''}${b('pick','check','انتخاب همین پوشه',dir)}</div><bdi dir="ltr">${bkPathView(dir)}</bdi>`;
-  el.querySelector('[data-do="more"]')?.remove();
-  el.insertAdjacentHTML('beforeend',res.folders.map(p=>b('browse','bkFolder',p.split('/').pop(),p)).join('')+
-    (res.more?b('more','plus','پوشه‌های بیشتر',dir):''));
+  const el=$('bkFolders'),panel=$('bkDestSheet'),crumbs=$('bkCrumbs');
+  if(!more){
+    el.replaceChildren();el.dataset.path=dir;
+    const parts=dir.split('/').filter(Boolean),label=parts.pop()||'دراپ‌باکس';
+    crumbs.innerHTML=`${parts.length?`<small><bdi dir="ltr">${bkPathView('/'+parts.join('/'))}</bdi></small>`:''}<bdi>${esc(label)}</bdi>`;
+    panel.querySelector('[data-do=up]').disabled=dir==='/';
+    panel.querySelector('[data-do=new]').disabled=false;
+    panel.querySelector('[data-do=save]').disabled=false;
+    el.scrollTop=0;
+  }
+  el.querySelector('[data-do=more]')?.remove();
+  el.insertAdjacentHTML('beforeend',res.folders.map(p=>`<button data-act="bkDb" data-do="browse" data-path="${esc(p)}">
+    ${ic('bkFolder')}<bdi>${esc(p.split('/').pop())}</bdi>${BK.dropbox.path===p?ic('check'):''}${ic('chev')}</button>`).join(''));
   el.dataset.cursor=res.more||'';
-  if(!more){el.scrollTop=0;el.scrollIntoView({block:'nearest'})}
+  if(res.more)el.insertAdjacentHTML('beforeend',`<button data-act="bkDb" data-do="more">${ic('plus')} پوشه‌های بیشتر</button>`);
+  if(!el.children.length)el.innerHTML=`<p>${ic('bkFolder')}زیرپوشه‌ای نیست</p>`;
 }
 ACT.bkDb=async d=>{
   if(!isAdmin()||bkDbBusy||bkBusy||!BK?.dropbox)return;
-  const panel=$('bkDestSheet'),msg=$('bkCloudMsg'),action=d.do;if(!panel||!msg)return;
-  const ask=panel.querySelector('[data-do="ask"]');if(ask)ask.hidden=false;
-  if(action==='browse'&&!d.path&&!$('bkFolders').hidden){$('bkFolders').hidden=true;return}
-  if(action==='save'&&!$('bkFolders').hidden){msg.textContent='اول پوشه را با تیک انتخاب کنید.';return}
-  if(action==='pick'){$('bkPath').value=d.path;$('bkFolders').hidden=true;msg.textContent='';return}
-  if(action==='ask'){
-    msg.innerHTML=`<span>اتصال و ذخیرهٔ شبانه قطع می‌شود. فایل‌های قبلی در دراپ‌باکس می‌مانند.</span><button class="btn red" data-act="bkDb" data-do="disconnect">قطع اتصال</button>`;
-    ask.hidden=true;msg.scrollIntoView({block:'nearest'});return;
+  const panel=$('bkDestSheet'),msg=$('bkCloudMsg'),el=$('bkFolders'),action=d.do,c=BK.dropbox;
+  if(!panel||!msg)return;
+  const path=el?.dataset.path||'/', parent=path.slice(0,path.lastIndexOf('/'))||'/';
+  const newBox=$('bkNewBox'),newName=$('bkNewName');
+  const save=panel.querySelector('[data-do=save]');
+  msg.textContent='';
+  if(action==='ask'){$('bkUnlink').hidden=!$('bkUnlink').hidden;return}
+  if(action==='new'){
+    newBox.hidden=!newBox.hidden;el.hidden=!newBox.hidden;
+    save.innerHTML=ic('check')+(newBox.hidden?' انتخاب':' ساخت');
+    if(!newBox.hidden){newName.value='';newName.focus()}
+    return;
   }
-  const browse=action==='browse'||action==='more',dir=d.path||'/';
-  const body=browse?{path:dir,cursor:action==='more'?$('bkFolders').dataset.cursor:null}:
-    action==='start'?{appKey:$('bkKey')?.value.trim()}:
+  if(action==='setup'||action==='back')return bkCloudSheet(c,action==='setup');
+  if(action==='copy')return copyText(c.callback);
+  if(action==='copyLink')return copyText(bkDbConsole);
+  const browse=['browse','more','up','root'].includes(action);
+  const dir=action==='up'?parent:action==='more'?path:d.path||'/';
+  const create=action==='save'&&!newBox.hidden;
+  if(create&&(!newName.value.trim()||/[\\/]/.test(newName.value))){msg.textContent='نام یک پوشه را وارد کن.';newName.focus();return}
+  if(action==='save'&&!el.dataset.path)return;
+  const body=browse?{path:dir,cursor:action==='more'?el.dataset.cursor:null}:
+    action==='start'?{appKey:$('bkKey')?.value.trim(),automatic:true}:
     action==='connect'?{code:$('bkCode').value.trim()}:
-    action==='save'?{path:$('bkPath').value.trim(),nightly:$('bkNight').checked}:{};
-  const uid=ME.id;
-  bkDbBusy=true;panel.setAttribute('aria-busy','true');msg.textContent='در حال بررسی…';
+    action==='save'?{path:create?(path==='/'?'':path)+'/'+newName.value.trim():path,existing:!create,nightly:$('bkNight').checked}:{};
+  const session=TOKEN,visible=()=>panel===$('bkDestSheet')&&session===TOKEN&&isAdmin()&&cur==='backups';
+  bkDbBusy=true;
+  if(!d.silent){panel.setAttribute('aria-busy','true');msg.textContent=browse?'در حال دریافت پوشه‌ها…':'در حال بررسی…'}
   try{
     const res=await bkDbCall(browse?'folders':action,body);
-    if(!isAdmin()||ME.id!==uid)return;
-    const visible=panel===$('bkDestSheet')&&!$('ov').classList.contains('hide');
-    if(browse){if(visible){msg.textContent='';bkDbList(dir,res,action==='more')}return}
-    if(BK)BK.dropbox=res;
-    if(visible){
+    if(!BK||session!==TOKEN||!isAdmin())return;
+    if(visible())msg.textContent='';
+    if(browse){
+      if(visible()){
+        if(!newBox.hidden){newBox.hidden=true;el.hidden=false;save.innerHTML=ic('check')+' انتخاب'}
+        bkDbList(dir,res,action==='more');
+      }
+      return;
+    }
+    BK.dropbox=res;
+    if(action==='finish'&&!res.connected&&!res.denied){
+      if(visible()){if(!d.silent)msg.textContent='هنوز مجوزی دریافت نشده است.';bkDbWatch(2600)}
+      return;
+    }
+    bkDbBusy=false;
+    if(visible()){
       if(action==='save'||action==='disconnect'){
         closeSheet();
-        toast(res.revokeFailed?'اتصال محلی قطع شد. مجوز را از پنل دراپ‌باکس هم حذف کنید.':action==='save'?'مسیر ذخیره شد':'اتصال قطع شد',!!res.revokeFailed);
-      }else bkCloudSheet(res);
+        toast(res.revokeFailed?'اتصال محلی قطع شد. مجوز را از پنل دراپ‌باکس هم حذف کنید.':action==='save'?'پوشهٔ پشتیبان ذخیره شد':'اتصال قطع شد',!!res.revokeFailed);
+      }else queueMicrotask(()=>{if(visible())bkCloudSheet(res)});
     }
-    if(cur==='backups')bkIdle();
-  }catch(e){msg.textContent=e.message;const btn=panel.querySelector('[data-do="ask"]');if(btn)btn.hidden=false}
-  finally{bkDbBusy=false;panel.removeAttribute('aria-busy')}
+  }catch(e){
+    if(visible()){
+      msg.textContent=e.message;
+      if(browse){
+        msg.insertAdjacentHTML('beforeend',`<button data-act="bkDb" data-do="browse" data-path="${esc(dir)}">${ic('refresh')} تلاش دوباره</button>${dir!=='/'?' <button data-act="bkDb" data-do="root">پوشهٔ اصلی</button>':''}`);
+      }
+    }
+  }finally{bkDbBusy=false;panel.removeAttribute('aria-busy');if(!browse&&session===TOKEN&&cur==='backups'&&BK?.dropbox!==c&&(action!=='finish'||BK.dropbox.connected))bkIdle()}
 };
+
 ACT.bkCloud=async()=>{
   if(!isAdmin()||!BK?.dropbox?.path||bkBusy||bkDbBusy)return;
   const uid=ME.id,revision=BK.dropbox.revision;

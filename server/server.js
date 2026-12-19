@@ -1031,6 +1031,16 @@ async function handle(req, res) {
   if (p === '/share-in' && req.method === 'POST') { req.resume(); res.writeHead(303, { Location: '/index.html' }); res.end(); return; }
   if (!p.startsWith('/api/')) { if (req.method === 'GET' && serveStatic(req, res, p)) return; res.writeHead(404, { 'Content-Type': 'text/plain' }); res.end('not found'); return; }
 
+  // v134.0 خواسته صاحب اپ، بازگشت از مرورگر خارجی بدون انتقال نشست مدیر به آن.
+  if(req.method==='GET' && p===cloudBackup.callbackPath)return cloudBackup.returned(url,res);
+  if(req.method==='GET' && p==='/api/backup/dropbox/done'){
+    res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','Referrer-Policy':'no-referrer'});
+    return res.end('<!doctype html><html dir="rtl" lang="fa"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>بازگشت به مطلا</title><style>body{font:16px/2 system-ui;text-align:center;padding:15vh 16px;color:#16213a}img{border-radius:20px}h1{font-size:21px}</style><img src="/icon-192.png" width="72" alt=""><h1>به مطلا برگردید</h1><p>این پنجره را ببندید و در بخش پشتیبان‌ها ادامه دهید.</p><script src="/api/backup/dropbox/close.js"></script></html>');
+  }
+  if(req.method==='GET' && p==='/api/backup/dropbox/close.js'){
+    res.writeHead(200,{'Content-Type':'application/javascript','Cache-Control':'no-store'});
+    return res.end('if (location.pathname==="/api/backup/dropbox/done") window.close();');
+  }
   if (p === '/api/status' && req.method === 'GET') return send(res, 200, { ok: true, setup: q.userCount.get().n === 0, app: APP_VER, v: APP_V, apkKey: apkKey(), apkV: apkVer() });
 
   if (p === '/api/setup' && req.method === 'POST') {

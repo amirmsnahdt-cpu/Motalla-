@@ -273,6 +273,60 @@ test('مسیر پشتیبان بدون عکس در دراپ‌باکس و ذخی
 });
 
 
+// v134.0 خواسته صاحب اپ، اتصال مستقیم از مرورگر فقط برای همان نشست مدیر
+test('بازگشت از دراپ‌باکس، انتخاب پوشه و اتصال دوباره بدون ورود شناسه', async t => {
+  const fake = require('./dropbox-fake')();
+  t.after(() => fake.restore());
+  const post = (body, token = admin) => api('/api/backup/dropbox', { token, method: 'POST', body });
+  const other = (await api('/api/login', { body: { username: 'boss', password: 'secret123' }, method: 'POST' })).j.token;
+  const start = async () => {
+    const r = (await post({ action: 'start', automatic: true, appKey: 'exampleKey' })).j;
+    const q = new URL(r.url).searchParams;
+    assert.ok(r.automatic && q.get('state'));
+    assert.equal(q.get('redirect_uri'), 'https://talayemotalla.ir/api/backup/dropbox/return');
+    return q;
+  };
+  const callback = (state, response = 'code=synthetic-code') => fetch(base +
+    '/api/backup/dropbox/return?state=' + state + '&' + response, { redirect: 'manual' });
+  const denied = (await start()).get('state');
+  assert.equal((await callback('invalid')).status, 400);
+  assert.equal((await callback(denied, 'error=access_denied')).status, 303);
+  assert.equal((await callback(denied)).status, 400);
+  assert.equal((await post({ action: 'finish' })).j.denied, true);
+  const canceled = (await start()).get('state');
+  await post({ action: 'cancel' });
+  assert.equal((await callback(canceled)).status, 400);
+  const q = await start(), state = q.get('state');
+  assert.equal((await post({ action: 'finish' })).j.connected, false);
+  assert.equal((await post({ action: 'connect', code: 'synthetic-code' })).status, 400);
+  assert.equal((await post({ action: 'cancel' }, other)).j.url, '');
+  const ret = await callback(state);
+  assert.equal(ret.status, 303);
+  assert.equal(ret.headers.get('location'), '/api/backup/dropbox/done');
+  assert.equal(ret.headers.get('cache-control'), 'no-store');
+  assert.equal(ret.headers.get('referrer-policy'), 'no-referrer');
+  assert.equal((await callback(state)).status, 400);
+  assert.equal((await post({ action: 'finish' }, staff)).status, 403);
+  assert.equal((await post({ action: 'finish' }, other)).status, 409);
+  const c = (await post({ action: 'finish' })).j;
+  assert.ok(c.connected && !c.nightly && !c.path);
+  assert.equal(fake.redirect, q.get('redirect_uri'));
+  assert.equal(fake.challenge, q.get('code_challenge'));
+  assert.equal(fake.client, q.get('client_id'));
+  assert.ok(!JSON.stringify(c).includes('synthetic-'));
+  const save = (path, existing) => post({ action: 'save', revision: c.revision, path, existing });
+  assert.equal((await save('/حذف شده', true)).status, 409);
+  assert.ok(!fake.folders.has('/حذف شده'));
+  assert.equal((await save('/آرشیو', false)).status, 409);
+  const chosen = (await save('/گزارش‌ها/اسناد', true)).j;
+  assert.equal(chosen.path, '/گزارش‌ها/اسناد');
+  assert.equal(fake.saved.length, 0);
+  assert.ok((await post({ action: 'disconnect', revision: chosen.revision })).j.hasKey);
+  const reconnect = (await post({ action: 'start', automatic: true })).j;
+  assert.equal(new URL(reconnect.url).searchParams.get('client_id'), fake.client);
+  await post({ action: 'cancel' });
+});
+
 test('بازگردانی از فایل پشتیبان: تکه‌تکه، بررسی، بازگردانی؛ تاریخچه و عکس‌های فعلی می‌مانند', async () => {
   const zlib = require('zlib'), H = t => ({ Authorization: 'Bearer ' + t, 'Content-Type': 'application/octet-stream' });
   const up = (t, q, body) => fetch(base + '/api/backup/upload?' + q, { method: 'POST', headers: H(t), body });

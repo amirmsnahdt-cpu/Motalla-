@@ -9370,3 +9370,56 @@ html[data-theme=dark] .sqhero{background:linear-gradient(125deg,#1d47a9,#112d6b)
  .pnset button:active{transform:scale(.96)}
  .pnset button:active i{scale:.88}
 }
+
+/* v134.0 خواسته صاحب اپ، انتخاب پوشهٔ دراپ‌باکس با لمس در همان پنجره */
+.dbx .sh-h{display:flex;align-items:center;gap:8px}
+.dbx .sh-h>b{flex:1}
+.dbx .sh-h .btn{width:auto;margin:0;padding:0 12px;min-height:44px;font-size:14px;border-radius:14px}
+.dbx .sh-h .btn:disabled{opacity:.42}
+.dbx :is(.sh-h,.dbxBar,.dbxWho) button:not(.btn,.x){display:grid;place-items:center;min-width:44px;border-radius:14px;background:var(--blu2);padding:0}
+.dbx .dbxBar button:disabled{visibility:hidden}
+.dbx :is(button,a):focus-visible{outline:2px solid var(--blu);outline-offset:-2px}
+.dbx .dbxIntro,.dbx .dbxWho,.dbxBar,.dbxTools,.dbx .dbxCopy,.dbx #bkUnlink:not([hidden]){display:flex;align-items:center;gap:10px}
+.dbxIntro{margin-block:14px}
+.dbxIntro i{display:grid;place-items:center;flex:none;width:52px;height:52px;border-radius:17px;background:var(--blu2);color:var(--blu)}
+.dbxIntro i .i{width:26px;height:26px}
+.dbxIntro b{font-size:16px}
+.dbxIntro small,.dbxWho bdi,#bkNewBox small,#bkCrumbs small,#bkUnlink span{display:block;color:var(--mut);font-size:12.5px;line-height:1.75}
+.dbxWho{padding:0 4px 8px;border-bottom:1px solid var(--line);margin-top:8px}
+.dbxWho bdi{flex:1;text-align:right;font-size:14px;color:var(--ink);font-weight:650;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dbxWho>.i{color:var(--blu)}
+.dbx .dbxWho button:not(.btn,.x){color:var(--mut);background:var(--bg)}
+.dbx .dbxCopy,.dbxTools{justify-content:center;width:100%;margin-top:8px}
+.dbx .dbxCopy,.dbxTools button,.dbx .bkdWarn button{font-size:13px;font-weight:700}
+.dbxTools button,.dbx .btn.bkgo{display:flex;align-items:center;justify-content:center;gap:7px}
+.dbx .btn.bkgo{border-radius:16px}
+.dbx .dbxTools button{font-size:12.5px;font-weight:700}
+.dbx .dbxTools button:last-child{color:var(--mut)}
+.dbx #bkUnlink button{flex:none;color:var(--red);font-weight:750}
+.dbx #bkUnlink span{flex:1}
+.dbxBar{margin:12px 0}
+#bkCrumbs{flex:1;min-width:0;text-align:center;line-height:1.65;font-size:16px;font-weight:850}
+#bkCrumbs>*,#bkCrumbs small>bdi{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#bkCrumbs small{font-weight:550}
+#bkFolders.dbxList{max-height:min(39dvh,360px);margin-top:0}
+#bkFolders.dbxList button{font-size:14px;font-weight:700;min-height:54px;padding:6px 12px;gap:10px}
+#bkFolders.dbxList button:first-child{border-top:none}
+#bkFolders.dbxList button .i:first-child{width:34px;height:34px;padding:7px;border-radius:11px;background:var(--blu2)}
+#bkFolders.dbxList button .i:last-child{color:var(--mut);width:15px;height:15px;transform:rotate(90deg)}
+#bkFolders.dbxList button>bdi{min-width:0;flex:1}
+#bkFolders.dbxList p{display:flex;gap:8px;align-items:center;justify-content:center;color:var(--mut);font-size:13px;margin:26px 0}
+.dbx #bkNewBox .bkdInput{border-color:var(--blu)}
+#sheet .dbx #bkNewName{text-align:start;font-size:16px}
+.dbx .bkdSwitch{padding-bottom:3px}
+.dbx .bkdSwitch input:checked:before{transform:translateX(-18px)}
+.dbx .bkdWarn button{margin-inline:4px}
+.dbx [hidden]{display:none}
+@media(prefers-reduced-motion:no-preference){
+ .dbx button,.dbx a,.dbx .bkdSwitch input:before{transition:transform .16s ease}
+ .dbx button:active,.dbx a:active{transform:scale(.965)}
+ #bkFolders.dbxList button{animation:bf3Up .18s ease-out}
+}
+.dbxOpen{display:flex;align-items:center;gap:8px}
+.dbxOpen .bkgo{flex:1}
+.dbxOpen button{display:grid;place-items:center;flex:none;width:48px;height:48px;background:var(--blu2);border-radius:16px}
+.dbx .sh-h .btn.bkgo{flex:none}

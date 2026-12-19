@@ -68,6 +68,12 @@ function cuLayerBack(exit=false){
   if($('cntp')&&CUNT){ACT.cuTypeX();return true}
   const s=$('sheet');
   if(!s||$('ov').classList.contains('hide'))return false;
+  // v134.0 خواسته صاحب اپ، برگشت در انتخاب پوشه فقط یک سطح بالا می‌رود.
+  if(cur==='backups'&&s.querySelector('#bkDestSheet')){
+    s.style.transform='';
+    if(exit||!bkDbBack())closeSheet();
+    return true
+  }
   if(s.querySelector('.gaHead')){
     s.style.transform='';
     if(!exit&&GAC.stack.length)ACT.gacReturn();
@@ -92,7 +98,7 @@ function cuLayerBack(exit=false){
 function cuBrowserBack(e){
   if(cuPopTo!==null){const expected=cuPopTo;cuPopTo=null;if(e.state?.n===expected)return true}
   const s=$('sheet'),layer=$('cntp')&&CUNT||!$('ov').classList.contains('hide')&&(
-    s.querySelector('.gaHead,.cntsh,.wdw,.cibw2,.cuf2,.cufs')||s.querySelector('.calg')&&cal.o?.onBack);
+    s.querySelector('.gaHead,.cntsh,.wdw,.cibw2,.cuf2,.cufs,#bkDestSheet')||s.querySelector('.calg')&&cal.o?.onBack);
   if(layer){
     // این پنجره‌ها جای صفحه را نگرفته‌اند. پلهٔ صفحه را پیش از بستن پنجره برگردان.
     const state=cuHistoryState();

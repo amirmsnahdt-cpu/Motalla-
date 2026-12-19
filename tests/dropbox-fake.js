@@ -13,6 +13,8 @@ module.exports = function fakeDropbox() {
     const { headers, body } = opts;
     if (url === 'https://api.dropboxapi.com/oauth2/token') {
       if (body.get('grant_type') === 'authorization_code' && body.get('code') === 'synthetic-code') {
+        mock.redirect = body.get('redirect_uri');
+        mock.client = body.get('client_id');
         mock.challenge = digest(body.get('code_verifier')).toString('base64url');
         return ok({ access_token: 'synthetic-access', refresh_token: 'synthetic-refresh' });
       }
