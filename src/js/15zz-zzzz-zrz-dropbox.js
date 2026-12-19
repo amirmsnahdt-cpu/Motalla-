@@ -5,7 +5,8 @@ IC.bkFolder='<path d="M3 18V6a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 
 const bkPathView=dir=>dir.split('/').map(s=>s?`<bdi>${esc(s)}</bdi>`:'').join('/');
 const bkCloudTime=ts=>`${relDay(isoOfTs(ts))} · <bdi>${hm(ts)}</bdi>`;
 function bkDestH(c,at){
-  if(c.url&&c.expiresIn!=null)c.validUntil??=Date.now()+c.expiresIn;
+  const auth=c.renewal||c;
+  if(auth.url&&auth.expiresIn!=null)auth.validUntil??=Date.now()+auth.expiresIn;
   const active=!!c.path;
   const local=BK?.dir?.name;
   const path=active?(c.path==='/'?'پوشهٔ اصلی':`<bdi dir="ltr">${bkPathView(c.path)}</bdi>`):c.connected?'انتخاب پوشه':c.url?(c.automatic?'ادامهٔ ورود به دراپ‌باکس':'ادامه با کد دراپ‌باکس'):local?`این دستگاه · <bdi>${esc(local)}</bdi>`:'اتصال به دراپ‌باکس';
@@ -48,10 +49,11 @@ function bkDbSetup(setup){
     <details class="dbHelp">${bkHelpTitle('شناسه را از کجا بگیرم؟')}
       ${bkDbSetupLink('پنل برنامه‌های دراپ‌باکس')}
       <p>برنامهٔ مطلا را باز کن. اگر هنوز آن را نساخته‌ای، از Create app گزینه‌های Scoped access و App folder را انتخاب کن.</p>
-      <p>در Permissions این سه مجوز را فعال کن و Submit را بزن.</p>
+      <p>در Permissions فقط این سه مجوز را فعال کن و Save changes را بزن.</p>
       <bdi dir="ltr">account_info.read · files.metadata.read · files.content.write</bdi>
     </details>`
 }
+// v134.4 خواسته صاحب اپ، گرفتن تأیید تازه از همان حساب بدون حذف تنظیمات قبلی
 function bkDbLogin(c){
   const suffix=bkDbClient(c).slice(-4);
   const change=c.editable?bkDbChoice('setup','bkKey','تغییر شناسهٔ برنامه',suffix?`<bdi dir="ltr">…${esc(suffix)}</bdi>`:''):'';
@@ -68,25 +70,32 @@ function bkDbLogin(c){
     bkDbLink(c.url,'ورود به دراپ‌باکس')+
     `<div id="bkChecking" hidden>${bkDbChoice('finish','refresh','تأیید کردم، ادامه بده')}</div>`+
     bkDbChoice('manual','copy','ورود با کد')+more;
-  return `${bkDbIntro('bkCloud','ورود با کد','در دراپ‌باکس روی Allow بزن. کدی را که می‌بینی کپی کن و به همین صفحه برگرد.')}
-    ${bkDbLink(c.url,'دریافت کد از دراپ‌باکس')}
+  const help=c.renewing?`<details class="dbHelp">${bkHelpTitle('بررسی شناسه و مجوزها')}
+    <p>چهار نویسهٔ آخر App key باید <bdi dir="ltr">${esc(suffix)}</bdi> باشد. در Permissions همان برنامه فقط این سه مجوز را لازم داری.</p>
+    <bdi dir="ltr">account_info.read · files.metadata.read · files.content.write</bdi>
+    <p>بعد از Save changes، از همین‌جا کد تازه بگیر.</p>
+    ${bkDbSetupLink('پنل برنامه‌های دراپ‌باکس')}</details>`:bkDbChoice('automatic','open','ورود بدون کد')+more;
+  return `${bkDbIntro('bkCloud',c.renewing?'اجازهٔ ذخیرهٔ پشتیبان':'ورود با کد',c.renewing?'با همان حساب روی Allow بزن و کد تازه را اینجا وارد کن. مسیر ذخیره تغییر نمی‌کند.':'در دراپ‌باکس روی Allow بزن. کدی را که می‌بینی کپی کن و به همین صفحه برگرد.')}
+    ${bkDbLink(c.url,c.renewing?'تأیید در دراپ‌باکس':'دریافت کد از دراپ‌باکس')}
     <div id="bkCodeStep">
       <label for="bkCode">کد یک‌بارمصرف دراپ‌باکس</label>
       <div class="bkdInput"><input type="password" dir="ltr" id="bkCode" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="1024" placeholder="کد را اینجا بچسبان" enterkeyhint="done"></div>
-      <button class="btn bkgo" data-act="bkDb" data-do="connect" hidden>${ic('bkFolder')} اتصال و انتخاب پوشه</button>
+      <button class="btn bkgo" data-act="bkDb" data-do="connect" hidden>${ic('bkFolder')} ${c.renewing?'بررسی دسترسی':'اتصال و انتخاب پوشه'}</button>
     </div>
-    ${bkDbChoice('automatic','open','ورود بدون کد')}${more}`
+    ${help}`
 }
 function bkCloudSheet(c,setup=false){
   clearTimeout(bkDbTimer);
+  if(c.renewal)c={...c.renewal,renewing:true};
   const cta=c.connected?`<button class="btn bkgo" data-act="bkDb" data-do="save" disabled>${ic('check')} انتخاب</button>`:'';
-  const back=setup?bkDbAct('back','back','برگشت'):'';
-  const title=c.connected?'انتخاب پوشه':setup?'تغییر شناسهٔ برنامه':'اتصال به دراپ‌باکس';
+  const back=setup||c.renewing?bkDbAct('back','back','برگشت'):'';
+  const title=c.renewing?'تأیید دوبارهٔ دسترسی':c.connected?'انتخاب پوشه':setup?'تغییر شناسهٔ برنامه':'اتصال به دراپ‌باکس';
   const needsKey=setup||(!c.url&&!c.hasKey&&!c.connected);
   let h='';
   if(c.connected){
     h=`<div class="dbxWho">${ic('bkCloud')}<bdi dir="ltr">${esc(c.email)}</bdi>${bkDbAct('ask','gear','مدیریت اتصال')}</div>
-      <div id="bkUnlink" hidden><span>فایل‌های قبلی در دراپ‌باکس می‌مانند.</span><button data-act="bkDb" data-do="disconnect">قطع اتصال</button></div>
+      <div id="bkUnlink" hidden><button data-act="bkDb" data-do="renew">${ic('refresh')} تأیید دوبارهٔ دسترسی</button><button data-act="bkDb" data-do="disconnect">قطع اتصال</button>
+      <span>با قطع اتصال، فایل‌های قبلی در دراپ‌باکس می‌مانند.</span></div>
       <div class="dbxBar">${bkDbAct('up','back','پوشهٔ بالاتر','disabled')}<div id="bkCrumbs">دراپ‌باکس</div>
       ${bkDbAct('new','bkNewDir','پوشهٔ تازه','disabled')}</div>
       <div id="bkNewBox" hidden><label for="bkNewName">نام پوشهٔ تازه</label><div class="bkdInput">
@@ -98,7 +107,7 @@ function bkCloudSheet(c,setup=false){
         <input type="checkbox" role="switch" id="bkNight" ${c.nightly?'checked':''}></label>`;
   }else h=needsKey?bkDbSetup(setup):bkDbLogin(c);
   sheet(`<div id="bkDestSheet" class="bkdSheet dbx${c.connected?'':' dbAuth'}"><div class="sh-h">${back}<b>${title}</b>${cta}<button class="x" data-act="close" aria-label="بستن">${ic('x')}</button></div>
-    ${h}<div class="bkdWarn" id="bkCloudMsg" role="status"></div>${!setup?bkDirH():''}</div>`);
+    ${h}<div class="bkdWarn" id="bkCloudMsg" role="status"></div>${!setup&&!c.renewing?bkDirH():''}</div>`);
   $('sheet').scrollTop=0;
   if(c.connected){
     $('bkNewName').oninput=()=>{$('bkCloudMsg').textContent=''};
@@ -132,7 +141,7 @@ function bkCloudSheet(c,setup=false){
       bkDbWatch(1200);
     }else{
       code.value='';code.oninput();
-      $('bkLoginHint').textContent='کد را فقط همین‌جا وارد کن و «اتصال و انتخاب پوشه» را بزن.';
+      $('bkLoginHint').textContent=c.renewing?'کد تازه را فقط همین‌جا وارد کن و «بررسی دسترسی» را بزن.':'کد را فقط همین‌جا وارد کن و «اتصال و انتخاب پوشه» را بزن.';
     }
   });
   if(c.ready)bkDbWatch(50);
@@ -187,7 +196,8 @@ ACT.bkDb=async d=>{
   }
   if(!isAdmin()||bkDbBusy||bkBusy||!BK?.dropbox)return;
   const c=BK.dropbox,quick=d.do==='suggest',manual=d.do==='manual'||(d.do==='restart'&&!c.automatic);
-  const action=quick?'save':['manual','automatic','restart'].includes(d.do)?'start':d.do;
+  const action=c.renewal&&d.do==='back'?'cancel':c.renewal&&d.do==='restart'?'renew':
+    quick?'save':['manual','automatic','restart'].includes(d.do)?'start':d.do;
   const panel=$('bkDestSheet'),msg=$('bkCloudMsg'),el=$('bkFolders');
   if(!panel||!msg)return;
   const path=el?.dataset.path||'/', parent=path.slice(0,path.lastIndexOf('/'))||'/';
@@ -237,7 +247,8 @@ ACT.bkDb=async d=>{
       }
       return;
     }
-    if(res.url&&res.expiresIn!=null)res.validUntil=Date.now()+res.expiresIn;
+    const auth=res.renewal||res;
+    if(auth.url&&auth.expiresIn!=null)auth.validUntil=Date.now()+auth.expiresIn;
     BK.dropbox=res;
     if(action==='finish'&&!res.connected&&!res.denied){
       if(visible()){
@@ -256,8 +267,18 @@ ACT.bkDb=async d=>{
   }catch(e){
     if(visible()){
       msg.textContent=e.message;
+      const grantError=/files\.content\.write|files\.metadata\.read|account_info\.read|دسترسی را دوباره تأیید|دسترسی لازم در دراپ‌باکس/.test(e.message);
+      if(c.connected&&!c.renewal&&grantError){
+        msg.insertAdjacentHTML('beforeend',`<button class="btn bkgo" data-act="bkDb" data-do="renew">${ic('refresh')} تأیید دوبارهٔ دسترسی</button>`);
+        msg.scrollIntoView({block:'nearest'});
+        return;
+      }
       if((action==='connect'||action==='finish')&&!e.message.includes('غیرفعال')){
-        msg.insertAdjacentHTML('beforeend',`<button data-act="bkDb" data-do="restart">${ic('refresh')} شروع دوباره</button>`);
+        if(grantError){
+          const suffix=bkDbClient(c.renewal||c).slice(-4);
+          if(suffix)msg.insertAdjacentHTML('beforeend',`<div>پایان App key را در Settings با <bdi dir="ltr">…${esc(suffix)}</bdi> تطبیق بده.</div>`);
+        }
+        msg.insertAdjacentHTML('beforeend',`<button data-act="bkDb" data-do="restart">${ic('refresh')} ${grantError?'درخواست دسترسی تازه':'شروع دوباره'}</button>`);
       }
       if(browse){
         const suggest=panel.querySelector('.dbxQuick');

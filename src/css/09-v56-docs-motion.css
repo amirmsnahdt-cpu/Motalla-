@@ -9396,7 +9396,11 @@ html[data-theme=dark] .sqhero{background:linear-gradient(125deg,#1d47a9,#112d6b)
 .dbx .dbxTools button{font-size:12.5px;font-weight:700}
 .dbx .dbxTools button:last-child{color:var(--mut)}
 .dbx #bkUnlink button{flex:none;color:var(--red);font-weight:750}
-.dbx #bkUnlink span{flex:1}
+/* v134.4 خواسته صاحب اپ، تمدید دسترسی از خود پیام خطا یا تنظیمات دراپ‌باکس */
+.dbx #bkUnlink:not([hidden]){flex-wrap:wrap;justify-content:space-between;gap:4px;padding-block:6px}
+.dbx #bkUnlink span{flex:1 0 100%;font-size:12px}
+.dbx #bkUnlink button[data-do=renew]{display:flex;align-items:center;gap:6px;color:var(--blu);font-size:14px}
+.dbx .bkdWarn button[data-do=renew]{margin:8px 0 0;font-size:14px;font-weight:800}
 .dbxBar{margin:12px 0}
 #bkCrumbs{flex:1;min-width:0;text-align:center;line-height:1.65;font-size:16px;font-weight:850}
 #bkCrumbs>*,#bkCrumbs small>bdi{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

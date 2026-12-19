@@ -19,6 +19,20 @@ const issue = (message, status = 400) => new DropboxError(message, status);
 const loginAgain = 'اتصال دراپ‌باکس معتبر نیست. اتصال را قطع کنید و دوباره وارد شوید.';
 const safeError = e => e instanceof DropboxError ? e.message : 'ارتباط با دراپ‌باکس برقرار نشد. دوباره تلاش کنید.';
 
+// v134.4 خواسته صاحب اپ، مجوزهای اعطاشده با تیک‌های پنل برنامه یکسان فرض نشوند.
+const requiredScopes=scopes.split(' ');
+function missingScope(scope,stage) {
+  const reason=scope==='files.content.write'?'ذخیرهٔ پشتیبان':scope==='files.metadata.read'?'دیدن پوشه‌ها':'بررسی حساب';
+  return issue('هنگام '+stage+'، دراپ‌باکس مجوز '+reason+' ('+scope+') را نداد. دسترسی را دوباره تأیید کن.',409);
+}
+function checkGrant(t,stage) {
+  // اگر پاسخ OAuth فهرست را ندهد، نتیجهٔ خود عملیات ملاک است.
+  if(typeof t.scope!=='string')return;
+  const granted=new Set(t.scope.trim().split(/\s+/));
+  const missing=requiredScopes.find(s=>!granted.has(s));
+  if(missing)throw missingScope(missing,stage);
+}
+
 function folder(raw) {
   if (typeof raw !== 'string' || !raw.trim()) throw issue('مسیر پوشه را وارد کنید.');
   const p = raw.trim().replace(/^\/|\/$/g, '');
@@ -52,10 +66,11 @@ async function request(url, headers, body, allowMissing = false) {
   if (r.ok && (result || url.endsWith('/auth/token/revoke'))) return result;
   const detail = raw.toLowerCase();
   if (allowMissing && r.status === 409 && (detail.includes('path/not_found') || result?.error?.path?.['.tag']==='not_found')) return null;
-  if (/missing_scope|required scope|permission for this endpoint|does not have.*scope/.test(detail)) {
-    const scope=scopes.split(' ').find(s=>detail.includes(s)) ||
-      (url.includes('create_folder')||url.includes('upload')?'files.content.write':url.includes('/files/')?'files.metadata.read':'');
-    throw issue('در بخش Permissions دراپ‌باکس مجوز '+(scope||'برنامه')+' را فعال و Submit کنید. سپس دوباره وصل شوید.',409);
+  if (/missing_scope|required[ _]scope|permission for this endpoint|does not have.*scope/.test(detail)) {
+    const needed=result?.error?.required_scope || result?.error?.missing_scope?.required_scope;
+    const scope=requiredScopes.includes(needed)?needed:requiredScopes.find(s=>detail.includes(s));
+    if(scope)throw missingScope(scope,stage);
+    throw issue('دراپ‌باکس هنگام '+stage+' دسترسی نداد. دسترسی را دوباره تأیید کن.',409);
   }
   // v134.3 خواسته صاحب اپ، در صورت غیرفعال بودن برنامه، تغییر روش ورود کمکی نمی‌کند.
   if (/app is (currently )?disabled|disabled_app|app_disabled/.test(detail))
@@ -138,17 +153,17 @@ module.exports = function createDropbox({ db, dir, snapshot, appKey = process.en
     if(p && p.expires<=Date.now())pending.delete(id);
     else if(p && session===p.session)return p;
   }
-  function start(id,session,input,automatic) {
+  function start(id,session,input,automatic,previous) {
     // تغییر روش، شناسهٔ عمومی همان نشست را نگه می‌دارد اما درخواست قبلی را باطل می‌کند.
-    const client=appKey.trim() || (input==null ? current(id,session)?.client || configured(id) : String(input).trim());
+    const client=previous?.client || appKey.trim() || (input==null ? current(id,session)?.client || configured(id) : String(input).trim());
     if (!/^[a-zA-Z0-9_-]{6,80}$/.test(client)) throw issue('شناسهٔ برنامه را از بخش App key در دراپ‌باکس کپی کنید.');
     const verifier=nonce(), challenge=hash(verifier).toString('base64url');
     const params=new URLSearchParams({client_id:client,response_type:'code',token_access_type:'offline',
-      code_challenge_method:'S256',code_challenge:challenge,scope:scopes});
+      code_challenge_method:'S256',code_challenge:challenge,scope:scopes,force_reapprove:'true'});
     const state=automatic?nonce():null;
     if(state){params.set('state',state);params.set('redirect_uri',callback)}
-    pending.set(id,{session,client,verifier,state,expires:Date.now()+10*60000,
-      url:'https://www.dropbox.com/oauth2/authorize?'+params});
+    pending.set(id,{session,client,verifier,state,revision:previous?.revision,expires:Date.now()+10*60000,
+      url:'https://www.dropbox.com/oauth2/authorize?'+params.toString().replace(/\+/g,'%20')});
   }
   function state(id,session) {
     const c=read(id),p=current(id,session);
@@ -156,7 +171,8 @@ module.exports = function createDropbox({ db, dir, snapshot, appKey = process.en
       preferCode:get.get(manualName(id))?.v===configured(id),
       expiresIn:p?Math.max(0,p.expires-Date.now()):0,
       url:p?.url||'',ready:!!p?.code,denied:!!p?.denied};
-    return { connected:true,email:c.email,path:c.path,nightly:c.nightly,last:c.last,error:c.error,revision:c.revision };
+    const renewal=p && p.revision===c.revision ? {url:p.url,expiresIn:Math.max(0,p.expires-Date.now())} : undefined;
+    return { connected:true,email:c.email,path:c.path,nightly:c.nightly,last:c.last,error:c.error,revision:c.revision,renewal };
   }
   function returned(url,res) {
     const state=url.searchParams.get('state'), code=url.searchParams.get('code');
@@ -174,25 +190,33 @@ module.exports = function createDropbox({ db, dir, snapshot, appKey = process.en
     res.writeHead(303,{Location:'/api/backup/dropbox/done'});
     res.end();
   }
-  async function connect(id,session,input) {
+  async function connect(id,session,input,previous) {
     const p=current(id,session);
-    if (!p) throw issue('زمان اتصال تمام شد. دوباره شروع کنید.');
+    if (!p || p.revision!==previous?.revision) throw issue('زمان اتصال تمام شد. دوباره شروع کنید.');
     const code=p.state?p.code:input;
     if (typeof code !== 'string'||!code.trim()) throw issue('ابتدا مجوز دراپ‌باکس را تأیید کنید.');
     const t = await token({ grant_type: 'authorization_code', client_id: p.client, code_verifier: p.verifier, code: code.trim(), ...(p.state?{redirect_uri:callback}:{}) })
       .catch(e => { if (e.message===loginAgain) throw issue('کد معتبر نیست یا منقضی شده. مجوز تازه بگیرید.'); throw e; });
     if (!t.refresh_token || !t.access_token) throw issue('دراپ‌باکس مجوز ذخیرهٔ دائمی نداد.');
+    checkGrant(t,'ورود');
     const me = await rpc(t.access_token, 'users/get_current_account', null);
     if (!me.email || me.email_verified === false) throw issue('ابتدا ایمیل حساب دراپ‌باکس را تأیید کنید.');
-    if(!permitted.get(id)||current(id,session)!==p||read(id)||
+    // v134.4 فقط دسترسی همان حساب تمدید شود. پیوندهای قدیمی فقط ایمیل تأییدشده دارند.
+    if(previous && (previous.accountId ? previous.accountId!==me.account_id :
+      previous.email.toLowerCase()!==me.email.toLowerCase()))
+      throw issue('این حساب دراپ‌باکس با حساب قبلی فرق دارد. با همان حساب دوباره تأیید کن.',409);
+    if(!permitted.get(id)||current(id,session)!==p||read(id)?.revision!==previous?.revision||
       !db.prepare('SELECT 1 FROM sessions WHERE token=? AND user_id=? AND expires_at>?').get(session,id,new Date().toISOString()))
       throw issue('نشست تغییر کرده است. دوباره وارد مطلا شوید.',409);
-    const config={ client: p.client, email: me.email, secret: encrypt(id, t.refresh_token), revision: nonce(), path: null, nightly: false };
+    const config={ path:null,nightly:false,...previous,client:p.client,email:me.email,accountId:me.account_id,
+      secret:encrypt(id,t.refresh_token),revision:nonce(),error:'' };
     save(id, config);
     remember(id,config,t);
     if(!appKey.trim())set.run(keyName(id),p.client);
-    if(p.state)del.run(manualName(id));
-    else set.run(manualName(id),p.client);
+    if(!previous){
+      if(p.state)del.run(manualName(id));
+      else set.run(manualName(id),p.client);
+    }
     pending.delete(id);
   }
   // v134.1 مجوز کوتاه‌مدت فقط در حافظه برای مرور و ساخت پوشه، وابسته به اتصال همین مدیر.
@@ -201,11 +225,12 @@ module.exports = function createDropbox({ db, dir, snapshot, appKey = process.en
     const ttl = Math.min(+t.expires_in || 0, 14400) - 90;
     if (ttl>0) temporary.set(id,{ secret:c.secret, value:t.access_token, until:Date.now()+1000*ttl });
   }
-  async function access(id, c, reuse = false) {
+  async function access(id, c, reuse = false, revoking = false) {
     const active=temporary.get(id);
     if (reuse && active?.secret===c.secret && active.until>Date.now()) return active.value;
     const t = await token({ grant_type: 'refresh_token', client_id: c.client, refresh_token: decrypt(id, c.secret) });
     if (!t.access_token) throw issue(loginAgain, 409);
+    if(!revoking)checkGrant(t,'تمدید دسترسی');
     if (reuse) remember(id,c,t);
     return t.access_token;
   }
@@ -245,12 +270,17 @@ module.exports = function createDropbox({ db, dir, snapshot, appKey = process.en
       else throw issue('ابتدا دراپ‌باکس را وصل کنید.');
     } else {
       if (body.revision !== c.revision) throw issue('تنظیمات تغییر کرده است. صفحهٔ پشتیبان را دوباره باز کنید.', 409);
-      if (action === 'disconnect') {
+      // v134.4 خواسته صاحب اپ، تا تأیید موفق، تنظیمات و مجوز پیشین دست‌نخورده می‌ماند.
+      if (action === 'renew') start(id,session,null,false,c);
+      else if (action === 'connect') await connect(id,session,body.code,c);
+      else if (action === 'cancel') {
+        if(current(id,session)?.revision===c.revision)pending.delete(id);
+      } else if (action === 'disconnect') {
         if(!appKey.trim()&&c.client)set.run(keyName(id),c.client);
         del.run(key(id)); pending.delete(id);
         // حتی اگر شبکه قطع باشد، دسترسی روی این سرور همان لحظه حذف می‌شود.
         try {
-          const a = await access(id, c, true);
+          const a = await access(id, c, true, true);
           await rpc(a, 'auth/token/revoke', null);
         } catch { return { ...state(id, session), revokeFailed: true }; }
         finally { temporary.delete(id); }
