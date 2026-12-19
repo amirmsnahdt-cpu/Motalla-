@@ -924,13 +924,14 @@ try {
     try{
       custs.push(c);cuQ='آزمایشی';cuF={g:'قلک',b:''};cuLim=90;render();
       ACT.cuOpen({id:c.id});back();
-      if(cur!=='custs'||cuQ!=='آزمایشی'||$('cuq')?.value!==cuQ||cuF.g!=='قلک'||cuLim!==90)throw Error('account list origin');
+      // v134.2 خواسته صاحب اپ، بازگشت از مشتری نام جستجوشده را برنمی‌گرداند.
+      if(cur!=='custs'||cuQ!==''||$('cuq')?.value!==''||cuF.g!=='قلک'||cuLim!==90||document.querySelector('.c6q0.hadd'))throw Error('account list origin');
       Object.assign(GAC,{v:'u',key:'',U:[{id:972,name:'آزمایشی',role:'staff'}],peer:'',group:'',q:'آزمایشی',stack:[],drawer:null});
       gacShow();ACT.gacDetail({id:'972'});$('gaQ').value='قلک';$('gaQ').dispatchEvent(new Event('input'));
       gacStep('972','972','قلک');window.__androidBack();
       if(GAC.peer||GAC.key!=='972'||$('gaQ').value!=='قلک')throw Error('staff detail origin');
       ACT.gacReturn();if(GAC.key||$('gaQ').value!=='آزمایشی')throw Error('staff list origin');
-      ACT.close();ACT.cuNewQ();ACT.cuNT({g:'قلک'});
+      ACT.close();cuQ='آزمایشی';render();ACT.cuNewQ();ACT.cuNT({g:'قلک'});
       // v133.3 خواسته صاحب اپ، عوض کردن نوع حساب در پیش‌نویس کد دستی را حذف نمی‌کند.
       $('cuQlk').value='۰۰۳۲';$('cuA').value='پیش‌نویس';window.__androidBack();
       if(!CUNT||!$('cntp')||cur!=='custs')throw Error('account type origin');
