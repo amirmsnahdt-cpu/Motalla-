@@ -900,6 +900,40 @@ try {
       if(!old.includes(fmt(6000000)))throw Error('legacy document link');
     }finally{custs.pop()}
   });
+  // v134.7 خواسته صاحب اپ، مغایرت نام فرستنده و ثبت‌کننده و شمارهٔ تکراری سند
+  if(!STYLES)await page.evaluate(()=>{
+    const ts=ns(),prev={...HS},oldAudit=audit;
+    const t={id:8151,no:6107,type:'inv',dk:'buy',date:todayISO(),at:ts,by:'ثبت‌کننده الف',authorId:101,
+      xr:[{a:'gold',t:'buy',amount:500000}],items:[],pays:[],del:true};
+    const edited={...t,id:8152,edOf:t.id,by0:t.by,by:'ویرایشگر ب',del:false};
+    const c={id:8150,grp:'مشتری',name:'مشتری یک',txs:[t,edited]};
+    const other={...edited,id:8161,authorId:102,by0:undefined,edOf:undefined};
+    const d={id:8160,grp:'مشتری',name:'مشتری دو',txs:[other]};
+    const row={id:'hist-test-a',ts,user:other.by,actorId:102,type:'cust',summary:invTitle(t),detail:c.name,cu:c.id,tx:t.id,bill:hsBill(t,null)};
+    const edit={...row,id:'hist-edit',tx:edited.id,bill:hsBill(edited,t)};
+    const otherRow={...row,id:'hist-test-b',cu:d.id,tx:other.id,detail:d.name};
+    custs.push(d,c);
+    try{
+      audit=[row,edit];
+      Object.assign(HS,{f:'',t:'',us:[other.by],ks:[],kind:'buy',ev:'all',q:'',srv:null});
+      HS.srv={k:hsKey(),rows:[otherRow,row]};
+      const only=id=>{const L=hsFilt(hsRange());if(L.length!==1||L[0].id!==id)throw Error('wrong staff activity '+id)};
+      only(otherRow.id);
+      HS.us=[t.by];only(row.id);
+      if(hsExRows()[0][3]!==t.by||!hsChooser(hsRange()).includes(t.by)||row.user!==other.by)throw Error('wrong export or mutated history');
+      if(tlFind(row)?.tx!==edited.id||tlFind({...row,tx:99999})||tlFind({...row,cu:null,tx:null,detail:''}))throw Error('wrong invoice link');
+      HS.us=[other.by];HS.kind='all';HS.ev='e';only(edit.id);
+      const sale={...row,bill:{...row.bill,buy:false,sell:true}};
+      if(hsActivity(sale).user!==t.by||hsActivity(edit).user!==other.by)throw Error('sale or edit actor');
+      HS.us=[];HS.ev='all';HS.kind='buy';other.by=t.by;
+      const owners=hsFilt(hsRange()).map(r=>r.user);
+      if(owners.length!==2||new Set(owners).size!==2)throw Error('merged namesakes');
+      HS.us=[owners[0]];if(hsFilt(hsRange()).length!==1)throw Error('namesake filter');
+      const mine={...row,actorId:ME.id,user:who(),bill:{...row.bill,edit:true}};
+      if(!hsVisibleActivity(mine,null,true)||hsVisibleActivity({...mine,actorId:-9},null,true)||
+         hsVisibleActivity({...row,actorId:ME.id},null,true))throw Error('personal history restriction');
+    }finally{custs.splice(-2);audit=oldAudit;Object.assign(HS,prev)}
+  });
   // v130.6 خواسته صاحب اپ: باز و بسته کردن جزئیات تاریخچه نباید ردیف یا موقعیت آن را عوض کند.
   if(!STYLES)await page.evaluate(()=>{
     closeSheet();

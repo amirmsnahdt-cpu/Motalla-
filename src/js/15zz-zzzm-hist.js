@@ -130,12 +130,106 @@ function hsMeta(x){let m=HSMC.get(x);if(m)return m;let L=Array.isArray(x.ch)?x.c
   const D=L.length?[]:parts.slice(parts[0]&&parts[0]===s?1:0).slice(0,4).map(p=>{const q=p.match(/^([^:：]{2,22})[:：]\s*(.+)$/);return q?[q[1],toFa(q[2])]:['',toFa(p)]});
   const au=/خودکار/.test(String(x.summary||''))||x.type==='sync';
   m={ev,k,s,r,L,D,au,get txt(){const v=mkTxt();Object.defineProperty(m,'txt',{value:v});return v}};m.tags=hsFlags(x,m);HSMC.set(x,m);return m}
-function hsX(id){return audit.find(a=>String(a.id)===String(id))||(HS.srv&&HS.srv.rows.find(a=>String(a.id)===String(id)))||null}
-/* همه ردیف‌های بازه: گوشی + سرور (قدیمی‌ترها) */
-function hsRange(){const a=hsUtc(HS.f),b=hsUtc(HS.t,1),M=new Map(),me=typeof secOk==='function'&&!secOk('x:hAll')?who():null,ok=x=>{if(!x||!x.ts||x.type==='acc')return false;/* v124.0: فقط کارهای خود کاربر */if(me!=null&&x.user!==me)return false;const v=Date.parse(x.ts);return (a==null||v>=a)&&(b==null||v<b)};
-  for(const x of audit)if(ok(x))M.set(String(x.id),x);
-  if(HS.srv&&HS.srv.k===hsKey())for(const x of HS.srv.rows)if(ok(x)&&!M.has(String(x.id))){x._s=1;M.set(String(x.id),x)}
-  return [...M.values()].sort((p,q)=>String(p.ts).localeCompare(String(q.ts))||(+p.id||0)-(+q.id||0))}
+// v134.7 خواسته صاحب اپ، پیوند قطعی سند با حساب و شناسهٔ تراکنش است.
+// سابقهٔ قدیمی فقط در صورت تطبیق یکتای شماره و حساب قابل پیگیری است.
+function hsDocMatch(x,index){
+  if(!can('hist')||!can('debt'))return null;
+  const allowed=c=>c&&!c.del&&!c.sys&&cuSeen(c);
+  const account=id=>index?index.get(String(id)):custs.find(c=>String(c.id)===String(id));
+  let cu=x.cu,tx=x.tx;
+  if(tx==null){
+    const links=(Array.isArray(x.ch)?x.ch:[]).filter(z=>z?.[1]==='doc'&&z[7]?.[0]==='c'&&z[7][2]!=null).map(z=>z[7]);
+    if(links.length){
+      const [,id,tid]=links[0];
+      if(cu!=null&&String(cu)!==String(id)||links.some(l=>String(l[1])!==String(id)||String(l[2])!==String(tid)))return null;
+      cu=id;tx=tid;
+    }
+  }
+  if(tx!=null){
+    const c=account(cu);
+    if(!allowed(c))return null;
+    const t=c.txs?.find(z=>String(z.id)===String(tx)&&!z.draft);
+    return t?{c,t}:null
+  }
+  const no=x.bill?.no||tlNum(x),nm=String(x.detail||'').split(' | ')[0].trim();
+  if(!no||x.type!=='cust'||cu==null&&!nm)return null;
+  let match=null;
+  for(const c of cu==null?custs:[account(cu)]){
+    if(!allowed(c)||cu==null&&cuName(c)!==nm)continue;
+    for(const t of c.txs||[]){
+      if(t.type!=='inv'||t.draft||!rpPrim(t)||(+t.no!==+no&&+t.no0!==+no))continue;
+      if(match)return null;
+      match={c,t}
+    }
+  }
+  return match
+}
+// نسخهٔ ویرایش‌شده فقط از زنجیرهٔ همان تراکنش باز شود، حتی هنگام تکرار شماره.
+function hsLiveDoc(x){
+  const ref=hsDocMatch(x);
+  if(!ref)return null;
+  const {c,t}=ref;
+  if(!t.del)return {k:'inv',cu:c.id,tx:t.id};
+  const children=new Map(),live=[],seen=new Set(),pending=[t];
+  for(const v of c.txs)if(v.edOf!=null&&v.type===t.type&&!v.draft){
+    const k=String(v.edOf);
+    if(!children.has(k))children.set(k,[]);
+    children.get(k).push(v)
+  }
+  while(pending.length){
+    const v=pending.pop(),id=String(v.id);
+    if(seen.has(id))return null;
+    seen.add(id);
+    if(!v.del)live.push(v);
+    if(children.has(id))pending.push(...children.get(id))
+  }
+  return live.length===1?{k:'inv',cu:c.id,tx:live[0].id}:null
+}
+// فقط رویداد ثبت سند به ثبت‌کنندهٔ اول تعلق دارد. ویرایش، حذف و عکسِ بعدی با انجام‌دهنده می‌ماند.
+// نسخهٔ نمایشی را عوض می‌کنیم تا سابقهٔ اصلی و صف همگام‌سازی دست‌نخورده بمانند.
+function hsActivity(x,index){
+  if(!x||x.type!=='cust'||x.bill?.edit)return x;
+  if(!x.bill){
+    const m=hsMeta(x);
+    if(m.ev!=='n'||!(m.tags.buy||m.tags.sell||m.tags.doc)||/بازگردانی|حذف|ویرایش|عکس|رسید/.test(x.summary||''))return x
+  }
+  const ref=hsDocMatch(x,index);
+  if(!ref||ref.t.type!=='inv'||!rpPrim(ref.t))return x;
+  const {c,t}=ref,by=txBy(c,t).a;
+  if(!by)return x;
+  const actorId=t.authorId??(x.user===by?x.actorId:undefined);
+  return x.user===by&&x.actorId===actorId?x:{...x,user:by,actorId}
+}
+const hsMine=x=>x.actorId!=null?String(x.actorId)===String(ME?.id):x.user===who();
+// تطبیق نام سند نباید دسترسی به جزئیات فعالیت همکار دیگری بدهد.
+function hsVisibleActivity(raw,index,own=!secOk('x:hAll')){
+  if(!raw||own&&!hsMine(raw))return null;
+  const x=hsActivity(raw,index);
+  return own&&!hsMine(x)?null:x
+}
+function hsX(id){return hsVisibleActivity(audit.find(a=>String(a.id)===String(id))||(HS.srv&&HS.srv.rows.find(a=>String(a.id)===String(id)))||null)}
+// همه ردیف‌های بازه از گوشی و سرور
+function hsRange(){
+  const a=hsUtc(HS.f),b=hsUtc(HS.t,1),M=new Map(),own=!secOk('x:hAll');
+  const index=new Map(custs.map(c=>[String(c.id),c])),names=new Map();
+  const add=(raw,archive)=>{
+    if(!raw?.ts||raw.type==='acc'||M.has(String(raw.id)))return;
+    const v=Date.parse(raw.ts);
+    if(!Number.isFinite(v)||a!=null&&v<a||b!=null&&v>=b)return;
+    const x=hsVisibleActivity(raw,index,own);
+    if(!x)return;
+    if(x.actorId!=null){
+      if(!names.has(x.user))names.set(x.user,new Set());
+      names.get(x.user).add(String(x.actorId))
+    }
+    M.set(String(x.id),archive?{...x,_s:1}:x)
+  };
+  for(const x of audit)add(x,false);
+  if(HS.srv&&HS.srv.k===hsKey())for(const x of HS.srv.rows)add(x,true);
+  // دو پرسنل هم‌نام با شناسه‌های مختلف در یک فیلتر جمع نشوند.
+  return [...M.values()].map(x=>names.get(x.user)?.size>1&&x.actorId!=null?{...x,user:x.user+' · '+toFa(x.actorId)}:x)
+    .sort((p,q)=>String(p.ts).localeCompare(String(q.ts))||(+p.id||0)-(+q.id||0))
+}
 /* بازه از قدیمی‌ترین ردیف گوشی عقب‌تر می‌رود؟ (گوشی فقط ۴۰۰ ردیف آخر را دارد) */
 function hsNeed(){if(typeof TOKEN==='undefined'||!TOKEN||audit.length<380)return false;let old='';for(const x of audit)if(x.ts&&(!old||x.ts<old))old=x.ts;if(!old)return false;const a=hsUtc(HS.f);return a==null||a<Date.parse(old)}
 async function hsFetch(){const k=hsKey();if(HS.ld===k)return;HS.ld=k;HS.er='';const a=hsUtc(HS.f),b=hsUtc(HS.t,1);
@@ -167,9 +261,7 @@ function hsDocPanel(x,m){
   if(!hsIsDoc(x,m))return hsDetailLines(m).join('');
   let changes=m;
   // برای سند ویرایش‌شده فقط نسخهٔ مربوط به همین رخداد را بخوان، نه آخرین سند هم‌شماره.
-  const link=x.cu!=null&&x.tx!=null?['c',x.cu,x.tx]:m.L.find(z=>z[7]?.[0]==='c')?.[7];
-  const c=link&&can('hist')&&can('debt')&&custs.find(c=>String(c.id)===String(link[1])&&!c.sys&&!c.del&&cuSeen(c));
-  const t=c&&c.txs?.find(t=>String(t.id)===String(link[2])&&!t.draft);
+  const t=hsDocMatch(x)?.t;
   const out=[];
   if(t){
     const bill=t.type==='inv',title=bill?invTitle(t):hsDT(t);
@@ -286,7 +378,15 @@ ACT.hsMore=()=>{const b=$('hsMoreB'),C=HS.cur;if(!b||!C||cur!=='audit'){HS.lim+=
   const T=document.createElement('template');T.innerHTML=hsChunk(V,a?isoOfTs(C.O[a-1].ts):'');b.before(T.content);V.forEach(x=>HS.seen&&HS.seen.add(String(x.id)));
   if(C.O.length>HS.lim){const n=b.querySelector('span');if(n)n.textContent=fmt(C.O.length-HS.lim)+' کار دیگر';hsMoreObs()}else{moreObsOff();b.remove()}};
 /* زدن ردیف = خود سند / واریزی / حساب (مثل کیمیا)؛ پیدا نشد = جزئیات کار */
-ACT.hsGo=d=>{const x=hsX(d.ev);if(!x)return;if(x.bill&&x.cu!=null&&x.tx!=null){const c=custs.find(z=>String(z.id)===String(x.cu)),t=c?.txs?.find(z=>String(z.id)===String(x.tx)&&!z.del);if(t){invOpen(c.id,t.id);PARENT.inv='audit';return}}const m=hsMeta(x),l=(m.L.find(z=>z[7]&&z[7][0]==='c')||m.L.find(z=>z[7])||[])[7];
+ACT.hsGo=d=>{const x=hsX(d.ev);if(!x)return;
+  // v134.7 خواسته صاحب اپ، ردیف تاریخچه و جزئیات به یک سند اشاره کنند.
+  const m=hsMeta(x);
+  if(x.bill||x.cu!=null&&x.tx!=null||x.type==='cust'&&hsIsDoc(x,m)){
+    const ref=hsLiveDoc(x);
+    if(ref)return tlGoF(ref);
+    return ACT.tlOpen(d)
+  }
+  const l=(m.L.find(z=>z[7]&&z[7][0]==='c')||m.L.find(z=>z[7])||[])[7];
   if(l){if(l[0]==='c'){const c=custs.find(z=>String(z.id)===String(l[1])),t=c&&(c.txs||[]).find(z=>String(z.id)===String(l[2]));if(t&&!t.del){invOpen(c.id,t.id);PARENT.inv='audit';return}}
     if(l[0]==='e'&&entries.some(z=>String(z.id)===String(l[1]))){ACT.openEnt({id:entries.find(z=>String(z.id)===String(l[1])).id});PARENT.ent='audit';return}}
   const f=tlFind(x);if(f){tlGoF(f);return}

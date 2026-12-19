@@ -24,18 +24,19 @@ function tlSet0(){const k=audit.length+'|'+(audit[0]&&audit[0].id);if(TLM.k===k&
   TLM={k,s:S};return S}
 const tlChk=()=>{const r=cfgRec();return (r&&r.accChk)||null};
 const tlDone=x=>tlSet0().has(String(x.id));
-const tlTodo=()=>{const me=typeof secOk==='function'&&!secOk('x:hAll')?who():null;return audit.filter(x=>x.ts&&x.type!=='acc'&&!x.undone&&!tlDone(x)&&(me==null||x.user===me)).length};
+// v134.7 خواسته صاحب اپ، نشان تاریخچه و فهرست شخصی از همان ثبت‌کننده استفاده کنند.
+const tlTodo=()=>{const own=!secOk('x:hAll'),index=own?new Map(custs.map(c=>[String(c.id),c])):null;return audit.filter(x=>x.ts&&x.type!=='acc'&&!x.undone&&!tlDone(x)&&(!own||hsVisibleActivity(x,index,own))).length};
 function tlHead(){const c=tlChk(),n=tlTodo();
   return `<div class="tlhd ${n?'w':'ok'}"><span class="tlhi">${ic(n?'clock':'check')}</span><span class="tx"><b>${n?fmt(n)+' فعالیت هنوز وارد سیستم حسابداری نشده':'همه فعالیت‌ها وارد سیستم حسابداری شده'}</b><small>${(()=>{const a=audit.find(z=>z.type==='acc'&&(z.of||[]).length);return a?'آخرین تأیید: '+esc(relDay(isoOfTs(a.ts)))+' ساعت '+hm(a.ts)+' · '+esc(a.user||''):c?'آخرین تأیید: '+esc(c.by||''):'روی دایره کنار هر فعالیت بزنید تا تأیید شود'})()}</small></span>${n?`<button class="tlall" data-act="tlChkAll">${ic('check')}<span>تأیید همه</span></button>`:''}</div>
   <div class="tlnt">${tlNtBtn()}</div>`}
 /* v76.7 (خواسته صاحب اپ): ردیف‌ها مثل فهرست واریزی‌ها (.brw با قاب وضعیت: زرد = وارد نشده، سبز = وارد شد)،
    کشیدن ردیف = «وارد شد» / «لغو تأیید» و «سند»؛ زدن = خود سند (یا واریزی / سند بانکی)، وگرنه برگه‌ای به شکل سند با همه جزئیات */
 const tlNum=x=>{const m=toEn(String(x.summary||'')).match(/(\d{3,7})/);return m?+m[1]:null};
-function tlFind(x){if(x.cu!=null&&x.tx!=null){const c=custs.find(z=>String(z.id)===String(x.cu)),t=c&&(c.txs||[]).find(z=>String(z.id)===String(x.tx));if(t&&!t.del)return {k:'inv',cu:c.id,tx:t.id}}
+function tlFind(x){if(x.bill||x.cu!=null&&x.tx!=null)return hsLiveDoc(x);
   const id=(x.ids||[])[0];if(id!=null&&entries.some(z=>z.id===id))return {k:'ent',id};
   /* فعالیت‌های قدیمی «افزودن رسید» بدون شناسه: واریزی هم‌نام که رسید دارد (تازه‌ترین) */
   if(/رسید/.test(String(x.summary||''))){const nm=String(x.detail||'').split(' | ')[0].replace(/\s*\(از .*\)$/,'').trim();if(nm){const E=validated().filter(e=>fullName(e)===nm&&famOf(e).some(r=>rcOfEnt(r).length)).sort((a,b)=>String(b.createdAt||'').localeCompare(String(a.createdAt||'')));if(E.length)return {k:'ent',id:famRoot(E[0])}}}
-  const n=tlNum(x);if(n!=null){if(x.type==='cust')for(const c of custs)for(const t of c.txs||[])if(t.type==='inv'&&!t.del&&+t.no===n)return {k:'inv',cu:c.id,tx:t.id};
+  const n=tlNum(x);if(n!=null){if(x.type==='cust')return hsLiveDoc(x);
     if(x.type==='src')for(const s of sources)for(const l of s.led||[])if(!l.del&&+l.no===n)return {k:'bank',sid:s.id,l:l.id}}
   return null}
 const tlAmt=x=>{const m=String(x.detail||'').match(/(?:جمع|مبلغ)\s*([\d,۰-۹٬]+)/)||String(x.detail||'').match(/([\d,۰-۹٬]{5,})\s*تومان/);return m?+toEn(m[1]).replace(/\D/g,''):0};
