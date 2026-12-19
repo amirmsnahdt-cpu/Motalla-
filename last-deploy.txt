@@ -6,10 +6,23 @@ Disks:
   data -> /app/data
 node version: 22
 - Creating an archive...
-Compressed size: 6.79MB (use .gitignore to reduce the size)
+Compressed size: 8.66MB (use .gitignore to reduce the size)
 ✔ Upload finished.
+- Building...
+> Fetching the source code: 0%
+> Fetching the source code: 100%
 
-@liara/cli/5.8.1 linux-x64 node-v22.23.5
+> Pulling the base images...
+> All base images are already pulled.
+
+> Preparing the build environment...
+
+Step 1/1 : FROM registry2.iran.liara.ir/platforms/node-platform:release-2026-11-14T01-43-node22
+# Executing 17 build triggers
+ ---> Using cache
+Request failed with status code 502
+
+@liara/cli/5.8.1 linux-x64 node-v22.24.0
 
  ›   Error: Deployment failed.
  ›   To get help, visit our documentation at: https://docs.liara.ir
