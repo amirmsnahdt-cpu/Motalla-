@@ -5,9 +5,10 @@ IC.bkFolder='<path d="M3 18V6a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 
 const bkPathView=dir=>dir.split('/').map(s=>s?`<bdi>${esc(s)}</bdi>`:'').join('/');
 const bkCloudTime=ts=>`${relDay(isoOfTs(ts))} · <bdi>${hm(ts)}</bdi>`;
 function bkDestH(c,at){
+  if(c.url&&c.expiresIn!=null)c.validUntil??=Date.now()+c.expiresIn;
   const active=!!c.path;
   const local=BK?.dir?.name;
-  const path=active?(c.path==='/'?'پوشهٔ اصلی':`<bdi dir="ltr">${bkPathView(c.path)}</bdi>`):c.connected?'انتخاب پوشه':c.url?'ادامهٔ اتصال به دراپ‌باکس':local?`این دستگاه · <bdi>${esc(local)}</bdi>`:'اتصال به دراپ‌باکس';
+  const path=active?(c.path==='/'?'پوشهٔ اصلی':`<bdi dir="ltr">${bkPathView(c.path)}</bdi>`):c.connected?'انتخاب پوشه':c.url?(c.automatic?'ادامهٔ ورود به دراپ‌باکس':'ادامه با کد دراپ‌باکس'):local?`این دستگاه · <bdi>${esc(local)}</bdi>`:'اتصال به دراپ‌باکس';
   return `<div class="bk9f b bkdCard">
     <div class="bkFast"><div><b>پشتیبان بدون عکس</b><small>همهٔ حساب‌ها، سندها و اطلاعات</small>
     ${!active&&at?`<small>آخرین دانلود ${bkCloudTime(at)}</small>`:''}</div>
@@ -19,16 +20,69 @@ function bkDestH(c,at){
 const bkDbCall=(action,body={})=>api('/api/backup/dropbox',{action,revision:BK?.dropbox?.revision,...body});
 // v134.0 خواسته صاحب اپ، مجوز در مرورگر خود کاربر و انتخاب پوشه از درون پشتیبان‌ها
 IC.bkNewDir='<path d="M3 18V6a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z M12 11v6 M9 14h6"/>';
-let bkDbBusy=false,bkDbTimer;
+let bkDbBusy=false,bkDbTimer,bkDbChecking;
 const bkDbAct=(op,icon,label,extra='')=>`<button type="button" data-act="bkDb" data-do="${op}" aria-label="${esc(label)}" title="${esc(label)}" ${extra}>${ic(icon)}</button>`;
 const bkDbLink=(url,label)=>`<a class="btn bkgo" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${ic('open')} ${label}</a>`;
 const bkDbConsole='https://www.dropbox.com/developers/apps';
 const bkDbSetupLink=label=>`<div class="dbxOpen">${bkDbLink(bkDbConsole,label)}${bkDbAct('copyLink','copy','کپی لینک پنل دراپ‌باکس')}</div>`;
+// v134.3 خواسته صاحب اپ، تعویض برنامه و ورود با کد بدون نیاز به نشانی بازگشت
+IC.bkKey='<circle cx="8" cy="15" r="5"/><path d="m11.5 11.5 8-8M16 7l3 3m0-6 2 2M7 16h.01"/>';
+function bkDbChoice(op,icon,label,extra=''){
+  return `<button type="button" class="dbChoice" data-act="bkDb" data-do="${op}">${ic(icon)}<span>${label}</span>${extra}${ic('chev')}</button>`
+}
+function bkDbIntro(icon,title,desc){
+  return `<div class="dbxIntro"><i>${ic(icon)}</i><div><b>${title}</b><small id="bkLoginHint" role="status">${desc}</small></div></div>`
+}
+function bkDbClient(c){
+  if(!c.url)return '';
+  const u=new URL(c.url);
+  return u.origin==='https://www.dropbox.com'?u.searchParams.get('client_id')||'':'';
+}
+IC.bkHelp='<circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 4.7 2.5c-1.3.8-1.7 1.2-1.7 2.5M12 17h.01"/>';
+const bkHelpTitle=label=>`<summary>${ic('bkHelp')}<span>${label}</span>${ic('chev')}</summary>`;
+function bkDbSetup(setup){
+  return `${bkDbIntro('bkKey',setup?'برنامهٔ جدید دراپ‌باکس':'راه‌اندازی یک‌باره','از Settings برنامهٔ فعال فقط App key را کپی کن. به رمز یا App secret نیازی نیست.')}
+    <label for="bkKey">شناسهٔ برنامه <bdi dir="ltr">App key</bdi></label>
+    <div class="bkdInput"><input dir="ltr" id="bkKey" maxlength="80" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="شناسه را اینجا بچسبان" enterkeyhint="done"></div>
+    <button class="btn bkgo" data-act="bkDb" data-do="manual">ادامه با کد ${ic('chev')}</button>
+    <details class="dbHelp">${bkHelpTitle('شناسه را از کجا بگیرم؟')}
+      ${bkDbSetupLink('پنل برنامه‌های دراپ‌باکس')}
+      <p>برنامهٔ مطلا را باز کن. اگر هنوز آن را نساخته‌ای، از Create app گزینه‌های Scoped access و App folder را انتخاب کن.</p>
+      <p>در Permissions این سه مجوز را فعال کن و Submit را بزن.</p>
+      <bdi dir="ltr">account_info.read · files.metadata.read · files.content.write</bdi>
+    </details>`
+}
+function bkDbLogin(c){
+  const suffix=bkDbClient(c).slice(-4);
+  const change=c.editable?bkDbChoice('setup','bkKey','تغییر شناسهٔ برنامه',suffix?`<bdi dir="ltr">…${esc(suffix)}</bdi>`:''):'';
+  if(!c.url)return bkDbIntro('bkCloud','آماده‌سازی ورود','کمی صبر کن…')+bkDbChoice(c.preferCode?'manual':'automatic','refresh','تلاش دوباره')+change;
+  const more=`${change}<details class="dbHelp">${bkHelpTitle('مشکل در ورود؟')}
+    <p>پیام «This app is currently disabled» یعنی برنامه غیرفعال است. ${c.editable?'از «تغییر شناسهٔ برنامه» شناسهٔ برنامهٔ فعال را وارد کن.':'شناسهٔ دراپ‌باکس روی سرور باید به‌روز شود.'}</p>
+    ${!c.denied&&!c.ready?bkDbChoice('restart','refresh','دریافت لینک تازه'):''}
+    <p>اگر نشانی بازگشت پذیرفته نشد، با کد وارد شو. برای ورود خودکار، این نشانی را در Redirect URIs دراپ‌باکس ثبت کن.</p>
+    <button class="dbxCopy" data-act="bkDb" data-do="copy">${ic('copy')} کپی نشانی بازگشت مطلا</button></details>`;
+  if(c.denied)return bkDbIntro('undo','اجازهٔ اتصال داده نشد','برای اتصال در دراپ‌باکس روی Allow بزن.')+
+    `<button class="btn bkgo" data-act="bkDb" data-do="restart">${ic('refresh')} تلاش دوباره</button>`+bkDbChoice('manual','copy','ورود با کد')+more;
+  if(c.ready)return bkDbIntro('clock','تأیید دراپ‌باکس دریافت شد','در حال اتصال به حساب…')+bkDbChoice('finish','refresh','ادامهٔ اتصال')+change;
+  if(c.automatic)return bkDbIntro('bkCloud','ورود به حساب','در دراپ‌باکس روی Allow بزن و به مطلا برگرد تا پوشه را انتخاب کنی.')+
+    bkDbLink(c.url,'ورود به دراپ‌باکس')+
+    `<div id="bkChecking" hidden>${bkDbChoice('finish','refresh','تأیید کردم، ادامه بده')}</div>`+
+    bkDbChoice('manual','copy','ورود با کد')+more;
+  return `${bkDbIntro('bkCloud','ورود با کد','در دراپ‌باکس روی Allow بزن. کدی را که می‌بینی کپی کن و به همین صفحه برگرد.')}
+    ${bkDbLink(c.url,'دریافت کد از دراپ‌باکس')}
+    <div id="bkCodeStep">
+      <label for="bkCode">کد یک‌بارمصرف دراپ‌باکس</label>
+      <div class="bkdInput"><input type="password" dir="ltr" id="bkCode" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="1024" placeholder="کد را اینجا بچسبان" enterkeyhint="done"></div>
+      <button class="btn bkgo" data-act="bkDb" data-do="connect" hidden>${ic('bkFolder')} اتصال و انتخاب پوشه</button>
+    </div>
+    ${bkDbChoice('automatic','open','ورود بدون کد')}${more}`
+}
 function bkCloudSheet(c,setup=false){
   clearTimeout(bkDbTimer);
   const cta=c.connected?`<button class="btn bkgo" data-act="bkDb" data-do="save" disabled>${ic('check')} انتخاب</button>`:'';
   const back=setup?bkDbAct('back','back','برگشت'):'';
-  const title=c.connected?'انتخاب پوشه':setup?'راه‌اندازی مطلا':'مسیر ذخیره‌سازی';
+  const title=c.connected?'انتخاب پوشه':setup?'تغییر شناسهٔ برنامه':'اتصال به دراپ‌باکس';
+  const needsKey=setup||(!c.url&&!c.hasKey&&!c.connected);
   let h='';
   if(c.connected){
     h=`<div class="dbxWho">${ic('bkCloud')}<bdi dir="ltr">${esc(c.email)}</bdi>${bkDbAct('ask','gear','مدیریت اتصال')}</div>
@@ -42,37 +96,8 @@ function bkCloudSheet(c,setup=false){
       ${!c.path?`<button type="button" class="dbxQuick" data-act="bkDb" data-do="suggest" hidden>${ic('bkFolder')}<span>انتخاب پوشهٔ پیشنهادی<bdi dir="ltr">/Motalla/Backups</bdi></span>${ic('chev')}</button>`:''}
       <label class="bkdSwitch">${ic('clock')}<span>ذخیرهٔ خودکار هر شب<small>نسخهٔ بدون عکس · ساعت ۳ بامداد تهران</small></span>
         <input type="checkbox" role="switch" id="bkNight" ${c.nightly?'checked':''}></label>`;
-  }else if(setup){
-    h=`<p>فقط برای راه‌اندازی اولیهٔ مطلا</p>
-      ${bkDbSetupLink('پنل برنامه‌های دراپ‌باکس')}
-      <label for="bkKey">شناسهٔ عمومی برنامه (App key)</label>
-      <div class="bkdInput"><input dir="ltr" id="bkKey" maxlength="80" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
-      <button class="dbxCopy" data-act="bkDb" data-do="copy">${ic('copy')} کپی نشانی بازگشت مطلا</button>
-      <details><summary>تنظیمات اتصال</summary><p>نشانی بازگشت را در Redirect URIs ثبت کنید. مجوزهای لازم</p>
-      <bdi dir="ltr">account_info.read · files.metadata.read · files.content.write</bdi></details>
-      <button class="btn bkgo" data-act="bkDb" data-do="start">${ic('check')} ادامه</button>`;
-  }else{
-    h=`<div class="dbxIntro"><i>${ic('bkCloud')}</i><div><b>دراپ‌باکس</b><small>یک بار پوشه را انتخاب کن تا پشتیبان‌های بدون عکس در همان پوشه ذخیره شوند.</small></div></div>`;
-    if(c.url){
-      if(c.denied)h+='<p>مجوز داده نشد. برای اتصال دوباره تلاش کن.</p>';
-      else if(c.ready)h+='<p>در حال اتصال…</p>';
-      else{
-        h+=bkDbLink(c.url,'ورود به دراپ‌باکس');
-        if(!c.automatic)h+=`<label for="bkCode">کد تأیید دراپ‌باکس</label><div class="bkdInput"><input type="password" dir="ltr" id="bkCode" autocomplete="off" maxlength="1024"></div>
-          <button class="btn sec" data-act="bkDb" data-do="connect">${ic('check')} ادامه</button>`;
-      }
-      h+=`<div class="dbxTools">${c.automatic&&!c.denied?`<button data-act="bkDb" data-do="finish">${ic('refresh')} بررسی اتصال</button>`:''}
-        <button data-act="bkDb" data-do="cancel">${ic('undo')} شروع دوباره</button>
-        ${c.editable?bkDbAct('setup','gear','تنظیمات اتصال مطلا'):''}</div>`;
-      if(c.hasKey&&c.automatic&&!c.ready)h+='<button type="button" class="dbxCopy" data-act="bkDb" data-do="manual">ورود با کد دراپ‌باکس</button>';
-    }else if(c.hasKey){
-      h+=`<button class="btn bkgo" data-act="bkDb" data-do="start">${ic('bkCloud')} اتصال به دراپ‌باکس</button>`;
-    }else{
-      h+=bkDbSetupLink('راه‌اندازی در دراپ‌باکس');
-      h+=`<button class="dbxCopy" data-act="bkDb" data-do="setup">${ic('gear')} تنظیمات اتصال مطلا</button>`;
-    }
-  }
-  sheet(`<div id="bkDestSheet" class="bkdSheet dbx"><div class="sh-h">${back}<b>${title}</b>${cta}<button class="x" data-act="close" aria-label="بستن">${ic('x')}</button></div>
+  }else h=needsKey?bkDbSetup(setup):bkDbLogin(c);
+  sheet(`<div id="bkDestSheet" class="bkdSheet dbx${c.connected?'':' dbAuth'}"><div class="sh-h">${back}<b>${title}</b>${cta}<button class="x" data-act="close" aria-label="بستن">${ic('x')}</button></div>
     ${h}<div class="bkdWarn" id="bkCloudMsg" role="status"></div>${!setup?bkDirH():''}</div>`);
   $('sheet').scrollTop=0;
   if(c.connected){
@@ -80,17 +105,41 @@ function bkCloudSheet(c,setup=false){
     $('bkNewName').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();ACT.bkDb({do:'save'})}};
     return ACT.bkDb({do:'browse',path:c.path||'/'});
   }
-  if(setup)return;
-  if(!c.url&&c.hasKey)return ACT.bkDb({do:'start'});
-  if(c.url&&c.automatic&&!c.denied){
-    const link=$('bkDestSheet').querySelector('a');
-    if(link)link.addEventListener('click',()=>bkDbWatch(1200));
-    if(c.ready)bkDbWatch(50);
+  const panel=$('bkDestSheet'),code=$('bkCode');
+  const msg=$('bkCloudMsg');
+  panel.insertBefore(msg,panel.querySelector(':scope > :is(#bkChecking,.dbChoice,.dbHelp)')||null);
+  if(needsKey){
+    $('bkKey').oninput=()=>{msg.textContent=''};
+    $('bkKey').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();ACT.bkDb({do:'manual'})}};
+    return;
   }
+  if(!c.url&&c.hasKey)return ACT.bkDb({do:c.preferCode?'manual':'automatic'});
+  if(code){
+    code.oninput=()=>{
+      const filled=!!code.value.trim();
+      panel.querySelector('[data-do=connect]').hidden=!filled;
+      panel.classList.toggle('hasCode',filled);
+      $('bkCloudMsg').textContent='';
+    };
+    code.onkeydown=e=>{if(e.key==='Enter'&&code.value.trim()){e.preventDefault();ACT.bkDb({do:'connect'})}};
+  }
+  const link=panel.querySelector('a[href^="https://www.dropbox.com/oauth2/authorize"]');
+  if(link)link.addEventListener('click',e=>{
+    if(c.validUntil&&Date.now()>=c.validUntil){e.preventDefault();ACT.bkDb({do:'restart'});return}
+    if(c.automatic){
+      $('bkChecking').hidden=false;
+      $('bkLoginHint').textContent='پس از تأیید در دراپ‌باکس، پوشه‌های حسابت اینجا نمایش داده می‌شوند.';
+      bkDbWatch(1200);
+    }else{
+      code.value='';code.oninput();
+      $('bkLoginHint').textContent='کد را فقط همین‌جا وارد کن و «اتصال و انتخاب پوشه» را بزن.';
+    }
+  });
+  if(c.ready)bkDbWatch(50);
 }
 ACT.bkDest=()=>{if(isAdmin()&&BK?.dropbox&&!bkBusy&&!bkDbBusy)bkCloudSheet(BK.dropbox)};
 function bkDbBack(){
-  const action=$('bkKey')?'back':$('bkUnlink')&&!$('bkUnlink').hidden?'ask':
+  const action=$('bkDestSheet')?.querySelector('[data-do=back]')?'back':$('bkUnlink')&&!$('bkUnlink').hidden?'ask':
     $('bkNewBox')&&!$('bkNewBox').hidden?'new':$('bkFolders')?.dataset.path?.length>1?'up':'';
   if(!action)return false;
   ACT.bkDb({do:action});
@@ -103,9 +152,10 @@ function bkDbWatch(ms){
   bkDbTimer=setTimeout(()=>{
     if(panel!==$('bkDestSheet')||document.hidden||cur!=='backups')return;
     if(bkDbBusy)return bkDbWatch(1500);
-    ACT.bkDb({do:'finish',silent:true});
+    bkDbChecking=ACT.bkDb({do:'finish',silent:true}).finally(()=>{bkDbChecking=null});
   },ms);
 }
+window.addEventListener('pageshow',()=>bkDbWatch(300));
 window.addEventListener('focus',()=>bkDbWatch(300));
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)bkDbWatch(300)});
 function bkDbList(dir,res,more){
@@ -129,14 +179,24 @@ function bkDbList(dir,res,more){
   if(!el.children.length)el.innerHTML=`<p>${ic('bkFolder')}زیرپوشه‌ای نیست</p>`;
 }
 ACT.bkDb=async d=>{
+  // لمس تغییر برنامه یا روش ورود هنگام بررسی خودکار از دست نرود.
+  if(bkDbChecking&&!d.silent){
+    const from=$('bkDestSheet');
+    await bkDbChecking;
+    if(from!==$('bkDestSheet'))return;
+  }
   if(!isAdmin()||bkDbBusy||bkBusy||!BK?.dropbox)return;
-  const quick=d.do==='suggest',manual=d.do==='manual';
-  const panel=$('bkDestSheet'),msg=$('bkCloudMsg'),el=$('bkFolders'),action=quick?'save':manual?'start':d.do,c=BK.dropbox;
+  const c=BK.dropbox,quick=d.do==='suggest',manual=d.do==='manual'||(d.do==='restart'&&!c.automatic);
+  const action=quick?'save':['manual','automatic','restart'].includes(d.do)?'start':d.do;
+  const panel=$('bkDestSheet'),msg=$('bkCloudMsg'),el=$('bkFolders');
   if(!panel||!msg)return;
   const path=el?.dataset.path||'/', parent=path.slice(0,path.lastIndexOf('/'))||'/';
   const newBox=$('bkNewBox'),newName=$('bkNewName');
   const save=panel.querySelector('[data-do=save]');
-  msg.textContent='';
+  if(!d.silent)msg.textContent='';
+  if(action==='start'&&$('bkKey')&&!/^[a-zA-Z0-9_-]{6,80}$/.test($('bkKey').value.trim())){
+    msg.textContent='شناسهٔ برنامه را از بخش App key در دراپ‌باکس کپی کن.';$('bkKey').focus();return;
+  }
   if(action==='ask'){$('bkUnlink').hidden=!$('bkUnlink').hidden;return}
   if(action==='new'){
     newBox.hidden=!newBox.hidden;el.hidden=!newBox.hidden;
@@ -156,16 +216,20 @@ ACT.bkDb=async d=>{
   if(action==='save'&&!quick&&!el.dataset.path)return;
   const body=browse?{path:dir,cursor:action==='more'?el.dataset.cursor:null}:
     quick?{path:'/Motalla/Backups',nightly:$('bkNight').checked}:
-    action==='start'?{appKey:$('bkKey')?.value.trim(),automatic:!manual}:
+    action==='start'?{appKey:$('bkKey')?.value.trim()||bkDbClient(c)||undefined,automatic:!manual}:
     action==='connect'?{code:$('bkCode').value.trim()}:
     action==='save'?{path:create?(path==='/'?'':path)+'/'+newName.value.trim():path,existing:!create,nightly:$('bkNight').checked}:{};
   const session=TOKEN,visible=()=>panel===$('bkDestSheet')&&session===TOKEN&&isAdmin()&&cur==='backups';
+  if(action==='connect'){
+    if(!body.code)return;
+    $('bkCode').value='';$('bkCode').oninput();
+  }
   bkDbBusy=true;
   if(!d.silent){panel.setAttribute('aria-busy','true');msg.textContent=browse?'در حال دریافت پوشه‌ها…':'در حال بررسی…'}
   try{
     const res=await bkDbCall(browse?'folders':action,body);
     if(!BK||session!==TOKEN||!isAdmin())return;
-    if(visible())msg.textContent='';
+    if(visible()&&!d.silent)msg.textContent='';
     if(browse){
       if(visible()){
         if(!newBox.hidden){newBox.hidden=true;el.hidden=false;save.innerHTML=ic('check')+' انتخاب'}
@@ -173,9 +237,13 @@ ACT.bkDb=async d=>{
       }
       return;
     }
+    if(res.url&&res.expiresIn!=null)res.validUntil=Date.now()+res.expiresIn;
     BK.dropbox=res;
     if(action==='finish'&&!res.connected&&!res.denied){
-      if(visible()){if(!d.silent)msg.textContent='هنوز مجوزی دریافت نشده است.';bkDbWatch(2600)}
+      if(visible()){
+        if(!d.silent)msg.textContent='هنوز تأیید دراپ‌باکس نرسیده است.';
+        if($('bkChecking')&&!$('bkChecking').hidden)bkDbWatch(3000);
+      }
       return;
     }
     bkDbBusy=false;
@@ -188,6 +256,9 @@ ACT.bkDb=async d=>{
   }catch(e){
     if(visible()){
       msg.textContent=e.message;
+      if((action==='connect'||action==='finish')&&!e.message.includes('غیرفعال')){
+        msg.insertAdjacentHTML('beforeend',`<button data-act="bkDb" data-do="restart">${ic('refresh')} شروع دوباره</button>`);
+      }
       if(browse){
         const suggest=panel.querySelector('.dbxQuick');
         if(suggest&&!el.dataset.path)suggest.hidden=false;

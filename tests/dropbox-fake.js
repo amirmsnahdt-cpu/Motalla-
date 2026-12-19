@@ -12,6 +12,8 @@ module.exports = function fakeDropbox() {
     if (typeof url !== 'string' || u.protocol !== 'https:' || opts.method !== 'POST') throw Error('unexpected network request');
     const { headers, body } = opts;
     if (url === 'https://api.dropboxapi.com/oauth2/token') {
+      // v134.3 خواسته صاحب اپ، پاسخ خطای برنامهٔ غیرفعال
+      if (mock.tokenError) return new Response(mock.tokenError,{status:400});
       if (body.get('grant_type') === 'authorization_code' && body.get('code') === 'synthetic-code') {
         mock.redirect = body.get('redirect_uri');
         mock.client = body.get('client_id');

@@ -57,6 +57,9 @@ async function request(url, headers, body, allowMissing = false) {
       (url.includes('create_folder')||url.includes('upload')?'files.content.write':url.includes('/files/')?'files.metadata.read':'');
     throw issue('در بخش Permissions دراپ‌باکس مجوز '+(scope||'برنامه')+' را فعال و Submit کنید. سپس دوباره وصل شوید.',409);
   }
+  // v134.3 خواسته صاحب اپ، در صورت غیرفعال بودن برنامه، تغییر روش ورود کمکی نمی‌کند.
+  if (/app is (currently )?disabled|disabled_app|app_disabled/.test(detail))
+    throw issue('برنامه در دراپ‌باکس غیرفعال است. برای اتصال، شناسهٔ برنامهٔ فعال را وارد کنید.',409);
   if (detail.includes('invalid_client')) throw issue('شناسهٔ برنامهٔ دراپ‌باکس معتبر نیست. App key را بررسی کنید.',409);
   if (r.status === 401 || detail.includes('invalid_grant')) throw issue(loginAgain, 409);
   if (detail.includes('malformed_path')) throw issue('نام یا مسیر پوشه معتبر نیست. پوشهٔ دیگری انتخاب کنید.',400);
@@ -127,6 +130,8 @@ module.exports = function createDropbox({ db, dir, snapshot, appKey = process.en
   const pending = new Map(), busy = new Set();
   // v134.0 ورود به یک نشست مدیر وابسته است. تب خارجی فقط پاسخ یک‌بارمصرف را پس می‌دهد.
   const keyName=id=>'dbx_client_'+id;
+  // v134.3 خواسته صاحب اپ، روش ورود موفق هر مدیر در اتصال بعدی هم در دسترس باشد.
+  const manualName=id=>'dbx_manual_'+id;
   const configured=id=>appKey.trim() || get.get(keyName(id))?.v || '';
   function current(id,session) {
     const p=pending.get(id);
@@ -134,8 +139,9 @@ module.exports = function createDropbox({ db, dir, snapshot, appKey = process.en
     else if(p && session===p.session)return p;
   }
   function start(id,session,input,automatic) {
-    const client=appKey.trim() || String(input||'').trim() || configured(id);
-    if (!/^[a-zA-Z0-9_-]{6,80}$/.test(client)) throw issue('اتصال مطلا به دراپ‌باکس هنوز راه‌اندازی نشده است.');
+    // تغییر روش، شناسهٔ عمومی همان نشست را نگه می‌دارد اما درخواست قبلی را باطل می‌کند.
+    const client=appKey.trim() || (input==null ? current(id,session)?.client || configured(id) : String(input).trim());
+    if (!/^[a-zA-Z0-9_-]{6,80}$/.test(client)) throw issue('شناسهٔ برنامه را از بخش App key در دراپ‌باکس کپی کنید.');
     const verifier=nonce(), challenge=hash(verifier).toString('base64url');
     const params=new URLSearchParams({client_id:client,response_type:'code',token_access_type:'offline',
       code_challenge_method:'S256',code_challenge:challenge,scope:scopes});
@@ -147,6 +153,8 @@ module.exports = function createDropbox({ db, dir, snapshot, appKey = process.en
   function state(id,session) {
     const c=read(id),p=current(id,session);
     if(!c)return {connected:false,hasKey:!!configured(id),editable:!appKey.trim(),callback,automatic:!!p?.state,
+      preferCode:get.get(manualName(id))?.v===configured(id),
+      expiresIn:p?Math.max(0,p.expires-Date.now()):0,
       url:p?.url||'',ready:!!p?.code,denied:!!p?.denied};
     return { connected:true,email:c.email,path:c.path,nightly:c.nightly,last:c.last,error:c.error,revision:c.revision };
   }
@@ -182,7 +190,9 @@ module.exports = function createDropbox({ db, dir, snapshot, appKey = process.en
     const config={ client: p.client, email: me.email, secret: encrypt(id, t.refresh_token), revision: nonce(), path: null, nightly: false };
     save(id, config);
     remember(id,config,t);
-    if(p.state&&!appKey.trim())set.run(keyName(id),p.client);
+    if(!appKey.trim())set.run(keyName(id),p.client);
+    if(p.state)del.run(manualName(id));
+    else set.run(manualName(id),p.client);
     pending.delete(id);
   }
   // v134.1 مجوز کوتاه‌مدت فقط در حافظه برای مرور و ساخت پوشه، وابسته به اتصال همین مدیر.

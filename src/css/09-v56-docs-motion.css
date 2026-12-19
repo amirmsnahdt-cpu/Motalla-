@@ -9459,3 +9459,36 @@ html[data-theme=dark] .sqhero{background:linear-gradient(125deg,#1d47a9,#112d6b)
 #ssPanel .ssEmpty{display:grid;justify-items:center;gap:12px;padding:30px 5px;color:var(--mut)}
 #ssPanel .ssEmpty .i{width:35px;height:35px}
 #ssPanel button:active,#qa .ssOpen:active{opacity:.72}
+
+/* v134.3 خواسته صاحب اپ، صفحهٔ کوچک ورود و تغییر برنامه فقط در پنجرهٔ دراپ‌باکس */
+#sheet .dbAuth .sh-h button[data-do=back]{flex:0 0 44px;width:44px;min-height:44px}
+.dbAuth .sh-h>b{min-width:0;font-size:16px}
+#sheet .dbAuth .sh-h>.x{width:44px;height:44px;flex:none}
+.dbAuth>.btn[data-do=manual]>.i{transform:rotate(90deg);width:18px}
+.dbAuth .dbxIntro{margin:18px 0 14px;gap:12px}
+.dbAuth .dbxIntro small{margin-top:3px;color:color-mix(in srgb,var(--ink) 70%,var(--mut));font-size:13px}
+.dbAuth .dbxIntro i{width:48px;height:48px;border-radius:16px}
+.dbAuth .dbxIntro i .i{width:24px;height:24px}
+.dbAuth .btn.bkgo{margin:10px 0 12px;min-height:49px;font-size:15px}
+.dbAuth .btn[hidden],.dbAuth #bkChecking[hidden]{display:none}
+.dbAuth.hasCode>a.btn.bkgo{background:var(--blu2);color:var(--blu);box-shadow:none}
+.dbAuth label[for=bkKey] bdi,.dbAuth .dbChoice bdi{font-size:13px;letter-spacing:.4px;font-weight:600;color:var(--mut)}
+#sheet .dbAuth .bkdInput input:placeholder-shown{text-align:right}
+#sheet .dbAuth .bkdInput input::placeholder{font-size:14px;color:var(--mut)}
+.dbAuth #bkCodeStep{margin-bottom:14px}
+.dbAuth #bkCodeStep label{margin-top:2px}
+.dbAuth button.dbChoice{width:100%;display:flex;align-items:center;text-align:start;gap:10px;border-top:1px solid var(--line);min-height:48px;padding:4px 2px;font-size:14px;font-weight:700}
+.dbAuth .dbChoice span{flex:1}
+.dbAuth .dbChoice>.i{width:20px;height:20px}
+.dbAuth .dbChoice>.i:last-child{width:16px;transform:rotate(90deg);color:var(--mut)}
+.dbAuth .dbHelp{border-top:1px solid var(--line);font-size:13px}
+.dbAuth .dbHelp summary{color:var(--mut);display:flex;align-items:center;gap:10px;padding:4px 2px;min-height:48px;line-height:1.75;list-style:none}
+.dbAuth .dbHelp summary::-webkit-details-marker{display:none}
+.dbAuth .dbHelp summary span{flex:1}
+.dbAuth .dbHelp summary .i{height:20px;width:20px}
+.dbAuth .dbHelp summary .i:last-child{width:16px}
+.dbAuth .dbHelp[open] summary .i:last-child{transform:rotate(180deg)}
+.dbAuth .dbHelp p{margin:5px 0 8px;line-height:1.9}
+.dbAuth .dbHelp>bdi{display:block;overflow-wrap:anywhere;line-height:1.9;text-align:left}
+.dbAuth .dbHelp .btn.bkgo{margin:0;background:var(--blu2);color:var(--blu);box-shadow:none;font-size:14px}
+.dbAuth .bkdWarn button{display:flex;align-items:center;gap:6px}

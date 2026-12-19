@@ -356,6 +356,42 @@ test('بازگشت از دراپ‌باکس، انتخاب پوشه و اتصا�
   await post({ action: 'cancel' });
 });
 
+// v134.3 خواسته صاحب اپ، تعویض برنامهٔ غیرفعال و ادامه با شناسهٔ جدید در هر دو روش
+test('دراپ‌باکس با تغییر برنامه و روش ورود، فقط درخواست تازه را قبول می‌کند', async t => {
+  const fake = require('./dropbox-fake')();
+  t.after(() => fake.restore());
+  const post = body => api('/api/backup/dropbox', { token: admin, method: 'POST', body });
+  const begin = async body => new URL((await post({ action:'start', ...body })).j.url).searchParams;
+  const callback = q => fetch(base+'/api/backup/dropbox/return?code=synthetic-code&state='+q.get('state'), {redirect:'manual'});
+  const old = await begin({automatic:true,appKey:'exampleOld'});
+  const updated = await begin({automatic:true,appKey:'exampleNew'});
+  assert.equal((await callback(old)).status,400);
+  assert.equal(updated.get('client_id'),'exampleNew');
+  const manual = await begin({automatic:false});
+  assert.equal((await callback(updated)).status,400);
+  assert.equal(manual.get('client_id'),'exampleNew');
+  assert.ok(!manual.has('redirect_uri') && !manual.has('state'));
+  assert.notEqual(manual.get('code_challenge'),updated.get('code_challenge'));
+  fake.tokenError='This app is currently disabled. synthetic-private-value';
+  const error=await post({action:'connect',code:'synthetic-code'});
+  assert.equal(error.status,409);
+  assert.match(error.j.error,/غیرفعال/);
+  assert.doesNotMatch(error.j.error,/synthetic/);
+  fake.tokenError=null;
+  const retry=await begin({automatic:false,appKey:'exampleWorking'});
+  const c=(await post({action:'connect',code:'synthetic-code'})).j;
+  assert.ok(c.connected && !JSON.stringify(c).includes('synthetic-'));
+  assert.equal(fake.client,'exampleWorking');
+  assert.equal(fake.redirect,null);
+  assert.equal(fake.challenge,retry.get('code_challenge'));
+  const out=(await post({action:'disconnect',revision:c.revision})).j;
+  assert.ok(out.hasKey && out.preferCode);
+  await begin({appKey:'exampleAborted'});
+  await post({action:'cancel'});
+  assert.equal((await begin({})).get('client_id'),'exampleWorking');
+  await post({action:'cancel'});
+});
+
 test('بازگردانی از فایل پشتیبان: تکه‌تکه، بررسی، بازگردانی؛ تاریخچه و عکس‌های فعلی می‌مانند', async () => {
   const zlib = require('zlib'), H = t => ({ Authorization: 'Bearer ' + t, 'Content-Type': 'application/octet-stream' });
   const up = (t, q, body) => fetch(base + '/api/backup/upload?' + q, { method: 'POST', headers: H(t), body });
