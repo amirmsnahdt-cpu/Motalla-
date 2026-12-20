@@ -189,6 +189,8 @@ function ckBankEmpty(q){
 function ckRefreshBanks(){
   if(!CK||!['pos','hav'].includes(CK.m)||!$('sheet')?.querySelector('.ckw'))return;
   const list=ckBkL(),selected=list.find(c=>String(c.id)===String(CK.srcId));
+  // v136.3 خواسته صاحب اپ، مجوز مشخصات حواله هنگام همگام‌سازی هم بررسی شود.
+  if(CK.m==='hav')shopBankRefresh(selected);
   if(CK.srcId!==''&&CK.srcId!=null&&(!selected||CK.bankName&&selected.name!==CK.bankName)){
     ckRead();CK.srcId='';CK.pk=0;CK.pb=0;CK.pl=1;CK.bankName='';ckRe();
     toast('حساب بانک تغییر کرده است. دوباره انتخاب کنید',true);return

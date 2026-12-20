@@ -7,8 +7,9 @@ function shopAccountInput(input){
   return n.replace(/\s/g,'')
 }
 // از نام بانک یا سابقه واریزهای مشتری، شماره یا صاحب حساب حدس زده نمی‌شود.
-function shopBankDetails(c){
-  const src=bkSrcOf(c),data=[c.bk,c,src&&!src.cash&&!src.del?src:null].filter(Boolean);
+// v136.3 خواسته صاحب اپ، برای بانک محدود فقط اطلاعات مجاز همان درخواست را بخوان.
+function shopBankDetails(c,records){
+  const src=records?null:bkSrcOf(c),data=records||[c.bk,c,src&&!src.cash&&!src.del?src:null].filter(Boolean);
   const fields={};let conflict=false;
   for(const rec of data){
     for(const k of ['iban','card','acct','holder']){
@@ -33,7 +34,13 @@ function shopBankDetails(c){
   };
   return {fields,conflict,invalid}
 }
-const shopCanRead=c=>!!(ME&&can('debt')&&CK&&['hav','pos'].includes(CK.m)&&c&&c.grp==='بانک'&&!c.del&&!c.sys&&cuSeen(c));
+// v136.3 خواسته صاحب اپ، مجوز جزئیات حواله مستقل از انتخاب بانک و مشاهدهٔ گردش است.
+function shopCanRead(c){
+  if(!ME||!can('debt')||!CK||!['hav','pos'].includes(CK.m)||!c||c.grp!=='بانک'||c.del)return false;
+  if(CK.m==='hav'&&!secOk('x:bankInfo'))return false;
+  if(c.settleOnly)return CK.m==='hav'&&ckCanTarget()&&!!CK.pk&&String(CK.srcId)===String(c.id);
+  return !c.sys&&cuSeen(c)
+}
 function shopBankLine(c,button,head=false){
   if(!shopCanRead(c))return button;
   return `<div class="shopLine${head?' shopHead':''}">${button}<button type="button" class="shopInfo" data-act="shopInfo" data-id="${esc(c.id)}" aria-label="جزئیات بانکی ${esc(cuName(c))}" aria-haspopup="dialog">${ic('info')}</button></div>`
@@ -42,10 +49,37 @@ function shopBankLookup(id){
   const c=ckBkL().find(z=>String(z.id)===String(id));
   return shopCanRead(c)?c:null
 }
-ACT.shopInfo=d=>{
+// v136.3 خواسته صاحب اپ، با تغییر مجوز فقط نشان اطلاعات کنار بانک عوض شود.
+function shopBankRefresh(selected){
+  const box=$('shopDetails');
+  if(box?.open&&box.dataset.havId){
+    const bank=shopBankLookup(box.dataset.havId);
+    if(!bank||bank.name!==box.dataset.havName)box.close()
+  }
+  const head=$('posH');
+  if(!head||!selected||CK.m!=='hav')return;
+  const wrap=head.closest('.shopHead');
+  if(!!wrap!==shopCanRead(selected))(wrap||head).outerHTML=shopBankLine(selected,head.outerHTML,true)
+}
+async function shopRestrictedDetails(c){
+  const state=CK,token=TOKEN;
+  let info;
+  try{info=await api('/api/settlement-bank',{id:c.id})}
+  catch(e){if(token===TOKEN&&CK===state)toast(e.message||'دریافت مشخصات بانکی انجام نشد',true);return null}
+  const current=shopBankLookup(c.id);
+  if(token!==TOKEN||CK!==state||!current?.settleOnly||!$('posH')||$('ov').classList.contains('hide'))return null;
+  if(String(info?.id)!==String(c.id)||info.name!==current.name||info.name!==c.name||!Array.isArray(info.records)){
+    toast('مشخصات بانک تغییر کرده است. بانک را دوباره انتخاب کنید',true);return null
+  }
+  return shopBankDetails(c,info.records)
+}
+ACT.shopInfo=async d=>{
   const c=shopBankLookup(d.id);if(!c||$('shopDetails'))return;
-  const details=shopBankDetails(c),{fields,conflict,invalid}=details;
+  const details=c.settleOnly?await shopRestrictedDetails(c):shopBankDetails(c);
+  if(!details||$('shopDetails'))return;
+  const {fields,conflict,invalid}=details;
   const box=document.createElement('dialog');
+  if(CK.m==='hav'){box.dataset.havId=String(c.id);box.dataset.havName=c.name}
   box.id='shopDetails';box.dir='rtl';box.setAttribute('aria-labelledby','shopTitle');
   const items=[['holder','صاحب حساب','user'],['card','شماره کارت','card'],['iban','شماره شبا','bank'],['acct','شماره حساب','inv']];
   const rows=items.map(([k,label,icon])=>{
@@ -76,7 +110,10 @@ ACT.shopInfo=d=>{
     if(e.target.closest('.shopClose')||e.target===box&&e.clientY<box.getBoundingClientRect().top){box.close();return}
     const b=e.target.closest('[data-copy-field]');if(!b)return;
     const current=shopBankLookup(d.id);
-    if(!current||JSON.stringify(shopBankDetails(current))!==JSON.stringify(details)){
+    // v136.3 خواسته صاحب اپ، برای کپی از بانک محدود مجوز و اطلاعات را دوباره از سرور بگیر.
+    const fresh=current&&(current.settleOnly?await shopRestrictedDetails(current):shopBankDetails(current));
+    if(!box.open)return;
+    if(!fresh||JSON.stringify(fresh)!==JSON.stringify(details)){
       box.close();toast('مشخصات حساب تغییر کرده است. جزئیات را دوباره باز کنید',true);return
     }
     const key=b.dataset.copyField;

@@ -1690,7 +1690,8 @@ test('تسویهٔ بانکی همکار، بدون مانده و گردش، ت�
   const put=(data,base=null)=>({coll:'custs',id:data.id,base,data});
   const base=(await sync(admin)).changes.find(ch=>ch.data?.sys==='cfg')?.data||{id:'one-cfg',sys:'cfg'};
   const cfg={...base,gac:{...base.gac,'بانک':[uid],'همکار':[uid]}};
-  const b={id:'bank54',name:'بانک نمونه',grp:'بانک',phone:'secret',txs:[{id:100,type:'inv',no:900,cn:1,pays:[{m:'cash',amount:157}]}]};
+  // v136.3 خواسته صاحب اپ، اطلاعات بانکی مقصد مجزا از مجوز تسویه
+  const b={id:'bank54',name:'بانک نمونه',grp:'بانک',phone:'secret',bk:{holder:'دارنده نمونه',acct:'00123',note:'secret'},card:'00001234',txs:[{id:100,type:'inv',no:900,cn:1,pays:[{m:'cash',amount:157}]}]};
   const c={id:'payer54',grp:'مشتری',name:'خریدار',txs:[]},other={...c,id:'other54',grp:'همکار'};
   const date='2026-12-19',at=date+'T09:00:00Z';
   const pay={m:'pos',bk:1,cuId:b.id,cuName:b.name,amount:2800000};
@@ -1705,6 +1706,16 @@ test('تسویهٔ بانکی همکار، بدون مانده و گردش، ت�
     assert.ok(r.full);
     assert.deepEqual(doc(r,b.id),{id:b.id,sys:'gacHidden',gacHigh:900,txs:[],payBank:b.name});
     assert.equal(doc(r,other.id).payBank,undefined);
+    const details=id=>api('/api/settlement-bank',{method:'POST',token,body:{id}});
+    assert.deepEqual((await details(b.id)).j,{id:b.id,name:b.name,records:[{holder:b.bk.holder,acct:b.bk.acct},{card:b.card}]});
+    assert.equal((await details(other.id)).status,404);
+    assert.equal((await details(c.id)).status,404);
+    const denyInfo=await api('/api/users/'+uid,{method:'PATCH',token:admin,body:{perms:[...perms,'x:bankInfo']}});
+    assert.equal(denyInfo.status,200);
+    assert.equal((await details(b.id)).status,403);
+    assert.equal(doc(await sync(token),b.id).payBank,b.name);
+    assert.equal((await api('/api/users/'+uid,{method:'PATCH',token:admin,body:{perms}})).status,200);
+    assert.equal((await details(b.id)).status,200);
     assert.equal((await sync(token,[put({...b,txs:[]},b)])).rejected.length,1);
     const sent={...c,txs:[{...inv,pays:inv.pays.map(p=>({...p,settleOnly:1}))}]};
     const post=[put(sent,c),put(second)];
@@ -1746,6 +1757,7 @@ test('تسویهٔ بانکی همکار، بدون مانده و گردش، ت�
     assert.equal((await api('/api/users/'+uid,{method:'PATCH',token:admin,body:{perms:[...perms,'x:payBank']}})).status,200);
     const off=await sync(token,[],{since:prior.ver,peerScope:prior.peerScope});
     assert.ok(off.full);assert.equal(doc(off,b.id).payBank,undefined);
+    assert.equal((await details(b.id)).status,403);
     assert.equal((await sync(token,[put(edited,removed)])).rejected.length,1);
     assert.ok(doc(await sync(admin),c.id).txs[0].del)
   }finally{await sync(admin,[put(base,doc(await sync(admin),base.id))])}

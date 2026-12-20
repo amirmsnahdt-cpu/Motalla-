@@ -512,6 +512,32 @@ function accountAccess(user) {
   const scope = groups.size ? sha(JSON.stringify([user.id,[...groups].sort(),[...ids]])) : '';
   return {scope,blocked};
 }
+// v136.3 خواسته صاحب اپ، مشخصات حواله فقط برای کسی که اجازهٔ انتخاب بانک را دارد.
+const maySelectBank=user=>hasPerm(user,'debt')&&(hasPerm(user,'doc')||hasPerm(user,'docEd'))&&!userPerms(user).includes('x:payBank');
+function settlementBank(user,id){
+  if(!['string','number'].includes(typeof id)||!String(id).trim())return null;
+  const live=(coll,key)=>{
+    const row=q.getDoc.get(coll,String(key));
+    if(!row||row.deleted)return null;
+    const rec=JSON.parse(row.data);
+    return rec&&!rec.del&&!rec.sys?rec:null
+  };
+  const c=live('custs',id);
+  if(!c||!c.name||c.grp!=='بانک'||!accountAccess(user).blocked(c))return null;
+  const src=c.srcId!=null&&c.srcId!==''?live('sources',c.srcId):null;
+  // فقط چهار فیلد مجاز. اعتبارسنجی شبا و تشخیص اختلاف بین منبع و حساب در همان پنجرهٔ قبلی انجام می‌شود.
+  const records=[];
+  for(const record of [c.bk,c,src&&!src.cash?src:null]){
+    if(!isObj(record))continue;
+    const fields={};
+    for(const k of ['holder','card','iban','acct']){
+      const value=record[k];
+      if(['string','number'].includes(typeof value)&&String(value).trim())fields[k]=String(value)
+    }
+    if(Object.keys(fields).length)records.push(fields)
+  }
+  return {id:c.id,name:c.name,records}
+}
 const uniqueTradeName=me=>q.users.all().filter(u=>u.name.trim()===me.name.trim()).length===1;
 function myTradeIds(me, day, customers) {
   const access = accountAccess(me);
@@ -692,7 +718,7 @@ function doSync(user, body) {
   const access = accountAccess(user);
   // تغییر مجوز، حتی بدون تغییر سند، باید نسخهٔ ذخیره‌شده روی گوشی را هم عوض کند.
   // v135.4 خواسته صاحب اپ، مجوز انتخاب مقصد مستقل از نمایش مانده و گردش است
-  const maySettle=body.bankTargets===true && hasPerm(user,'debt') && (hasPerm(user,'doc') || hasPerm(user,'docEd')) && !userPerms(user).includes('x:payBank');
+  const maySettle=body.bankTargets===true && maySelectBank(user);
   const scope=access.scope && maySettle ? access.scope+':pay54' : access.scope;
   const refresh = Object.hasOwn(body,'peerScope') && body.peerScope !== scope;
   const since = refresh ? 0 : Math.max(0, +body.since || 0), rejected = [], touched = new Set();
@@ -1236,6 +1262,12 @@ async function handle(req, res) {
     return bad(res,403,'دسترسی ندارید');
   }
   if (p === '/api/gold' && req.method === 'GET') { const g = await goldGet(); return g ? send(res, 200, g) : bad(res, 503, 'قیمت بازار الان در دسترس نیست'); }
+  // v136.3 خواسته صاحب اپ، خواندن مشخصات بانک بسته فقط هنگام درخواست، بدون افزودن آن به همگام‌سازی گوشی.
+  if(p==='/api/settlement-bank'&&req.method==='POST'){
+    if(!maySelectBank(me)||userPerms(me).includes('x:bankInfo'))return bad(res,403,'دسترسی مشخصات بانکی حواله فعال نیست');
+    const body=await readBody(req,2048),info=settlementBank(me,body?.id);
+    return info?send(res,200,info):bad(res,404,'بانک انتخاب‌شده در دسترس نیست')
+  }
   if (p === '/api/my-trades' && req.method === 'POST') {
     if (!hasPerm(me,'debt') || (me.role !== 'admin' && userPerms(me).includes('x:myTrade'))) return bad(res,403,'دسترسی گزارش شخصی فعال نیست');
     const {day, customers} = await readBody(req, 250000);

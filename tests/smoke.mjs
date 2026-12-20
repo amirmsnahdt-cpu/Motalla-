@@ -1251,6 +1251,38 @@ try {
       }
     }finally{audit.shift()}
   });
+  // v136.3 خواسته صاحب اپ، سندهای چند روز با یک روز واریز و بخش‌های بانکی یک واریزی
+  if(!STYLES)await page.evaluate(()=>{
+    const before={custs,entries,audit,hs:{...HS},me:ME},day=isoAdd(todayISO(),1),old=isoAdd(day,-4),now=todayISO();
+    const tx=(id,no,date,user,fields={})=>({id,no,date,type:'inv',by0:user,authorId:user==='من'?ME.id:99071,xr:[{t:'buy',amount:5000}],...fields});
+    const dep=(id,cu,no,amount,payDate=day,extra={})=>({id,amount,payDate,entryDate:old,wd:{cu,no,amt:99999},...extra});
+    const check=(v,why)=>{if(!v)throw Error('واریزی خرید · '+why)};
+    try{
+      custs=[{id:655,name:'آزمایش اول',grp:'مشتری',txs:[tx(1,41,old,'من',{del:true}),tx(2,41,old,'من',{edOf:1}),tx(3,43,now,'همکار',{draft:1}),tx(4,44,old,'همکار',{del:true}),tx(5,45,now,'همکار',{xr:[{t:'sell',amount:7800}]}),tx(6,46,old,'من')]},
+        {id:656,name:'آزمایش دوم',grp:'مشتری',txs:[tx(7,41,now,'همکار',{items:[{tot:200}]})]}];
+      entries=[dep(100,655,41,1100),{id:101,splitOf:100,amount:200,payDate:day},
+        {id:102,splitOf:100,amount:900,payDate:old},{id:103,splitOf:100,amount:800,payDate:day,del:true},
+        dep(104,655,41,700),dep(105,655,41,70,day,{del:true}),dep(106,656,41,3000),
+        dep(107,655,43,400),dep(108,655,44,450),dep(109,655,45,500),dep(110,655,46,90,old),dep(111,657,41,45)];
+      audit=[];memoClear();
+      Object.assign(HS,{kind:'buyPay',payDay:day,f:now,t:now,us:[],q:'',ks:[],ev:'all'});
+      const json=JSON.stringify([custs,entries]),a=hsPayReport();
+      check(a.rows.length===2&&a.count===3&&a.total===5000,'تعداد یا مبلغ');
+      check(a.days.get(old).count===2&&a.days.get(now).count===1,'روزهای خرید');
+      check(a.rows[0].tx===2&&a.rows[0]._pay.join()==='1300,700','نسخهٔ زنده و بخش‌های بانکی');
+      check(hsPayTable(a).length===3&&hsX(a.rows[0].id).tx===2,'خروجی و پیوند سند');
+      HS.us=[a.rows[0].user];check(hsPayReport().total===2000,'پرسنل');
+      HS.us=[];HS.q='دوم';check(hsPayReport().count===1,'جستجو');
+      HS.q='';HS.payDay=old;const b=hsPayReport();check(b.total===990&&b.count===2,'بخش تاریخ دیگر');
+      HS.payDay=day;check(json===JSON.stringify([custs,entries]),'تغییر اطلاعات');
+      entries[0].payDate=old;check(hsPayReport().total===3900,'تغییر تاریخ واریزی');
+      ME={...ME,role:'staff',perms:['v2','v3','v4','debt','hist','x:hAll']};
+      check(hsPayReport().count===2,'محدودیت کارمند');
+      ME={...ME,perms:[...ME.perms,'x:dep']};check(!hsPayReport().count,'دسترسی واریزی');
+    }finally{
+      custs=before.custs;entries=before.entries;audit=before.audit;ME=before.me;delete HS.payDay;Object.assign(HS,before.hs);memoClear()
+    }
+  });
   // v136.2 خواسته صاحب اپ، برگشت از حساب بازشده از خانه به فهرست مشتریان، بدون باز شدن دوبارهٔ حساب.
   if(!STYLES){
     await page.evaluate(()=>{
@@ -1722,6 +1754,32 @@ try {
       $('ckS').value='';$('ckS').oninput();
       check(find('0054')&&!find('0054').querySelector('.ckbv')&&!shopBankLookup('0054')&&!bkCus().includes(hidden),'حفظ دسترسی');
       ACT.ckSrc({id:'0054'});check(CK.srcId==='0054'&&$('posD'),'شناسه مقصد');
+      // v136.3 خواسته صاحب اپ، نمایش مشخصات کنار حساب محدود فقط در حواله و با تیک روشن
+      const info=()=>document.querySelector('#sheet .shopHead .shopInfo');
+      check(!!info()===(m==='hav'),'دکمه مشخصات کنار حساب انتخاب‌شده');
+      if(m==='hav'){
+        const original=api,prior=ME.perms,details={id:hidden.id,name:hidden.payBank,records:[{holder:'دارنده نمونه',acct:'00123'}]};
+        try{
+          api=async(path,o)=>{check(path==='/api/settlement-bank'&&o.id===hidden.id,'نشانی و حساب');return details};
+          const before=JSON.stringify(CK);
+          await ACT.shopInfo({id:hidden.id});
+          check($('shopDetails')?.textContent.includes('00123')&&JSON.stringify(CK)===before,'نمایش بدون تغییر حواله');
+          const removed=new Promise(resolve=>$('shopDetails').addEventListener('close',resolve,{once:true}));
+          ME.perms=[...prior,'x:bankInfo'];ckRefreshBanks();
+          check(!$('shopDetails')?.open&&!info()&&!shopBankLookup(hidden.id)&&CK.srcId===hidden.id,'بستن مجوز هنگام تسویه');
+          await removed;
+          ME.perms=prior;ckRefreshBanks();check(info(),'فعال‌سازی دوباره');
+          const reading=ACT.shopInfo({id:hidden.id});
+          ME.perms=[...prior,'x:bankInfo'];ckRefreshBanks();await reading;
+          check(!$('shopDetails'),'پاسخ دیرهنگام بعد از لغو دسترسی');
+          ME.perms=prior;ckRefreshBanks();await ACT.shopInfo({id:hidden.id});
+          check($('shopDetails')?.open,'باز شدن دوباره اطلاعات بانک');
+          hidden.payBank='بانک با نام تازه';shopBankRefresh(ckBkL().find(o=>o.id===hidden.id));
+          check(!$('shopDetails')?.open,'بسته شدن مشخصات قدیمی پس از تغییر نام بانک');
+          hidden.payBank=details.name;
+          check(!JSON.stringify(hidden).includes('00123'),'عدم ذخیره مشخصات در حساب محدود')
+        }finally{ME.perms=prior;api=original}
+      }
       $('ckA').value='1,200,000';
       custs.pop();remoteRefresh();ACT.ckAdd();
       check(!sv.pays.length&&CK.pl&&CK.amount===1200000&&!CK.srcId,'عدم تغییر خودکار مقصد');

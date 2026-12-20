@@ -212,7 +212,8 @@ function hsVisibleActivity(raw,index,own=!secOk('x:hAll')){
 const hsDealKind=k=>k==='buy'||k==='sell'||k==='bill';
 const hsDay=x=>x._docDay||isoOfTs(x.ts);
 const hsTime=x=>x._noTime?'—':hm(x.ts);
-function hsTradeViews(log,own,index){
+// v136.3 خواسته صاحب اپ، در گزارش تاریخ واریز فقط سندهای پیوندخورده، از هر تاریخ خرید.
+function hsTradeViews(log,own,index,allowed){
   if(!can('hist')||!can('debt'))return log;
   const creates=new Map(),chains=new Map(),out=[];
   for(const x of log){
@@ -221,7 +222,7 @@ function hsTradeViews(log,own,index){
     const key=myTradeKey(ref.c,ref.t);
     if(!creates.has(key)||x.bill&&!creates.get(key).bill)creates.set(key,x)
   }
-  for(const {c,t,b,s,discount} of myTradeRows({from:HS.f,to:HS.t})){
+  for(const {c,t,b,s,discount} of myTradeRows(allowed?{}:{from:HS.f,to:HS.t},allowed)){
     if(t.id==null)continue;
     let first=t;
     if(t.edOf!=null){
@@ -250,6 +251,8 @@ function hsTradeViews(log,own,index){
 }
 function hsViewRows(all,kind=HS.kind){return hsDealKind(kind)?all.deals||all:all}
 function hsX(id){
+  // v136.3 خواسته صاحب اپ، جزئیات و پیوند به همان خرید روز واریز.
+  if(HS.kind==='buyPay')return hsPayRows().find(x=>String(x.id)===String(id));
   if(hsDealKind(HS.kind)||String(id).startsWith('trade-'))return hsViewRows(hsRange()).find(x=>String(x.id)===String(id));
   return hsVisibleActivity(audit.find(a=>String(a.id)===String(id))||(HS.srv?.k===hsKey()&&HS.srv.rows.find(a=>String(a.id)===String(id)))||null)}
 // همه ردیف‌های بازه از گوشی و سرور
@@ -369,6 +372,8 @@ function hsDocPanel(x,m){
         seen.set(z[6],seen.get(z[6])-1);return false
       })}
     }
+    // v136.3 خواسته صاحب اپ، مبلغ تک‌تک واریزی‌های روز انتخابی کنار جزئیات خرید.
+    if(x._pay)x._pay.forEach((v,i)=>out.push(line('واریزی '+fmt(i+1)+' · '+hsD(hsPayDay()),fmt(v)+' تومان')));
     for(const text of rows)out.push(line('ردیف',text));
     if(x.bill&&rows.length&&!m.L.length&&m.D.some(z=>z[1].startsWith('جمع ')))changes={...m,D:[]};
     if(+t.rate)out.push(line('هر گرم ۱۸',fmt(t.rate)+' تومان'));
@@ -414,7 +419,10 @@ ACT.hsOp=(d,e)=>{
   const drift=btn.getBoundingClientRect().top-top;
   if(Math.abs(drift)>0.5)view.scrollTop+=drift
 };
-function hsPage(){hsInit();const all=hsRange(),base=hsFilt(all,1),C={all:base.length,n:0,e:0,d:0,todo:0};
+function hsPage(){hsInit();
+  // v136.3 خواسته صاحب اپ، فقط نمای تاریخ واریزِ خرید از روزهای مختلف جمع می‌شود.
+  if(HS.kind==='buyPay')return hsPayPage();
+  const all=hsRange(),base=hsFilt(all,1),C={all:base.length,n:0,e:0,d:0,todo:0};
   for(const x of base){C[hsMeta(x).ev]=(C[hsMeta(x).ev]||0)+1;if(!x._s&&!x.undone&&!tlDone(x))C.todo++}
   const L=hsFilt(all),k=hsKey(),failed=HS.erKey===k,need=hsPending()&&HS.srv?.k!==k&&!failed;
   if(need&&HS.ld!==k)setTimeout(()=>{if(hsKey()===k&&HS.erKey!==k)hsFetch()},0);
@@ -467,11 +475,12 @@ ACT.hsQAll=()=>{HS.f=HS.t='';HS.d=null;HS.lim=40;render();const v=$('view');if(v
 ACT.hsAll=()=>{HS.kind='all';HS.ev='all';HS.us=[];HS.ks=[];HS.q='';HS.lim=40;render()};
 ACT.hsOrd=()=>{HS.o=HS.o==='d'?'a':'d';try{LS.setItem('m_hso',HS.o)}catch(e){}render();const v=$('view');if(v)v.scrollTop=0};
 /* یک تکه از فهرست: سرتیتر روز (اگر روز عوض شد) + ردیف‌ها؛ last = روز آخرین ردیفِ قبلی */
-function hsChunk(V,last){const C=HS.cur;let h='',open=false;for(const x of V){const d=hsDay(x);if(d!==last||!open){if(open)h+='</div>';if(d!==last)h+=`<div class="fday sticky hs9dh"><span>${esc(relDay(d)+'، '+dates(d).fa)}</span><small>${fmt(C.DC.get(d)||0)} کار</small></div>`;last=d;open=true;h+='<div class="hs9l">'}h+=hsRowH(x,C.NO.get(x))}return open?h+'</div>':h}
+// v136.3 خواسته صاحب اپ، تفکیک واریزی‌های یک روز بر پایهٔ روز خرید در تمام صفحه‌های فهرست.
+function hsChunk(V,last){const C=HS.cur;let h='',open=false;for(const x of V){const d=hsDay(x);if(d!==last||!open){if(open)h+='</div>';if(d!==last)h+=`<div class="fday sticky hs9dh"><span>${esc(relDay(d)+'، '+dates(d).fa)}</span><small>${C.pay?fmt(C.pay.get(d).docs)+' خرید · '+fmt(C.pay.get(d).count)+' واریزی':fmt(C.DC.get(d)||0)+' کار'}</small></div>`;last=d;open=true;h+='<div class="hs9l">'}h+=hsRowH(x,C.NO.get(x))}return open?h+'</div>':h}
 /* v118.6 (روانی): «کارهای بعدی» فقط به ته فهرست اضافه می‌شود — قبلاً کل صفحه (همه ردیف‌های قبلی) از نو ساخته می‌شد و اسکرول یک مکث ۰٫۷ ثانیه‌ای داشت */
 ACT.hsMore=()=>{const b=$('hsMoreB'),C=HS.cur;if(!b||!C||cur!=='audit'){HS.lim+=60;render();return}const a=HS.lim,V=C.O.slice(a,a+30);HS.lim+=30;
   const T=document.createElement('template');T.innerHTML=hsChunk(V,a?hsDay(C.O[a-1]):'');b.before(T.content);V.forEach(x=>HS.seen&&HS.seen.add(String(x.id)));
-  if(C.O.length>HS.lim){const n=b.querySelector('span');if(n)n.textContent=fmt(C.O.length-HS.lim)+' کار دیگر';hsMoreObs()}else{moreObsOff();b.remove()}};
+  if(C.O.length>HS.lim){const n=b.querySelector('span');if(n)n.textContent=fmt(C.O.length-HS.lim)+(C.pay?' سند دیگر':' کار دیگر');hsMoreObs()}else{moreObsOff();b.remove()}};
 /* زدن ردیف = خود سند / واریزی / حساب (مثل کیمیا)؛ پیدا نشد = جزئیات کار */
 ACT.hsGo=d=>{const x=hsX(d.ev);if(!x)return;
   // v134.7 خواسته صاحب اپ، ردیف تاریخچه و جزئیات به یک سند اشاره کنند.
@@ -523,8 +532,9 @@ function hsPdfHTML(R){const html=`<section class="pg">${pdfTop('تاریخچه �
   const css=`table.hst{width:100%;border-collapse:collapse;margin-top:3mm;table-layout:auto}.hst th{font-size:6.6pt;padding:1.1mm .8mm;text-align:right;white-space:nowrap}.hst td{font-size:6.6pt;padding:.9mm .8mm;vertical-align:top;border-bottom:.12mm solid #a89a7c}
   .hst tr.f td{border-top:.3mm solid #7d6232}.hst td.c0{text-align:center;color:#544c42;width:6mm}.hst td.c1,.hst td.c2{white-space:nowrap}.hst td.c4{font-weight:800}.hst td.c10{color:#8b1a2b;text-decoration:line-through}.hst td.c11{font-weight:800}.hst thead{display:table-header-group}.hst tr{break-inside:avoid}`;
   return pdfDoc(hsFile(),html).replace(/@page\{size:A5 landscape;[^}]*\}/,'@page{size:A4 landscape;margin:8mm 8mm}').replace('</head>','<style>'+css+'</style></head>')}
-ACT.hsPdf=()=>{if(!hsCanExport())return;const R=hsExRows();if(!R.length){toast('کاری برای چاپ نیست',true);return}openPrint(()=>hsPdfHTML(R))};
-ACT.hsXls=()=>{if(!hsCanExport())return;const R=hsExRows();if(!R.length){toast('کاری برای Excel نیست',true);return}if(typeof XLSX==='undefined'){toast('برای Excel اینترنت لازم است',true);return}
+// v136.3 خواسته صاحب اپ، خروجی گزارش روز واریز با همان فیلترهای صفحه.
+ACT.hsPdf=()=>{if(HS.kind==='buyPay')return hsPayExport(true);if(!hsCanExport())return;const R=hsExRows();if(!R.length){toast('کاری برای چاپ نیست',true);return}openPrint(()=>hsPdfHTML(R))};
+ACT.hsXls=()=>{if(HS.kind==='buyPay')return hsPayExport(false);if(!hsCanExport())return;const R=hsExRows();if(!R.length){toast('کاری برای Excel نیست',true);return}if(typeof XLSX==='undefined'){toast('برای Excel اینترنت لازم است',true);return}
   const wb=XLSX.utils.book_new();wb.Workbook={Views:[{RTL:true}]};const A=[['تاریخچه کارها — مطلا'],['بازه',hsPer()],[],HSCOL,...R.map(r=>r.map((v,i)=>i===0&&v?+toEn(v):v))];
   const ws=XLSX.utils.aoa_to_sheet(A);ws['!cols']=[{wch:6},{wch:14},{wch:7},{wch:12},{wch:9},{wch:10},{wch:22},{wch:10},{wch:30},{wch:16},{wch:28},{wch:28}];XLSX.utils.book_append_sheet(wb,ws,'تاریخچه');save(hsFile()+'.xlsx',XLSX.write(wb,{bookType:'xlsx',type:'array'}),'فایل Excel تاریخچه آماده شد')};
 /* جزئیات یک کار: همه تغییرها (پنجره tlDocHTML) */
