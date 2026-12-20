@@ -125,7 +125,8 @@ function hsMeta(x){let m=HSMC.get(x);if(m)return m;let L=Array.isArray(x.ch)?x.c
   const parts=String(x.detail||'').split(' | ').filter(p=>p&&p!=='txs');let s=L.length?L[0][2]:'',r=L.length?L.find(z=>z[3])?.[3]||'':'';
   if(x.bill){r=toFa(String(x.bill.no||''));s=parts[0]||s}
   if(!s){const c=x.cu!=null&&custs.find(z=>String(z.id)===String(x.cu));s=c?cuName(c):(parts[0]||'')}if(!r){const n=tlNum(x);r=n?toFa(n):''}
-  /* متن جستجو فقط وقتی جستجو می‌شود ساخته می‌شود (v118.6) */const mkTxt=()=>toFa([x.summary,x.detail,x.user,s,r,HSK[k],HSEV[ev][0],...L.flat().filter(z=>typeof z==='string')].join(' ')).replace(/ي/g,'ی').replace(/ك/g,'ک');
+  // v136.4 خواسته صاحب اپ، شرح ردیف‌های فعلی هم قابل جستجو باشد، بدون تغییر متن رخداد.
+  const mkTxt=()=>toFa([x.summary,x.detail,x.user,s,r,x._goods,HSK[k],HSEV[ev][0],...L.flat().filter(z=>typeof z==='string')].join(' ')).replace(/ي/g,'ی').replace(/ك/g,'ک');
   /* v118.0: ردیف‌های قدیمی (بدون «قبلی ← جدید») = بخش‌های شرح همان کار، هر کدام یک خط («برچسب: مقدار» جدا می‌شود) */
   const D=L.length?[]:parts.slice(parts[0]&&parts[0]===s?1:0).slice(0,4).map(p=>{const q=p.match(/^([^:：]{2,22})[:：]\s*(.+)$/);return q?[q[1],toFa(q[2])]:['',toFa(p)]});
   const au=/خودکار/.test(String(x.summary||''))||x.type==='sync';
@@ -212,6 +213,13 @@ function hsVisibleActivity(raw,index,own=!secOk('x:hAll')){
 const hsDealKind=k=>k==='buy'||k==='sell'||k==='bill';
 const hsDay=x=>x._docDay||isoOfTs(x.ts);
 const hsTime=x=>x._noTime?'—':hm(x.ts);
+// v136.4 خواسته صاحب اپ، حتی وقتی رویداد اولیه روی این گوشی نیست، کالا و شرح سند از تاریخچه پیدا شود.
+function hsTradeSearch(t){
+  const words=[t.no0];
+  for(const it of t.items||[])words.push(it.k,it.ds,it.bc);
+  for(const x of t.xr||[])if(x?.t==='buy'||x?.t==='sell')words.push(x.cat,x.ds,x.a==='gold'?'طلا':XA[x.a]?.t||x.a);
+  return words.filter(Boolean).join(' ')
+}
 // v136.3 خواسته صاحب اپ، در گزارش تاریخ واریز فقط سندهای پیوندخورده، از هر تاریخ خرید.
 function hsTradeViews(log,own,index,allowed){
   if(!can('hist')||!can('debt'))return log;
@@ -244,6 +252,7 @@ function hsTradeViews(log,own,index,allowed){
     const id=original?.id??'trade-'+encodeURIComponent(myTradeKey(c,t));
     out.push({id,type:'cust',user:by,actorId:uid,cu:c.id,tx:t.id,ts:valid?at:t.date+'T12:00:00',_noTime:!valid,
       _docDay:t.date,_derived:!original,_s:!original||original._s,_deal:value,_edited:!!t.edOf,
+      _goods:HS.q?hsTradeSearch(t):'',
       bill:{no:t.no,buy,sell,edit:false,film:original?.bill?.film,trace:original?.bill?.trace},
       summary:title+(t.no?' '+toFa(t.no):' قدیمی'),detail:cuName(c)+' | '+value+' تومان'})
   }
@@ -289,6 +298,14 @@ function hsRange(){
   };
   // وقتی رخداد ثبت در بایگانی نیست، «همه» هم سند را با برچسب جدا و فقط خواندنی نشان دهد.
   // با رسیدن رخداد واقعی، ردیف نمایشی کنار می‌رود. در تاریخچهٔ ذخیره‌شده چیزی نوشته نمی‌شود.
+  // v136.4 خواسته صاحب اپ، جستجوی «همه» هم همان شرح را فقط به رخداد ثبت مرتبط کند.
+  if(HS.q){
+    const goods=new Map(trades.filter(x=>!x._derived&&x._goods).map(x=>[String(x.id),x._goods]));
+    for(let i=0;i<raw.length;i++){
+      const text=goods.get(String(raw[i].id));
+      if(text)raw[i]={...raw[i],_goods:text}
+    }
+  }
   const rows=raw.concat(trades.filter(x=>x._derived&&!M.has(String(x.id)))).map(label);
   const dayKey=new Map(rows.map(x=>[x,hsDay(x)]));
   rows.sort((p,q)=>dayKey.get(p).localeCompare(dayKey.get(q))||Date.parse(p.ts)-Date.parse(q.ts)||String(p.id).localeCompare(String(q.id)));

@@ -341,7 +341,9 @@ function stBind(){phPaint($('qa'));const I=$('stI'),a=sv.qa;if(!I)return;const S
   I._stKey=s.k;I._stInitial=I.value;
   I.onfocus=()=>setTimeout(()=>stSel(I,s),0);I.oninput=()=>{if(s.type==='num'){const pos=I.selectionStart||0,b=toEn(I.value.slice(0,pos)).replace(/\D/g,'').length,v=num(I.value);I.value=v?v.toLocaleString('en-US'):'';let p=0,d=0;while(p<I.value.length&&d<b){if(/\d/.test(I.value[p]))d++;p++}try{I.setSelectionRange(p,p)}catch(_){}}
     else if(s.type==='wam'){const v=toEn(I.value).replace(/,/g,'');if(+v>=1000&&/^\d+$/.test(v))I.value=(+v).toLocaleString('en-US');else I.value=decIn(I.value)}else if(s.type==='dec')I.value=stDecimal(s,I.value);else if(s.type==='int')I.value=toEn(I.value).replace(/\D/g,'').slice(0,3);else if(s.type==='dig')I.value=toEn(I.value).replace(/\D/g,'');stRead();svKeep();stPaint();if(s.tko)tkPaint(s.tko,I.value);if(s.lbo)labPaint(s,I.value);if(s.asy&&typeof asyPaint==='function')asyPaint(I.value)};
-  I.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();ACT.stNext()}};
+  // v136.4 خواسته صاحب اپ، تأیید واژهٔ در حال تایپ اندروید از پلهٔ شرح خارج نشود.
+  if(s.tko)$('stTk')?.addEventListener('touchstart',tkTouchStart,{passive:true});
+  I.onkeydown=e=>{if(e.key==='Enter'&&!(s.tko&&(e.isComposing||e.keyCode===229))){e.preventDefault();ACT.stNext()}};
   /* v61.94 (خواسته صاحب اپ): «بعدی» روی خود کیبورد — فلش‌های ⌃⌄ بالای کیبورد آیفون به این دو فیلد نامرئی می‌روند و پله را عوض می‌کنند؛
      در اندروید کلید «بعدی» کیبورد همان Enter است. فوکوس همیشه روی همان فیلد می‌ماند (کیبورد بسته و باز نمی‌شود). */
   document.querySelectorAll('#qa .stkb').forEach(k=>{k.onfocus=()=>{const n=+k.dataset.kbn,J=$('stI');if(J)try{J.focus({preventScroll:true})}catch(_){J.focus()}if(n>0)ACT.stNext();else if((sv.qa.st||0)>0)ACT.stUp()}});

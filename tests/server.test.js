@@ -1677,6 +1677,50 @@ test('تداخل ردیف‌های سند، ارسال مجدد و حفظ سند
   assert.equal(live(r,id)[0].items[0].k,'گردنبند');
 });
 
+// v136.4 خواسته صاحب اپ، همگام‌سازی ناقص نباید خرید یا فروش ثبت‌شده را پاک کند.
+test('حفظ معامله در ارسال ناقص، قطع ویرایش و ارسال هم‌زمان سند مستقل',async()=>{
+  const id='trade-preserve',day='2026-12-19';
+  const sale={id:61,type:'inv',no:5061,date:day,items:[{k:'النگو',w:1,tot:50}],xr:[],pays:[]};
+  const buy={...sale,id:62,no:5062,items:[],xr:[{t:'buy',a:'gold',amount:70,w:1,ay:750}]};
+  const account=txs=>({id,name:'آزمایش گردش',grp:'مشتری',txs});
+  const send=async(base,data)=>{
+    const r=await api('/api/sync',{method:'POST',token:admin,body:{since:0,changes:[{coll:'custs',id,base,data}]}});
+    assert.equal(r.status,200);
+    return {txs:r.j.changes.find(ch=>ch.id===id).data.txs,rejected:r.j.rejected}
+  };
+  const original=account([sale,buy]);
+  assert.deepEqual((await send(null,original)).rejected,[]);
+  for(const rows of [[],undefined,null,[sale,{...buy,xr:[]}],[{...sale,items:[]},buy],
+    [sale,{...buy,xr:[{}]}],[{...sale,items:[{k:'النگو'}]},buy],
+    [sale,{...buy,del:true,edBy:1}],[{...sale,date:''},buy],
+    [sale,{...buy,del:true,edBy:1},{...buy,id:64,edOf:buy.id,xr:[]}],
+    [sale,{...buy,del:true,edBy:1},{...buy,id:64,edOf:buy.id,xr:[{t:'buy'}]}],
+    [sale,{...buy,del:true,edBy:1},{...buy,id:64,edOf:buy.id,date:''}]]){
+    const r=await send(original,account(rows));
+    assert.deepEqual(r.txs,original.txs);
+    assert.equal(r.rejected.length,1)
+  }
+  const missing=await send(original,null);
+  assert.equal(missing.rejected.length,1);assert.deepEqual(missing.txs,original.txs);
+  const invalid=await send(null,account([{type:'inv',items:[],xr:[]}]));
+  assert.equal(invalid.rejected.length,1);assert.deepEqual(invalid.txs,original.txs);
+  const third={...sale,id:63,no:5063},extra=await send(original,account([sale,third]));
+  assert.deepEqual(extra.txs.map(t=>t.id).sort(),[61,62,63]);
+  assert.equal(extra.rejected.length,1);
+  const next=account([{...sale,del:true,edBy:1},buy,third,{...sale,id:64,edOf:sale.id}]);
+  const ok=await send(account(extra.txs),next);
+  assert.deepEqual(ok.rejected,[]);
+  assert.deepEqual(ok.txs.filter(t=>!t.del).map(t=>t.id),[62,63,64]);
+  const gone=account(next.txs.map(t=>t===buy?{...t,del:true,delAt:day+'T12:00:00Z',delBy:'مدیر'}:t));
+  assert.deepEqual((await send(next,gone)).txs,gone.txs);
+  assert.deepEqual((await send(gone,next)).txs,next.txs);
+  const offline=account([{...buy,id:66,edOf:65},...next.txs.map(t=>t===buy?{...t,del:true,edBy:1}:t),
+    {...buy,id:65,edOf:buy.id,del:true,edBy:1}]);
+  const synced=await send(next,offline);
+  assert.deepEqual(synced.rejected,[]);
+  assert.deepEqual(synced.txs.filter(t=>!t.del).map(t=>t.id).sort(),[63,64,66])
+});
+
 // v135.4 خواسته صاحب اپ، انتخاب مقصد بدون خواندن یا ویرایش مستقیم حساب بانک
 test('تسویهٔ بانکی همکار، بدون مانده و گردش، تکرار، ویرایش و پس گرفتن مجوز',async()=>{
   const username='terminal1354',password='secret123',perms=['debt','doc','docEd','del'];

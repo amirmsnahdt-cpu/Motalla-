@@ -118,10 +118,30 @@ function docRowOK(kind,form){
   }
   toast('ردیف تغییر کرده است. ویرایش را ببندید و ردیف را دوباره باز کنید',true);return false
 }
+// v136.4 خواسته صاحب اپ، در ویرایش سند ثبت‌شده حذف کالا فقط با تأیید همان ردیف.
+const docTradeRow=(kind,row)=>!!row&&(kind==='it'||kind==='xr'&&['buy','sell'].includes(row.t));
+function docRemoveChecked(kind,i,remove){
+  const row=docRows(kind)?.[i];
+  if(!row)return;
+  if(!sv.edit||!docTradeRow(kind,row))return remove();
+  const current=docFormGuard(),tx=sv.edit.tx,source=docRowSource(kind,i);
+  const title=kind==='it'?row.k:row.cat||XA[row.a]?.t||'کالا';
+  askConfirm('ردیف «'+title+'» از سند '+toFa(sv.edit.no)+' حذف شود؟','حذف ردیف',()=>{
+    if(!current()||sv.edit?.tx!==tx||docRows(kind)?.[i]!==row||docRowSource(kind,i)!==source||
+        !svCu()||svConflict(svCu())||!can('docEd')){
+      toast('ردیف حذف نشد. سند را دوباره بررسی کنید',true);return
+    }
+    remove()
+  })
+}
 function docRowRemove(kind,form){
   if(!form||form.i==null||!docRowOK(kind,form))return;
-  const doc=sv,i=form.i,[row]=docRows(kind).splice(i,1);qaDone();
-  docRowUndo(doc,kind,i,row)
+  const doc=sv,i=form.i;
+  docRemoveChecked(kind,i,()=>{
+    if(!docRowOK(kind,form))return;
+    const [row]=docRows(kind).splice(i,1);qaDone();
+    docRowUndo(doc,kind,i,row)
+  })
 }
 function docRowUndo(doc,kind,i,row){
   toast(kind==='it'?'«'+row.k+'» از سند حذف شد':'ردیف حذف شد','','بازگردانی',()=>{

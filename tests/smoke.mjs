@@ -1571,7 +1571,22 @@ try {
     if(before!==after)log.push('roundtrip');
     ok(!log.length&&!err,'تغییر ردیف '+JSON.stringify(log)+err);
     const remote=t.items[1].k;t.items[1].k='تغییر همکار';ok(svConflict(c),'تداخل سند');t.items[1].k=remote;
+    // v136.4 خواسته صاحب اپ، شکست ساخت ردیف تازه نباید نسخهٔ قطعی یا طرف مقابل را حذف کند.
+    const lab=invLabContact,prior=JSON.stringify([custs,entries]);
+    let interrupted=false;
+    try{
+      invLabContact=()=>{throw Error('توقف آزمایشی')};
+      svCommit()
+    }catch(e){interrupted=e.message==='توقف آزمایشی'}finally{invLabContact=lab}
+    ok(interrupted&&!t.del&&JSON.stringify([custs,entries])===prior,'حفظ اصل سند در خطای آماده‌سازی');
     const saved=svCommit().t;sv=invSv(c,saved);ok(all()===after&&saved.edOf===t.id,'ویرایش و بازخوانی سند');
+    // v136.4 خواسته صاحب اپ، کشیدن ردیف سند قبلی و تغییر مقصد حین تأیید
+    ACT.svRowDel({k:'it',i:0});
+    ok(!!$('sheet').querySelector('[data-act=yes]')&&all()===after,'انتظار تأیید ردیف فروش');
+    const pending=confirmCb;
+    closeSheet();confirmCb=null;
+    sv.items.reverse();pending();sv.items.reverse();
+    ok(all()===after,'لغو حذف پس از جابه‌جایی ردیف');
     sv.xr[0].t='';let refused=false;
     try{svCommit()}catch(e){refused=e.message.includes('نوع معامله')}
     ok(refused&&!saved.del&&c.txs.filter(t=>!t.del).length===1,'رد سند ناقص پیش از تغییر سند قبلی');
@@ -1725,6 +1740,12 @@ try {
     check(tlFind(list().find(x=>x.bill.no===4405))?.tx===13,'پیوند آخرین نسخه');
     check(document.querySelector('[data-act=hsKind][data-v=buy]').textContent.includes('۵'),'شمارنده');
     HS.kind='sell';check(nos()==='4407','سند ترکیبی');
+    // v136.4 خواسته صاحب اپ، جستجوی کالای ثبت‌شده و شرح آن روی نسخهٔ فعلی سند
+    HS.q='النگو';check(nos()==='4407','جستجوی کالای فروش');
+    c.txs[3].xr[0].ds='زردیس و لوکس';c.txs[3].no0=3754;
+    HS.kind='buy';HS.q='زرديس';check(nos()==='4405','جستجوی شرح خرید پس از ویرایش');
+    HS.q='۳۷۵۴';check(nos()==='4405','شمارهٔ پیش از رفع تکرار');
+    HS.q='';
     HS.kind='bill';check(list().length===5,'فاکتور بدون تکرار');
     HS.q='۴۴۰۴';check(nos()==='4404','جستجوی شماره');
     HS.q='';HS.kind='all';check(!list().some(x=>x.bill.edit)&&list().some(x=>x.bill.no===4420),'رویداد مستقل از تاریخ سند');
@@ -1735,6 +1756,43 @@ try {
     audit=[];HS.srv=null;HS.kind='all';
     check(nos()==='4400,4404,4405,4407,4409'&&list().every(x=>x._derived&&x._s&&hsX(x.id))&&!audit.length,'سند بدون رخداد فقط در نمایش');
     audit=[row(10,c.txs[1])];check(list().length===5&&list().filter(x=>x._derived).length===4,'جایگزینی با رخداد واقعی');
+  });
+  // v136.4 خواسته صاحب اپ، لمس روی نام با صفحه‌کلید باز، بدون کلیک ثانویهٔ اندروید
+  if(!STYLES)await page.evaluate(async()=>{
+    SY.boot=false;closeSheet();GL=null;
+    const c={id:50117,name:'آزمایش شرح',grp:'مشتری',txs:[]};
+    custs.push(c);memoClear();go('custs');ACT.svNew({cu:c.id,fresh:1});
+    sv.live=0;sv.rate=24620000;sv.mz=mzOf(sv.rate);svKeep();render();
+    const check=(v,k)=>{if(!v)throw Error('شرح کالا · '+k)};
+    for(const d of ['sell','buy']){
+      ACT.dkD({d});ACT.dkF({id:'g:pz'});
+      const o=sv.qa.x||sv.qa;o.cnt=1;o.w='.05';
+      sv.qa.st=stSteps().findIndex(s=>s.k==='ds');stRe();
+      const input=$('stI');
+      const write=q=>{input.value=q;input.dispatchEvent(new Event('input',{bubbles:true}))};
+      const selected=n=>[...$('stTk').querySelectorAll('[aria-pressed=true]')].some(b=>b.dataset.v===n);
+      write('زردی');
+      input.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',isComposing:true,bubbles:true}));
+      check(tkCur()?.tko===o,'ثبت واژهٔ در حال تایپ');
+      const pick=async (n,mode)=>{
+        const b=$('stTk').querySelector('[data-v="'+n+'"]');
+        b.scrollIntoView({block:'center',behavior:'instant'});
+        const pt=()=>{const r=b.getBoundingClientRect();return new Touch({target:b,identifier:8,clientX:r.left+r.width/2,clientY:r.top+r.height/2})};
+        for(let i=0;i<60&&!b.contains(document.elementFromPoint(pt().clientX,pt().clientY));i++)await new Promise(requestAnimationFrame);
+        const p=pt(),send=(type,t=p)=>b.dispatchEvent(new TouchEvent(type,{bubbles:true,cancelable:true,touches:type==='touchstart'||type==='touchmove'?[t]:[],changedTouches:[t]}));
+        send('touchstart');
+        if(mode==='paint')write('زردی');
+        if(mode==='move')send('touchmove',new Touch({target:b,identifier:8,clientX:p.clientX,clientY:p.clientY+22}));
+        send(mode==='cancel'?'touchcancel':'touchend')
+      };
+      await pick('زردیس','cancel');await pick('زردیس','move');check(!o.ds,'لغو و پیمایش');
+      await pick('زردیس','paint');check(o.ds==='زردیس'&&selected('زردیس')&&!input.value,'تأیید نام موجود');
+      write('لوکس');check(selected('زردیس'),'حفظ تیک قبلی حین جستجو');
+      await pick('لوکس');check(o.ds==='زردیس و لوکس'&&selected('لوکس'),'انتخاب دوم');
+      await pick('زردیس');check(o.ds==='لوکس'&&!selected('زردیس'),'برداشتن فقط یک تیک');
+      check((ls.get('m_svd').qa.x||ls.get('m_svd').qa).ds==='لوکس','حفظ انتخاب در پیش‌نویس');
+      ACT.qaCancel()
+    }
   });
   // تسویهٔ باز هنگام همگام‌سازی، انتخاب محدود، حذف مقصد حین ورود مبلغ
   if(!STYLES)await page.evaluate(async()=>{

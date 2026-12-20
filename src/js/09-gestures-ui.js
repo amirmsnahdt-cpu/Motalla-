@@ -29,7 +29,12 @@ const edgeOK=()=>!slideDown()&&(!!PARENT[cur]||(cur==='entry'&&editId))&&$('ov')
     if(!ls.get('m_swiped2',false)||(cur==='audit'&&!ls.get('m_hswiped',false))){ls.set('m_swiped2',true);if(cur==='audit')ls.set('m_hswiped',true);document.querySelectorAll('.swtip').forEach(t=>t.remove())}
     if(n&&Math.abs(d)>W*.58&&side){const b=side.querySelector('.swb'),act=ACT[b.dataset.act],ds={...b.dataset};
       if(/^(del|cancel|partDelId|delSrc)$/.test(b.dataset.act)){setX(z.w,d<0?-W:W,true);setTimeout(()=>{act&&act(ds);setTimeout(()=>{if(z.w.isConnected)close(z.w)},350)},220)}
-      else{close(z.w);setTimeout(()=>act&&act(ds),120)}return}
+      // v136.4 خواسته صاحب اپ، حذف با کشیدن کالا به سند بعدی یا ردیف جایگزین نرسد.
+      else if(ds.act==='svRowDel'&&cur==='sell'&&sv&&docTradeRow(ds.k,docRows(ds.k)?.[ds.i])){
+        const current=docFormGuard(),row=docRows(ds.k)[ds.i];
+        close(z.w);
+        setTimeout(()=>{if(b.isConnected&&current()&&docRows(ds.k)?.[ds.i]===row)act(ds)},120)
+      }else{close(z.w);setTimeout(()=>act&&act(ds),120)}return}
     if(n&&Math.abs(d)>Math.min(n*BW,W*.5)*.45){setX(z.w,(d<0?-1:1)*Math.min(n*BW,W*.62),true);side&&side.classList.remove('full');open=z.w}else close(z.w)};
   document.addEventListener('pointerup',end);
   document.addEventListener('pointercancel',e=>{if(!s||e.pointerId!==s.id)return;const z=s;s=null;close(z.w)});

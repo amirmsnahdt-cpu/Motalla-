@@ -793,8 +793,11 @@ ACT.svRowDel=d=>{
   if(k==='py'&&L[i].m==='wd'){ACT.svWdRow();svRe();return}
   const a=sv.qa,form=k==='it'?a:k==='xr'?a.x:a.p;
   if(form?.i===i){docRowRemove(k,form);return}
-  const [row]=L.splice(i,1);
-  svKeep();svRe();docRowUndo(sv,k,i,row)
+  // v136.4 خواسته صاحب اپ، کشیدن ردیف معاملهٔ ثبت‌شده هم نیاز به تأیید دارد.
+  docRemoveChecked(k,i,()=>{
+    const [row]=docRows(k).splice(i,1);
+    svKeep();svRe();docRowUndo(sv,k,i,row)
+  })
 };
 /* ----- ردیف‌های سند: مثل جدول کیمیا، هر ردیف با اثرش بر حساب مشتری (بدهکار / طلبکار) ----- */
 /* v61.6: برچسب تشخیص روی هر ردیف سند */
@@ -1096,8 +1099,10 @@ function svErr(checkout=false){const c=svCu();if(svConflict(c))return svConflict
   return ''}
 /* ثبت واقعی سند (تازه یا جایگزین نسخه قبلی در ویرایش) — برمی‌گرداند {c,t} */
 function svCommit(){const c=svCu();if(!c)throw Error('حساب سند در دسترس نیست. مشتری را دوباره بررسی کنید');const conflict=svConflict(c)||(window.__docMk?docIdentityError(sv)||docQuoteError(sv):svMoneyError());if(conflict)throw new Error(conflict);let depOld=null,depOff=null;/* v98.6: بدهی و واریزی‌های در راه پیش از ثبت (wdFit بعد از ثبت، 15q) */const R0=c?wdOwe(c):0,D0=c?wdPend(c):0;
-  /* v61.7: ویرایش سند ثبت‌شده: نسخه قبلی (و ردیف‌های مرتبطش) کنار می‌رود و همین سند با همان شماره دوباره ثبت می‌شود */
-  let OLD=null;if(sv.edit){const t0=(c.txs||[]).find(x=>String(x.id)===String(sv.edit.tx)&&!x.del);if(t0){OLD=t0;const at=new Date().toISOString();t0.del=true;t0.delAt=at;t0.delBy=who();t0.edBy=1;txLinked(c,t0).forEach(x=>{x.t.del=true;x.t.delAt=at;x.t.delBy=who()});depOld=depKeep(t0);depOff=invDepOff(t0,1)}}
+  // v136.4 خواسته صاحب اپ، تا تکمیل ساخت نسخهٔ بعدی اصل سند و طرف مقابل را دست نزن.
+  const OLD=sv.edit?(c.txs||[]).find(x=>String(x.id)===String(sv.edit.tx)&&!x.del):null;
+  const linked=OLD?txLinked(c,OLD):[];
+  if(OLD)depOld=depKeep(OLD);
   // v133.8 خواسته صاحب اپ، مسیر ثبت مستقیم و سندهای خودکار که پیش‌نویس ندارند.
   stampDocRows(sv);
   const T=svTot(),now=ns(),no=sv.edit?(OLD?.no||sv.edit.no):sv.printNo|| (sv.no0&&!invNoUsed(sv.no0)?sv.no0:invNext()),items=sv.items.map(it=>{const c2=itCalc(it,sv.rate,sv.tax),J=ajPT(it);return{...it,...invLabContact(it),ajP:J.P,ajT:J.T,gold:c2.gold,ajv:c2.aj,prv:c2.pr,taxv:c2.tax,tot:c2.tot}});
@@ -1131,6 +1136,13 @@ function svCommit(){const c=svCu();if(!c)throw Error('حساب سند در دس�
   ghvCommit(c,t,no,now);/* v127.1 حواله طلا: سند طرف مقابل (15zz-zzzz-zsi) */
   // v130.3 خواسته صاحب اپ: موعد روی سند و یادآور همان دوره طلب، بدون تغییر ارقام
   (c.txs=c.txs||[]).push(t);
+  // v136.4 خواسته صاحب اپ، پیش از کنار رفتن نسخهٔ قبلی، جایگزین با همان شماره در حساب است.
+  if(OLD){
+    const retired={del:true,delAt:now,delBy:t.by};
+    Object.assign(OLD,retired,{edBy:1});
+    for(const x of linked)Object.assign(x.t,retired);
+    depOff=invDepOff(OLD,1)
+  }
   if(sv.cashPlan){
     t.collectDay=sv.cashPlan.day;delete sv.cashPlan;
     memoClear();const orig=dueInfo(c,null,true);

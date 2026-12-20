@@ -21,9 +21,38 @@ function tkSource(o){const I=dsIx(),k=dsKey(o)+(tkPz(o)?'|pz':'');if(!TKC||TKC.i
   const rest=L.filter(n=>!sel.has(srN(n))&&srHit(n,Q));
   if(Q)rest.sort((a,b)=>srRank(a,Q)-srRank(b,Q));
   const add=Q&&!sel.has(Q.s)&&!L.some(n=>srN(n)===Q.s);
+  // v136.4 خواسته صاحب اپ، هنگام جستجوی نام بعدی تیک‌های انتخاب قبلی در دید بمانند.
   const C=(n,on)=>`<button type="button" class="stlbc${on?' on':''}" aria-pressed="${!!on}" data-act="stTk" data-v="${esc(n)}"><i>${on?ic('check'):''}</i><span>${srHl(n,Q)}</span></button>`;
-  return `<div class="stlbs">${tkManageH(o,L)}${T.filter(n=>srHit(n,Q)).map(n=>C(n,1)).join('')}${rest.slice(0,60).map(n=>C(n,0)).join('')}${add?`<button type="button" class="stlbc nw" data-act="stTkAdd">${ic('plus')}<span>افزودن «${esc(qc)}»</span></button>`:''}${!L.length&&!T.length&&!Q?'<span class="stlbe">شرح تازه بنویسید و بعدی بزنید</span>':''}</div>`}
+  return `<div class="stlbs">${tkManageH(o,L)}${T.map(n=>C(n,1)).join('')}${rest.slice(0,60).map(n=>C(n,0)).join('')}${add?`<button type="button" class="stlbc nw" data-act="stTkAdd">${ic('plus')}<span>افزودن «${esc(qc)}»</span></button>`:''}${!L.length&&!T.length&&!Q?'<span class="stlbe">شرح تازه بنویسید و بعدی بزنید</span>':''}</div>`}
 function tkPaint(o,q){const G=$('stTk');if(!G)return;G.innerHTML=tkH(o,q);const R=G.querySelector('.stlbs');if(R)R.scrollLeft=0;const I=$('stI');G.querySelectorAll('.stlbc').forEach(b=>{b.onpointerdown=b.onmousedown=e=>{if(I&&document.activeElement===I)e.preventDefault()}})}
+// v136.4 خواسته صاحب اپ، صفحه‌کلید اندروید گاهی پس از لمس نام کلیک نمی‌فرستد.
+// لمس را روی همان نام تمام کن، حتی اگر پایان تایپ فهرست را دوباره ساخته باشد.
+function tkTouchStart(e){
+  const b=e.target.closest('button[data-act="stTk"],button[data-act="stTkAdd"]');
+  if(!b||b.disabled||e.touches.length!==1)return;
+  const start=e.touches[0],current=docFormGuard(),o=tkCur()?.tko;
+  const input=$('stI'),query=input?.value,act=b.dataset.act,name=b.dataset.v,pressed=b.getAttribute('aria-pressed');
+  let moved=false;
+  const far=p=>Math.hypot(p.clientX-start.clientX,p.clientY-start.clientY)>10;
+  const move=ev=>{if(ev.touches.length!==1||far(ev.touches[0]))moved=true};
+  const end=ev=>{
+    b.removeEventListener('touchmove',move);
+    b.removeEventListener('touchend',end);
+    b.removeEventListener('touchcancel',end);
+    if(ev.type!=='touchend'||!ev.cancelable)return;
+    ev.preventDefault(); // جلوگیری از کلیک دوم بعد از جابه‌جایی نام‌های تیک‌خورده
+    const p=ev.changedTouches[0];
+    if(moved||ev.touches.length||!p||p.identifier!==start.identifier||far(p)||!current()||
+       !o||tkCur()?.tko!==o||input!==$('stI')||!$('ov').classList.contains('hide'))return;
+    const hit=document.elementFromPoint(p.clientX,p.clientY)?.closest('#stTk button');
+    if(!hit||hit.dataset.act!==act||hit.dataset.v!==name||hit.getAttribute('aria-pressed')!==pressed)return;
+    if(act==='stTkAdd'&&query!==input.value)return;
+    hit.click()
+  };
+  b.addEventListener('touchmove',move,{passive:true});
+  b.addEventListener('touchend',end,{passive:false});
+  b.addEventListener('touchcancel',end,{passive:true})
+}
 const tkCur=()=>{if(!sv||!sv.qa)return null;const S=stSteps(),s=S[Math.min(sv.qa.st||0,S.length-1)];return s&&s.tko?s:null};
 /* نام‌ها را به شرح اضافه می‌کند (تکراری نه)؛ پارسیان: نام تازه به فهرست مشترک آزمایشگاه‌ها هم می‌رود */
 function tkAdd(o,v,keep){const T=tkSplit(o.ds),S=new Set(T.map(srN));tkSplit(v).forEach(n=>{if(S.has(srN(n)))return;T.push(n);S.add(srN(n));if(keep&&tkPz(o)&&typeof labAdd==='function')labAdd(n)});o.ds=tkJoin(T)}

@@ -646,21 +646,67 @@ function guardScrap(user,id,before,after){
   };
   return book.stockIssue(accounts,cfg,rows,stockView,kind,pieces)
 }
+// v136.4 خواسته صاحب اپ، نبودن سند یا ردیف کالا در نسخهٔ ارسالی درخواست حذف نیست.
+// ویرایش عادی یک نسخهٔ تازه با edOf می‌سازد و حذف صریح اصل سند را نگه می‌دارد.
+function savedTrade(t){
+  return t&&!t.del&&!t.draft&&!t.lk&&!t.bd&&!t.pd&&!t.bl&&!t.auto&&(
+    t.type==='buy'||t.type==='sell'||t.type==='inv'&&(
+      t.items?.length||Array.isArray(t.xr)&&t.xr.some(x=>x?.t==='buy'||x?.t==='sell')))
+}
+function tradeIncomplete(old,t,versions){
+  if(!t||t.type!==old.type||t.draft||t.lk||t.bd||t.pd||t.bl||t.auto||old.date&&!t.date)return true;
+  if(t.del&&!versions.has(String(old.id))&&(t.edBy===1||!t.delAt||!t.delBy))return true;
+  if(t.type!=='inv')return old.amount>0&&!(t.amount>0);
+  for(const field of ['items','xr']){
+    const before=old[field],after=t[field];
+    if(!Array.isArray(before)||!before.length)continue;
+    if(!Array.isArray(after)||after.length<before.length||after.some(x=>!isObj(x)))return true;
+    // ردیف بی‌مبلغ از جمع معاملات و از تاریخچه می‌افتد، حتی اگر تعداد ردیف‌ها یکی باشد.
+    const priced=(rows,k)=>rows.filter(r=>field==='items'?r?.tot>0:r?.t===k&&r.amount>0).length;
+    for(const k of (field==='items'?['sell']:['buy','sell']))if(priced(after,k)<priced(before,k))return true
+  }
+  return false
+}
 // v135.1 خواسته صاحب اپ، دو ویرایش از یک نسخهٔ فاکتور نباید دو مانده بسازند.
 // قبل از ثبت واریزی‌ها، شناسهٔ ردیف‌های متعارض و زنجیرهٔ ویرایش محلی را پیدا می‌کنیم.
-function invoiceConflicts(changes,user,access) {
+function invoiceConflicts(changes,user,access,incomplete) {
   const blocked=new Map();
   const index=rows=>new Map((Array.isArray(rows)?rows:[]).filter(t=>t?.type==='inv'&&t.id!=null).map(t=>[String(t.id),t]));
   const fields=t=>t&&[!!t.del,t.items,t.xr,t.pays,t.rate,t.mz,t.tax,t.disc,t.gc];
   for(const ch of changes){
-    if(ch?.coll!=='custs'||!Array.isArray(ch.data?.txs)||ch.id==null)continue;
+    if(ch?.coll!=='custs'||!isObj(ch.data)||ch.id==null)continue;
     const id=String(ch.id),row=q.getDoc.get('custs',id);
     if(!row||row.deleted)continue;
     const remote=JSON.parse(row.data);
     if(access.blocked(remote)||deny(user,'custs',false,remote,ch.data))continue;
-    if(eq(ch.base?.txs,remote.txs))continue;
-    const base=index(ch.base?.txs),mine=index(ch.data.txs),server=index(remote.txs);
+    // v136.4 خواسته صاحب اپ، حتی وقتی نسخهٔ پایه با سرور یکی است هم افتادن ردیف‌ها را بررسی کن.
     const bad=new Set(),children=new Map();
+    const sent=new Map((Array.isArray(ch.data.txs)?ch.data.txs:[]).filter(isObj).map(t=>[String(t.id),t]));
+    const known=new Set((Array.isArray(ch.base?.txs)?ch.base.txs:[]).map(t=>String(t?.id)));
+    // ویرایش‌های آفلاین ممکن است چند نسخه داشته باشند. زنجیره باید به سند دارای ردیف برسد.
+    const versions=new Set();
+    const revision=t=>{
+      if(t?.type!=='inv'||t.edOf==null||String(t.edOf)===String(t.id)||t.draft||t.lk)return false;
+      if(![t.items,t.xr,t.pays].some(rows=>Array.isArray(rows)&&rows.some(isObj)))return false;
+      // برای اسناد تاریخ‌دار، نسخهٔ بدون تاریخ یا فاقد مبلغ معامله نباید جایگزین شود.
+      if(!sent.get(String(t.edOf))?.date)return true;
+      return !!t.date&&(!t.items||Array.isArray(t.items)&&t.items.every(r=>r?.tot>0))&&
+        (!t.xr||Array.isArray(t.xr)&&t.xr.every(r=>r?.t&&(!['buy','sell'].includes(r.t)||r.amount>0)))
+    };
+    for(const t of sent.values())if(revision(t)&&(!t.del||t.delAt&&t.delBy&&t.edBy!==1))versions.add(String(t.edOf));
+    for(const key of versions){
+      const t=sent.get(key);
+      if(revision(t)&&t.del&&t.edBy===1)versions.add(String(t.edOf))
+    }
+    for(const t of Array.isArray(remote.txs)?remote.txs:[]){
+      if(!savedTrade(t))continue;
+      const key=String(t.id);
+      if(!sent.has(key)&&!known.has(key))continue; // سند همکار که هنوز به این گوشی نرسیده
+      if(tradeIncomplete(t,sent.get(key),versions))bad.add(key)
+    }
+    if(bad.size)incomplete.add(id);
+    if(!bad.size&&eq(ch.base?.txs,remote.txs))continue;
+    const base=index(ch.base?.txs),mine=index(ch.data.txs),server=index(remote.txs);
     for(const [key,t] of mine){
       const b=base.get(key),r=server.get(key);
       // ارسال دوبارهٔ همان شناسه پس از قطع شبکه تعارض نیست.
@@ -740,7 +786,7 @@ function doSync(user, body) {
       maxNo:()=>Math.max(1000,printMax.get().n,invoiceMax.get().n)
     });
     payments.prepare(changes);
-    const conflicts=invoiceConflicts(changes,user,access);
+    const incomplete=new Set(),conflicts=invoiceConflicts(changes,user,access,incomplete);
     let usedNumbers, maxNumber = 0;
     function assignNumber(record, previous) {
       const proposed = Number(record.cno), old = Number(previous?.cno);
@@ -770,6 +816,15 @@ function doSync(user, body) {
         (user.role!=='admin' && deleting && theirs?.sys==='cfg'))
         ? 'این حساب یا دسترسی آن برای شما بسته است' : deny(user, coll, deleting, theirs, ch.data);
       if (why) { rejected.push({ coll, id, why }); touched.add(coll + '\u0000' + id); continue; }
+      // v136.4 خواسته صاحب اپ، حساب دارای معاملهٔ فعال نباید با ارسال خالی پاک شود.
+      // حذف عادی حساب در برنامه با نگهداری گردش و علامت del انجام می‌شود.
+      if(coll==='custs'&&!theirs?.del&&Array.isArray(theirs?.txs)&&
+          (deleting||isObj(ch.data)&&(Object.hasOwn(ch.data,'txs')||Array.isArray(ch.base?.txs))&&
+            (!Array.isArray(ch.data.txs)||!ch.data.txs.length||!isIdArr(ch.data.txs)&&isIdArr(theirs.txs)))&&
+          theirs.txs.some(savedTrade)){
+        rejected.push({coll,id,why:'گردش حساب ناقص بود. معامله‌های ثبت‌شده حفظ شدند'});
+        touched.add(coll+'\u0000'+id);continue
+      }
       if (deleting) {
         if (!cur || cur.deleted) continue;
         if (coll === 'audit') continue;                         // تاریخچه هرگز حذف نمی‌شود
@@ -793,7 +848,9 @@ function doSync(user, body) {
         const merged = theirs ? merge3(ch.base === undefined ? null : ch.base, ch.data, theirs) : ch.data;
         if (isObj(merged)) merged.id = ch.data.id;
         if(keepServerInvoices(conflicts,coll,id,ch.base,ch.data,theirs,merged)){
-          rejected.push({coll,id,why:'سند هم‌زمان تغییر کرد. نسخهٔ سرور حفظ شد. سند را از گردش حساب دوباره باز کنید'});
+          rejected.push({coll,id,why:coll==='custs'&&incomplete.has(id)?
+            'اطلاعات معامله ناقص بود. سند قبلی حفظ شد. گردش حساب را بررسی کنید':
+            'سند هم‌زمان تغییر کرد. نسخهٔ سرور حفظ شد. سند را از گردش حساب دوباره باز کنید'});
           touched.add(coll+'\u0000'+id);
         }
         // v78.8 امنیت: ردیف تازه تاریخچه همیشه به نام همان کسی ثبت می‌شود که فرستاده (کارمند نمی‌تواند به نام همکار فعالیت بسازد)
