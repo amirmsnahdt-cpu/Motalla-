@@ -338,9 +338,9 @@ function xrDet(x,C,rate){const g=x.a==='gold',m=x.t==='sell'||x.t==='buy',u=g?'�
     m&&g&&pr?(rates?'فی خام هر گرم: ':'قیمت طلا: ')+dtT(pr):'',m&&g&&pr?'عیار قیمت: '+toFa(pM?ay:750):'',m&&!g?'فی هر '+u+': '+dtT(C.pg):'',
     x.pul&&x.t==='sell'&&+x.pp?'٪ سود: '+toFa(String(+x.pp))+'٪'+(C.prT?' = '+dtT(C.prT):''):'',aj&&+x.pp?'٪ سود: '+toFa(String(+x.pp))+'٪'+(C.prg?' = '+wFmt(C.prg)+' گرم':''):'',+x.cnt?'تعداد: '+qFmt(x.cnt)+' عدد':'',
     rates&&rates.manual&&rates.pp&&rates.raw&&rates.withProfit!==rates.final?'فی طبق درصد سود: '+dtT(rates.withProfit):'',
-    // v134.8 خواسته صاحب اپ، فی معادل عیار ۷۵۰ کنار وزن تبدیل‌شده
-    rates?((+x.ay||750)===750?'فی تمام‌شده هر گرم: ':'فی تمام‌شده گرم ۷۵۰: ')+dtT(rates.final):'',
-    g?'وزن ۷۵۰: '+wFmt(C.q0!=null?C.q0:q)+' گرم':'',
+    // v135.4 خواسته صاحب اپ، فی واقعی خرید در جزئیات هم با فاکتور یکی است.
+    rates?'فی تمام‌شده هر گرم: '+dtT(rates.final):'',
+    g&&(x.t!=='buy'||x.pul||x.ayw||x.cat==='آبشده')?'وزن ۷۵۰: '+wFmt(C.q0!=null?C.q0:q)+' گرم':'',
     m?'مبلغ: '+dtT(C.amount):'',!m&&C.amount&&!aj?'مبلغ: '+dtT(C.amount)+' '+ourLab(xrR(x,C.amount)):'',C.fx||(+x.amT>0&&!+x.am)?'مبلغ دستی':'',
     m&&g&&r&&!pM?'مظنه: '+fmt(Math.round(r*MZK))+' تومان':'',
     cost?'وزن تمام‌شده: '+wFmt(cost.g)+' گرم':'',

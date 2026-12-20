@@ -3,7 +3,7 @@
       با همان شماره (t.lk = {cu,tx} سند اصلی؛ ردیف پرداخت m:'lnk' با lm = روش اصلی). باز کردنش = صفحه سند؛ ویرایش/حذفش = سند اصلی (lkGoTx).
    ۲) حساب نوع «بانک» به یکی از بانک‌های قبلی (منبع واریزی‌ها) وصل می‌شود (c.srcId، از زمان وصل c.srcAt): هر لیست واریزی که از آن بانک
       ارسال می‌شود خودکار یک سند «لیست واریز» در همین حساب می‌خورد (t.bl = شناسه بچ، pays m:'dls')؛ برگشت/ناموفق/ویرایش منابع = سند هم‌گام می‌شود (bkDepSync). */
-function lnkMirror(c,t,p,no,now){const Y=custs.find(z=>String(z.id)===String(p.cuId));if(!Y)return null;
+function lnkMirror(c,t,p,no,now){const Y=custs.find(z=>String(z.id)===String(p.cuId));if(!Y||Y.sys==='gacHidden')return null;
   const x={id:nid++,type:'inv',dk:p.amount>0?'out':'in',no,date:t.date||sv.date,rate:0,mz:0,items:[],xr:[],tax:false,disc:0,sub:0,total:0,
     pays:[{m:'lnk',lm:p.m,amount:-(+p.amount||0),cuId:c.id,cuName:cuName(c),...(p.why?{why:p.why}:{}),...(p.tn?{tn:p.tn}:{}),...(p.wt?{wt:1}:{}),...(p.okAt?{okAt:p.okAt,okBy:p.okBy}:{}),...(p.pat?{pat:p.pat,pby:p.pby}:{})}],
     note:'',lk:{cu:c.id,tx:t.id},at:now,by:who(),cn:cnNext(Y)};
@@ -95,7 +95,13 @@ function posDaySync(c){const now=new Date().toISOString();let ch=0;const D=new M
   for(const C of CU()){if(C===c)continue;for(const T of C.txs||[]){if(T.del||T.type!=='inv')continue;for(const p of T.pays||[]){if(p.m!=='pos'||!p.bk||String(p.cuId)!==String(c.id))continue;
       if(p.xfId!=null){const o=(c.txs||[]).find(z=>String(z.id)===String(p.xfId));if(o&&!o.del){o.del=true;o.delAt=now;o.delBy='خودکار'}delete p.xfId;ch=1}
       /* v119.0: کارتخوانی که روزهای بعد به سندی اضافه شده، در «کارتخوان روز» همان روزی می‌خورد که کشیده شده */const pd=p.pat?isoOfTs(p.pat):'',k=pd&&pd>isoOfTs(T.at0||T.at||now)&&pd>(T.date||'')?pd:T.date||String(T.at||now).slice(0,10);if(!D.has(k))D.set(k,[]);D.get(k).push({m:'lnk',lm:'pos',amount:-(+p.amount||0),cuId:C.id,cuName:cuName(C),lcu:C.id,ltx:T.id,no:T.no,...(p.pat?{pat:p.pat,pby:p.pby}:{}),...(p.imgs&&p.imgs.length?{imgs:p.imgs.slice(),img:p.imgs[0]}:{})})}}}
+  // v135.4 خواسته صاحب اپ، نبودِ دسترسی به مشتری به معنی حذف پرداخت او نیست.
+  const hidden=new Set(custs.filter(z=>z.sys==='gacHidden').map(z=>String(z.id)));
   bkDup(c,'pd',now)&&(ch=1);
+  if(hidden.size)for(const t of c.txs||[])if(t.pd&&!t.del){
+    const keep=(t.pays||[]).filter(p=>hidden.has(String(p.lcu)));
+    if(keep.length)D.set(t.pd,(D.get(t.pd)||[]).concat(keep))
+  }
   for(const t of c.txs||[]){if(t.del||!t.pd)continue;const R=D.get(t.pd);if(!R||!R.length){t.del=true;t.delAt=now;t.delBy='خودکار';ch=1;continue}
     if(stj(t.pays)!==stj(R)){t.pays=R;t.edAt=now;ch=1}D.delete(t.pd)}
   for(const [k,R] of D){/* v88.5: سند روزی که خودکار حذف شده بود (حذف و بازگردانی سند/حساب) با همان شماره برمی‌گردد */const od=(c.txs||[]).filter(z=>z.del&&z.pd===k&&z.delBy==='خودکار').pop();if(od){od.del=false;delete od.delAt;delete od.delBy;od.pays=R;od.edAt=now;ch=1;continue}
@@ -144,7 +150,7 @@ function edDupFix(){const now=new Date().toISOString();let ch=0;
   if(eCh)audBg(()=>saveE());if(bCh)audBg(()=>ls.set('m_batches',batches));return ch}
 function lnkOrph(){const now=new Date().toISOString(),CI=new Map(custs.map(c=>[String(c.id),c]));let ch=0;try{ch+=edDupFix()}catch(_){}try{ch+=noDupFix()}catch(_){}
   const live=(cu,tx)=>{const C=CI.get(String(cu));if(!C||C.del)return false;const T=(C.txs||[]).find(z=>String(z.id)===String(tx));return !!(T&&!T.del)};
-  for(const c of custs){if(c.sys)continue;for(const t of c.txs||[]){const src=t.type==='inv'&&t.lk?t.lk:t.type==='xf'&&t.inv?t.inv:null;if(!src)continue;const ok=live(src.cu,src.tx);
+  for(const c of custs){if(c.sys)continue;for(const t of c.txs||[]){const src=t.type==='inv'&&t.lk?t.lk:t.type==='xf'&&t.inv?t.inv:null;if(!src||CI.get(String(src.cu))?.sys==='gacHidden')continue;const ok=live(src.cu,src.tx);
     if(!t.del&&!ok){t.del=true;t.delAt=now;t.delBy='خودکار';t.delSrc=1;ch++}
     else if(t.del&&t.delSrc&&ok){t.del=false;delete t.delSrc;delete t.delAt;delete t.delBy;ch++}}}
   return ch}

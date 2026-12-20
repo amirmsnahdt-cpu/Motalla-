@@ -14,7 +14,9 @@ function myTradeRows(day,allowed){
   for(const c of CU()){
     if(c.grp==='بانک'||!cuSeen(c))continue;
     for(const t of c.txs||[]){
-      if(!rpPrim(t)||t.date!==day||t.del||t.draft||!['inv','sell','buy'].includes(t.type))continue;
+      // v135.4 خواسته صاحب اپ، روز مشخص و بازهٔ تاریخچه از یک شرط استفاده می‌کنند
+      if(!rpPrim(t)||!t.date||t.del||t.draft||!['inv','sell','buy'].includes(t.type))continue;
+      if(typeof day==='string'?t.date!==day:(day.from&&t.date<day.from||day.to&&t.date>day.to))continue;
       if(allowed&&!allowed.has(myTradeKey(c,t)))continue;
       const {b,s}=rpDocSum(t);if(!b&&!s)continue;
       // تخفیف فقط از فروش کسر می‌شود، دریافتی و پرداختی وارد جمع معاملات نمی‌شوند.

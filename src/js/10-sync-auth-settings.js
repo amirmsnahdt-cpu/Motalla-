@@ -30,6 +30,7 @@ function permX(a){a=Array.isArray(a)?a.slice():['add','edit','split','track','cl
    (نبودن کلید = می‌بیند؛ کاربرهای قبلی و کارمند تازه همه را می‌بینند تا مدیر خاموش کند؛ سرور فقط نگه می‌دارد). [کلید، عنوان، توضیح، زبانه] */
 const PXK=()=>[['x:dep','واریزی‌ها و لیست‌های روز','جمع و ردیف واریزی‌های خانه، صفحه لیست‌ها و جستجوی واریزی','home'],
   // v131.1 خواسته صاحب اپ: مستقل از گزارش‌های عمومی
+  ['x:payBank','انتخاب بانک در تسویه','فقط نام حساب‌های بسته برای کارتخوان و حواله، بدون مانده و گردش','debt'],
   ['x:myTrade','خرید و فروش من','فقط سندهای ثبت‌شده توسط این کاربر، امروز و روزهای قبل','debt'],
   ['x:cuSum','جمع طلب و بدهی حساب‌ها','کارت جمع بالای فهرست و جمع‌های پنجره فیلتر','debt'],
   ['x:bkSum','جمع موجودی بانک‌ها','کارت جمع بالای زبانه بانک و جمع‌های فیلتر','bank'],
@@ -148,16 +149,17 @@ async function syncNow(){if(!TOKEN||!SY.boot)return;if(typeof whHeld==='function
       if(!r&&SYNC[c].noDel){delete SY.pend[pk];continue}
       const j=r?sj(r):null;sent[pk]=j;changes.push({coll:c,id,base:SY.pend[pk]===null?null:JSON.parse(SY.pend[pk]),data:r?JSON.parse(j):null})}
     if(changes.length)setSync('busy');
-    let res=await api('/api/sync',{since:SY.since,peerScope:SY.peerScope,changes,...(isAdmin()&&!API_BASE?{pushVisible:document.visibilityState==='visible'}:{})});try{if(res&&res.me)meUpdate(res.me)}catch(e){}try{if(res&&+res.v>APP_V){if(location.hostname==='raw.githack.com')checkUpdate(false);else updFound(+res.v)}}catch(e){}
+    const fetchBanks=SY.bankRefresh===1;if(fetchBanks)SY.bankRefresh=2;
+    let res=await api('/api/sync',{since:fetchBanks?0:SY.since,peerScope:SY.peerScope,bankTargets:true,changes,...(isAdmin()&&!API_BASE?{pushVisible:document.visibilityState==='visible'}:{})});try{if(res&&res.me)meUpdate(res.me)}catch(e){}try{if(res&&+res.v>APP_V){if(location.hostname==='raw.githack.com')checkUpdate(false);else updFound(+res.v)}}catch(e){}
     const rejected=[...(res.rejected||[])];
     applyRemote(res,sent);try{chgNote(res.chg)}catch(e){}try{if(typeof chtCv==='function')chtCv(res.cv)}catch(e){}try{if(typeof atrCv==='function')atrCv(res.ar)}catch(e){}try{if(typeof staffTick==='function')staffTick()}catch(e){}
-    while(res.more){res=await api('/api/sync',{since:SY.since,peerScope:SY.peerScope,changes:[]});rejected.push(...(res.rejected||[]));applyRemote(res,{})}
+    while(res.more){res=await api('/api/sync',{since:SY.since,peerScope:SY.peerScope,bankTargets:true,changes:[]});rejected.push(...(res.rejected||[]));applyRemote(res,{})}
     ckCheck(res.ck);
     if(rejected.length)toastBg((rejected.length>1?fmt(rejected.length)+' تغییر ذخیره نشد · ':'')+[...new Set(rejected.map(x=>x.why||'این تغییر مجاز نبود'))].slice(0,3).join(' · '));
     if(SY.rsy){SY.rsy=0;rawSet('m_rsy1',1)}/* v104.0: همگام‌سازی کامل یک‌باره انجام شد */
     SY.last=Date.now();rawSet('m_srv',1);setSync(pendN()?'busy':'ok','');flushImgs();try{if(typeof imgHeal==='function')imgHeal(res.iw)}catch(e){}
   }catch(e){if(e.status!==401&&e.status!==423)setSync(e.net?'off':'err',e.message)}
-  finally{SY.busy=false;if(SY.again){SY.again=false;syncSoon(50)}}}
+  finally{SY.busy=false;if(SY.bankRefresh===2){SY.bankRefresh=0;ckRefreshBanks()}if(SY.again){SY.again=false;syncSoon(50)}}}
 /* نقش یا دسترسی‌های این کاربر روی سرور عوض شد → فوراً در برنامه اعمال کن */
 function meUpdate(u){if(!ME||!u||u.id!==ME.id)return;const k=x=>JSON.stringify([x.role,(x.perms||[]).slice().sort()]);if(k(ME)===k(u)){if(ME.name!==u.name||(ME.av||'')!==(u.av||'')){ME={...ME,...u};rawSet('m_me',ME);user=ME.name;try{remoteRefresh()}catch(e){}}return}
   const was=ME.role,hadAtt=can('att'),hadPrintSettings=can('inv');ME={...ME,...u};rawSet('m_me',ME);user=ME.name;applyPerms();try{remoteRefresh()}catch(e){}
@@ -175,7 +177,9 @@ function meUpdate(u){if(!ME||!u||u.id!==ME.id)return;const k=x=>JSON.stringify([
   if(!secOk('x:attAsk'))atdPromptStop();
   atdPull();
   toast(was!==u.role?'نقش حساب شما به «'+(ROLE[u.role]||u.role)+'» تغییر کرد ✓':'دسترسی‌های حساب شما به‌روز شد ✓')}
-function applyRemote(res,sent){/* v128.6 خواسته صاحب اپ: عبور از کدهای رزرو شده */printHigh=Math.max(printHigh,+res.printMax||0);const touched=new Set(),byColl={},NEWAUD=[];
+function applyRemote(res,sent){
+  SY.uniqueOwner=res.uniqueTradeName&&res.me?.id!=null?String(res.me.id):null;
+  /* v128.6 خواسته صاحب اپ: عبور از کدهای رزرو شده */printHigh=Math.max(printHigh,+res.printMax||0);const touched=new Set(),byColl={},NEWAUD=[];
   for(const ch of res.changes||[]){if(!SYNC[ch.coll])continue;(byColl[ch.coll]=byColl[ch.coll]||[]).push(ch)}
   /* v108.2: نسخه سروری هر رکورد */{let vc=0;for(const c in byColl){if(c==='audit')continue;if(res.full){VV[c]={};vc=1}const M=VV[c]||(VV[c]={});for(const ch of byColl[c]){const id=String(ch.id);if(ch.deleted)delete M[id];else if(ch.ver!=null)M[id]=+ch.ver;vc=1}}
     if(res.full)for(const c in SYNC)if(c!=='audit'&&!byColl[c]){VV[c]={};vc=1}if(vc){VVN++;rawSet('m_vv',VV)}}
@@ -231,7 +235,7 @@ function ckCheck(ck){if(!ck||typeof ck!=='object'){/* سرور قدیمی بی �
   SY.ckBad=bad;if(!bad.length){ckOkSet(1);return}ckOkSet(0);const now=Date.now();if(now-(SY.ckAt||0)<10*60e3)return;SY.ckAt=now;
   try{console.warn('sync check: phone data differs from server → full sync',bad)}catch(e){}SY.since=0;SY.quiet=1;syncSoon(30);setTimeout(()=>{SY.quiet=0},8000)}
 /* v71.8: فرم خرید دستی (buy) هم وسط پر کردن با داده همکارها دوباره ساخته نمی‌شود */const canRender=()=>!['entry','bulk','cwiz','pwiz','buy','bdoc','invset','chat'].includes(cur)&&$('ov').classList.contains('hide')&&$('pv').classList.contains('hide')&&!(document.activeElement&&/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName))&&!document.querySelector('.swr.on');
-function remoteRefresh(){window.__audbg=(window.__audbg||0)+1;try{if(autoOk())entItSyncAll()}catch(e){}finally{window.__audbg--}/* v72.0 */rrPaint()}
+function remoteRefresh(){window.__audbg=(window.__audbg||0)+1;try{if(autoOk())entItSyncAll()}catch(e){}finally{window.__audbg--}/* v72.0 */rrPaint();ckRefreshBanks()}
 /* v122.7: داده همکارها وسط اسکرول/لمس صفحه را دوباره نمی‌سازد (روی تبلت/گوشی ضعیف صفحه می‌پرید)؛ وقتی انگشت آرام گرفت ساخته می‌شود */function rrPaint(){clearTimeout(rrPaint.t);if(!canRender()){SY.needRender=true;try{dockPaint();dockInd()}catch(e){}return}const q=performance.now()-(window.__scrT||0);if(q<700){SY.needRender=true;rrPaint.t=setTimeout(rrPaint,760-q);return}SY.needRender=false;const v=$('view'),y=v.scrollTop;render();v.scrollTop=y;flashNew()}
 document.addEventListener('focusout',()=>setTimeout(()=>{if(SY.needRender&&canRender())rrPaint()},250));
 setInterval(()=>{if(TOKEN&&document.visibilityState==='visible')syncNow()},4000);

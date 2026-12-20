@@ -152,7 +152,7 @@ const q = {
   allLive: db.prepare("SELECT coll,id,data,deleted,ver FROM docs WHERE deleted=0 AND coll<>'audit'"),
   recentAudit: db.prepare("SELECT coll,id,data,deleted,ver FROM docs WHERE deleted=0 AND coll='audit' ORDER BY ver DESC LIMIT 500"),
   /* v117.4: تاریخچه در یک بازه زمانی (گوشی فقط ۴۰۰ ردیف آخر را نگه می‌دارد) */
-  auditRange: db.prepare("SELECT data FROM docs WHERE deleted=0 AND coll='audit' AND json_extract(data,'$.ts') >= ? AND json_extract(data,'$.ts') < ? ORDER BY json_extract(data,'$.ts') DESC LIMIT ?"),
+  auditRange: db.prepare("SELECT id,data,json_extract(data,'$.ts') AS stamp FROM docs WHERE deleted=0 AND coll='audit' AND json_extract(data,'$.ts') >= ? AND json_extract(data,'$.ts') < ? AND (json_extract(data,'$.ts'),id) < (?,?) ORDER BY json_extract(data,'$.ts') DESC,id DESC LIMIT ?"),
   /* v108.2: اثر انگشت داده‌ها برای وارسی گوشی (تعداد و جمع ver هر مجموعه؛ پیش‌نویس تخصیص خالی را گوشی نگه نمی‌دارد) */
   ckSum: db.prepare("SELECT coll, COUNT(*) AS n, SUM(ver) AS x FROM docs WHERE deleted=0 AND coll<>'audit' AND NOT (coll='drafts' AND data LIKE '%\"parts\":[]%') GROUP BY coll"),
   getMeta: db.prepare('SELECT v FROM meta WHERE k=?'),
@@ -512,9 +512,10 @@ function accountAccess(user) {
   const scope = groups.size ? sha(JSON.stringify([user.id,[...groups].sort(),[...ids]])) : '';
   return {scope,blocked};
 }
+const uniqueTradeName=me=>q.users.all().filter(u=>u.name.trim()===me.name.trim()).length===1;
 function myTradeIds(me, day, customers) {
   const access = accountAccess(me);
-  const unique = q.users.all().filter(u => u.name.trim() === me.name.trim()).length === 1;
+  const unique = uniqueTradeName(me);
   const docs = [];
   for (const id of new Set(customers.map(String))) {
     const row = q.getDoc.get('custs',id);
@@ -685,11 +686,15 @@ function keepServerInvoices(blocked,coll,id,base,mine,remote,merged) {
   }
   return true;
 }
+const settlementBatch = require('./settlement');
 function doSync(user, body) {
   const notices=new Map();
   const access = accountAccess(user);
   // تغییر مجوز، حتی بدون تغییر سند، باید نسخهٔ ذخیره‌شده روی گوشی را هم عوض کند.
-  const refresh = Object.hasOwn(body,'peerScope') && body.peerScope !== access.scope;
+  // v135.4 خواسته صاحب اپ، مجوز انتخاب مقصد مستقل از نمایش مانده و گردش است
+  const maySettle=body.bankTargets===true && hasPerm(user,'debt') && (hasPerm(user,'doc') || hasPerm(user,'docEd')) && !userPerms(user).includes('x:payBank');
+  const scope=access.scope && maySettle ? access.scope+':pay54' : access.scope;
+  const refresh = Object.hasOwn(body,'peerScope') && body.peerScope !== scope;
   const since = refresh ? 0 : Math.max(0, +body.since || 0), rejected = [], touched = new Set();
   // واریزی‌ها پیش از لیست‌ها: بررسی شبای ردیف تازه لیست با آخرین وضعیت واریزی انجام شود
   const changes = (Array.isArray(body.changes) ? body.changes : []).map((c, i) => [c, i]).sort((a, b) => ((a[0] && a[0].coll) === 'entries' ? 0 : 1) - ((b[0] && b[0].coll) === 'entries' ? 0 : 1) || a[1] - b[1]).map(x => x[0]);
@@ -702,6 +707,13 @@ function doSync(user, body) {
     try { const d = JSON.parse(r.data); if (d && d.splitOf != null) splitIds.add(sv(d.splitOf)); } catch (_) {}
   }
   tx(() => {
+    const payments=settlementBatch({
+      user, P, maySettle, blocked:access.blocked, now:now(), eq,
+      load(id) {const r=q.getDoc.get('custs',id);return r&&!r.deleted?JSON.parse(r.data):null},
+      write(c) {q.putDoc.run('custs',String(c.id),JSON.stringify(c),0,nextVer(),now(),user.name)},
+      maxNo:()=>Math.max(1000,printMax.get().n,invoiceMax.get().n)
+    });
+    payments.prepare(changes);
     const conflicts=invoiceConflicts(changes,user,access);
     let usedNumbers, maxNumber = 0;
     function assignNumber(record, previous) {
@@ -735,6 +747,10 @@ function doSync(user, body) {
       if (deleting) {
         if (!cur || cur.deleted) continue;
         if (coll === 'audit') continue;                         // تاریخچه هرگز حذف نمی‌شود
+        if (coll === 'custs') {
+          const err=payments.plan(theirs,null);
+          if(err){rejected.push({coll,id,why:err});touched.add(coll+'\u0000'+id);continue}
+        }
         if (coll === 'custs') q.keepOldDoc.run(coll, id, cur.data, now(), user.name, 'delete');
         q.putDoc.run(coll, id, null, 1, nextVer(), now(), user.name);
         PUSH.changed(notices,coll,theirs,null,eq);
@@ -778,7 +794,7 @@ function doSync(user, body) {
         )) {
           rejected.push({coll,id,why:'تغییر حساب بسته یا دسترسی همکاران مجاز نیست'});touched.add(coll+'\u0000'+id);continue;
         }
-        const g = guardDoc(user, P, coll, theirs, merged) || (coll==='custs' && guardScrap(user,id,theirs,merged)); if (g) { rejected.push({ coll, id, why: g }); touched.add(coll + '\u0000' + id); continue; }
+        const g = guardDoc(user, P, coll, theirs, merged) || (coll==='custs' && (guardScrap(user,id,theirs,merged) || payments.plan(theirs,merged,ch))); if (g) { rejected.push({ coll, id, why: g }); touched.add(coll + '\u0000' + id); continue; }
         if (coll === 'custs' && !merged.sys) assignNumber(merged, theirs);
         logChanges(user, coll, id, theirs, merged, splitIds);
         if (coll === 'custs' && theirs && txGone(theirs, merged).length) q.keepOldDoc.run(coll, id, cur.data, now(), user.name, 'tx-removed');
@@ -787,6 +803,7 @@ function doSync(user, body) {
       }
       touched.add(coll + '\u0000' + id);
     }
+    payments.commit();
   });
   PUSH.sync(user,notices);
   let rows, more = false;
@@ -802,8 +819,10 @@ function doSync(user, body) {
     const c=r.data;
     const high=(Array.isArray(c.txs)?c.txs:[]).reduce((n,t)=>t?.type==='inv'?Math.max(n,Number(t.no)||0):n,0);
     r.data={id:c.id,sys:'gacHidden',cno:c.cno,gacHigh:high,txs:[]};
+    if(maySettle && c.grp==='بانک' && !c.del && c.name)r.data.payBank=c.name;
   }
-  const res = { ver, peerScope:access.scope, printMax: printMax.get().n, full: since === 0, more, changes: out, rejected, app: APP_VER, v: APP_V, me: pubUser(user) };
+  const res = { ver, peerScope:scope, printMax: printMax.get().n, full: since === 0, more, changes: out, rejected, app: APP_VER, v: APP_V, me: pubUser(user) };
+  if (P.has('hist')&&P.has('x:hAll'))res.uniqueTradeName=uniqueTradeName(user);
   if (!more) res.ck = ckSums();
   if (hasPerm(user, 'chg')) res.chg = q.unseenChanges.get(+((q.getMeta.get('chg_seen_' + user.id) || {}).v || 0)).c;
   return res;
@@ -1326,11 +1345,21 @@ async function handle(req, res) {
   /* v117.4: تاریخچه کارها در یک بازه (برای روزهای قدیمی‌تر از ۴۰۰ ردیف آخر روی گوشی) */
   if (p === '/api/audit' && req.method === 'GET') {
     if (me.role !== 'admin' && !userPerms(me).includes('hist')) return bad(res, 403, 'دسترسی به تاریخچه ندارید');
-    const f = String(url.searchParams.get('from') || ''), t = String(url.searchParams.get('to') || '9999'), lim = Math.min(5000, Math.max(1, +url.searchParams.get('limit') || 3000));
+    const f = String(url.searchParams.get('from') || ''), t = String(url.searchParams.get('to') || '9999'), lim = Math.min(5000, Math.max(1, Math.floor(+url.searchParams.get('limit') || 3000)));
     if (!/^[\dTZ:.\-]{0,30}$/.test(f) || !/^[\dTZ:.\-]{1,30}$/.test(t)) return bad(res, 400, 'بازه نادرست');
-    const rows = q.auditRange.all(f, t, lim + 1), out = [];
-    for (const r of rows.slice(0, lim)) { try { out.push(JSON.parse(r.data)); } catch (e) { } }
-    return send(res, 200, { rows: out, more: rows.length > lim });
+    // v135.4 خواسته صاحب اپ، صفحه‌بندی پایدار حتی برای زمان ثبت یکسان
+    let edge = [t,''];
+    const cursor = url.searchParams.get('cursor');
+    if (cursor) {
+      try { edge = JSON.parse(Buffer.from(cursor,'base64url').toString()); }
+      catch { return bad(res,400,'ادامهٔ تاریخچه نامعتبر است'); }
+      if (!Array.isArray(edge) || edge.length!==2 || !edge.every(v=>typeof v==='string' && v.length<=80))
+        return bad(res,400,'ادامهٔ تاریخچه نامعتبر است');
+    }
+    const rows = q.auditRange.all(f,t,...edge,lim+1), out = [];
+    for (const r of rows.slice(0,lim)) { try { out.push(JSON.parse(r.data)); } catch (e) { } }
+    const last=rows[lim-1], more=rows.length>lim;
+    return send(res,200,{rows:out,more,...(more?{cursor:Buffer.from(JSON.stringify([last.stamp,last.id])).toString('base64url')}:{})});
   }
   /* ---- مدیریت کاربران (فقط مدیر) ---- */
   if (p === '/api/changes' || p === '/api/changes/seen') {

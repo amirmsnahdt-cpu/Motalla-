@@ -135,15 +135,7 @@ ACT.adjUnit=d=>{
   else{a.x=null;a.p=pyNew('adj',{...keep,dir,fl:1});a.p.amount=a.adjAmount||''}
   a.st=a.stMax=why?1:0;a.sq='';svKeep();qaRe()
 };
-// v134.8 خواسته صاحب اپ، تبدیل وزن ترازو و ثبت فی معادل بدون عوض کردن عیار یا مبلغ دستی در عبور از پله
-function stCost750(x){
-  const basis=()=>costWeight750(xrCalc(x,sv.rate).n,x.ay);
-  const get=()=>xrGramRates(x,xrCalc(x,sv.rate),sv.rate)?.final||'';
-  return stS('cost750','فی گرم ۷۵۰','تومان','num',get,v=>{
-    if(!+v||+v===get()||!basis()||!+x.w||+x.am)return;
-    x.amT=Math.round(+v*basis())
-  },{opt:1,ph:'فی تمام‌شده هر گرم ۷۵۰'})
-}
+// v135.4 خواسته صاحب اپ، خرید طلا بعد از نرخ مستقیم به مبلغ می‌رسد.
 function stSteps(){const a=sv.qa,K=stKind();
   // v134.8 خواسته صاحب اپ، موجودی با عکس پس از انتخاب نوع کالای فروش
   if(K==='it')return [...saleLotStep(a),...(ajCounted(a)?[stS('cnt','تعداد','عدد','dec',()=>a.cnt,stCountSet(a),{grp:1,...(a.pz?{pzc:1}:{opt:1}),...stCntN(a)})]:[]),stS('w',a.pz?'وزن کل':'وزن','گرم','dec',()=>a.w,stCl(a,'w'),{pzc:1}),stDsS(a),stS('ay','عیار','','int',()=>a.ay??750,stCl(a,'ay')),stMz(a),/* v61.60: اجرت درصدی و تومانی برای همه کالاها (ساخته، سایر/دست دوم، متفرقه، پارسیان) */stS('ajP','اجرت ٪','٪','dec',()=>a.ajP,stLf(a,'ajP'),{opt:1,kg:'aj'}),stS('ajT',stAjLabel(a),'تومان','num',()=>a.ajT,stLf(a,'ajT'),{kg:'aj',opt:1}),stS('pp','سود ٪','٪','dec',()=>a.pp,stLf(a,'pp'),{opt:1,kg:'pp'}),stS('ppT',a.ppEach?'سود هر عدد':'سود تومان','تومان','num',()=>a.ppT,stLf(a,'ppT'),{opt:1,kg:'pp',ph:a.ppEach?'سود هر عدد به تومان':'سود ثابت تومانی · اختیاری'}),stItAm(a)];
@@ -152,7 +144,7 @@ function stSteps(){const a=sv.qa,K=stKind();
     /* خرید/فروش طلا (پولی و غیرپولی): مظنه، وزن، عیار، مبلغ. v61.56 (خواسته صاحب اپ): وزن و مبلغ جدا — پله وزن فقط گرم است (۱۰۰۰ = یک کیلو، نه مبلغ)؛
        اگر وزن خالی بماند، مبلغ پله آخر (x.am) وزن را از مظنه می‌سازد */
     /* v90.9 (خواسته صاحب اپ: «خرید و فروش اول وزن گرفته شود بعد قیمت»): ترتیب مثل کالای ساخته — وزن، عیار، بعد نرخ (هر گرم/مظنه)، بعد مبلغ */
-    if(g&&m)return [...(pcx?stPcS(x):saleLotStep(a)),...(x.cat==='مرجوعی'?stRfS(x):[]),...(x.pz||gdCnt(x.cat)?[stS('cnt','تعداد','عدد','dec',()=>x.cnt,v=>x.cnt=v,{grp:1,...(x.pz?{pzc:1}:{opt:1}),...stCntN(x)})]:[]),stS('w',x.cat==='آبشده'?'وزن ترازو':'وزن','گرم','dec',()=>x.w,v=>{if(stNv(v)===stNv(x.w))return;x.amT='';x.w=v;x.am=''},{...(x.pz?{ph:'وزن کل (گرم)',pzc:1}:{wOr:x,ph:'وزن (گرم) · خالی = فقط مبلغ',...(x.pul?{}:{pzc:1})}),fm:v=>!+v&&+x.am?'از مبلغ: '+wFmt(xrCalc(x,sv.rate).n)+' گرم':null,...(pcx?stPcN(x):{}),...(x.cat==='مرجوعی'?stRfN(x):{})}),stDsS(x),...(x.sh===1?[]:[stS('ay','عیار','','int',()=>x.ay??750,stAyX(x),x.t==='buy'&&!x.pul&&!x.pgM?{ayo:x}:{})]),stMz(x,stBuyF(x)),...(x.t==='buy'&&!x.pul&&(+x.ay||750)!==750&&+x.w&&!+x.am?[stCost750(x)]:[]),...(x.pul&&x.t==='sell'?[stPulProfit(x)]:[]),stAmT(x),...ab,...gdFeeSteps(x)];
+    if(g&&m)return [...(pcx?stPcS(x):saleLotStep(a)),...(x.cat==='مرجوعی'?stRfS(x):[]),...(x.pz||gdCnt(x.cat)?[stS('cnt','تعداد','عدد','dec',()=>x.cnt,v=>x.cnt=v,{grp:1,...(x.pz?{pzc:1}:{opt:1}),...stCntN(x)})]:[]),stS('w',x.cat==='آبشده'?'وزن ترازو':'وزن','گرم','dec',()=>x.w,v=>{if(stNv(v)===stNv(x.w))return;x.amT='';x.w=v;x.am=''},{...(x.pz?{ph:'وزن کل (گرم)',pzc:1}:{wOr:x,ph:'وزن (گرم) · خالی = فقط مبلغ',...(x.pul?{}:{pzc:1})}),fm:v=>!+v&&+x.am?'از مبلغ: '+wFmt(xrCalc(x,sv.rate).n)+' گرم':null,...(pcx?stPcN(x):{}),...(x.cat==='مرجوعی'?stRfN(x):{})}),stDsS(x),...(x.sh===1?[]:[stS('ay','عیار','','int',()=>x.ay??750,stAyX(x),x.t==='buy'&&!x.pul&&!x.pgM?{ayo:x}:{})]),stMz(x,stBuyF(x)),...(x.pul&&x.t==='sell'?[stPulProfit(x)]:[]),stAmT(x),...ab,...gdFeeSteps(x)];
     if(g&&x.ga)return [adjReason(x),stS('w','وزن ۷۵۰','گرم','dec',()=>x.w,v=>x.w=v,{pzc:1})];
     if(g&&x.hv)return ghvSteps(x);/* v127.1 حواله طلا (15zz-zzzz-zsi) */
     if(g)return [...(pcx?stPcS(x):saleLotStep(a)),...(ajCounted(x)&&!x.pul?[stS('cnt','تعداد','عدد','dec',()=>x.cnt,stCountSet(x),{grp:1,...(ajPz(x)?{pzc:1}:{opt:1}),...stCntN(x)})]:[]),stS('w',x.cat==='آبشده'?'وزن ترازو':'وزن','گرم','dec',()=>x.w,v=>x.w=v,{...(pcx?stPcN(x):{}),...(x.pul||x.cat==='مانده قبلی'?{}:{pzc:1})}),stDsS(x),...(x.sh===1?[]:[stS('ay','عیار','','int',()=>x.ay??750,stAyX(x),x.t==='buy'&&!x.pul&&!x.pgM?{ayo:x}:{})]),
@@ -226,11 +218,10 @@ function stLive(){const a=sv.qa,K=stKind(),D=[];let am=0,finalCost='';stLive.bk=
       if(c.pr)P.push(`<span class="stbg pp"><i>${+it.pp?'سود '+toFa(String(Math.round(it.pp*100)/100))+'٪'+(+it.ppT?' + '+fmt(Math.round(+it.ppT))+' ت':''):'سود تومانی'}</i>${f(c.pr)}</span>`);
       if(c.tax)P.push(`<span class="stbg"><i>مالیات</i>${f(c.tax)}</span>`);stLive.bk=`<div class="stbk">${P.join('')}</div>`}}
   else if(K==='xr'){const x=a.x,C=xrCalc(x,sv.rate),g=x.a==='gold',m=x.t==='sell'||x.t==='buy';
-    if(g&&m){am=C.amount||0;if(C.n)D.push((x.cat==='آبشده'?'وزن ترازو ':'')+wFmt(C.n)+' گرم'+(+x.am?' <b class="calc">حساب‌شده</b>':'')+(x.cat==='آبشده'&&!x.pul&&C.q&&x.sh!==1?' · عیار '+toFa(String(+x.ay||750))+' · معادل ۷۵۰ <b>'+wFmt(C.q)+' گرم</b>':''));if(+x.rfP&&!C.fx)D.push('<b class="own">به قیمت فروش</b> هر گرم '+fmt(C.pg)+(x.rfI?' · '+esc(x.rfI):''));else if(C.fx&&x.t==='buy'&&x.cat==='متفرقه'&&C.n){/* v130.8 خواسته صاحب اپ: مبلغ دستی مبنای هر گرم نهایی است */D.push('هر گرم تمام‌شده <b>'+fmt(Math.round(C.amount/(costWeight750(C.n,x.ay)||C.n)))+'</b> تومان · <b class="own">مبلغ دستی</b>')}else if(C.fx){const B=stBuyF(x)!==1?' خرید':'';D.push('هر گرم'+B+' '+fmt(C.pg)+' (مظنه'+B+' '+fmt(Math.round(C.pg*MZK))+') <b class="own">مبلغ دستی</b>')}else{D.push(stMzTx(x,stBuyF(x)));if(+x.am&&C.prT)D.push('هر گرم با سود '+fmt(Math.round(C.pg*(1+x.pp/100))));if(C.prT)D.push('سود '+toFa(String(+x.pp))+'٪ <b>'+fmt(C.prT)+'</b> تومان');const ay=+x.ay||750;if(x.ayw&&x.t==='buy'&&!x.pul&&C.q)D.push('عیار روی وزن · وزن ۷۵۰ <b>'+wFmt(C.q)+'</b> × هر گرم <b>'+fmt(C.pg)+'</b>');else if(stBuyF(x)===1&&ay!==750&&!x.pul&&x.cat!=='آبشده'&&C.pg)D.push('عیار '+toFa(String(ay))+' · هر گرم این طلا <b>'+fmt(C.pg)+'</b>')}}
+    if(g&&m){am=C.amount||0;if(C.n)D.push((x.cat==='آبشده'?'وزن ترازو ':'')+wFmt(C.n)+' گرم'+(+x.am?' <b class="calc">حساب‌شده</b>':'')+(x.cat==='آبشده'&&!x.pul&&C.q&&x.sh!==1?' · عیار '+toFa(String(+x.ay||750))+' · معادل ۷۵۰ <b>'+wFmt(C.q)+' گرم</b>':''));if(+x.rfP&&!C.fx)D.push('<b class="own">به قیمت فروش</b> هر گرم '+fmt(C.pg)+(x.rfI?' · '+esc(x.rfI):''));else if(C.fx&&x.t==='buy'&&x.cat==='متفرقه'&&C.n){D.push('<b class="own">مبلغ دستی</b>')}else if(C.fx){const B=stBuyF(x)!==1?' خرید':'';D.push('هر گرم'+B+' '+fmt(C.pg)+' (مظنه'+B+' '+fmt(Math.round(C.pg*MZK))+') <b class="own">مبلغ دستی</b>')}else{D.push(stMzTx(x,stBuyF(x)));if(+x.am&&C.prT)D.push('هر گرم با سود '+fmt(Math.round(C.pg*(1+x.pp/100))));if(C.prT)D.push('سود '+toFa(String(+x.pp))+'٪ <b>'+fmt(C.prT)+'</b> تومان');const ay=+x.ay||750;if(x.ayw&&x.t==='buy'&&!x.pul&&C.q)D.push('عیار روی وزن · وزن ۷۵۰ <b>'+wFmt(C.q)+'</b> × هر گرم <b>'+fmt(C.pg)+'</b>');else if(stBuyF(x)===1&&ay!==750&&!x.pul&&x.cat!=='آبشده'&&C.pg)D.push('عیار '+toFa(String(ay))+' · هر گرم این طلا <b>'+fmt(C.pg)+'</b>')}}
     if(g&&m&&x.t==='buy'&&!x.pul&&C.n){
-      const basis=costWeight750(C.n,x.ay);
-      if(x.cat!=='آبشده'&&!x.ayw)D.push('وزن ۷۵۰ <b>'+wFmt(basis)+' گرم</b>');
-      finalCost=stAjCost(C.amount,basis,x.cnt,x.ay)
+      // مبلغ دستی یا خرید تعدادی فقط یک بار با وزن واقعی خلاصه می‌شود.
+      if(C.fx||+x.cnt||Math.round(C.amount/C.n)!==Math.round(C.pg))finalCost=stAjCost(C.amount,C.n,x.cnt)
     }
     else if(g&&!m){if(C.n)D.push(wFmt(C.n)+' گرم');if(C.q)D.push('معادل ۷۵۰: '+wFmt(C.q0!=null?C.q0:C.q));if(x.t==='out'&&(x.cat||'متفرقه')==='متفرقه'&&(+x.ay||750)===750&&C.n)D.push('با عیار ۷۴۰: '+wFmt(Math.round(C.n*740/750*1000)/1000));const J=xrAjTx(x,C);if(J)D.push(J);
       const cost=xrCost(x,C,sv.rate);if(cost?.sum)finalCost=stAjCost(cost.sum,costWeight750(C.n,x.ay),x.cnt,x.ay);

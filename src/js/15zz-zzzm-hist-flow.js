@@ -23,10 +23,14 @@ function hsFlags(x,m){
 }
 function hsChooser(all){
   const C={},U=new Map();
-  for(const x of hsFilt(all,false,true,true)){
-    const tags=hsMeta(x).tags,u=x.user||'—';
-    if(tags[HS.kind])U.set(u,(U.get(u)||0)+1);
-    if(!HS.us.length||HS.us.includes(u))for(const [k] of hsKinds)if(tags[k])C[k]=(C[k]||0)+1
+  // v135.4 خواسته صاحب اپ، کارت، نام پرسنل و فهرست همگی یک منبع دارند
+  for(const deals of [false,true]){
+    const source=deals?hsViewRows(all,'bill'):all;
+    for(const x of hsFilt(source,false,true,true)){
+      const tags=hsMeta(x).tags,u=x.user||'—';
+      if(hsDealKind(HS.kind)===deals&&tags[HS.kind])U.set(u,(U.get(u)||0)+1);
+      if(!HS.us.length||HS.us.includes(u))for(const [k] of hsKinds)if(hsDealKind(k)===deals&&tags[k])C[k]=(C[k]||0)+1
+    }
   }
   for(const u of HS.us)if(!U.has(u))U.set(u,0);
   const people=[...U].sort((a,b)=>Number(HS.us.includes(b[0]))-Number(HS.us.includes(a[0]))||b[1]-a[1]);
@@ -122,7 +126,7 @@ function dcCommit(doc){
   return {key,uid:ME.id,source:a?'tab':clip.source}
 }
 ACT.hsPlay=async d=>{
-  const x=hsRange().find(v=>String(v.id)===String(d.ev)),f=x?.bill?.film;
+  const x=hsViewRows(hsRange()).find(v=>String(v.id)===String(d.ev)),f=x?.bill?.film;
   if(!f||!can('hist')||!/^([a-f0-9]{32})$/.test(f.key))return;
   sheet(`<div class="sh-h"><div><b>فیلم سند ${esc(toFa(x.bill.no))}</b><small class="shsub">${esc(x.user)} · ${hm(x.ts)} · ${f.source==='tab'?'ضبط تب':'پیوست کاربر'}</small></div><button class="x" data-act="close">×</button></div><div class="dcbody"><p id="dcMsg">در حال دریافت فیلم…</p><video controls playsinline id="dcPlayer"></video></div>`);
   const msg=$('dcMsg');
@@ -183,7 +187,7 @@ function hfFrames(x){
 }
 ACT.hfSim=d=>{
   if(!can('hist'))return;
-  const x=hsRange().find(z=>String(z.id)===String(d.ev));if(!x)return;
+  const x=hsViewRows(hsRange()).find(z=>String(z.id)===String(d.ev));if(!x)return;
   const {rows,live,cut}=hfFrames(x);if(!rows.length)return;
   const title=live?'شبیه‌سازی سند':'مرور تغییرات';
   sheet(`<div class="sh-h"><div><b>${title}</b><small class="shsub">${live?'گام‌های این نشست · پخش فشرده':'فقط تغییرات ثبت‌شده · ترتیب اجرا مشخص نیست'}${cut?' · فهرست کوتاه شده':''}</small></div><button class="x" data-act="close">×</button></div>

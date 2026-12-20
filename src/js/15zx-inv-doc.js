@@ -149,11 +149,14 @@ function invDoc(c,t,o){o=o||{};const PF=o.prof||invProf(t),S=o.S?invClean({...IN
     eMzL=[...new Set([...its.map(it=>+it.mz||hMz),...xs.filter(x=>x.a==='gold'&&(x.t==='sell'||x.t==='buy')&&!x.pgM).map(mzOf2)].filter(Boolean))],
     eMz=eMzL.length===1?eMzL[0]:hMz,eOwn=eMz!==hMz,eG18=eOwn?Math.round(eMz/MZK):+t.rate||0,un=x=>g0(x)?'گرم':(XA[x.a]||{}).u||'';
   /* واژه‌های دو طرف حساب: از دید مطلا (طلبکاریم/بدهکاریم) یا از دید مشتری (بدهکار/بستانکار) */
-  /* v129.3 خواسته صاحب اپ: نرخ پایه قبل از سود و فی نهایی بعد از آن */ const gramRates=xs.map(x=>((x.cat==='قلک'&&x.pul)?S.qlRate:S.buyRate)&&xrGramRates(x,x,t.rate));
+  // v135.4 خواسته صاحب اپ، فی خرید از مبلغ همان ردیف و وزن واقعی چاپ‌شده به دست می‌آید.
+  // کلیدهای فی خرید، فی قلک و نمایش وزن معادل مستقل‌اند.
+  const gramRates=xs.map(x=>{
+    const pool=x.cat==='قلک'&&x.pul;
+    return (pool?S.qlRate:S.buyRate)&&xrGramRates(x,x,t.rate)
+  });
   if(gramRates.some(Boolean))S.rt='g';
-  // v134.8 خواسته صاحب اپ، وزن مبنای فی خرید در چاپ نیز مشخص باشد
-  const cost750Column=gramRates.some((gr,i)=>gr&&(+xs[i].ay||750)!==750);
-  if(cost750Column)S.cw7='y';
+  const show750=S.cw7!=='n';
   const WR=S.wr==='c'?['تسویه','بدهکار','بستانکار']:['تسویه','طلبکاریم','بدهکاریم'],side=v=>!v?WR[0]:v<0?WR[1]:WR[2],cls=v=>v<0?'vd':v>0?'vc':'vz',nm=v=>'<bdi dir="ltr">'+fmt(Math.abs(Math.round(v)))+'</bdi>',sdH=v=>`<em class="sdw ${cls(v)}">${side(v)}</em>`,amS=(r,a)=>S.rsd&&r&&r.sd&&!r.dl?a+sdH(r.sd):a,pctT=v=>toFa(String(Math.round(v*100)/100))+'٪',/* v117.9 (صاحب اپ: «سود بیشتر از ۷٪ همان ۷ نوشته شود؛ کمتر از ۷٪ سود واقعی») — سقف، نه گرد کردن: ۶٫۷۱ → ۶٫۷۱، ۷٫۰۱ و ۸ → ۷ */ppN=v=>{const r=Math.round((+v||0)*100)/100,cap=PROFIT_DEF();return S.ppi&&r>cap?cap:r},ppT=v=>toFa(String(ppN(v)))+'٪';
   /* رنگ‌ها: رنگی (کاغذ کرم یا سفید) یا سیاه‌وسفید برای چاپگر لیزری */
   /* v92.1 (صاحب اپ: «سیاه‌وسفید نمی‌خواهم؛ همان رنگ‌ها، فقط خط‌ها و نوشته‌ها پررنگ‌تر»): طلایی و رنگ‌های برگه می‌مانند ولی پرمایه‌تر؛ خط‌ها ضخیم‌تر (مو .۲۲، کادر .۳، طلایی .۳۵/.۶ میلی‌متر)،
@@ -241,12 +244,11 @@ function invDoc(c,t,o){o=o||{};const PF=o.prof||invProf(t),S=o.S?invClean({...IN
   const hRt=S.rt==='g'?eG18:eMz,has=f=>f==='rt'?ALLR.some(r=>r.rv&&(r.rv!==hRt||r.c?.qlRate?.[0])):f==='w7'?ALLR.some(r=>r.w7d):ALLR.some(r=>r.c&&r.c[f]&&r.c[f][0]);
   ALLR.forEach(r=>{r.c=r.c||{};r.c.lab=[r.lab||''];r.c.ang=[r.ang||'']});
   let UC=INVCOL.map(x=>x[0]).filter(f=>f==='qlRate'?has(f):S['c'+f]==='y'||(S['c'+f]==='a'&&has(f))),fz=1+S.fs*.08;
-  /* v92.3 (خواسته صاحب اپ: «در مبلغ به تومان وزن ۷۵۰ نیاید؛ ستون وزن داشته باشد که مانده زیرش نوشته شود»): سندی که طلای بی‌قیمت تحویل/دریافت دارد (G7)
-     همیشه ستون «وزن ۷۵۰» دارد، آخرین ستون پیش از مبلغ؛ ستون طلای «حساب مشتری» هم کنار تومان می‌آید و (اگر جا باشد) عددش درست زیر عددهای همین ستون می‌افتد (G7A) */
-  const G7=ALLR.some(r=>r.gq);if(G7){UC=UC.filter(f=>f!=='w7');UC.push('w7');const i=KD.findIndex(K=>K.k==='g');if(i>=0&&i<KD.length-2)KD.splice(KD.length-2,0,KD.splice(i,1)[0])}
+  // فقط در صورت فعال بودن، وزن معادل تحویل‌های بدون قیمت را کنار مبلغ تراز کن.
+  const G7=show750&&ALLR.some(r=>r.gq);if(G7){UC=UC.filter(f=>f!=='w7');UC.push('w7');const i=KD.findIndex(K=>K.k==='g');if(i>=0&&i<KD.length-2)KD.splice(KD.length-2,0,KD.splice(i,1)[0])}
   const tw=s=>{let w=0;for(const ch of String(s||'').replace(/<[^>]+>/g,''))w+=/[۰-۹0-9]/.test(ch)?1.95:/[,٬٫.·\s]/.test(ch)?.95:/[٪+]/.test(ch)?2.5:1.35;return w};
   const nW=(s,pt)=>{let w=0;for(const ch of String(s))w+=/[۰-۹]/.test(ch)?2.05:1.05;return w*pt/8.9},KR=KD[KD.length-1],fT=KR.F(KR.v[2]);
-  const HN=Object.fromEntries(INVCOL);if(cost750Column)HN.qlRate='فی تمام‌شده گرم ۷۵۰';HN.rt=gramRates.some(Boolean)?'فی خام هر گرم':S.rt==='g'?'فی هر گرم':'نرخ';
+  const HN=Object.fromEntries(INVCOL);HN.rt=gramRates.some(Boolean)?'فی خام هر گرم':S.rt==='g'?'فی هر گرم':'نرخ';
   let CW,AMW,FPT,NMW,KW;const SDW=S.rsd&&ALLR.some(r=>r.sd&&!r.dl)?+(Math.max(...[WR[1],WR[2]].map(w=>w.length))*1.4*6.2/8.9*Math.max(1,fz)+2).toFixed(1):0;const TBW=185.6,MN={w:19,ay:10.5,w7:15,lab:17,ang:13,rt:21,qlRate:27,gv:22,aj:13,pp:15,ppT:20,tx:16},MX={w:30,ay:13,w7:24,lab:34,ang:26,rt:31,qlRate:36,gv:34,aj:34,pp:24,ppT:34,tx:31};
   const lay=()=>{CW={};UC.forEach(f=>{const m=Math.max(tw(HN[f])*.8,...ALLR.map(r=>{const v=(r.c&&r.c[f])||[];return Math.max(tw(v[0]),v[1]?tw(v[1])*.8:0)}),...(f==='w'&&S.sum?[...'sbiouv'].map(k=>{const w=(GR[k]||[]).reduce((a,r)=>a+(r.wv||0),0);return w?tw(wFmt(Math.round(w*1000)/1000)+' گرم')*1.1:0}):f==='w7'&&S.sum?[...'sbiouv'].map(k=>{const w=(GR[k]||[]).reduce((a,r)=>a+(r.w7v||0),0);return w?tw(wFmt(r3(w)))*1.1:0}):[]));CW[f]=Math.min(MX[f]*fz,Math.max(MN[f]*Math.min(1,fz),Math.ceil((m*fz+4.4)*2)/2))});
     /* ستون مبلغ (و ستون تومانِ «حساب مشتری» که درست زیر آن است) به اندازه بلندترین عدد؛ مانده نهایی درشت نوشته می‌شود و اگر خیلی بلند باشد یک پله ریزتر */
@@ -260,7 +262,7 @@ function invDoc(c,t,o){o=o||{};const PF=o.prof||invProf(t),S=o.S?invClean({...IN
   const z=n=>+(n*fz).toFixed(2),cs=f=>` style="width:${CW[f]}mm${f==='qlRate'?';font-weight:900;color:'+(S.ink==='m'?'#000':'#086657'):''}"`;
   /* ارتفاع‌ها: ردیف یک‌خطی، ردیف دوخطی (درصد و مبلغ زیرش)، نوار گروه، سرستون */
   let RH=Math.max(S.rh,+(4.7*fz).toFixed(1)),RH2=+Math.max(RH*1.36,7.3*fz).toFixed(1),CAPH=+Math.max(4.6,4.6*fz).toFixed(1);const HEADH=+Math.max(5.6,5.4*fz).toFixed(1);
-  ALLR.forEach(r=>{const E=(r.e||[]).filter(Boolean);/* v107.4 (صاحب اپ: «عیار آبشده را قید نکرده؛ این اشتباه نباید پیش بیاید»): عیار آبشده همیشه چاپ می‌شود — اگر ستون عیار نیست، کنار نام */if(r.abA&&!UC.includes('ay'))E.unshift('عیار '+r.abA);if(S.ex){if(r.lab&&!UC.includes('lab'))E.push('آزمایشگاه '+r.lab);if(r.ang&&!UC.includes('ang'))E.push('انگ '+r.ang);if(r.eq&&(r.eqA||!UC.includes('w7')))E.push(r.eq)}else if(r.gq&&!UC.includes('w7'))E.push(r.eq);
+  ALLR.forEach(r=>{const E=(r.e||[]).filter(Boolean);/* v107.4 (صاحب اپ: «عیار آبشده را قید نکرده؛ این اشتباه نباید پیش بیاید»): عیار آبشده همیشه چاپ می‌شود — اگر ستون عیار نیست، کنار نام */if(r.abA&&!UC.includes('ay'))E.unshift('عیار '+r.abA);if(S.ex){if(r.lab&&!UC.includes('lab'))E.push('آزمایشگاه '+r.lab);if(r.ang&&!UC.includes('ang'))E.push('انگ '+r.ang);if(show750&&r.eq&&(r.eqA||!UC.includes('w7')))E.push(r.eq)}else if(show750&&r.gq&&!UC.includes('w7'))E.push(r.eq);
     r.x=(r.sdw?`<em class="${cls(r.sdw)}">${side(r.sdw)}</em>`:'')+((S.ex||r.py!=null)?E.join(' · '):(r.e||[]).filter(v=>/^در حساب |^امانت نزد مغازه$/.test(v)).join(' · '));if(r.contact){const who=!S.ex&&!UC.includes('lab')?r.lab+' · ':'';r.x=who+'تلفن آزمایشگاه <bdi dir="ltr">'+esc(r.contact)+'</bdi>'+(r.x?' · '+r.x:'')}r.full=UC.some(f=>r.c[f]&&r.c[f][0]);r.two=UC.some(f=>r.c[f]&&r.c[f][1])});
   /* v119.4 (صاحب اپ، عکس فاکتور: «مانده قبلی طلا (مانده از فاکتو…» — «توضیحات فاکتور درست نوشته شود»): نام ردیفی که در ستونش جا نمی‌شود دیگر با «…» بریده نمی‌شود؛
      شرح داخل پرانتز به خط دوم همان ردیف می‌رود (ردیف دوخطی، ارتفاع RH2 که صفحه‌بندی هم حسابش می‌کند) */
@@ -294,7 +296,7 @@ function invDoc(c,t,o){o=o||{};const PF=o.prof||invProf(t),S=o.S?invClean({...IN
   const DIA='<svg class="dia" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10" width="1.7mm" height="1.7mm"><path d="M5 0L10 5L5 10L0 5Z"/></svg>';
   const capR=tx=>`<div class="r cp"><span class="ct">${DIA}${tx}</span></div>`;
   /* v91.5 (خواسته صاحب اپ: «جمع وزن و مبلغ هر قسمت زیر ردیف‌ها که تمام می‌شود، در یک کادر»): ردیف جمع در پایان هر گروه — وزن طلا در ستون وزن، مبلغ در ستون مبلغ */
-  let SMH=+(RH+.8).toFixed(1);const g7S=k=>r3(GR[k].reduce((a,r)=>a+(r.g7||0),0)),smR=(k,lab)=>{const L=GR[k],w=Math.round(L.reduce((a,r)=>a+(r.wv||0),0)*1000)/1000,g7=g7S(k),c7=UC.includes('w7'),/* v125.2: جمع وزن ۷۵۰ گروه هم در ردیف جمع */w7s=r3(L.reduce((a,r)=>a+(r.w7v||0),0));return `<div class="r sm"><span class="k"></span><span class="nm"><b>جمع ${lab}</b>${g7&&!c7?` <i>${wFmt(g7)} گرم ۷۵۰ در حساب طلا</i>`:''}</span>${UC.map(f=>`<span${f==='w7'&&G7?' class="c7"':''}${cs(f)}>${f==='w'&&w?wFmt(w)+' <u>گرم</u>':f==='w7'?(g7&&G7?wFmt(g7):w7s?wFmt(w7s):''):''}</span>`).join('')}<span class="am${sum(k)?'':' dl'}">${sum(k)?amS(GR[k][0],nm(sum(k))):'—'}</span></div>`};
+  let SMH=+(RH+.8).toFixed(1);const g7S=k=>r3(GR[k].reduce((a,r)=>a+(r.g7||0),0)),smR=(k,lab)=>{const L=GR[k],w=Math.round(L.reduce((a,r)=>a+(r.wv||0),0)*1000)/1000,g7=g7S(k),c7=UC.includes('w7'),/* v125.2: جمع وزن ۷۵۰ گروه هم در ردیف جمع */w7s=r3(L.reduce((a,r)=>a+(r.w7v||0),0));return `<div class="r sm"><span class="k"></span><span class="nm"><b>جمع ${lab}</b>${show750&&g7&&!c7?` <i>${wFmt(g7)} گرم ۷۵۰ در حساب طلا</i>`:''}</span>${UC.map(f=>`<span${f==='w7'&&G7?' class="c7"':''}${cs(f)}>${f==='w'&&w?wFmt(w)+' <u>گرم</u>':f==='w7'?(g7&&G7?wFmt(g7):w7s?wFmt(w7s):''):''}</span>`).join('')}<span class="am${sum(k)?'':' dl'}">${sum(k)?amS(GR[k][0],nm(sum(k))):'—'}</span></div>`};
   /* فضای خالی زیر ردیف‌ها: ساده / ادامه خط ستون‌ها / ردیف‌های خالی خط‌کشی‌شده (شکل فرم) */
   const fillR=h=>{if(h<=.05)return '';if(S.fill==='l')return `<div class="r fl" style="height:${h.toFixed(2)}mm">${ecell}</div>`;if(S.fill==='r')return `<div class="r er">${ecell}</div>`.repeat(Math.round(h/RH));return `<div class="fl" style="height:${h.toFixed(2)}mm"></div>`};
   /* ---- جدول «حساب مشتری». خانه = [طرف حساب][عدد در جعبه هم‌پهنا]، چسبیده به لبه چپ خانه تا یکان‌ها زیر هم بیفتند. صفر = خط تیره کم‌رنگ؛ مانده نهایی صفر (و «این سند» که ردیف داشته ولی سربه‌سر شده) = «تسویه».

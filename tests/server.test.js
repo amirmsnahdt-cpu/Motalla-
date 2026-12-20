@@ -97,6 +97,15 @@ test('تاریخچه در یک بازه زمانی', async () => {
   assert.equal(r.status, 200); assert.deepEqual(r.j.rows.map(x => x.id), ['b2']);
   r = await api('/api/audit?from=2026-09-01T00:00:00Z&to=2026-09-04T00:00:00Z&limit=2', { token: staff });
   assert.deepEqual(r.j.rows.map(x => x.id), ['b3', 'b2'], 'تازه‌ترین اول'); assert.equal(r.j.more, true);
+  // v135.4 خواسته صاحب اپ، دو رخداد در یک میلی‌ثانیه در صفحه‌بندی بایگانی جا نمانند
+  await api('/api/sync',{method:'POST',token:staff,body:{since:0,changes:[mk('b4','2026-09-02T08:00:00Z')]}});
+  const path='/api/audit?from=2026-09-01T00:00:00Z&to=2026-09-04T00:00:00Z&limit=2';
+  const page=(await api(path,{token:staff})).j;
+  assert.ok(page.more&&page.cursor,'ادامهٔ تاریخچه');
+  const next=(await api(path+'&cursor='+encodeURIComponent(page.cursor),{token:staff})).j;
+  assert.equal(next.more,false);
+  assert.deepEqual([...page.rows,...next.rows].map(x=>x.id),['b3','b4','b2','b1']);
+  assert.equal((await api(path+'&cursor=bad',{token:staff})).status,400);
   assert.equal((await api('/api/audit?from=x;drop&to=1', { token: staff })).status, 400);
   assert.equal((await api('/api/audit')).status, 401);
 });
@@ -1632,4 +1641,78 @@ test('تداخل ردیف‌های سند، ارسال مجدد و حفظ سند
   const r=await send(overwrite('النگو'));
   assert.match(r.rejected[0].why,/هم‌زمان/);
   assert.equal(live(r,id)[0].items[0].k,'گردنبند');
+});
+
+// v135.4 خواسته صاحب اپ، انتخاب مقصد بدون خواندن یا ویرایش مستقیم حساب بانک
+test('تسویهٔ بانکی همکار، بدون مانده و گردش، تکرار، ویرایش و پس گرفتن مجوز',async()=>{
+  const username='terminal1354',password='secret123',perms=['debt','doc','docEd','del'];
+  const uid=(await api('/api/users',{method:'POST',token:admin,body:{name:'همکار فروش',username,password,perms}})).j.user.id;
+  const token=(await api('/api/login',{method:'POST',body:{username,password}})).j.token;
+  const sync=async(token,changes=[],more={})=>{
+    const r=await api('/api/sync',{method:'POST',token,body:{bankTargets:true,changes,...more}});
+    assert.equal(r.status,200);return r.j
+  };
+  const doc=(s,id)=>s.changes.find(ch=>ch.id===id&&ch.coll==='custs')?.data;
+  const put=(data,base=null)=>({coll:'custs',id:data.id,base,data});
+  const base=(await sync(admin)).changes.find(ch=>ch.data?.sys==='cfg')?.data||{id:'one-cfg',sys:'cfg'};
+  const cfg={...base,gac:{...base.gac,'بانک':[uid],'همکار':[uid]}};
+  const b={id:'bank54',name:'بانک نمونه',grp:'بانک',phone:'secret',txs:[{id:100,type:'inv',no:900,cn:1,pays:[{m:'cash',amount:157}]}]};
+  const c={id:'payer54',grp:'مشتری',name:'خریدار',txs:[]},other={...c,id:'other54',grp:'همکار'};
+  const date='2026-12-19',at=date+'T09:00:00Z';
+  const pay={m:'pos',bk:1,cuId:b.id,cuName:b.name,amount:2800000};
+  const inv={id:101,type:'inv',by:'همکار فروش',no:4501,items:[],xr:[],date,at,pays:[pay,{...pay,m:'hav',amount:-600000,xfId:102}]};
+  const fresh={...c,txs:[inv]},second={...c,id:'buyer54',txs:[{...inv,id:104,no:4502,pays:[{...pay,amount:129}]}]};
+  const live=async()=>doc(await sync(admin),b.id).txs.filter(t=>!t.del);
+  assert.deepEqual((await sync(admin,[put(cfg,base),put(b),put(c),put(other)])).rejected,[]);
+  try{
+    const old=await sync(token,[],{bankTargets:false});
+    assert.equal(doc(old,b.id).payBank,undefined);
+    const r=await sync(token,[],{since:old.ver,peerScope:old.peerScope});
+    assert.ok(r.full);
+    assert.deepEqual(doc(r,b.id),{id:b.id,sys:'gacHidden',gacHigh:900,txs:[],payBank:b.name});
+    assert.equal(doc(r,other.id).payBank,undefined);
+    assert.equal((await sync(token,[put({...b,txs:[]},b)])).rejected.length,1);
+    const sent={...c,txs:[{...inv,pays:inv.pays.map(p=>({...p,settleOnly:1}))}]};
+    const post=[put(sent,c),put(second)];
+    for(let i=0;i<2;i++){
+      const saved=await sync(token,post);
+      assert.deepEqual(saved.rejected,[]);
+      assert.deepEqual(doc(saved,b.id).txs,[]);
+      const rows=await live();
+      assert.equal(rows.length,3);
+      assert.deepEqual(rows.find(t=>t.pd===date).pays.map(p=>p.amount),[-2800000,-129]);
+      assert.equal(rows.find(t=>t.id===102).pays[0].amount,600000);
+    }
+    const edited={...fresh,txs:[{...inv,pays:[{...pay,amount:5600}]}]};
+    assert.deepEqual((await sync(token,[put(edited,fresh)])).rejected,[]);
+    const rows=await live();
+    assert.equal(rows.length,2);
+    assert.deepEqual(rows.find(t=>t.pd).pays.map(p=>p.amount).sort((a,b)=>a-b),[-5600,-129]);
+    for(const bad of [{amount:0},{amount:-1},{cuId:other.id},{cuName:'بانک دیگر'},{m:'hav',xfId:100}]){
+      assert.equal((await sync(token,[put({...c,txs:[{...inv,pays:[{...pay,...bad}]}]},edited)])).rejected.length,1)
+    }
+    assert.deepEqual(await live(),rows);
+    const collision={...c,txs:[{...inv,pays:[{...pay,cuId:'missing54',settleOnly:1}]}]};
+    assert.equal((await sync(token,[put(collision,edited)])).rejected.length,1);
+    const removed={...c,txs:[{...edited.txs[0],del:true}]};
+    assert.deepEqual((await sync(token,[put(removed,edited)])).rejected,[]);
+    assert.deepEqual((await live()).find(t=>t.pd).pays.map(p=>p.amount),[-129]);
+    // پرداخت دوم همین مشتری در روز بعد با تغییر اولی جابجا نشود.
+    const extra={...inv,id:205,no:4503,pays:[{...pay,amount:143,pat:'2026-12-19T21:00:00Z'}]};
+    const both={...c,txs:[edited.txs[0],extra]};
+    assert.deepEqual((await sync(token,[put(both,removed)])).rejected,[]);
+    const later=(await live()).find(t=>t.pd==='2026-12-20');
+    assert.deepEqual(later.pays.map(p=>p.amount),[-143]);
+    const one={...c,txs:[removed.txs[0],extra]};
+    assert.deepEqual((await sync(token,[put(one,both)])).rejected,[]);
+    assert.deepEqual((await live()).find(t=>t.pd==='2026-12-20'),later);
+    assert.deepEqual((await sync(token,[put(removed,one)])).rejected,[]);
+    assert.deepEqual((await live()).find(t=>t.pd).pays.map(p=>p.amount),[-129]);
+    const prior=await sync(token);
+    assert.equal((await api('/api/users/'+uid,{method:'PATCH',token:admin,body:{perms:[...perms,'x:payBank']}})).status,200);
+    const off=await sync(token,[],{since:prior.ver,peerScope:prior.peerScope});
+    assert.ok(off.full);assert.equal(doc(off,b.id).payBank,undefined);
+    assert.equal((await sync(token,[put(edited,removed)])).rejected.length,1);
+    assert.ok(doc(await sync(admin),c.id).txs[0].del)
+  }finally{await sync(admin,[put(base,doc(await sync(admin),base.id))])}
 });

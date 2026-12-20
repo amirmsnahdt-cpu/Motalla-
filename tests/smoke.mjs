@@ -539,7 +539,7 @@ try {
       sv=saved;custs=prior;ls.set('m_svd',local);svtSet(parked);memoClear()
     }
   });
-  // v134.8 خواسته صاحب اپ، جستجوی شبا در همهٔ بخش‌ها و حفظ وزن واقعی در کنار تمام‌شدهٔ ۷۵۰
+  // v134.8 خواسته صاحب اپ، جستجوی شبا در همهٔ بخش‌ها و حفظ وزن واقعی خرید و مبلغ دستی
   if(!STYLES)await page.evaluate(()=>{
     const keep=sv,prior=custs,oldEntries=entries,filters=cuF,query=cuQ,date=cuDt;
     const c={id:88601,grp:'مشتری',name:'آزمایشی الف',txs:[]};
@@ -557,9 +557,11 @@ try {
       if(hits()!=='88602')throw Error('split owner override '+hits());
       sv=svBlank(c.id);sv.rate=25000000;
       const x=xrNew('buy','gold',{w:.15,ay:900,pz:1,cnt:1,cat:'سکه پارسیان'});
-      stCost750(x).set(26000000);
+      sv.qa={x};const steps=stSteps();
+      if(steps.some(z=>z.k==='cost750'))throw Error('فی ۷۵۰ نباید ورودی خرید باشد');
+      steps.find(z=>z.k==='amT').set(4680000);sv.qa=null;
       const calc=xrCalc(x,sv.rate),cost=xrGramRates(x,calc,sv.rate);
-      if(+x.w!==.15||calc.amount!==4680000||cost.basis!==.18||cost.final!==26000000)throw Error('750 cost '+JSON.stringify(cost));
+      if(+x.w!==.15||calc.amount!==4680000||cost.basis!==.15||cost.final!==31200000)throw Error('physical purchase cost '+JSON.stringify(cost));
       const buy={id:91,at:ns(),type:'inv',items:[],xr:[{...x,imgs:['test-photo']}]};
       c.txs.push(buy);memoClear();
       const item={k:'سکه پارسیان',pz:1,cnt:1,ay:900,w:.15},lots=saleLots(item,item.k);
@@ -958,6 +960,33 @@ try {
     }
     if(xrGramRates({a:'gold',t:'buy'},{amount:25709000},t.rate))throw Error('بدون وزن');
   });
+  // v135.4 خواسته صاحب اپ، مبنای فاکتور، جزئیات و فرم خرید، وزن ترازو است.
+  if(!STYLES)await page.evaluate(()=>{
+    const {c,t}=invSample('buy'),saved=sv;
+    try{
+      sv=svBlank(c.id);t.rate=sv.rate=25045000;t.mz=sv.mz=mzOf(t.rate);
+      for(const [w,ay,amount,unit] of [[4.09,735,99800000,24400978],[3.53,735,86132000,24400000],[.15,900,4680000,31200000],[1.75,750,42000000,24000000]]){
+        const x=xrNew('buy','gold',{w,ay,cat:'متفرقه',mzk:'g'});
+        sv.qa={x};const steps=stSteps(),rate=steps.findIndex(z=>z.k==='mz');
+        if(rate<0||steps[rate+1]?.k!=='amT'||steps.some(s=>s.k==='cost750'))throw Error('پله‌های خرید');
+        steps[rate+1].set(amount);
+        const C=xrCalc(x,t.rate);
+        if(C.amount!==amount||C.n!==w||!xrDet(x,C,t.rate).includes(fmt(unit))||/وزن ۷۵۰|گرم ۷۵۰/.test(stLive()))throw Error('مبلغ و وزن خرید '+w);
+        t.xr=[{...x,...C,q750:C.q}];t.pays=[];t.total=-amount;
+        const before=JSON.stringify(t),print=(cw7,buyRate)=>invDoc(c,t,{S:{cw7,buyRate,cay:'n',crt:'n'}});
+        const off=print('n',1),on=print('y',1),auto=print('a',1),none=print('n',0);
+        if(!off.includes(fmt(unit))||!on.includes(fmt(unit))||!auto.includes(fmt(unit))||
+           off.includes('وزن ۷۵۰')||off.includes('گرم ۷۵۰')||!on.includes('وزن ۷۵۰')||
+           none.includes('فی تمام‌شده')||none.includes('وزن ۷۵۰')||before!==JSON.stringify(t))throw Error('تنظیم ستون و فی '+w);
+        if(w===4.09&&off.includes(fmt(24900200)))throw Error('فی تبدیل‌شده در فاکتور');
+      }
+      const receipt=invSample('rcp');
+      for(const ex of [0,1]){
+        const h=invDoc(receipt.c,receipt.t,{S:{cw7:'n',ex}});
+        if(/وزن ۷۵۰|گرم ۷۵۰/.test(h))throw Error('نمایش دوباره در شرح یا جمع تحویل')
+      }
+    }finally{sv=saved}
+  });
   // v128.7 حواله دوطرفه، اصلاح یک‌طرفه و ثابت ماندن موجودی فیزیکی
   if (!STYLES) await page.evaluate(() => {
     const a = {id:nid++, name:'حساب آزمایش اول', txs:[]};
@@ -1017,7 +1046,7 @@ try {
     const row={id:'hist-test-a',ts,user:other.by,actorId:102,type:'cust',summary:invTitle(t),detail:c.name,cu:c.id,tx:t.id,bill:hsBill(t,null)};
     const edit={...row,id:'hist-edit',tx:edited.id,bill:hsBill(edited,t)};
     const otherRow={...row,id:'hist-test-b',cu:d.id,tx:other.id,detail:d.name};
-    custs.push(d,c);
+    const savedCustomers=custs;custs=[d,c];
     try{
       audit=[row,edit];
       Object.assign(HS,{f:'',t:'',us:[other.by],ks:[],kind:'buy',ev:'all',q:'',srv:null});
@@ -1037,7 +1066,7 @@ try {
       const mine={...row,actorId:ME.id,user:who(),bill:{...row.bill,edit:true}};
       if(!hsVisibleActivity(mine,null,true)||hsVisibleActivity({...mine,actorId:-9},null,true)||
          hsVisibleActivity({...row,actorId:ME.id},null,true))throw Error('personal history restriction');
-    }finally{custs.splice(-2);audit=oldAudit;Object.assign(HS,prev)}
+    }finally{custs=savedCustomers;audit=oldAudit;Object.assign(HS,prev)}
   });
   // v130.6 خواسته صاحب اپ: باز و بسته کردن جزئیات تاریخچه نباید ردیف یا موقعیت آن را عوض کند.
   if(!STYLES)await page.evaluate(()=>{
@@ -1369,6 +1398,66 @@ try {
       check(active().length===1&&active()[0].no===t.no&&!active()[0].review&&!docReviewList().some(z=>z.c===c),'برداشتن علامت با اصلاح همان شماره');
       check(cuBal(c).R===250000000&&Math.abs(stock()-w-10)<.0001,'پس از اصلاح فقط یک‌بار حساب شود');
     }finally{ME=adminUser;GL=market;cfg.docRules=saved;warnClose(true)}
+  });
+  // v135.4 خواسته صاحب اپ، سندهای روز و مالک واقعی حتی با تاریخچه ناقص، تکرار و ویرایش
+  if(!STYLES)await page.evaluate(async()=>{
+    SY.boot=false;while(SY.busy)await new Promise(r=>setTimeout(r,40));GL=null;
+    const day=isoAdd(todayISO(),-1),ts=day+'T10:00:00.000Z',after=ns(),by=who(),authorId=ME.id;
+    const base={type:'inv',by,authorId,items:[],pays:[],date:day,at:ts};
+    const buy={a:'gold',cat:'آبشده',t:'buy',amount:200000000,w:8,ay:750,n:8};
+    const c={id:101,name:'نمونهٔ خرید',grp:'مشتری',txs:[]};
+    const t=(id,no,tx)=>({...base,id,no,xr:[{...buy}],...tx});
+    c.txs=[t(10,4400),t(11,4404),t(12,4405,{del:true,xr:[],pays:[{m:'cash',amount:100}]}),t(13,4405,{edOf:12,by0:by,by:'ویرایشگر',at:after,at0:ts}),t(14,4407,{items:[{k:'النگو',w:1,tot:25000000}],disc:20000}),t(15,4409,{at:after}),t(16,4417,{del:true}),t(17,4418,{lk:true}),t(18,4419,{draft:true}),t(19,4420,{date:todayISO()}),t(20,4421,{by:'همکار دیگر',authorId:authorId+1})];
+    const row=(id,tt,old)=>({id,type:'cust',user:tt.by,actorId:tt.authorId,cu:c.id,tx:tt.id,bill:hsBill(tt,old),summary:invTitle(tt),detail:c.name,ts:tt.at});
+    closeSheet();custs=[c];audit=[row(1,c.txs[0]),row(2,c.txs[2]),row(3,c.txs[3],c.txs[2]),row(4,c.txs[4]),row(5,c.txs[5]),row(6,c.txs[6]),row(7,c.txs[9]),row(8,c.txs[10]),row(9,c.txs[0])];
+    Object.assign(HS,{f:day,t:day,init:1,us:[by],ks:[],kind:'buy',ev:'all',q:'',srv:null});histTab='ev';memoClear();go('audit');
+    const check=(ok,msg)=>{if(!ok)throw Error(msg)};
+    const list=()=>hsFilt(hsRange()),nos=()=>list().map(x=>x.bill.no).sort().join();
+    check(nos()==='4400,4404,4405,4407,4409','شماره سندهای دیروز');
+    check(nos()===myTradeRows(day).filter(z=>z.t.authorId===ME.id&&z.b).map(z=>z.t.no).sort().join(),'گزارش شخصی');
+    check(hsExRows().length===5&&list().every(x=>hsDay(x)===day),'تاریخ و خروجی خرید');
+    check(tlFind(list().find(x=>x.bill.no===4405))?.tx===13,'پیوند آخرین نسخه');
+    check(document.querySelector('[data-act=hsKind][data-v=buy]').textContent.includes('۵'),'شمارنده');
+    HS.kind='sell';check(nos()==='4407','سند ترکیبی');
+    HS.kind='bill';check(list().length===5,'فاکتور بدون تکرار');
+    HS.q='۴۴۰۴';check(nos()==='4404','جستجوی شماره');
+    HS.q='';HS.kind='all';check(!list().some(x=>x.bill.edit)&&list().some(x=>x.bill.no===4420),'رویداد مستقل از تاریخ سند');
+    HS.f=HS.t=todayISO();check(list().some(x=>x.bill.edit),'زمان ویرایش امروز');HS.f=HS.t=day;
+    HS.kind='buy';HS.us=[];check(list().length===6,'همه همکاران');
+    HS.us=[by];HS.srv={k:hsKey(),rows:[row(10,c.txs[1]),audit[0]]};
+    check(nos()==='4400,4404,4405,4407,4409','ادغام با بایگانی');
+    audit=[];HS.srv=null;HS.kind='all';
+    check(nos()==='4400,4404,4405,4407,4409'&&list().every(x=>x._derived&&x._s&&hsX(x.id))&&!audit.length,'سند بدون رخداد فقط در نمایش');
+    audit=[row(10,c.txs[1])];check(list().length===5&&list().filter(x=>x._derived).length===4,'جایگزینی با رخداد واقعی');
+  });
+  // تسویهٔ باز هنگام همگام‌سازی، انتخاب محدود، حذف مقصد حین ورود مبلغ
+  if(!STYLES)await page.evaluate(async()=>{
+    SY.boot=false;while(SY.busy)await new Promise(r=>setTimeout(r,40));GL=null;
+    closeSheet();const c={id:103,name:'نمونهٔ تسویه',grp:'مشتری',txs:[]};custs.push(c);
+    ME={...ME,role:'staff',perms:['debt','doc','docEd','v2','v3','v4']};applyPerms();
+    go('custs');ACT.svNew({cu:c.id,fresh:1});sv.live=0;sv.rate=25000000;sv.mz=mzOf(sv.rate);sv.items=[{k:'دستبند',w:.112,ay:750,pp:0}];svKeep();render();ACT.svSave();
+    const check=(ok,msg)=>{if(!ok)throw Error(msg)};
+    const b={id:391,name:'بانک نمونه',grp:'بانک',txs:[]};
+    const hidden={id:'0054',sys:'gacHidden',payBank:'بانک دیگر',txs:[]};
+    for(const m of ['pos','hav']){
+      ACT.ckM({m});check($('ckPl')&&$('ckS'),'فهرست خالی');
+      $('ckS').value='نمونه';$('ckS').oninput();
+      custs.push(b,hidden);remoteRefresh();
+      const find=id=>document.querySelector('#ckPl [data-act="ckSrc"][data-id="'+id+'"]');
+      check(find(391)&&!find('0054')&&$('ckS').value==='نمونه','به‌روزرسانی با حفظ جستجو');
+      $('ckS').value='';$('ckS').oninput();
+      check(find('0054')&&!find('0054').querySelector('.ckbv')&&!shopBankLookup('0054')&&!bkCus().includes(hidden),'حفظ دسترسی');
+      ACT.ckSrc({id:'0054'});check(CK.srcId==='0054'&&$('posD'),'شناسه مقصد');
+      $('ckA').value='1,200,000';
+      custs.pop();remoteRefresh();ACT.ckAdd();
+      check(!sv.pays.length&&CK.pl&&CK.amount===1200000&&!CK.srcId,'عدم تغییر خودکار مقصد');
+      custs.pop();CK={m:''};ckRe()
+    }
+    custs.push(hidden);
+    ACT.ckM({m:'pos'});ACT.ckSrc({id:'0054'});ACT.ckAdd();
+    check(sv.pays[0]?.cuId==='0054'&&!svErr(),'تسویه با بانک محدود');
+    const {t}=svCommit();
+    check(t.pays[0].amount===2800000&&t.pays[0].settleOnly&&!hidden.txs.length,'ثبت بدون تغییر حساب پنهان');
   });
   if (STYLES) fs.writeFileSync(STYLES, JSON.stringify(out));
 } catch (e) { fail.push(String(e && e.stack || e)); }

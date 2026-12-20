@@ -143,14 +143,14 @@ function ckList(){const q0=clean(CK.q||''),q=nzName(toEn(q0)),dOk=pDig(q0),QM=ck
    وگرنه کادر نام باز می‌شود (CK.nb) و bkCuNew یک حساب نوع «بانک» واقعی می‌سازد */
 // v131.4 خواسته صاحب اپ، آیکون مشخصات در کنار انتخاب بانک و روی دستگاه
 function ckPick(){const m=CK.m,q=nzName(toEn(clean(CK.sq||''))),pos=m==='pos';
-  const L=bkCus().filter(c=>String(c.id)!==String(sv&&sv.cuId)).map(c=>({c,b:bkCuBal(c)})).filter(o=>!q||nzName(toEn(cuName(o.c))).includes(q)).sort((a,b)=>b.b-a.b);
+  const L=ckBkL().map(c=>({c,b:c.settleOnly?0:bkCuBal(c)})).filter(o=>!q||nzName(toEn(cuName(o.c))).includes(q)).sort((a,b)=>b.b-a.b);
   const q0=clean(CK.sq||''),ex=q&&L.some(o=>nzName(toEn(cuName(o.c)))===q);
-  const row=({c,b})=>shopBankLine(c,`<button type="button" class="ckbr${String(CK.srcId)===String(c.id)?' on':''}" data-act="ckSrc" data-id="${esc(c.id)}" style="--bk:${bkClr(c)}">${bkAvH(c)||`<span class="ckbi">${ic(pos?'card':'bank')}</span>`}<span class="tx"><b>${esc(cuName(c))}</b><small>${bkOfCu(c)?'بانک '+esc(bkOfCu(c)):'حساب بانک'}</small></span><span class="ckbv ${b>0?'r':b<0?'b':'z'}"><b>${fmt(Math.abs(b))}</b><em>${b>0?'طلبکاریم':b<0?'بدهکاریم':'تسویه'}</em></span>${String(CK.srcId)===String(c.id)?`<span class="ckbk">${ic('check')}</span>`:''}</button>`);
+  const row=({c,b})=>shopBankLine(c,`<button type="button" class="ckbr${String(CK.srcId)===String(c.id)?' on':''}" data-act="ckSrc" data-id="${esc(c.id)}" style="--bk:${bkClr(c)}">${bkAvH(c)||`<span class="ckbi">${ic(pos?'card':'bank')}</span>`}<span class="tx"><b>${esc(cuName(c))}</b><small>${c.settleOnly?'فقط برای تسویه':bkOfCu(c)?'بانک '+esc(bkOfCu(c)):'حساب بانک'}</small></span>${c.settleOnly?'':`<span class="ckbv ${b>0?'r':b<0?'b':'z'}"><b>${fmt(Math.abs(b))}</b><em>${b>0?'طلبکاریم':b<0?'بدهکاریم':'تسویه'}</em></span>`}${String(CK.srcId)===String(c.id)?`<span class="ckbk">${ic('check')}</span>`:''}</button>`);
   const add=CK.nb&&!q0?`<div class="ckbn"><span class="ckbi">${ic('plus')}</span><input id="ckNB" value="${esc(CK.nbn||'')}" placeholder="نام حساب، مثلاً ملت داداشی" autocomplete="off" enterkeyhint="done"><button type="button" data-act="ckNBSave">ساخت</button></div>`
     :ex||!cuAddOk('بانک')?'':`<button type="button" class="ckbr ckba" data-act="${q0?'ckPkAdd':'ckNB'}"><span class="ckbi">${ic('plus')}</span><span class="tx"><b>${q0?'افزودن «'+esc(q0)+'»':'حساب بانکی تازه'}</b><small>در زبانه بانک هم ساخته می‌شود</small></span></button>`;
-  return `<div class="ckbl dkl">${add}${ckBkG(L).map(g=>`<div class="ckgg">${ckBkGH(g)}${g.L.map(row).join('')}</div>`).join('')||(q0?'':'<div class="ckb0">هنوز حساب بانکی ندارید</div>')}</div>`}
+  return `<div class="ckbl dkl">${add}${ckBkG(L).map(g=>`<div class="ckgg">${ckBkGH(g)}${g.L.map(row).join('')}</div>`).join('')||ckBankEmpty(q0)}</div>`}
 ACT.ckNB=()=>{ckRead();CK.nb=1;ckRe('ckNB')};
-ACT.ckNBSave=()=>{const I=$('ckNB'),n=clean((I&&I.value)||'');if(!n){toast('نام حساب بانکی را بنویسید',true);if(I)I.focus();return}ckRead();const id=bkCuNew(n);if(id==null)return;CK.srcId=id;CK.pk=1;CK.nb=0;CK.nbn='';ls.set('m_bk_cu',id);ckRe('ckA')};
+ACT.ckNBSave=()=>{const I=$('ckNB'),n=clean((I&&I.value)||'');if(!n){toast('نام حساب بانکی را بنویسید',true);if(I)I.focus();return}ckRead();const id=bkCuNew(n);if(id==null)return;CK.srcId=id;CK.pk=1;CK.pl=0;CK.pb=0;CK.nb=0;CK.nbn='';ls.set('m_bk_cu',id);ckRe('ckA')};
 ACT.ckPkAdd=()=>{ckRead();if($('ckBQ'))CK.sq=$('ckBQ').value;const n=clean(CK.sq||''),pos=CK.m==='pos';if(!n){toast('نام '+(pos?'کارتخوان':'حساب')+' را در جستجو بنویسید',true);const I=$('ckS');if(I)I.focus();return}
   {const id=bkCuNew(n);if(id==null)return;CK.srcId=id;CK.pk=1;ls.set('m_bk_cu',id)}CK.sq='';CK.pb=0;CK.pl=0;CK.noan=1;ckRe('ckA');CK.noan=0;toast('«'+n+'» اضافه شد')};
 /* v61.72: عکس رسید در فرم تسویه (همان پنجره عکس ردیف‌ها، GAL.ck)؛ بستن پنجره عکس = برگشت به همین فرم */
@@ -171,7 +171,40 @@ function ckPhPut(n0,x){const K=xrPh(CK||{});if(!K.length)return;const p=x||(sv.p
    ۱) نمای کلی (روش انتخاب نشده): مانده‌ها، ردیف‌های ثبت‌شده، کاشی روش‌ها، «پایان و ثبت سند» — مثل قبل.
    ۲) حالت «یک کار» (CK.m): فقط همان روش — سرتیتر = نام روش با برگشت و «افزودن»، یک خط مانده، بانک‌ها به شکل چیپ افقی (لوگو + مانده؛ انتخاب بدون ساختن دوباره صفحه،
       پس کیبورد نمی‌پرد)، مبلغ بزرگ با «کل مانده»، بعد پیگیری و عکس. همه در بالای صفحه می‌ماند و بالای کیبورد دیده می‌شود. «همه بانک‌ها / تازه» فهرست کامل با جستجو را باز می‌کند (CK.pl). */
-const ckBkL=()=>bkCus().filter(c=>String(c.id)!==String(sv&&sv.cuId));
+// v135.4 خواسته صاحب اپ، انتخاب مقصد تسویه مستقل از دسترسی به گردش حساب
+const ckCanTarget=()=>can('debt')&&(can('doc')||can('docEd'))&&secOk('x:payBank');
+function ckBkL(){
+  const list=bkCus().filter(cuSeen);
+  // رکورد محدود هرگز وارد فهرست حساب‌های واقعی و محاسبات مانده نمی‌شود.
+  if(ckCanTarget())for(const c of custs)if(c.sys==='gacHidden'&&c.payBank&&!c.del)
+    list.push({id:c.id,name:c.payBank,grp:'بانک',sys:'gacHidden',settleOnly:1});
+  return list.filter(c=>String(c.id)!==String(sv?.cuId))
+}
+function ckBankEmpty(q){
+  if(q)return '<div class="ckb0">حسابی با این نام پیدا نشد</div>';
+  const denied=!ckCanTarget()&&gacMe().has('بانک');
+  const msg=denied?'برای انتخاب بانک از مدیر دسترسی تسویه بگیرید':SY.bankRefresh?'در حال دریافت حساب‌های بانک…':'حساب قابل انتخابی دریافت نشد';
+  return `<div class="ckb0" role="status">${ic('bank')} ${msg}</div>${!denied&&!SY.bankRefresh?`<button type="button" class="ckbr" data-act="ckBankRetry">${ic('refresh')}دریافت دوبارهٔ حساب‌ها</button>`:''}`
+}
+function ckRefreshBanks(){
+  if(!CK||!['pos','hav'].includes(CK.m)||!$('sheet')?.querySelector('.ckw'))return;
+  const list=ckBkL(),selected=list.find(c=>String(c.id)===String(CK.srcId));
+  if(CK.srcId!==''&&CK.srcId!=null&&(!selected||CK.bankName&&selected.name!==CK.bankName)){
+    ckRead();CK.srcId='';CK.pk=0;CK.pb=0;CK.pl=1;CK.bankName='';ckRe();
+    toast('حساب بانک تغییر کرده است. دوباره انتخاب کنید',true);return
+  }
+  // با باز بودن پنجره فقط خود فهرست به‌روز شود تا جستجو، مبلغ و عکس از دست نروند.
+  const el=$('ckPl')||$('posLr');
+  if(el&&!$('ckNB')){
+    const html=$('ckPl')?ckPick():ckPosRows();
+    if(el._bankHTML!==html){const top=el.scrollTop;el.innerHTML=html;el.scrollTop=top;phPaint(el);el._bankHTML=html}
+  }
+}
+ACT.ckBankRetry=()=>{
+  if(!TOKEN||!SY.boot){toast('برای دریافت حساب‌ها اتصال به سرور را بررسی کنید',true);return}
+  if(SY.bankRefresh||typeof whHeld==='function'&&whHeld())return;
+  SY.bankRefresh=1;ckRefreshBanks();syncNow()
+};
 /* v91.3 (خواسته صاحب اپ: «کارتخوان مثل دستگاه پوز؛ حواله به مشتری و انتخاب بانک بهتر؛ انتخاب سخت است»):
    مبلغ همه روش‌ها با صفحه‌کلید خود برنامه (ckPad) زده می‌شود، نه کیبورد گوشی — پس هیچ‌وقت چیزی زیر کیبورد پنهان نمی‌شود.
    کارتخوان = یک دستگاه پوز: بدنه تیره، سرتیتر با لوگو و نام بانکِ همان کارتخوان، صفحه سبز «مبلغ تراکنش»، دکمه‌های عددی و سه دکمه رنگی پوز
@@ -208,10 +241,10 @@ const ckBkGH=g=>`<div class="ckgh">${g.b&&bkLogo(g.b)?`<span class="ckgl">${bank
 /* v101.5 (صاحب اپ: «افزودن کارتخوان و بانک که پنجره جدید می‌شود درست شود؛ در همان کارتخوان انجام شود»): جستجو و «حساب بانکی تازه» روی صفحه خود دستگاه —
    بالای فهرست کادر جستجو (#ckBQ، بدون کیبورد تا زده نشود)، فهرست دسته‌شده زیرش (#posLr) با هر حرف تازه می‌شود؛ نامی که نیست = ردیف «افزودن «نام»» */
 function ckPosRows(){const q0=clean(CK.sq||''),q=nzName(toEn(q0)),hit=c=>!q||nzName(toEn(cuName(c))).includes(q)||nzName(toEn(bkOfCu(c)||'')).includes(q);
-  const L=ckBkL().filter(hit).map(c=>({c,b:bkCuBal(c)})),ex=q&&L.some(o=>nzName(toEn(cuName(o.c)))===q);
-  const row=({c,b})=>shopBankLine(c,`<button type="button" class="ptm-br${String(CK.srcId)===String(c.id)?' on':''}" data-act="ckSrc" data-id="${esc(c.id)}">${bkAvH(c)||`<span class="ckbi">${ic('bank')}</span>`}<span class="tx"><b>${esc(cuName(c))}</b><small>${b>0?'موجودی':b<0?'بدهکار':'بدون موجودی'}${b?` <em>${b<0?'−':''}${fmt(Math.abs(b))}</em>`:''}</small></span>${String(CK.srcId)===String(c.id)?`<i class="ptm-bk">${ic('check')}</i>`:''}</button>`);
+  const L=ckBkL().filter(hit).map(c=>({c,b:c.settleOnly?0:bkCuBal(c)})),ex=q&&L.some(o=>nzName(toEn(cuName(o.c)))===q);
+  const row=({c,b})=>shopBankLine(c,`<button type="button" class="ptm-br${String(CK.srcId)===String(c.id)?' on':''}" data-act="ckSrc" data-id="${esc(c.id)}">${bkAvH(c)||`<span class="ckbi">${ic('bank')}</span>`}<span class="tx"><b>${esc(cuName(c))}</b><small>${c.settleOnly?'فقط برای تسویه':b>0?'موجودی':b<0?'بدهکار':'بدون موجودی'}${b?` <em>${b<0?'−':''}${fmt(Math.abs(b))}</em>`:''}</small></span>${String(CK.srcId)===String(c.id)?`<i class="ptm-bk">${ic('check')}</i>`:''}</button>`);
   const add=q0&&!ex&&cuAddOk('بانک')?`<button type="button" class="ptm-br add" data-act="ckPkAdd"><span class="ckbi">${ic('plus')}</span><span class="tx"><b>افزودن «${esc(q0)}»</b><small>حساب بانکی تازه · در زبانه بانک هم ساخته می‌شود</small></span></button>`:'';
-  return add+(ckBkG(L).map(g=>`<div class="ckgg">${ckBkGH(g)}${g.L.map(row).join('')}</div>`).join('')||(q0?'':'<div class="ptm-bt">هنوز حساب بانکی ندارید</div>'))+(q0||!cuAddOk('بانک')?'':`<button type="button" class="ptm-br add" data-act="ckBNew"><span class="ckbi">${ic('plus')}</span><span class="tx"><b>حساب بانکی تازه</b><small>نامش را بالا در جستجو بنویسید</small></span></button>`)}
+  return add+(ckBkG(L).map(g=>`<div class="ckgg">${ckBkGH(g)}${g.L.map(row).join('')}</div>`).join('')||ckBankEmpty(q0))+(q0||!cuAddOk('بانک')?'':`<button type="button" class="ptm-br add" data-act="ckBNew"><span class="ckbi">${ic('plus')}</span><span class="tx"><b>حساب بانکی تازه</b><small>نامش را بالا در جستجو بنویسید</small></span></button>`)}
 function ckPosList(){return `<div class="ptm-bl" id="posL"><div class="ptm-bt">${CK.m==='pos'?'کارتخوانِ کدام بانک؟':ckOut()?'حواله از کدام حساب بانک؟':'حواله به کدام حساب بانک؟'}</div><div class="ptm-sq">${ic('search')}<input id="ckBQ" value="${esc(CK.sq||'')}" placeholder="جستجو یا نام حساب تازه…" autocomplete="off" enterkeyhint="done"></div><div id="posLr" class="ckpr">${ckPosRows()}</div></div>`}
 ACT.ckBNew=()=>{const I=$('ckBQ');if(I){I.focus();toast('نام حساب بانکی تازه را در جستجو بنویسید')}};
 ACT.ckMore=()=>{if(!CK)return;CK.lim=(CK.lim||40)+80;const L=$('ckL');if(L)L.innerHTML=ckList()};
@@ -266,7 +299,9 @@ function ckForm(){const m=CK.m;if(!m)return '';const lf=ckLeft();
   const tn=`<label class="ckf ckf1"><small>پیگیری <i>(اختیاری)</i></small><input id="ckT" class="ltr" inputmode="numeric" value="${esc(CK.tn||'')}" autocomplete="off"></label>`;let b='';
   if(m==='cash')b=ckDev(lf);
   if(m==='rg')b=`<div class="ckg">${amt}<label class="ckf"><small>هر گرم ۱۸ (تومان)</small><input id="ckP" class="ltr" inputmode="numeric" value="${CK.pg?Number(CK.pg).toLocaleString('en-US'):''}" autocomplete="off"></label></div><div class="ckx" id="ckX">${ckRgX()}</div>`;
-  if(m==='pos'||m==='hav'){const has=ckBkL().length>0;if(has&&!CK.next&&!ckBkL().some(z=>String(z.id)===String(CK.srcId)))CK.srcId=ckBkL()[0].id;if(has&&!CK.next)CK.pk=1;
+  if(m==='pos'||m==='hav'){const L=ckBkL(),has=L.length>0,bank=L.find(z=>String(z.id)===String(CK.srcId));
+    if(!has||!CK.next&&!bank){CK.pk=0;CK.srcId='';CK.pl=1}
+    if(bank&&!CK.next&&!CK.pl){CK.pk=1;CK.bankName=bank.name}
     if(CK.pl||!has)b=`<div class="fsearch sm">${ic('search')}<input id="ckS" type="search" value="${esc(CK.sq||'')}" placeholder="${m==='pos'?'حساب کارتخوان (بانک)…':'جستجوی حساب بانک…'}" autocomplete="off" enterkeyhint="search"></div><div id="ckPl">${ckPick()}</div>`;
     else b=ckDev(lf)}
   if(m==='dep'||(m==='cust'&&ckOut()))b=ckDev(lf);
@@ -414,7 +449,7 @@ function ckRead(){const g=id=>{const e=$(id);return e?e.value:undefined};if($('c
 document.addEventListener('keydown',e=>{if(!CK||!CK.m)return;const A=$('ckA');if(!A||!A.readOnly||!A.isConnected||$('ov').classList.contains('hide'))return;const t=e.target;if(t&&t.tagName==='INPUT'&&t!==A)return;const d=toEn(e.key);
   if(/^\d$/.test(d)){e.preventDefault();ACT.ckK({k:d})}else if(e.key==='Backspace'){e.preventDefault();ACT.ckK({k:'bs'})}else if(e.key==='Enter'){e.preventDefault();ACT.ckK({k:'ok'})}});
 function ckLz(){const L=$('ckL');if(!L||!L.querySelector('.ptm-lz'))return;requestAnimationFrame(()=>setTimeout(()=>{const L2=$('ckL');if(!L2||!L2.querySelector('.ptm-lz')||!CK)return;CK.lzN=1;L2.innerHTML=ckList();CK.lzN=0},0))}
-function ckBind(f){ckTransferSize();phPaint($('sheet'));ckLz();{const BQ=$('ckBQ');if(BQ){BQ.oninput=()=>{CK.sq=BQ.value;const L=$('posLr');if(L){L.innerHTML=ckPosRows();phPaint(L)}};BQ.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();const f=document.querySelector('#posLr .ptm-br');if(f)f.click()}}}}$('sheet').querySelectorAll('.ckphb').forEach(l=>{l.onclick=()=>{ckRead();GAL={k:'row',ck:1}}});const A0=$('ckA');if(A0&&A0.readOnly){A0.onfocus=()=>A0.blur()}const A=A0&&A0.readOnly?null:A0,Q=$('ckQ'),W=$('ckW'),Y=$('ckY');const PS=$('ckS');if(PS)PS.oninput=()=>{CK.sq=PS.value;const P=$('ckPl');if(P)P.innerHTML=ckPick()};
+function ckBind(f){ckTransferSize();phPaint($('sheet'));ckLz();{const BQ=$('ckBQ');if(BQ){BQ.oninput=()=>{CK.sq=BQ.value;const L=$('posLr');if(L){L.innerHTML=ckPosRows();L._bankHTML='';phPaint(L)}};BQ.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();const f=document.querySelector('#posLr .ptm-br');if(f)f.click()}}}}$('sheet').querySelectorAll('.ckphb').forEach(l=>{l.onclick=()=>{ckRead();GAL={k:'row',ck:1}}});const A0=$('ckA');if(A0&&A0.readOnly){A0.onfocus=()=>A0.blur()}const A=A0&&A0.readOnly?null:A0,Q=$('ckQ'),W=$('ckW'),Y=$('ckY');const PS=$('ckS');if(PS)PS.oninput=()=>{CK.sq=PS.value;const P=$('ckPl');if(P){P.innerHTML=ckPick();P._bankHTML=''}};
   if(A){selOnFocus(A);A.oninput=()=>{const v=num(A.value);A.value=v?v.toLocaleString('en-US'):''};A.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();ACT.ckAdd()}}}
   if(Q){Q.oninput=()=>{CK.q=Q.value;clearTimeout(Q._t);Q._t=setTimeout(()=>{const L=$('ckL');if(L){L.innerHTML=ckList();const u=L.firstElementChild;if(u)u.classList.add('noan')}},100)};const L=$('ckL');if(L)L.onpointerdown=e=>{if(e.target.closest('.stsr'))e.preventDefault()}}
   const GR=$('ckR'),GV=$('ckV'),nv=v=>v?Number(v).toLocaleString('en-US'):'',gx=who=>{const C=ckGxC(),el=$('ckX');if(GR&&who!=='r')GR.value=nv(C.pg);if(GV&&who!=='v')GV.value=nv(C.amount);if(el)el.innerHTML=ckGxRes()};
@@ -434,15 +469,18 @@ ACT.ckM=d=>{ckRead();const m=d.m||'';/* v126.9 امانت نزد مغازه */if
     if(kk==='x'){const tg=CK&&CK.tg;CK={m:'xq:'+k,tg,amount:Math.abs(v),q:'',pre:1};ckRe('ckA');return}
     const current=docFormGuard();closeSheet();setTimeout(()=>current()&&xrStart(xrNew(v>0?'sell':'buy',k,{pul:true,q,fl:'one',fd:v>0?'sell':'buy'})),80);return}
   if(m==='rg'&&!sv.rate){toast('اول مظنه یا نرخ گرم را بالای سند بزنید',true);return}
-  const tg=CK&&CK.tg;CK={m,tg,amount:m==='gx'||m==='bfix'?0:ckLeft(),q:'',pg:m==='rg'?sv.rate:'',pre:1,st:0};if(m==='gx'){CK.w='';CK.ay='';CK.gr='';CK.gv=''}if(m==='rg'){CK.amount='';CK.pg='';CK.rw=''}if(m==='pos'||m==='hav'){const L=bkCus().filter(c=>String(c.id)!==String(sv.cuId)),last=ls.get('m_bk_cu',''),s0=L.find(c=>String(c.id)===String(last));CK.srcId=((s0||L[0]||{}).id);if(CK.srcId==null)CK.srcId='';if(m==='hav'&&s0)CK.pk=1}
+  const tg=CK&&CK.tg;CK={m,tg,amount:m==='gx'||m==='bfix'?0:ckLeft(),q:'',pg:m==='rg'?sv.rate:'',pre:1,st:0};if(m==='gx'){CK.w='';CK.ay='';CK.gr='';CK.gv=''}if(m==='rg'){CK.amount='';CK.pg='';CK.rw=''}if(m==='pos'||m==='hav'){const L=ckBkL(),last=ls.get('m_bk_cu',''),s0=L.find(c=>String(c.id)===String(last));CK.srcId=(s0||(!last&&L[0])||{}).id;if(!L.length&&SY.boot&&TOKEN)setTimeout(()=>{if(CK?.m===m&&$('ckPl')&&!ckBkL().length)ACT.ckBankRetry()},0);if(CK.srcId==null){CK.srcId='';CK.pl=1}if(m==='hav'&&s0)CK.pk=1}
   if(d.next&&typeof d.next==='object'){
     CK.next=d.next;CK.amount=d.next.amount;
-    if(m==='hav'){CK.pk=0;CK.pb=1;CK.srcId=''}
+    if(m==='hav'){CK.pl=0;CK.pk=0;CK.pb=1;CK.srcId=''}
   }
   /* v100.8: فهرست اشخاص بدون پریدن کیبورد باز می‌شود (جستجو فقط با زدن خودش) */
   ckRe(m==='dep'||m==='cust'?'':m==='gx'?'ckW':m==='bfix'?'bfT':m?'ckA':'')};
 ACT.ckCh=d=>{ckRead();CK.chId=d.id;ckRe()};
-ACT.ckSrc=d=>{ckRead();CK.srcId=+d.id||d.id;CK.pk=1;CK.sq='';if(CK.pb)CK.kbT=Date.now()+550;const cs=$('ckCs');if(cs&&!CK.pl&&!CK.pb){/* v113.8: از فهرست روی دستگاه (CK.pb) انتخاب شد → فهرست بسته شود (قبلاً همین‌جا برمی‌گشت و فهرست باز می‌ماند) */cs.querySelectorAll('.ckc').forEach(b=>b.classList.toggle('on',b.dataset.id===String(d.id)));const pc=document.querySelector('#posD .ptm-card');if(pc){const z0=ckBkL().find(o=>String(o.id)===String(d.id));pc.querySelector('span').innerHTML=z0?(bkAvH(z0)||''):'';pc.classList.remove('in');void pc.offsetWidth;pc.classList.add('in')}const ph=$('posH');if(ph){ph.innerHTML=ckPosHead();const dv=ph.closest('.ptm'),z=ckBkL().find(o=>String(o.id)===String(d.id));if(dv&&z)dv.style.setProperty('--bk',bkClr(z));if(dv&&!RM()&&dv.animate)dv.animate([{transform:'translateY(4px)'},{transform:'none'}],{duration:260,easing:'cubic-bezier(.2,1.3,.4,1)'})}try{navigator.vibrate&&navigator.vibrate(8)}catch(_){}return}CK.pl=0;if(CK.pb){CK.pb=0;CK.noan=1;ckRe('ckA');CK.noan=0;const pc=document.querySelector('#posD .ptm-card');if(pc){pc.classList.remove('in');void pc.offsetWidth;pc.classList.add('in')}try{navigator.vibrate&&navigator.vibrate(8)}catch(_){}return}ckRe('ckA')};
+ACT.ckSrc=d=>{if(!CK||!['pos','hav'].includes(CK.m))return;
+  const bank=ckBkL().find(c=>String(c.id)===String(d.id));
+  if(!bank){ckRefreshBanks();return toast('حساب دیگر در دسترس نیست',true)}
+  ckRead();CK.srcId=bank.id;CK.bankName=bank.name;CK.pk=1;CK.sq='';if(CK.pb)CK.kbT=Date.now()+550;const cs=$('ckCs');if(cs&&!CK.pl&&!CK.pb){/* v113.8: از فهرست روی دستگاه (CK.pb) انتخاب شد → فهرست بسته شود (قبلاً همین‌جا برمی‌گشت و فهرست باز می‌ماند) */cs.querySelectorAll('.ckc').forEach(b=>b.classList.toggle('on',b.dataset.id===String(d.id)));const pc=document.querySelector('#posD .ptm-card');if(pc){const z0=ckBkL().find(o=>String(o.id)===String(d.id));pc.querySelector('span').innerHTML=z0?(bkAvH(z0)||''):'';pc.classList.remove('in');void pc.offsetWidth;pc.classList.add('in')}const ph=$('posH');if(ph){ph.innerHTML=ckPosHead();const dv=ph.closest('.ptm'),z=ckBkL().find(o=>String(o.id)===String(d.id));if(dv&&z)dv.style.setProperty('--bk',bkClr(z));if(dv&&!RM()&&dv.animate)dv.animate([{transform:'translateY(4px)'},{transform:'none'}],{duration:260,easing:'cubic-bezier(.2,1.3,.4,1)'})}try{navigator.vibrate&&navigator.vibrate(8)}catch(_){}return}CK.pl=0;if(CK.pb){CK.pb=0;CK.noan=1;ckRe('ckA');CK.noan=0;const pc=document.querySelector('#posD .ptm-card');if(pc){pc.classList.remove('in');void pc.offsetWidth;pc.classList.add('in')}try{navigator.vibrate&&navigator.vibrate(8)}catch(_){}return}ckRe('ckA')};
 ACT.ckSrcX=()=>{ckRead();CK.pl=1;ckRe('ckS')};
 /* v118.4: کلید «دریافت / پرداخت» روی سرِ دستگاه نقدی. جهت برعکسِ مانده سند = مبلغ پیشنهادی پاک می‌شود (تا کل مانده بی‌دقت برعکس ثبت نشود)؛
    برگشت به جهت خود مانده = دوباره کل مانده پیشنهاد می‌شود */
@@ -455,6 +493,9 @@ ACT.ckPick=d=>{ckRead();if(!d.k){CK.sel=null;ckRe('');return}CK.sel={k:d.k,id:d.
   const dbt=ckOut()&&d.k==='cu'?(()=>{const c=CU().find(z=>String(z.id)===String(d.id));return c?Math.max(0,-Math.round(cuBal(c).R||0)):0})():0;/* v114.4: بدهکار انتخاب شد → پیش‌فرض = کمترِ مانده سند و بدهی او */
   CK.amount=ckOut()?(dbt>0?Math.min(ckLeft(),dbt):ckLeft()):Math.max(0,Math.min(ckLeft()||av,av));ckRe('ckA')};
 ACT.ckAdd=()=>{ckRead();CKMSG=null;if(CK.m==='rg'){if(CK.amount===''||CK.amount==null)CK.amount=ckLeft();if(!(+CK.pg>0))CK.pg=sv.rate||'';if(+CK.rw>0&&+CK.pg>0)CK.amount=Math.round(+CK.rw*+CK.pg)}const m=CK.m,a0=+CK.amount||0,out=ckOut(),a=a0,n0=sv.pays.length;
+  if((m==='pos'||m==='hav')&&(CK.pl||CK.pb||!CK.pk||!ckBkL().some(c=>String(c.id)===String(CK.srcId)&&(!CK.bankName||CK.bankName===c.name)))){
+    ckRefreshBanks();return toast('حساب بانک را انتخاب کنید',true)
+  }
   if(CK.next){const err=pyNextCheck(a);if(err)return toast(err,true)}
   /* v118.4: نقدی با جهتی که کاربر انتخاب کرده؛ سقف «بیشتر از مانده سند» فقط وقتی پرداخت در جهت خود مانده است */
   if(m==='cash'){const co=ckCashOut();if(!(a>0)){toast('مبلغ را وارد کنید',true);return}if(co&&out&&a>ckLeft()){toast('بیشتر از مانده سند است',true);return}if(bphCkGate())return;sv.pays.push({m:'cash',amount:co?-a:a});ckPhPut(n0);CK={m:''};ckBackToDoc();return}
@@ -466,14 +507,14 @@ ACT.ckAdd=()=>{ckRead();CKMSG=null;if(CK.m==='rg'){if(CK.amount===''||CK.amount=
     const x=xrNew(out?'sell':'buy','gold',{pul:true,ay:750,cat:''});x.am=Math.round(a);x.w=String(ckRgW());if(+CK.pg!==+sv.rate){x.pg=+CK.pg;x.pgM=true}sv.xr.push(x);ckPhPut(n0,x);CK={m:''};ckBackToDoc();return}
   if(out&&m!=='gx'){if(!(a>0)){toast('مبلغ را وارد کنید',true);return}if(a>ckLeft()){toast('بیشتر از مانده سند است',true);return}
     if(m==='cash')sv.pays.push({m:'cash',amount:-a});
-    if(m==='hav'){/* v80.7 رفع باگ: وقتی فهرست حساب‌ها باز بود و حسابی زده نشده بود، «پایان و ثبت» حواله را بی‌صدا روی اولین حساب می‌نشاند */if(!CK.pk||CK.srcId===''||CK.srcId==null||!bkCus().some(z=>String(z.id)===String(CK.srcId))){toast('اول حساب ما را از فهرست انتخاب کنید',true);const S=$('ckS');if(S)S.focus();return}if(bphCkGate())return;sv.pays.push({m:'hav',amount:-a,cuId:CK.srcId,cuName:cuName(bkCus().find(z=>String(z.id)===String(CK.srcId))),bk:1,tn:CK.tn||''});ls.set('m_bk_cu',CK.srcId)}
+    if(m==='hav'){/* v80.7 رفع باگ: وقتی فهرست حساب‌ها باز بود و حسابی زده نشده بود، «پایان و ثبت» حواله را بی‌صدا روی اولین حساب می‌نشاند */if(!CK.pk||CK.srcId===''||CK.srcId==null||!ckBkL().some(z=>String(z.id)===String(CK.srcId))){toast('اول حساب ما را از فهرست انتخاب کنید',true);const S=$('ckS');if(S)S.focus();return}if(bphCkGate())return;sv.pays.push({m:'hav',amount:-a,cuId:CK.srcId,cuName:cuName(ckBkL().find(z=>String(z.id)===String(CK.srcId))),bk:1,tn:CK.tn||''});ls.set('m_bk_cu',CK.srcId)}
     if(m==='dep'||m==='cust'){const s=CK.sel;if(s&&s.k==='nm'){if(bphCkGate())return;sv.pays.push({m:'nm',amount:-a,cuName:s.n})}else{const c=s&&CU().find(z=>String(z.id)===String(s.id));if(!c){toast('مشتری را انتخاب کنید',true);return}if(bphCkGate())return;sv.pays.push({m:'cust',amount:-a,cuId:c.id,cuName:cuName(c)});CKMSG={py:c.id,rc:sv.cuId,a}}}
     if(BPHDRY)return;ckPhPut(n0);CK={m:''};ckBackToDoc();return}
   if(m==='gx'){if(CK.ay&&!ayValid(CK.ay)){toast(ayMsg,true);return}const w=parseFloat(CK.w)||0;if(!sv.rate&&!(+CK.gr>0)){toast('نرخ هر گرم را بزنید',true);const e=$('ckR');if(e)e.focus();return}if(!(w>0)){toast('وزن طلا را بزنید',true);const e=$('ckW');if(e)e.focus();return}const x=ckGxX();x.w=String(CK.w);if(!(xrCalc(x,sv.rate).amount>0)){toast('قیمت کل را بزنید',true);return}if(clean(CK.ds||''))x.ds=clean(CK.ds);if(bphCkGate())return;sv.xr.push(x);ckPhPut(n0,x);CK={m:''};ckBackToDoc();return}
   else{if(!(a>0)){toast('مبلغ را وارد کنید',true);const A=$('ckA');if(A)A.focus();return}
     if(m==='cash')sv.pays.push({m:'cash',amount:a});
-    if(m==='pos'){if(CK.srcId===''||CK.srcId==null||!bkCus().some(z=>String(z.id)===String(CK.srcId))){toast('حساب کارتخوان را انتخاب کنید',true);return}if(bphCkGate())return;sv.pays.push({m:'pos',amount:a,cuId:CK.srcId,cuName:cuName(bkCus().find(z=>String(z.id)===String(CK.srcId))),bk:1});ls.set('m_bk_cu',CK.srcId)}
-    if(m==='hav'){/* v80.7 رفع باگ: وقتی فهرست حساب‌ها باز بود و حسابی زده نشده بود، «پایان و ثبت» حواله را بی‌صدا روی اولین حساب می‌نشاند */if(!CK.pk||CK.srcId===''||CK.srcId==null||!bkCus().some(z=>String(z.id)===String(CK.srcId))){toast('اول حساب ما را از فهرست انتخاب کنید',true);const S=$('ckS');if(S)S.focus();return}if(bphCkGate())return;sv.pays.push({m:'hav',amount:a,cuId:CK.srcId,cuName:cuName(bkCus().find(z=>String(z.id)===String(CK.srcId))),bk:1,tn:CK.tn||''});ls.set('m_bk_cu',CK.srcId)}
+    if(m==='pos'){if(CK.srcId===''||CK.srcId==null||!ckBkL().some(z=>String(z.id)===String(CK.srcId))){toast('حساب کارتخوان را انتخاب کنید',true);return}if(bphCkGate())return;sv.pays.push({m:'pos',amount:a,cuId:CK.srcId,cuName:cuName(ckBkL().find(z=>String(z.id)===String(CK.srcId))),bk:1});ls.set('m_bk_cu',CK.srcId)}
+    if(m==='hav'){/* v80.7 رفع باگ: وقتی فهرست حساب‌ها باز بود و حسابی زده نشده بود، «پایان و ثبت» حواله را بی‌صدا روی اولین حساب می‌نشاند */if(!CK.pk||CK.srcId===''||CK.srcId==null||!ckBkL().some(z=>String(z.id)===String(CK.srcId))){toast('اول حساب ما را از فهرست انتخاب کنید',true);const S=$('ckS');if(S)S.focus();return}if(bphCkGate())return;sv.pays.push({m:'hav',amount:a,cuId:CK.srcId,cuName:cuName(ckBkL().find(z=>String(z.id)===String(CK.srcId))),bk:1,tn:CK.tn||''});ls.set('m_bk_cu',CK.srcId)}
     if(m==='dep'){const s=CK.sel;if(!s){toast('یکی از فهرست را انتخاب کنید',true);return}
       if(s.k==='nm'){if(bphCkGate())return;sv.pays.push({m:'nm',amount:a,cuName:s.n})}else if(s.k==='cu'){const c=CU().find(z=>String(z.id)===String(s.id));if(!c)return;const S=oweSplit(c,a);if(S.rest>0){toast('بیشتر از بدهی ما به «'+cuName(c)+'» است ('+fmt(a-S.rest)+')'+(cuDepPend(c)?'؛ بخشی از طلبش واریزی ارسال‌شده به بانک است':''),true);return}if(bphCkGate())return;S.R.forEach(p=>sv.pays.push(p));{const q=S.R.find(p=>p.m==='cust'),q2=S.R.find(p=>p.m==='dep');if(q)CKMSG={py:sv.cuId,rc:c.id,a:Math.abs(pAmt(q))};else if(q2)CKMSG={py:sv.cuId,e:q2.entId,a:Math.abs(pAmt(q2))}}if(S.R.length>1||S.R[0].m==='dep')toast('حواله '+(S.R.some(p=>p.m==='cust')?'اول از طلب آزاد، بقیه ':'')+'روی واریزی «'+cuName(c)+'» نشست تا دوباره از بانک پرداخت نشود')}
       else{const x=validated().find(z=>String(z.id)===String(s.id));if(!x)return;const av=depAvail(x)-ckUsedDep(x.id);if(a>av){toast('بیشتر از مانده واریزی «'+fullName(x)+'» است ('+fmt(av)+')',true);return}if(bphCkGate())return;sv.pays.push({m:'dep',amount:a,entId:x.id,entName:fullName(x)});CKMSG={py:sv.cuId,e:x.id,a}}}}

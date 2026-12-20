@@ -315,7 +315,8 @@ function xrCalc(x,rate){const g=x.a==='gold',money=x.t==='sell'||x.t==='buy';
   if(!(w>0&&amount>0))return null;
   const base=+x.mz?mzX(x)/MZK:+rate,raw=Math.round(x.pgM?(+x.rawPg||(!manual||x.amount==null?+x.pg:0)):base||(!manual&&(+x.ay||750)===750?+C.pg:0))||0;
   const pp=x.pul&&x.t==='sell'?Math.max(0,+x.pp||0):0,withProfit=Math.round(raw*(1+pp/100));
-  const basis=costWeight750(w,x.ay);if(!basis)return null;
+  // v135.4 خواسته صاحب اپ، مبنای فی خرید در سند و فاکتور همان وزن واقعی ردیف است.
+  const basis=x.t==='buy'&&!(x.cat==='قلک'&&x.pul)?w:costWeight750(w,x.ay);if(!basis)return null;
   const final=x.cat==='قلک'&&x.pul&&!manual&&+C.pg>0?Math.round(C.pg*(1+pp/100)):Math.round(amount/basis);
   return {raw,pp,withProfit,final,manual,basis}
 }
@@ -997,7 +998,12 @@ function svErr(checkout=false){const c=svCu();if(svConflict(c))return svConflict
   const me=svMoneyError(checkout);if(me)return me;const abErr=abDocError();if(abErr)return abErr;
   const stockErr=saleDocumentError();if(stockErr)return stockErr;
   if(sv.pays.some(p=>p.m==='cust'&&String(p.cuId)===String(c.id)))return 'طرف حواله باید حساب دیگری باشد';
-  for(const p of sv.pays)if((p.m==='cust'||p.bk)&&!CU().some(z=>String(z.id)===String(p.cuId)))return 'حساب «'+(p.cuName||'')+'» پیدا نشد';
+  for(const p of sv.pays)if(p.m==='cust'||p.bk){
+    const bank=p.bk&&['pos','hav'].includes(p.m);
+    const target=(bank?ckBkL():CU()).find(z=>String(z.id)===String(p.cuId));
+    if(!target)return 'حساب «'+(p.cuName||'')+'» پیدا نشد';
+    if(bank&&p.cuName&&p.cuName!==target.name)return 'نام حساب بانک تغییر کرده است. دوباره انتخاب کنید'
+  }
   /* v127.1 */for(const x of sv.xr||[])if(x.hv&&!x.hm){if(String(x.cuId)===String(sv.cuId))return 'طرف «حواله طلا» همان مشتری سند است؛ حساب دیگری انتخاب کنید';if(!CU().some(z=>String(z.id)===String(x.cuId)))return 'حساب «'+(x.cuName||'')+'» (حواله طلا) پیدا نشد'}
   for(const p of sv.pays)if(p.m==='dep'){const x=validated().find(z=>String(z.id)===String(p.entId));const mine=sv.edit&&(x&&x.settles||[]).some(z=>z.byInv&&String(z.byInv.tx)===String(sv.edit.tx));if(x&&mine&&depAvail(x)<ckUsedDep(p.entId))return 'حواله به واریزی «'+(p.entName||'')+'» بیشتر از مانده آن است (حداکثر '+fmt(depAvail(x))+' تومان)';if(!x||(x.full&&!mine)||(x.sentBid&&!mine)||depAvail(x)<ckUsedDep(p.entId))return 'واریزی «'+(p.entName||'')+'» دیگر قابل تسویه نیست؛ ردیفش را حذف کنید'}
   /* v90.9: کم یا حذف شدن تسویه واریزی‌ای که واریز بانکی‌اش ثبت شده «مانده» می‌سازد — مجوزش بررسی می‌شود */
@@ -1030,7 +1036,13 @@ function svCommit(){const c=svCu();if(!c)throw Error('حساب سند در دس�
     if(pickupAllowed(c)&&pickupMatches(c,OLD))c.goldPickup={...c.goldPickup,tx:t.id}
   }
   cwMark(c,t,OLD);/* v104.1: حواله مشتری به مشتری = در انتظار تأیید */
-  for(const p of t.pays){if(p.m!=='cust'&&!p.bk||p.m==='pos')continue;/* v83.7: طرف مقابل = سند واقعی (15zt lnkMirror) */const x=lnkMirror(c,t,p,no,now);if(x)p.xfId=x.id}
+  for(const p of t.pays){
+    // v135.4 خواسته صاحب اپ، حساب محدود فقط مقصد است. سرور طرف مقابل واقعی را ثبت می‌کند.
+    delete p.settleOnly;
+    if(p.bk&&['pos','hav'].includes(p.m)&&ckBkL().some(z=>z.settleOnly&&String(z.id)===String(p.cuId))){
+      p.settleOnly=1;if(p.m==='hav')p.xfId=nid++;continue
+    }
+    if(p.m!=='cust'&&!p.bk||p.m==='pos')continue;/* v83.7: طرف مقابل = سند واقعی (15zt lnkMirror) */const x=lnkMirror(c,t,p,no,now);if(x)p.xfId=x.id}
   ghvCommit(c,t,no,now);/* v127.1 حواله طلا: سند طرف مقابل (15zz-zzzz-zsi) */
   // v130.3 خواسته صاحب اپ: موعد روی سند و یادآور همان دوره طلب، بدون تغییر ارقام
   (c.txs=c.txs||[]).push(t);
