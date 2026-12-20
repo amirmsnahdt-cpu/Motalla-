@@ -1410,6 +1410,30 @@ try {
       {m:'chk',ct:'امانی',cdir:'in',amount:0,cv:8000000,cb:'ملت',cn:'123',cd:todayISO(),ck:'ex'}];
     svKeep();render();
     const log=[],ok=(b,msg)=>{if(!b)throw Error(msg)};
+    // v136.1 خواسته صاحب اپ، دو و سه صفر در مبلغ خرید دو سکه، هر بار دقیقاً یک ورودی
+    {
+      const prior=JSON.stringify([sv.items,sv.xr,sv.pays]);
+      ACT.dkD({d:'buy'});ACT.dkF({id:'a:امامی'});
+      const x=sv.qa.x;
+      x.q='2';x.pg=247000000;
+      sv.qa.st=stSteps().findIndex(s=>s.k==='amT');stRe();
+      const I=$('stI');I.focus();I.select();
+      const key=z=>document.querySelector('#z3bar button[data-z="'+z+'"]');
+      const set=v=>{I.value=v;I.dispatchEvent(new Event('input',{bubbles:true}))};
+      const read=()=>xrCalc(x,sv.rate).amount;
+      ok(I.value==='494,000,000'&&read()===494000000,'مبلغ اولیهٔ سکه');
+      key('00').click();
+      ok(I.value==='49,400,000,000'&&read()===49400000000,'دو صفر با فعال‌سازی مستقیم دکمه');
+      set('494');I.setSelectionRange(0,0);key('000').click();
+      ok(I.value==='494,000'&&read()===494000,'سه صفر با مکان‌نمای ابتدا');
+      const press=t=>key('000').dispatchEvent(new PointerEvent(t,{bubbles:true,cancelable:true,isPrimary:true,pointerType:'touch',pointerId:6,detail:1}));
+      for(const type of ['pointerdown','pointerup','click'])press(type);
+      ok(I.value==='494,000,000'&&read()===494000000&&document.activeElement===I,'هر لمس فقط یک بار');
+      set('1234');I.setSelectionRange(3,3);key('00').click();
+      ok(I.value==='120,034'&&read()===120034&&I.selectionStart===5,'دو صفر وسط مبلغ');
+      ok(x.pg===247000000&&+x.q===2&&prior===JSON.stringify([sv.items,sv.xr,sv.pays]),'تعداد، نرخ یا ردیف دیگر تغییر کرد');
+      ACT.qaCancel();
+    }
     // v135.9 خواسته صاحب اپ، کلیک موبایل بعد از جابه‌جایی فهرست ممکن است به «پولی» برسد.
     for(const d of ['sell','buy']){
       ACT.dkD({d});
