@@ -32,15 +32,16 @@ function wdFamAmt(e){let L=null;try{L=famIdx().get(e.id)}catch(_){}if(!L||!L.len
 /* v78.5 (خواسته صاحب اپ): هر بخش بانکی که هنوز نه بانکی گرفته نه ارسال شده fr:1 دارد = «در لیست واریز · تخصیص نخورده» (بنفش کم‌رنگ، جزو مانده آزاد)؛
    بقیه (بانک خورده، ارسال‌شده، تسویه از مشتری در انتظار) = تخصیص‌شده، زرد «در انتظار تأیید» تا تأیید واریزی */
 /* مبلغ بانکی خالص یک واریزی از رکورد ذخیره‌شده (نه ردیف validated که خالص است) */
-function depNet(p){const e=(p&&entries.find(z=>z.id===p.id))||p;if(!e)return 0;return Math.max(0,Math.round((+e.amount||0)-(e.settles||[]).reduce((s,z)=>s+(+z.amount||0),0)))}
-function wdParts(e,S,A){S=S||wdState(e);if(!S.pend)return [];A=A||allocMap();let F;try{F=famOf(e)}catch(_){F=[e]}if(!F.length)F=[e];const P=[];
+// v136.7 خواسته صاحب اپ، هنگام برگشت از حساب، همان ردیف اصلی را یک بار با شناسه پیدا کن.
+function depNet(p,byId){const e=(p&&(byId?byId.get(p.id):entries.find(z=>z.id===p.id)))||p;if(!e)return 0;return Math.max(0,Math.round((+e.amount||0)-(e.settles||[]).reduce((s,z)=>s+(+z.amount||0),0)))}
+function wdParts(e,S,A,index){S=S||wdState(e);if(!S.pend)return [];A=A||allocMap();let F;try{F=famOf(e)}catch(_){F=[e]}if(!F.length)F=[e];const P=[];
   (e.settles||[]).forEach((z,i)=>{if(stlCounts(z)||!(+z.amount))return;const c=z.byInv&&custs.find(q=>String(q.id)===String(z.byInv.cu)),t=c&&(c.txs||[]).find(q=>String(q.id)===String(z.byInv.tx)&&!q.del);
     P.push({k:'s'+(z.id||i),t:'s',a:+z.amount,nm:z.name||'مشتری',doc:t?invTitle(t):'',cu:t?c.id:null,tx:t?t.id:null,tn:z.tn||''})});
   /* v84.8 رفع باگ از ریشه (خواسته صاحب اپ: «واریزی برای سپه ارسال شده ولی در حساب مشتری «تخصیص نخورده» است»):
      famOf ردیف‌های validated() را می‌دهد که amount آن‌ها خالص است (کل − تسویه از مشتری). اینجا تسویه دوباره کم می‌شد → بخش بانکیِ
      ارسال‌شده صفر و همه مانده «در لیست واریزی · هنوز تخصیص نخورده» (بنفش) دیده می‌شد. حالا مبلغ بانکی همیشه از خود واریزی ذخیره‌شده (entries)
      حساب می‌شود: مبلغ کل − جمع تسویه‌ها (depNet)، هر نوع ردیفی که برسد */
-  F.forEach(p=>{const b=entBI(p);if(b&&b.it.st==='ok')return;const a=depNet(p);if(!a)return;const al=A&&A.get(p.id);
+  F.forEach(p=>{const b=index?index.bi(p):entBI(p);if(b&&b.it.st==='ok')return;const a=depNet(p,index?.entries);if(!a)return;const al=A&&A.get(p.id);
     P.push({k:'b'+p.id,t:'b',a,ent:p.id,fr:!b&&!(al&&al.src)?1:0,src:(b&&b.it.src)||(al&&al.src)||'',st:b?(b.it.st==='fail'?'ناموفق در بانک':'ارسال‌شده به بانک · منتظر تأیید'):al&&al.src?'تخصیص خورده · هنوز ارسال نشده':'در لیست واریزی · هنوز تخصیص نخورده'})});
   const sum=P.reduce((s,o)=>s+o.a,0),d=S.pend-sum;
   if(d){const b=P.find(o=>o.t==='b');if(b&&b.a+d>0)b.a+=d;else if(d>0)P.push({k:'r',t:'b',a:d,ent:e.id,fr:1,src:'',st:'در لیست واریزی · هنوز تخصیص نخورده'})}
@@ -65,10 +66,19 @@ function wdPh(p){if(!p||p.m!=='wd')return [];const k=String(p.wk||'');let m=/^wd
 const pyPhs=p=>p&&p.m==='wd'?wdPh(p):xrPh(p);
 /* مانده در انتظار واریز همه مشتری‌ها یک‌جا (فهرست مشتری‌ها و فیلتر): خانواده‌ها و ردیف‌های ارسال‌شده یک بار ساخته می‌شوند */
 let wdAL=new Map(),wdFR=new Map();/* v78.5: تخصیص‌شده / تخصیص‌نخورده هر مشتری (همراه wdMap ساخته می‌شود) */
-function wdMap(){const M=new Map(),R=wdRoots();wdAL=new Map();wdFR=new Map();if(!R.length)return M;const AM=allocMap();const V=validated(),FM=new Map(),IM=new Map();
-  V.forEach(r=>{const k=famRoot(r);(FM.get(k)||FM.set(k,[]).get(k)).push(r)});batches.forEach(b=>b.items.forEach((it,i)=>{if(!IM.has(it.id))IM.set(it.id,{b,i,it})}));
-  const bi=x=>IM.get(x.id)||null;
-  R.forEach(e=>{const F=(FM.get(famRoot(e))||[e]).slice().sort((a,b)=>(a.id===e.id?-1:b.id===e.id?1:a.id-b.id)),S=wdState(e,F,bi);if(S.pend>0){const k=String(e.wd.cu);M.set(k,(M.get(k)||0)+S.pend);let fr=0;wdParts(e,S,AM).forEach(o=>{if(o.fr)fr+=o.a});fr=Math.min(fr,S.pend);if(fr)wdFR.set(k,(wdFR.get(k)||0)+fr);if(S.pend-fr>0)wdAL.set(k,(wdAL.get(k)||0)+S.pend-fr)}});return M}
+// v136.7 خواسته صاحب اپ، جستجوهای تکراری موقع برگشت به مشتریان. مثل find اولین ردیف ملاک است.
+// این فهرست‌ها فقط برای همین فراخوانی‌اند تا تغییرهای همکاران بلافاصله دیده شوند.
+const wdListBack=()=>navBack&&cur==='custs';
+function wdBankLookup(){
+  const m=new Map();
+  for(const b of batches)b.items.forEach((it,i)=>{if(!m.has(it.id))m.set(it.id,{b,i,it})});
+  return x=>m.get(x.id)||null
+}
+function wdMap(){const M=new Map(),R=wdRoots();wdAL=new Map();wdFR=new Map();if(!R.length)return M;const AM=allocMap();const V=validated(),FM=new Map();
+  V.forEach(r=>{const k=famRoot(r);(FM.get(k)||FM.set(k,[]).get(k)).push(r)});
+  const bi=wdBankLookup(),index=wdListBack()?{bi,entries:new Map()}:null;
+  if(index)for(const e of entries)if(!index.entries.has(e.id))index.entries.set(e.id,e);
+  R.forEach(e=>{const F=(FM.get(famRoot(e))||[e]).slice().sort((a,b)=>(a.id===e.id?-1:b.id===e.id?1:a.id-b.id)),S=wdState(e,F,bi);if(S.pend>0){const k=String(e.wd.cu);M.set(k,(M.get(k)||0)+S.pend);let fr=0;wdParts(e,S,AM,index).forEach(o=>{if(o.fr)fr+=o.a});fr=Math.min(fr,S.pend);if(fr)wdFR.set(k,(wdFR.get(k)||0)+fr);if(S.pend-fr>0)wdAL.set(k,(wdAL.get(k)||0)+S.pend-fr)}});return M}
 /* v78.5: یک مشتری (یا یک سند): {fr: در لیست واریز بدون تخصیص, al: تخصیص‌شده در انتظار تأیید} */
 function wdSpl(c,no){const o={fr:0,al:0};if(!c)return o;const A=allocMap();wdPendL(c,no).forEach(({e,S})=>{let fr=0;wdParts(e,S,A).forEach(q=>{if(q.fr)fr+=q.a});fr=Math.min(fr,S.pend);o.fr+=fr;o.al+=S.pend-fr});return o}
 /* واریزی‌های در انتظار یک مشتری (یا یک سند) */
@@ -85,10 +95,14 @@ function wdSched(c,t){if(!c||!t)return [];const K=x=>String(x.date||'')+'|'+Stri
 let wdBusy=false;const WDLOG=new Map();
 /* v102.5: داده‌هایی که پیش از این رفع خراب شده‌اند (wd.amt بزرگ‌تر یا کوچک‌تر از واریزی واقعی) — فقط برای واریزی‌های «واریز به مشتری» از سند معمولی؛
    سند خودکار «خرید دستی» دست نمی‌خورد (ترمیم آن با depDocHeal است) */
-function wdAmtHeal(R){let ch=0;for(const e of R){const D=typeof depDoc==='function'?depDoc(e):null;if(D&&D.t.auto==='dep')continue;const a=wdFamAmt(e);if(a>0&&Math.round(+e.wd.amt||0)!==a){e.wd.amt=a;ch=1}}if(ch){const f=()=>saveE();typeof audBg==='function'?audBg(f):f()}}
+function wdAmtHeal(R){
+  const byCu=R.length&&wdListBack()?new Map():null;
+  if(byCu)for(const c of custs){const k=String(c.id);if(!c.del&&!byCu.has(k))byCu.set(k,c)}
+  let ch=0;for(const e of R){const D=typeof depDoc==='function'?depDoc(e,byCu):null;if(D&&D.t.auto==='dep')continue;const a=wdFamAmt(e);if(a>0&&Math.round(+e.wd.amt||0)!==a){e.wd.amt=a;ch=1}}if(ch){const f=()=>saveE();typeof audBg==='function'?audBg(f):f()}}
 function wdSync(){if(wdBusy)return;const R=wdRoots();try{wdAmtHeal(R)}catch(_){}let any=R.length;if(!any){for(const c of custs){if(c.sys||c.del)continue;for(const t of c.txs||[])if(!t.del&&t.type==='inv'&&(t.pays||[]).some(p=>p.m==='wd')){any=1;break}if(any)break}}if(!any)return;
   wdBusy=true;try{const W=new Map(),live=new Set(entries.filter(e=>!e.del).map(e=>String(e.id)));
-    R.forEach(e=>{const k=e.wd.cu+'|'+e.wd.no;W.set(k,(W.get(k)||[]).concat(wdState(e).ok.map(o=>({...o,ent:e.id}))))});
+    const bi=R.length&&wdListBack()?wdBankLookup():null;
+    R.forEach(e=>{const k=e.wd.cu+'|'+e.wd.no;W.set(k,(W.get(k)||[]).concat(wdState(e,null,bi).ok.map(o=>({...o,ent:e.id}))))});
     let ch=false;const now=new Date().toISOString();
     for(const c of custs){if(c.sys||c.del)continue;for(const t of c.txs||[]){if(t.del||t.type!=='inv')continue;const L=W.get(c.id+'|'+t.no)||[],has=(t.pays||[]).some(p=>p.m==='wd');if(!L.length&&!has)continue;
       const want=new Map(L.map(o=>[o.k,o])),seen=new Set(),P=[];let tc=false;

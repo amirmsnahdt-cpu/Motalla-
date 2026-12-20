@@ -31,7 +31,8 @@ const cuOf=(o,why)=>cuFindBy(o)||cuMakeBy(o,why);
 
 /* ---------- ساخت سند با همان سازوکار سند دستی (svCommit)، بدون دست زدن به سند باز کاربر ---------- */
 function docMake(c,set){const S0=sv;let R=null;window.__docMk=(window.__docMk||0)+1;try{sv=svBlank(c.id);sv.rate=0;sv.mz=0;set(sv);R=svCommit()}finally{sv=S0;window.__docMk--}return R}
-const depDoc=e=>{if(!e||!e.wd)return null;const c=custs.find(z=>!z.del&&String(z.id)===String(e.wd.cu)),t=c&&(c.txs||[]).find(t=>!t.del&&t.type==='inv'&&String(t.no)===String(e.wd.no));return t?{c,t}:null};
+// v136.7 خواسته صاحب اپ، در برگشت به فهرست مشتریان، حساب از نمایهٔ همین درخواست خوانده می‌شود.
+const depDoc=(e,byCu)=>{if(!e||!e.wd)return null;const id=String(e.wd.cu),c=byCu?byCu.get(id):custs.find(z=>!z.del&&String(z.id)===id),t=c&&(c.txs||[]).find(t=>!t.del&&t.type==='inv'&&String(t.no)===String(e.wd.no));return t?{c,t}:null};
 /* سند خرید فروشنده برای یک واریزی (e باید در entries باشد) */
 /* v71.0: سند خرید همان شماره سیستمی خرید (e.sno) را می‌گیرد تا هر خرید یک شماره داشته باشد (اگر آن شماره قبلاً سند دیگری است، شماره بعدی) */
 function depDocMake(e,c){const R=docMake(c,s=>{s.dk='buy';s.date=e.entryDate||todayISO();s.xr=depXr(e);if(+e.sno)s.no0=+e.sno});R.t.auto='dep';R.t.entId=e.id;R.t.dep=e.id;

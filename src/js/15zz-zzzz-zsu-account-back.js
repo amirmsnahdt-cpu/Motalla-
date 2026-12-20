@@ -41,6 +41,24 @@ function cuHistoryState(){
 }
 function cuHistoryPush(frame){
   try{
+    // v136.7 خواسته صاحب اپ، سند ثبت‌شده بلافاصله پس از حساب باز می‌شود.
+    // نمایش را معطل مرورگر نکن، ولی پلهٔ فاکتور را بعد از برگشت به حساب بساز.
+    if(cuPopTo?.account&&cur==='inv'&&cuTop()?.from==='cust'){
+      cuPopTo.invoice=cuHistoryState();return
+    }
+    const last=cuTop(),state=history.state;
+    if(navBack&&cur==='cust'&&!sv&&state?.n==='sell'){
+      // تسویه یک پله روی فرم سند است. اگر از خود حساب آمده‌ایم آن حساب
+      // از قبل زیر فرم است، وگرنه خود فرم را با حساب جایگزین می‌کنیم.
+      const reuse=frame?.from==='cust'&&frame.key===state.cuTurn;
+      const steps=Number(!!state.ck)+Number(reuse);
+      if(last)delete last.replace;
+      if(steps){
+        cuPopTo={account:cuHistoryState(),user:ME?.id};
+        history.go(-steps);return
+      }
+      history.replaceState(cuHistoryState(),'');return
+    }
     // برگشت داخل برنامه هم باید همان یک مرحله را از تاریخچهٔ مرورگر بردارد.
     if(frame&&history.state?.cuTurn===frame.key&&!history.state.ck){
       cuPopTo=cur;history.back();return
@@ -49,10 +67,8 @@ function cuHistoryPush(frame){
     if(navBack&&cur==='custs'&&history.state?.n==='cust'&&!frame){
       history.replaceState(cuHistoryState(),'');return
     }
-    const last=cuTop();
-    // v134.8 خواسته صاحب اپ، سند تمام‌شده حتی در ورود مستقیم از خانه در مسیر برگشت نماند.
-    if(last?.replace||navBack&&cur==='cust'&&!sv&&history.state?.n==='sell'){
-      if(last)delete last.replace;
+    if(last?.replace){
+      delete last.replace;
       history.replaceState(cuHistoryState(),'');return
     }
     history.pushState(cuHistoryState(),'')
@@ -108,7 +124,20 @@ function cuLayerBack(exit=false){
   return false
 }
 function cuBrowserBack(e){
-  if(cuPopTo!==null){const expected=cuPopTo;cuPopTo=null;if(e.state?.n===expected)return true}
+  if(cuPopTo!==null){
+    const expected=cuPopTo;cuPopTo=null;
+    if(expected.account){
+      // v136.7 فقط مسیر را همگام کن. این رویداد نباید سند تازه‌ای بسازد یا پیش‌نویس را باز کند.
+      if(expected.user===ME?.id)try{
+        if(cur==='cust'&&cuHistoryState().cuTurn===expected.account.cuTurn)history.replaceState(expected.account,'');
+        else if(cur==='inv'&&expected.invoice&&cuTop()?.key===expected.invoice.cuTurn){
+          history.replaceState(expected.account,'');history.pushState(expected.invoice,'')
+        }
+      }catch(_){}
+      return true
+    }
+    if(e.state?.n===expected)return true
+  }
   // v134.8 خواسته صاحب اپ، برگشت در پیش‌نمایش فقط عکس را می‌بندد.
   if(cur==='sell'&&sv&&(PCF||rowPhotoBusy===sv)){
     const state=cuHistoryState();
