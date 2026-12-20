@@ -252,7 +252,8 @@ function hsTradeViews(log,own,index,allowed){
     const id=original?.id??'trade-'+encodeURIComponent(myTradeKey(c,t));
     out.push({id,type:'cust',user:by,actorId:uid,cu:c.id,tx:t.id,ts:valid?at:t.date+'T12:00:00',_noTime:!valid,
       _docDay:t.date,_derived:!original,_s:!original||original._s,_deal:value,_edited:!!t.edOf,
-      _goods:HS.q?hsTradeSearch(t):'',
+      // v136.5 خواسته صاحب اپ، مبلغ خرید سند ترکیبی بدون فروش و تسویه
+      _buy:b,_goods:HS.q?hsTradeSearch(t):'',
       bill:{no:t.no,buy,sell,edit:false,film:original?.bill?.film,trace:original?.bill?.trace},
       summary:title+(t.no?' '+toFa(t.no):' قدیمی'),detail:cuName(c)+' | '+value+' تومان'})
   }
@@ -409,8 +410,11 @@ function hsRowH(x,no){const m=hsMeta(x),E=HSEV[m.ev],id=String(x.id),dn=!x._s&&t
   const sub=m.s&&m.s!==x.summary&&!what.includes(m.s)?m.s:'';
   const st=x._s?'':x.undone?'<em class="hs9a u">لغو شد</em>':pend?'<em class="hs9a q">در صف ارسال</em>':dn?`<em class="hs9a ok">${ic('check')}وارد شد</em>`:canAct('tlChk')?`<button type="button" class="hs9a w" data-act="tlChk" data-ev="${esc(x.id)}" aria-label="وارد سیستم حسابداری شد">${ic('clock')}وارد نشده</button>`:`<em class="hs9a w">${ic('clock')}وارد نشده</em>`;
   const focus=x._deal||hsFocus(x,m)||(doc?'مشاهدهٔ سند':''),icon=m.tags.photo&&HS.kind==='photo'?'cam':m.tags.buy?'skBar':m.tags.sell?'tag':m.k==='doc'?'inv':m.k==='bank'?'bank':m.k==='acc'?'user':'list';
+  // v136.5 خواسته صاحب اپ، کنار هر سند هر دو تاریخ را در فهرست خرید نشان بده.
+  const timing=HS.cur?.schedule?.get(x.id);
   const inner=`<div class="hs9r hfrow e-${m.ev}${x.undone?' und':''}${nw?' hs9new':''}${op?' op':''}" data-no="${no}" style="--ec:var(${({n:'--ok',e:'--warn',d:'--red'})[m.ev]||'--mut'})">
     <button class="hfmain" data-act="hsGo" data-ev="${esc(id)}"><span class="hficon">${ic(icon)}</span><span><b>${esc(what)}</b><small>${esc([sub,m.r&&!what.includes(String(m.r))?m.r:''].filter(Boolean).join(' · ')||HSK[m.k]||lab)}</small></span><time>${hsTime(x)}</time></button>
+    ${timing?`<div class="hsBuyTiming"><span>${ic('inv')}خرید ${esc(hsD(x._docDay))}</span><span>${ic('cal')}${timing}</span></div>`:''}
     ${focus?`<button class="hffocus" data-act="hsOp" data-ev="${esc(id)}" aria-expanded="${op}"><span>${esc(focus)}</span>${doc||count>1?`<em>${op?'بستن':doc?'جزئیات سند':fmt(count)+' مورد'}</em>`:''}${ic('chev')}</button>`:''}
     ${op?`<div class="hs9x">${hsDocPanel(x,m)}</div>`:''}
     <div class="hffoot"><span>${esc(x.user||'—')}</span><small>${x._derived?'از روی سند':x._deal?(x._edited?'سند ویرایش‌شده':'تاریخ سند'):m.au?'خودکار':esc(lab)}</small>${st}${x.bill?.trace?.steps?.length||m.L.length?`<button class="hfplay" data-act="hfSim" data-ev="${esc(id)}">${ic('clock')}${x.bill?.trace?.steps?.length?'شبیه‌سازی':'تغییرات'}</button>`:''}${x.bill?.film&&(isAdmin()||ME?.id===x.bill.film.uid)&&Date.now()-Date.parse(x.ts)<604800000?`<button class="hfplay" data-act="hsPlay" data-ev="${esc(id)}">${ic('dcVideo')} فیلم سند</button>`:''}</div></div>`;
@@ -445,8 +449,20 @@ function hsPage(){hsInit();
   if(need&&HS.ld!==k)setTimeout(()=>{if(hsKey()===k&&HS.erKey!==k)hsFetch()},0);
   const cell=(k,l,cl)=>`<button type="button" class="${cl||''}${HS.ev===k?' on':''}" data-act="hsEv" data-v="${k}" aria-pressed="${HS.ev===k?'true':'false'}"><small>${l}</small><b>${fmt(C[k]||0)}</b></button>`;
   /* v118.6: بالای صفحه جمع‌وجور — نوار چهار شمارنده (لمس = فقط همان‌ها)، جستجو + انتخاب + بازه، یک خط «بازه · تعداد · ترتیب» */
-  let h=`<div class="rpw rpp hs9w">${hsChooser(all)}<div class="hs9k4" role="group" aria-label="نوع کار">${cell('n','ثبت','hn')}${cell('e','ویرایش','he')}${cell('d','حذف','hd')}${cell('todo','وارد نشده','ht')}</div>`;
-  h+=`<div class="stmbar rpsb"><div class="fsearch stms2">${ic('search')}<input id="hsQ" type="search" enterkeyhint="search" autocomplete="off" placeholder="جستجو: نام، شماره سند، کاربر، مبلغ…" value="${esc(HS.q)}">${HS.q?`<button type="button" class="x" data-act="hsQClr" aria-label="پاک کردن جستجو">×</button>`:''}<button type="button" class="cufbtn${hsFN()?' on':''}" data-act="hsFilt" aria-label="به انتخاب خودم">${ic('filter')}<span>انتخاب</span>${hsFN()?`<em>${toFa(hsFN())}</em>`:''}</button><button type="button" class="cufbtn on" data-act="hsRange" aria-label="بازه تاریخ">${ic('cal')}<span>${esc(hsPer())}</span></button></div></div>`;
+  // v136.5 خواسته صاحب اپ، خلاصه و فهرست دقیقاً از همان خریدهای قابل مشاهده ساخته می‌شوند.
+  const buying=HS.kind==='buy'&&hsPayCan();
+  const events=`<div class="hs9k4" role="group" aria-label="نوع کار">${cell('n','ثبت','hn')}${cell('e','ویرایش','he')}${cell('d','حذف','hd')}${cell('todo','وارد نشده','ht')}</div>`;
+  let h=buying?`<div class="rpw rpp hs9w hsPurchase">${hsBuyHead(L)}`:`<div class="rpw rpp hs9w">${hsChooser(all)}${events}`;
+  h+=`<div class="stmbar rpsb"><div class="fsearch stms2">${ic('search')}<input id="hsQ" type="search" enterkeyhint="search" autocomplete="off" placeholder="${buying?'نام، سند، پرسنل، مبلغ…':'جستجو: نام، شماره سند، کاربر، مبلغ…'}" value="${esc(HS.q)}">${HS.q?`<button type="button" class="x" data-act="hsQClr" aria-label="پاک کردن جستجو">×</button>`:''}<button type="button" class="cufbtn${hsFN()?' on':''}" data-act="hsFilt" aria-label="به انتخاب خودم">${ic('filter')}<span>انتخاب</span>${hsFN()?`<em>${toFa(hsFN())}</em>`:''}</button><button type="button" class="cufbtn on" data-act="hsRange" aria-label="بازه تاریخ">${ic('cal')}<span>${esc(hsPer())}</span></button></div></div>`;
+  let schedule;
+  if(buying){
+    const users=new Map();
+    for(const x of hsFilt(all,false,false,true))users.set(x.user,(users.get(x.user)||0)+1);
+    for(const u of HS.us)if(!users.has(u))users.set(u,0);
+    const groups=hsBuyGroups(L,false);
+    schedule=hsBuyTiming(groups,false);
+    h+=hsBuySchedule(L,false,groups)+hsBuyPeople(users,false)+events
+  }
   const flt=HS.kind!=='all'||HS.ev!=='all'||hsFN()||HS.q;
   h+=`<div class="hs9ml"><span><b>${esc(hsPer())}</b> · ${fmt(L.length)}${hsDealKind(HS.kind)?' سند · تاریخ سند':(flt?' از '+fmt(all.length):'')+' کار'}</span>${flt?`<button type="button" class="lnk" data-act="hsAll">نمایش همه</button>`:''}<button type="button" class="hs9ord" data-act="hsOrd">${ic('sort')}${HS.o==='d'?'تازه‌ها بالا':'قدیمی‌ها بالا'}</button></div>`;
   if(HS.ev==='todo'&&C.todo)h+=`<div class="hs9todo"><span>${fmt(C.todo)} کار هنوز وارد سیستم حسابداری نشده</span><button type="button" class="btn sm" data-act="tlChkAll">${ic('check')} تأیید همه</button></div>`;
@@ -462,6 +478,7 @@ function hsPage(){hsInit();
   const sk=[hsKey(),HS.kind,HS.ev,HS.q,HS.us.join(','),HS.ks.join(','),HS.o].join('|');HS.seenOk=HS.seenK===sk;HS.seenK=sk;
   const NO=new Map();L.forEach((x,i)=>NO.set(x,i+1));const O=HS.o==='d'?L.slice().reverse():L,V=O.slice(0,HS.lim),DC=new Map();L.forEach(x=>{const d=hsDay(x);DC.set(d,(DC.get(d)||0)+1)});
   HS.cur={O,NO,DC};/* برای «ردیف‌های بعدی» بدون ساختن دوباره صفحه (hsMore) */
+  if(buying)HS.cur.schedule=schedule;
   h+=`<div class="hs9hd"><span>#</span><span>ساعت</span><span>رویداد</span><span>نوع</span><span>کاربر</span><span>تراکنش · شناسه</span><span>شرح و تغییرها (قبلی ← جدید)</span></div>`;
   h+=hsChunk(V,'');
   /* v118.1 (روانی): اول ۴۰ ردیف، با رسیدن به ته فهرست ۶۰ ردیف دیگر خودش اضافه می‌شود (hsMoreObs) */
@@ -476,7 +493,9 @@ function hsPage(){hsInit();
 function hsPaintQ(){const V=$('view'),w=V&&V.querySelector('.hs9w'),bar=w&&w.querySelector('.stmbar');if(!bar){render();return}
   const T=document.createElement('div');T.innerHTML=hsPage();const n=T.querySelector('.hs9w');if(!n){render();return}
   w.querySelector('.hfmenu')?.replaceWith(n.querySelector('.hfmenu'));
-  const k0=w.querySelector('.hs9k4'),k1=n.querySelector('.hs9k4');if(k0&&k1)k0.replaceWith(k1);
+  // v136.5 خواسته صاحب اپ، فیلترهای خرید همراه فهرست زیر جستجو جایگزین می‌شوند.
+  const k0=w.querySelector('.hs9k4'),k1=n.querySelector('.hs9k4');
+  if(k0&&k1&&!w.classList.contains('hsPurchase'))k0.replaceWith(k1);
   const b0=bar.querySelector('.x'),b1=n.querySelector('.stmbar .x'),I=$('hsQ');if(b0&&!b1)b0.remove();else if(!b0&&b1&&I)I.after(b1);
   while(bar.nextSibling)bar.nextSibling.remove();const bar1=n.querySelector('.stmbar'),F=document.createDocumentFragment();let x=bar1?bar1.nextSibling:null;while(x){const nx=x.nextSibling;F.appendChild(x);x=nx}bar.after(F);
   if(typeof phPaint==='function')try{phPaint(w)}catch(e){}hsMoreObs()}
@@ -493,7 +512,7 @@ ACT.hsAll=()=>{HS.kind='all';HS.ev='all';HS.us=[];HS.ks=[];HS.q='';HS.lim=40;ren
 ACT.hsOrd=()=>{HS.o=HS.o==='d'?'a':'d';try{LS.setItem('m_hso',HS.o)}catch(e){}render();const v=$('view');if(v)v.scrollTop=0};
 /* یک تکه از فهرست: سرتیتر روز (اگر روز عوض شد) + ردیف‌ها؛ last = روز آخرین ردیفِ قبلی */
 // v136.3 خواسته صاحب اپ، تفکیک واریزی‌های یک روز بر پایهٔ روز خرید در تمام صفحه‌های فهرست.
-function hsChunk(V,last){const C=HS.cur;let h='',open=false;for(const x of V){const d=hsDay(x);if(d!==last||!open){if(open)h+='</div>';if(d!==last)h+=`<div class="fday sticky hs9dh"><span>${esc(relDay(d)+'، '+dates(d).fa)}</span><small>${C.pay?fmt(C.pay.get(d).docs)+' خرید · '+fmt(C.pay.get(d).count)+' واریزی':fmt(C.DC.get(d)||0)+' کار'}</small></div>`;last=d;open=true;h+='<div class="hs9l">'}h+=hsRowH(x,C.NO.get(x))}return open?h+'</div>':h}
+function hsChunk(V,last){const C=HS.cur;let h='',open=false;for(const x of V){const d=hsDay(x);if(d!==last||!open){if(open)h+='</div>';if(d!==last)h+=`<div class="fday sticky hs9dh"><span>${esc(relDay(d)+'، '+dates(d).fa)}</span><small>${C.pay?fmt(C.pay.get(d).docs)+' خرید · '+fmt(C.pay.get(d).count)+' واریزی':fmt(C.DC.get(d)||0)+(C.schedule?' سند خرید':' کار')}</small></div>`;last=d;open=true;h+='<div class="hs9l">'}h+=hsRowH(x,C.NO.get(x))}return open?h+'</div>':h}
 /* v118.6 (روانی): «کارهای بعدی» فقط به ته فهرست اضافه می‌شود — قبلاً کل صفحه (همه ردیف‌های قبلی) از نو ساخته می‌شد و اسکرول یک مکث ۰٫۷ ثانیه‌ای داشت */
 ACT.hsMore=()=>{const b=$('hsMoreB'),C=HS.cur;if(!b||!C||cur!=='audit'){HS.lim+=60;render();return}const a=HS.lim,V=C.O.slice(a,a+30);HS.lim+=30;
   const T=document.createElement('template');T.innerHTML=hsChunk(V,a?hsDay(C.O[a-1]):'');b.before(T.content);V.forEach(x=>HS.seen&&HS.seen.add(String(x.id)));

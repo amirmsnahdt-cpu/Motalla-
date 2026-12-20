@@ -1271,6 +1271,24 @@ try {
       check(a.days.get(old).count===2&&a.days.get(now).count===1,'روزهای خرید');
       check(a.rows[0].tx===2&&a.rows[0]._pay.join()==='1300,700','نسخهٔ زنده و بخش‌های بانکی');
       check(hsPayTable(a).length===3&&hsX(a.rows[0].id).tx===2,'خروجی و پیوند سند');
+      // v136.5 خواسته صاحب اپ، سند چندموعدی و خرید بدون واریزی هر کدام یک خریدند.
+      custs[0].txs.push(tx(8,47,old,'من'));
+      Object.assign(HS,{kind:'buy',f:old,t:old,init:1});
+      const purchases=hsFilt(hsRange()),g=hsBuyGroups(purchases,false);
+      check(purchases.length===3&&purchases.reduce((s,x)=>s+x._buy,0)===15000,'جمع روز خرید');
+      check(g.get(day).rows.length===1&&g.get(day).count===2&&g.get(day).total===2000,'دو واریزی از یک سند');
+      check(g.get(old).rows.length===2&&g.get(old).total===990&&g.get('').rows.length===1,'موعد دوم و خرید بدون واریزی');
+      check(hsBuyGroups(a.rows,true).get(old).total===2000,'گروه‌بندی معکوس');
+      const dates=hsBuyTiming(g,false).get(purchases.find(x=>x.tx===2).id);
+      check(dates.includes(hsD(day))&&dates.includes(hsD(old)),'تاریخ‌های یک خرید');
+      ACT.hsBuyList({});
+      const lines=[...$('sheet').querySelectorAll('.hsBuyList button')];
+      check(lines.length===3&&lines.some(b=>b.textContent.includes(dates))&&lines.some(b=>b.textContent.includes('بدون واریزی')),'فهرست کل خریدها');
+      closeSheet();
+      ACT.hsBuyList({day});
+      check($('sheet').querySelectorAll('.hsBuyList button').length===1&&$('sheet').textContent.includes('۲ واریزی'),'فهرست تاریخ انتخابی');
+      closeSheet();
+      custs[0].txs.pop();Object.assign(HS,{kind:'buyPay',f:now,t:now});
       HS.us=[a.rows[0].user];check(hsPayReport().total===2000,'پرسنل');
       HS.us=[];HS.q='دوم';check(hsPayReport().count===1,'جستجو');
       HS.q='';HS.payDay=old;const b=hsPayReport();check(b.total===990&&b.count===2,'بخش تاریخ دیگر');
@@ -1278,7 +1296,7 @@ try {
       entries[0].payDate=old;check(hsPayReport().total===3900,'تغییر تاریخ واریزی');
       ME={...ME,role:'staff',perms:['v2','v3','v4','debt','hist','x:hAll']};
       check(hsPayReport().count===2,'محدودیت کارمند');
-      ME={...ME,perms:[...ME.perms,'x:dep']};check(!hsPayReport().count,'دسترسی واریزی');
+      ME={...ME,perms:[...ME.perms,'x:dep']};check(!hsPayReport().count&&!hsBuyGroups(purchases,false).size,'دسترسی واریزی');
     }finally{
       custs=before.custs;entries=before.entries;audit=before.audit;ME=before.me;delete HS.payDay;Object.assign(HS,before.hs);memoClear()
     }
@@ -1738,7 +1756,12 @@ try {
     check(nos()===myTradeRows(day).filter(z=>z.t.authorId===ME.id&&z.b).map(z=>z.t.no).sort().join(),'گزارش شخصی');
     check(hsExRows().length===5&&list().every(x=>hsDay(x)===day),'تاریخ و خروجی خرید');
     check(tlFind(list().find(x=>x.bill.no===4405))?.tx===13,'پیوند آخرین نسخه');
-    check(document.querySelector('[data-act=hsKind][data-v=buy]').textContent.includes('۵'),'شمارنده');
+    // v136.5 خواسته صاحب اپ، نوار تاریخ خرید و واریز در جای ثابت، با شمارندهٔ همان فهرست
+    const top=()=>['.hsPaySwitch','.hsPayDate','.hsPayCard','#hsQ'].map(s=>document.querySelector('#view '+s).getBoundingClientRect().top);
+    check(document.querySelector('#view .hsBuyCount').textContent.includes('۵'),'شمارنده');
+    const before=top();ACT.hsKind({v:'buyPay'});
+    check(top().every((v,i)=>Math.abs(v-before[i])<1),'جهش به واریز');
+    ACT.hsKind({v:'buy'});check(top().every((v,i)=>Math.abs(v-before[i])<1)&&nos()==='4400,4404,4405,4407,4409','بازگشت به خرید');
     HS.kind='sell';check(nos()==='4407','سند ترکیبی');
     // v136.4 خواسته صاحب اپ، جستجوی کالای ثبت‌شده و شرح آن روی نسخهٔ فعلی سند
     HS.q='النگو';check(nos()==='4407','جستجوی کالای فروش');

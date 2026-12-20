@@ -36,16 +36,20 @@ function hsChooser(all){
   const people=[...U].sort((a,b)=>Number(HS.us.includes(b[0]))-Number(HS.us.includes(a[0]))||b[1]-a[1]);
   return `<div class="hfmenu"><div class="hfhead"><b>فعالیت‌ها</b><button data-act="hsRange">${ic('cal')}${esc(hsPer())}${ic('chev')}</button></div>
     <div class="hfgrid">${hsKinds.map(([k,t,i])=>`<button data-act="hsKind" data-v="${k}" aria-pressed="${HS.kind===k}"><span>${ic(i)}${fmt(C[k]||0)}</span>${t}</button>`).join('')}</div>
-    ${HS.kind==='buy'?hsPaySwitch():''}
     ${people.length&&HS.kind!=='all'?`<div class="rqpeople"><b>به تفکیک پرسنل</b><small>برای دیدن جزئیات، نام را بزنید</small></div>`:''}
     <div ${people.length?'':'hidden'} class="hfusers${HS.kind==='all'?'':' rqnames'}"  aria-label="پرسنل"><button data-act="hsWho" aria-pressed="${!HS.us.length}">${ic('user')}همه افراد</button>${people.map(([u,n])=>`<button data-act="hsWho" data-v="${esc(u)}" aria-pressed="${HS.us.includes(u)}">${esc(u)} <b>${fmt(n)}</b></button>`).join('')}</div></div>`
 }
 // v136.3 خواسته صاحب اپ، فقط در خرید امکان انتخاب تاریخ واریز وجود دارد.
 ACT.hsKind=d=>{
+  // v136.5 خواسته صاحب اپ، انتخاب دوبارهٔ زبانه بدون بازسازی، حفظ روز واریز تا تغییر بازهٔ خرید
+  const inside=HS.kind==='buy'||HS.kind==='buyPay';
+  if(inside&&HS.kind===d.v)return;
   if(d.v==='buyPay'){
     if(!hsPayCan())return;
-    if(HS.kind!=='buyPay')HS.payDay=HS.f&&HS.f===HS.t?HS.f:todayISO()
+    if(HS.payRange!==hsKey())HS.payDay=HS.f&&HS.f===HS.t?HS.f:todayISO();
+    HS.payRange=hsKey()
   }
+  if(!inside&&d.v==='buy')delete HS.payRange;
   HS.kind=d.v;HS.lim=40;render()
 };
 ACT.hsWho=d=>{HS.us=d.v&&!(HS.us.length===1&&HS.us[0]===d.v)?[d.v]:[];HS.lim=40;render()};

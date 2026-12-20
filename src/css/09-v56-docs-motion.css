@@ -9785,21 +9785,60 @@ html[data-theme=dark] :is(#qa,#wrnp.wre,#svRows){--danger-ink:#ff98a4}
 .ivCaption.ivPaged [data-act=ivZoom] span{display:none}
 .pnset .pnretry+.pnretry,.pnset .pntop+.pnnotice:empty+.pnmsg{margin-top:8px}
 
-/* v136.3 خواسته صاحب اپ، مبنای تاریخ و جمع واریزی‌های روز فقط در تاریخچهٔ خرید */
-.hsPaySwitch{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;padding:4px;margin:12px 0;background:var(--blu2);border-radius:16px}
-.hsPaySwitch button,.hsPayDate button{display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;font-size:13px;font-weight:800;border-radius:12px}
-.hsPaySwitch button[aria-pressed=true]{color:var(--blu);background:var(--card);box-shadow:0 2px 6px #1528561c}
-.hsPayCard{background:linear-gradient(125deg,#2456d7,#183993);color:#fff;padding:6px 12px 11px;border-radius:20px;box-shadow:0 6px 16px -10px #18399399}
-.hsPayDate{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center}
-.hsPayDate button:first-child,.hsPayDate button:last-child{background:#ffffff17}
-.hsPayDate button:last-child .i{transform:rotate(180deg)}
-.hsPayDate button:nth-child(2){font-size:14px;flex-wrap:wrap}
-.hsPayDate button:nth-child(2) .i:last-child{width:13px}
-.hsPayNums{display:grid;grid-template-columns:1fr 1fr;padding:12px 0;text-align:center;font-size:13px;font-weight:750}
-.hsPayNums div+div{border-inline-start:1px solid #ffffff47}
-.hsPayNums strong{font-size:24px;line-height:1.3;margin-inline-end:4px}
-.hsPayTotal{display:flex;align-items:center;justify-content:space-between;gap:4px;flex-wrap:wrap;background:#071e624d;padding:8px 12px;border-radius:12px;font-size:12px}
-.hsPayTotal b{font-size:17px;overflow-wrap:anywhere}
-.hsPayTotal small{font-size:12px}
 .hsPay .hs9dh,.hsPay .hs9ml{flex-wrap:wrap;gap:5px}
 .hsPay .hfrow .hffocus>span{white-space:normal;overflow-wrap:anywhere;font-weight:800;color:var(--blu)}
+/* v136.5 خواسته صاحب اپ، تقویم ثابت و خواندن جمع خرید و سررسیدهای هر روز */
+.hsBuyHead .hfhead{margin:0 2px 6px}
+.hsBuyHead .hfhead b,.hsBuyPeople b,.hsBuyCaption,.hsBuyTiming span,.hsBuyList button>small,.hsPayCard small,.hsBuySchedule>small{display:flex;align-items:center;gap:6px}
+.hsBuyHead .hfhead b .i,.hsBuyPeople b .i,.hsBuyCaption .i,.hsBuyTiming .i,.hsBuyList .i{color:var(--blu)}
+.hsBuyHead .hfhead button{min-height:40px}
+.hsPaySwitch{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;padding:4px;background:var(--seg);border-radius:17px}
+.hsPaySwitch button,.hsPayDate button{display:flex;align-items:center;justify-content:center;gap:7px;min-height:44px;font-size:13px;font-weight:800;border-radius:13px}
+.hsPaySwitch button[aria-pressed=true]{color:white;background:var(--blu);box-shadow:0 4px 10px -5px var(--blu)}
+.hsPayDate{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;margin:8px 0}
+.hsPayDate button[data-step]{color:var(--blu);background:var(--card);box-shadow:inset 0 0 0 1px var(--line)}
+.hsPayDate button[data-step="1"] .i{transform:rotate(180deg)}
+.hsPayDate button:not([data-step]){font-size:14px}
+.hsPayDate button:not([data-step]) .i{color:var(--blu)}
+.hsPayDate button:not([data-step]) .i:last-child{width:13px}
+.hsPayDate.range button{grid-column:1/-1;font-size:13px}
+.hsPayCard{background:linear-gradient(115deg,var(--hero),#173d9d);color:white;display:grid;grid-template-columns:32% minmax(0,1fr);align-items:center;padding:15px 15px 0;border-radius:20px;box-shadow:0 6px 16px -11px var(--hero);font-variant-numeric:tabular-nums}
+.hsPayCard div+div{text-align:end;padding-inline-start:6px;min-width:0}
+.hsPayCard div+div small{justify-content:flex-end}
+.hsPayCard small{font-weight:650;font-size:12px;line-height:20px;opacity:.92}
+.hsPayCard b{display:block;font-size:clamp(17px,5.2vw,22px);line-height:34px;font-weight:900;overflow-wrap:anywhere}
+.hsPayCard b span{font-size:12px;font-weight:700}
+.hsPayCard .hsBuyCount{border-inline-end:1px solid #ffffff47}
+.hsBuyCount b{font-size:25px}
+.hsPayCard p{display:flex;align-items:center;justify-content:space-between;grid-column:1/-1;border-top:1px solid #ffffff38;margin:8px 0 0;font-size:12px;font-weight:650}
+.hsPayCard p button{display:flex;gap:5px;align-items:center;min-height:44px;font-weight:800;padding:0}
+.hsPayCard p .i{transform:rotate(180deg);width:14px}
+.hsPurchase .stmbar [data-act="hsRange"]{display:none}
+.hsPurchase .stmbar.rpsb{margin-block:3px}
+.hsBuySchedule{border-radius:18px;background:var(--card);border:1px solid var(--line);overflow:hidden}
+.hsBuyCaption{padding:12px 12px 9px;font-weight:850;font-size:13px}
+.hsBuyCaption .i{width:17px;height:17px}
+.hsBuyCols{display:grid;grid-template-columns:27% 13% 14% minmax(0,1fr) 15px;align-items:center;width:100%;text-align:center;padding:7px 10px;font-size:11px;font-weight:700;color:var(--mut);background:var(--bg)}
+.hsBuyCols>:first-child{text-align:start}
+.hsBuyCols>:nth-child(4){text-align:end;padding-inline-end:4px}
+button.hsBuyCols{font:inherit;font-weight:750;font-size:13px;min-height:54px;background:none;color:var(--ink);border:0;border-top:1px solid var(--line);cursor:pointer}
+.hsBuyCols b{color:var(--blu);font-weight:850;font-size:15px}
+.hsBuyCols small{display:block;color:var(--mut);font-weight:600;font-size:10px;line-height:1.55}
+.hsBuyCols strong{font-size:clamp(12px,3.55vw,15px);font-weight:850;overflow-wrap:anywhere}
+.hsBuyCols .i,.hsBuyList button>.i{width:15px;height:15px;color:var(--mut);transform:rotate(180deg)}
+.hsBuyCols:active,.hsBuyList button:active{background:var(--blu2)}
+.hsBuySchedule>small{font-size:11px;font-weight:650;color:var(--mut);background:var(--blu2);padding:8px 10px}
+.hsBuySchedule>small .i,.hsBuyTiming .i,.hsBuyList small .i{width:15px;height:15px;flex-shrink:0}
+.hsBuyPeople .rqpeople{margin:3px 1px 0}
+.hsBuyPeople .hfusers{padding-top:7px}
+.hsBuyTiming{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;color:var(--mut);font-size:11px;font-weight:650;margin-bottom:9px}
+.hsBuyList button{width:100%;font:inherit;display:grid;grid-template-columns:minmax(0,1fr) auto 16px;text-align:start;padding:12px 4px;gap:6px;align-items:center;border:0;border-top:1px solid var(--line);background:none;color:var(--ink);font-size:13px;cursor:pointer}
+.hsBuyList button span{min-width:0;overflow-wrap:anywhere}
+.hsBuyList button span:nth-child(2){text-align:end;color:var(--blu)}
+.hsBuyList button small{display:block;font-weight:650;color:var(--mut);font-size:11.5px}
+.hsBuyList button>small{display:flex;grid-column:1/-1;flex-wrap:wrap}
+.hsBuyList button>.i{grid-column:3;grid-row:1}
+@media (prefers-reduced-motion:no-preference){
+ .hsBuyHead .hsPaySwitch button:active,.hsBuyHead .hsPayDate button:active{transform:none;opacity:.82}
+ .hsBuyCols,.hsBuyList button{transition:background .15s ease}
+}
