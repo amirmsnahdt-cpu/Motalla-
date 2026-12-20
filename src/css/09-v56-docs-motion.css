@@ -9291,11 +9291,8 @@ html[data-theme=dark] .sqhero{background:linear-gradient(125deg,#1d47a9,#112d6b)
  @keyframes gaCheck{from{transform:scale(.65)}70%{transform:scale(1.13)}}
 }
 
-/* v133.1 خواسته صاحب اپ، حساب‌های منتخب و خطای درون فرم واریز */
+/* v133.1 خواسته صاحب اپ، حساب‌های منتخب */
 .gaWrap .gaMore{display:flex;align-items:center;justify-content:center;gap:6px;min-height:46px;width:100%;color:var(--blu);font-weight:800}
-.wdf6 .wdNidReq>label::after{content:"الزامی";margin-inline-start:6px;padding:1px 6px;border-radius:8px;font-size:11px;color:var(--red);background:color-mix(in srgb,var(--red) 9%,transparent)}
-.wdf6 .f6r.wdNidBad{border-radius:12px;background:color-mix(in srgb,var(--red) 5%,transparent);box-shadow:inset 0 0 0 1.5px var(--red)}
-.wdf6 .f6r.wdNidBad .eh{color:var(--red);white-space:normal;height:auto;line-height:1.75;font-weight:800}
 
 /* v133.6 خواسته صاحب اپ، گزینهٔ دریافت سریع بدون عکس در ابتدای پشتیبان‌ها */
 .bk9f.bkFast{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 14px}
@@ -9842,3 +9839,15 @@ button.hsBuyCols{font:inherit;font-weight:750;font-size:13px;min-height:54px;bac
  .hsBuyHead .hsPaySwitch button:active,.hsBuyHead .hsPayDate button:active{transform:none;opacity:.82}
  .hsBuyCols,.hsBuyList button{transition:background .15s ease}
 }
+
+/* v136.6 خواسته صاحب اپ، فقط کد ملی در «واریز به مشتری». قاب روی ورودی است تا با خط بین ردیف‌ها تداخل نکند. */
+.wdf6 label[for="wdM"]{display:flex;align-items:center;gap:8px;min-height:22px;margin-bottom:8px;color:var(--ink);font-size:12px}
+.wdf6 .wdNidReq>label::after{content:"الزامی";padding:1px 7px;border-radius:8px;font-size:11px;color:var(--red);background:color-mix(in srgb,var(--red) 9%,transparent)}
+.wdf6 label[for="wdM"]+.f6i{margin-bottom:5px;border-radius:18px;background:var(--card);box-shadow:var(--bfr)}
+.wdf6 label[for="wdM"]+.f6i:focus-within{box-shadow:var(--bfr2)}
+.wdf6 .f6r.wdNidBad{background:transparent}
+#sheet .wdf6 .wdNidBad>.f6i{background:color-mix(in srgb,var(--red) 4%,var(--card));box-shadow:inset 0 0 0 1.5px var(--red)}
+#sheet .wdf6 #wdM{min-height:44px!important;padding:6px 12px!important;text-align:center;letter-spacing:.14em;font-variant-numeric:tabular-nums}
+#sheet .wdf6 #wdM:placeholder-shown{direction:rtl}
+#sheet .wdf6 #wdM::placeholder{font-size:14px;letter-spacing:normal;opacity:1}
+.wdf6 #wdMv{white-space:normal;height:auto;line-height:1.75;font-weight:700}
