@@ -7,13 +7,29 @@
    طلا وارد مغازه نمی‌شود: موجودی کالا، تکه‌های کالا و گزارش‌های کالا آن را حساب نمی‌کنند (x.hv)؛ اجرت و سود ندارد؛ عکس اجباری ندارد.
    ویرایش و حذف از سند اصلی؛ «حذف از هر دو طرف» از هر دو سند. */
 const ghvCu=x=>x&&x.cuId!=null&&x.cuId!==''?custs.find(z=>String(z.id)===String(x.cuId)&&!z.del):null;
-/* فهرست طرف حواله: اول کسانی که این حواله حسابشان را صاف‌تر می‌کند (به آن‌ها طلا بدهکاریم / از آن‌ها طلا طلبکاریم)، با مانده طلای هر حساب */
-function ghvOpts(q,x){const IN=x.t==='in',dOk=pDig(q),nq=nzName(toEn(q||'')),c0=String(sv&&sv.cuId);
-  const L=CU().filter(c=>String(c.id)!==c0&&c.grp!=='بانک'&&(typeof cuSeen!=='function'||cuSeen(c))&&(!nq||cuHit(c,nq,dOk))).map(c=>[c,Math.round((cuBal(c).G||0)*1000)/1000]);
-  const fit=z=>IN?z[1]>0:z[1]<0,P=L.filter(fit).sort((a,b)=>IN?b[1]-a[1]:a[1]-b[1]),O=L.filter(z=>!fit(z)).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1]));
-  return [...P,...O].slice(0,nq?30:40).map(([c,g])=>({v:c.id,t:cuName(c),sub:[c.grp||'',c.phone?toFa(c.phone):''].filter(Boolean).join('، ')||'حساب مشتری',ico:'user',...balPv(c,'g')}))}
-function ghvSteps(x){return [stS('cuId',x.t==='in'?'حواله به':'حواله از','','pick',()=>x.cuId,v=>{x.cuId=v;const c=CU().find(z=>String(z.id)===String(v));x.cuName=c?cuName(c):''},
-    {search:1,ph:x.t==='in'?'طلا به حساب چه کسی؟ نام، شماره…':'طلا از حساب چه کسی؟ نام، شماره…',opts:q=>ghvOpts(q,x),lab0:v=>((CU().find(c=>String(c.id)===String(v))||{}).name),add:{t:'مشتری',form:1}}),
+// v135.7 خواسته صاحب اپ، در پرداخت فقط از طلب طلا و در دریافت فقط به حسابی که طلا بدهکاریم
+function ghvOpts(q,x){
+  const incoming=x.t==='in',digits=pDig(q),name=nzName(toEn(q||'')),delta=new Map();
+  // سند قبلی و ردیف در حال ویرایش دوبار شمرده نشوند.
+  const prev=sv.edit&&svCu()?.txs?.find(t=>String(t.id)===String(sv.edit.tx)&&!t.del);
+  const add=(id,v)=>delta.set(String(id),(delta.get(String(id))||0)+v);
+  for(const z of prev?.xr||[])if(z?.hv&&!z.hm&&z.xfId!=null)add(z.cuId,+z.e||0);
+  (sv.xr||[]).forEach((z,i)=>{
+    if(z?.hv&&!z.hm&&z!==x&&String(x.i)!==String(i))add(z.cuId,-xrCalc(z,sv.rate).e)
+  });
+  return CU().filter(c=>String(c.id)!==String(sv.cuId)&&c.grp!=='بانک'&&cuSeen(c)&&(!name||cuHit(c,name,digits)))
+    .map(c=>[c,Math.round((cuBal(c).G+(delta.get(String(c.id))||0))*1000)/1000])
+    .filter(([,g])=>incoming?g>0:g<0)
+    .sort((a,b)=>Math.abs(b[1])-Math.abs(a[1]))
+    .map(([c,g])=>({v:c.id,t:cuName(c),sub:[c.grp||'',c.phone?toFa(c.phone):''].filter(Boolean).join('، ')||'حساب مشتری',ico:'user',...balPv(c,'g',g)}))
+}
+function ghvSteps(x){return [stS('cuId',x.t==='in'?'حواله به':'حواله از','','pick',()=>x.cuId,v=>{
+    const row=ghvOpts('',x).find(o=>String(o.v)===String(v));
+    if(!row){toast('مانده یا دسترسی حساب تغییر کرده است. دوباره انتخاب کنید',true);return false}
+    x.cuId=row.v;x.cuName=row.t
+  },{search:1,ph:x.t==='in'?'به چه کسی طلا بدهکاریم؟':'از چه کسی طلا طلبکاریم؟',opts:q=>ghvOpts(q,x),
+    empty:x.t==='in'?'حسابی که به آن طلا بدهکاریم پیدا نشد':'حسابی که از آن طلا طلبکاریم پیدا نشد',
+    lab0:v=>((CU().find(c=>String(c.id)===String(v))||{}).name)}),
   stS('w','وزن','گرم','dec',()=>x.w,v=>x.w=v,{pzc:1}),stDsS(x),stS('ay','عیار','','int',()=>x.ay??750,stAyX(x))]}
 /* سند طرف مقابل در حساب دیگر (از svCommit بعد از حواله‌های تومانی) */
 function ghvMirror(c,t,x,no,now){const Y=custs.find(z=>String(z.id)===String(x.cuId));if(!Y||Y===c||Y.del)return null;

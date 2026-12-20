@@ -30,7 +30,10 @@ function saleStockList(){
 function docStock(k,delta){
   return saleRemaining({...gdStockAll().get(k),k,isX:!!GPU(k)},delta)
 }
-// v135.3 خواسته صاحب اپ، اطلاعات فقط داخل فهرست همان کالا است
+// v135.7 خواسته صاحب اپ، فقط فروش و پرداخت کالا فهرست موجودی دارند
+const docShowsStock=d=>d==='sell'||d==='out';
+// کلید ورودی نسخه‌های قبلی برای باز کردن پیش‌نویس در پلهٔ درست هم لازم است
+const docListAvailable=(a,k)=>!!k&&!a.ab&&!a.pk&&!dkBk()&&!dkIO()&&!gdC().ghide?.includes(k);
 function docListKey(a){
   const x=a.x;
   if(!x||x.hv||x.ga||x.cat==='مانده قبلی'||x.cat==='مرجوعی'||x.pul&&x.a==='gold'||abOutX(x))return '';
@@ -38,7 +41,7 @@ function docListKey(a){
 }
 function docStockBar(a){
   const x=a.x;
-  if(a.p||a.pv||x&&(x.ga||x.hv||x.cat==='مانده قبلی'||x.pul&&x.a==='gold'))return '';
+  if(a.p||a.pv||x&&(!docShowsStock(x.t)||x.ga||x.hv||x.cat==='مانده قبلی'||x.pul&&x.a==='gold'))return '';
   const k=x?x.a==='gold'?gtGK(x):x.a:a.ab&&a.sh===1?STK_SH:a.k;
   if(!k)return '';
   const r=docStock(k,saleStockDelta()),o=x?{...x,n:xrCalc(x,sv.rate).n}:a;
@@ -91,9 +94,10 @@ function saleLotError(a){
   return ''
 }
 function saleLotStep(a){
+  if(a.x&&!docShowsStock(a.x.t))return [];
   const o=a.x||a,sale=saleStockKey(a),k=sale||docListKey(a);
-  if(!k||a.ab||a.pk||dkBk()||dkIO()||gdC().ghide?.includes(k))return [];
-  // در خرید و دریافت، لمس ورودی انبار هیچ‌کدام از اعداد سند را پر نمی‌کند.
+  if(!docListAvailable(a,k))return [];
+  // در پرداخت، لمس ورودی انبار هیچ‌کدام از اعداد سند را پر نمی‌کند.
   const readOnly=!sale;
   const unit=GPU(k)?XA[k]?.u||'عدد':'گرم',fmtV=GPU(k)?qFmt:wFmt;
   const pick=v=>{

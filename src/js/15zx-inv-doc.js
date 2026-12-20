@@ -22,6 +22,8 @@ const INVD={pickMsg:'',paper:'b14',bg:'c',ink:'c',frame:'g',copy:0,
   cw:'a',cay:'a',cw7:'n',clab:'n',cang:'n',crt:'a',cgv:'n',caj:'a',cpp:'a',cppT:'a',ctx:'a',
   aj:'p',pp:'p',rt:'m',qlRate:1,buyRate:1,
   // v135.5 خواسته صاحب اپ، نمایش ردیف خرید در حالت خودکار از تنظیمات فاکتور می‌آید
+  // v135.7 خواسته صاحب اپ، نمایش اطلاعات فروش برای همکاران مستقل از خرید
+  sellWeight:1,sellRaw:1,sellFees:1,sellFinal:1,
   rowCost750:0,rowWeight:'a',rowFinal:'a',rowRaw:'a',labPhone:1,buyPricing:null,
   rh:5.5,fs:0,cap:'a',sum:1,ex:1,py:1,tn:1,fill:'b',
   acc:1,ap:1,ad:1,ag:'y',ax:'a',an:1,lg:1,wr:'w',wds:1,/* v125.5 شبای مقصد در خط واریزی */wdi:1,wdt:'',/* v117.8 ساعت تماس و متن جمله پیگیری (خالی = متن همیشگی) */wdh:'',wdx:'',/* v112.4 عکس طلاهای خریداری‌شده/دریافتی از مشتری زیر فاکتور */bph:1,
@@ -396,7 +398,8 @@ function invDoc(c,t,o){o=o||{};const PF=o.prof||invProf(t),S=o.S?invClean({...IN
     !PHN?'':`<div class="phs"><div class="pht0">${phTtl(PHL)}</div><table class="pht" style="width:${(PHC.length+(PHN>6?1:0))*29}mm"><tr>${PHC.map(r=>`<td><div class="im" style="background-image:url(${r.im})"></div><div class="cp"><b>${r.w}</b> ${r.n}</div></td>`).join('')}${PHN>6?`<td class="mo"><div class="im"></div><div class="cp"><b>${toFa(PHN-5)}</b> عکس دیگر</div></td>`:''}</tr></table></div>`;let PHS=PHS0;
   const LGD=!LGH?'':!KD.some(K=>RJ.some(j=>K.v[j]))?'<div class="lgd"></div>':`<div class="lgd"><em class="vd">${WR[1]}</em> یعنی مشتری به مطلا بدهکار است<s>·</s><em class="vc">${WR[2]}</em> یعنی ${S.wr==='c'?'مشتری از مطلا طلبکار است':'مطلا به مشتری بدهکار است'}</div>`;
   /* ---- اندازه تکه‌های برگه: سربرگ کوتاه‌تر وقتی نه لوگو هست نه خوشنویسی؛ پانویس به اندازه چیزهایی که روشن است؛ هر چه آزاد شود به قاب ردیف‌ها می‌رسد ---- */
-  const shop=(cfgRec()||{}).shop||{},shopL=[[shop.nm],[shop.ad],[shop.tel&&telL(shop.tel).join('، '),2],[shop.ig,1]].map(([v,l])=>[clean(v||''),l]).filter(x=>x[0]).map(([v,l])=>l===2?telH(v):l?'<bdi dir="ltr">'+esc(v)+'</bdi>':esc(v)).join('<s>·</s>');
+  // v135.7 خواسته صاحب اپ، مشخصات ذخیره‌نشده فقط به پیش‌نمایش پاس داده می‌شود
+  const shop=o.shop||(cfgRec()||{}).shop||{},shopL=[[shop.nm],[shop.ad],[shop.tel&&telL(shop.tel).join('، '),2],[shop.ig,1]].map(([v,l])=>[clean(v||''),l]).filter(x=>x[0]).map(([v,l])=>l===2?telH(v):l?'<bdi dir="ltr">'+esc(v)+'</bdi>':esc(v)).join('<s>·</s>');
   const calOK=S.cal&&TTL.length>0&&TTL.every(w=>INVCAL[w]),HDH=S.lp!=='n'||calOK?17:13.4,FTH=S.th?10.4:S.sgc||S.sgs||S.shp?5.6:0,NL=S.note?(tw(S.note)*.74>176?2:1):0,NTH=NL?NL*3.4+.8:0,/* v97.5: کاغذ ۲۱×۱۴ سانت (دسته‌فاکتور) — همان برگه، ۸ میلی‌متر کوتاه‌تر؛ فقط جای ردیف‌ها کم می‌شود */XH=S.paper==='b14'?8:0,ZN=+(117.2-XH-HDH-(FTH?1.2+FTH:0)-NTH).toFixed(2);
   /* ---- چیدن برگه‌ها: نوار و اولین ردیفش از هم جدا نمی‌شوند؛ ردیف آخر باید با «حساب مشتری» در یک برگه جا شود ---- */
   const LNS=[];let rn=0;GM.forEach(([k,cap])=>{GR[k].forEach((r,i)=>LNS.push({r,i:caps?i:rn++,gi:i,cap:caps?cap:'',pre:!caps&&GM.length>1&&r.py?r.py+' · ':''}));if(S.sum&&'sbiouv'.includes(k)&&(GR[k].filter(y=>y.av).length>1||('uv'.includes(k)&&GR[k].filter(y=>y.g7).length>1)))LNS.push({smk:k,lab:{s:'فروش',b:bW,i:'دریافت',o:'پرداخت',u:'تحویل '+kdL('u'),v:'دریافت '+kdL('v')}[k],cap:caps?cap:''})});

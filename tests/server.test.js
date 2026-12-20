@@ -1611,6 +1611,40 @@ test('اعلان گوشی، مجوز، فیلتر، حریم خصوصی، خرو
   await waitFor(6);
 });
 
+// v135.7 خواسته صاحب اپ، اعلان در پوستهٔ اندروید با دسترسی محدود به همان دستگاه
+test('اعلان اندروید، محدودیت دستگاه و رویداد و قطع اشتراک',async()=>{
+  const send=(path,body,token)=>api('/api/'+path,{method:'POST',token,body});
+  const phone=(await send('login',{username:'boss',password:'secret123'})).j.token;
+  const prefs={groups:['account'],ops:['add'],by:false,own:true};
+  const action=(action,token=phone)=>send('push',{action,prefs},token);
+  const poll=(key,ack=0)=>send('push/android',{ack},key);
+  assert.equal((await action('native',staff)).status,403);
+  const key=(await action('native')).j.deviceKey;
+  assert.match(key,/^[0-9a-f]{64}$/);
+  assert.equal((await api('/api/me',{token:key})).status,401);
+  assert.equal((await poll(phone)).status,401);
+  assert.equal((await api('/api/push',{token:phone})).j.native,true);
+  assert.equal((await action('test')).j.native,true);
+  await action('away');
+  const customer={id:'native-demo',name:'نام محرمانه',txs:[]};
+  const change=(data,base)=>send('sync',{changes:[{id:customer.id,coll:'custs',data,base}]},admin);
+  await change(customer);
+  await change({...customer,name:'نام دوم'},customer);
+  const {messages}= (await poll(key)).j;
+  assert.equal(messages.length,1);
+  assert.equal(messages[0].body,'ثبت حساب');
+  assert.equal(messages[0].by,'');
+  assert.doesNotMatch(JSON.stringify(messages),/محرمانه/);
+  assert.deepEqual((await poll(key)).j.messages,messages);
+  assert.deepEqual((await poll(key,messages[0].id)).j.messages,[]);
+  await action('off');
+  assert.equal((await poll(key)).status,401);
+  const renewed=(await action('native')).j.deviceKey;
+  assert.notEqual(key,renewed);
+  await send('logout',{},phone);
+  assert.equal((await poll(renewed)).status,401);
+});
+
 // v135.1 خواسته صاحب اپ، دو نسخهٔ رقیب یک فاکتور نباید هر دو در مانده اثر بگذارند.
 test('تداخل ردیف‌های سند، ارسال مجدد و حفظ سند مستقل در همان حساب', async () => {
   const cust=(id,txs)=>({coll:'custs',id,data:{id,name:'آزمایش',grp:'مشتری',txs}});

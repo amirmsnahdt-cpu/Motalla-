@@ -49,6 +49,7 @@ import javax.crypto.spec.GCMParameterSpec;
 
 /** پوسته اندروید مطلا: برنامه وب را از سرور باز می‌کند و ذخیره فایل، چاپ و انتخاب عکس را فراهم می‌کند. */
 public class MainActivity extends Activity {
+    private static final int ALERTS_REQ = 1004;
     private static final int FILE_REQ = 1001;
     private static final int GEO_REQ = 1002;
     private static final int LOC_REQ = 1003;
@@ -225,6 +226,10 @@ public class MainActivity extends Activity {
     @Override
     public void onRequestPermissionsResult(int req, String[] perms, int[] res) {
         super.onRequestPermissionsResult(req, perms, res);
+        if (req == ALERTS_REQ) {
+            if (web != null) web.evaluateJavascript("window.__pnAllowed&&window.__pnAllowed()", null);
+            return;
+        }
         if (req == GEO_REQ && geoCb != null) {
             geoCb.invoke(geoOrigin, geoGranted(), false);
             geoCb = null;
@@ -613,6 +618,46 @@ public class MainActivity extends Activity {
 
     /** پل جاوااسکریپت ← اندروید */
     private class Bridge {
+        // v135.7 خواسته صاحب اپ، درخواست اجازه و مدیریت اعلان در همین برنامه
+        @JavascriptInterface
+        public boolean alertsAllowed() { return PhoneAlerts.allowed(MainActivity.this); }
+
+        @JavascriptInterface
+        public boolean alertsEnabled() { return PhoneAlerts.enabled(MainActivity.this); }
+
+        @JavascriptInterface
+        public boolean alertsSet(String key) { return PhoneAlerts.set(MainActivity.this, key); }
+
+        @JavascriptInterface
+        public boolean alertsTest() { return PhoneAlerts.show(MainActivity.this, "اعلان آزمایشی مطلا", true); }
+
+        @JavascriptInterface
+        public void alertsAsk() {
+            ui.post(() -> {
+                if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)
+                        != PackageManager.PERMISSION_GRANTED) {
+                    requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, ALERTS_REQ);
+                } else if (web != null) web.evaluateJavascript("window.__pnAllowed&&window.__pnAllowed()", null);
+            });
+        }
+
+        @JavascriptInterface
+        public void alertsSettings() {
+            ui.post(() -> {
+                try {
+                    if (Build.VERSION.SDK_INT >= 26) {
+                        startActivity(new Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                            .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, getPackageName()));
+                    } else {
+                        startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                            Uri.parse("package:" + getPackageName())));
+                    }
+                } catch (RuntimeException ignored) {
+                    Toast.makeText(MainActivity.this, "دسترسی اعلان مطلا را در تنظیمات گوشی روشن کنید.", Toast.LENGTH_LONG).show();
+                }
+            });
+        }
+
         /** رسیدهای رسیده از «اشتراک‌گذاری» برنامه‌های دیگر (JSON آرایه data URL)؛ با هر بار گرفتن خالی می‌شود */
         @JavascriptInterface
         public String takeShared() {

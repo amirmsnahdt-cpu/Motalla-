@@ -1,6 +1,10 @@
 'use strict';
 // v133.9 خواسته صاحب اپ، تنظیم اعلان خارج از برنامه به تفکیک دستگاه مدیر کل.
 const web = require('./web-push');
+const crypto = require('node:crypto');
+// v135.7 خواسته صاحب اپ، اندروید فقط اعلان‌های همین نشست را با شناسهٔ مستقل می‌گیرد.
+const nativeEndpoint=key=>'android:'+crypto.createHash('sha256').update(key).digest('hex');
+const isNative=row=>!!row?.endpoint.startsWith('android:');
 const names = {doc:'سند', account:'حساب', dep:'واریزی یا تسویه', bank:'حساب یا لیست بانکی',
   stock:'تغییر موجودی', photo:'پیوست', att:'رکورد حضور و غیاب', chat:'پیام',
   user:'کاربر یا دسترسی', other:'تغییر دیگر'};
@@ -67,12 +71,16 @@ module.exports=function pushService({db,send,bad,readBody}) {
   const list=db.prepare(valid), get=db.prepare(valid+' AND p.sid=?');
   const remove=db.prepare('DELETE FROM push_devices WHERE sid=? AND endpoint=?');
   const insert=db.prepare('INSERT INTO push_queue(sid,body,expires,due,waiting) VALUES(?,?,?,?,?)');
-  const due=db.prepare('SELECT * FROM push_queue WHERE due<=? ORDER BY due,id LIMIT 10');
+  const webQueue="FROM push_queue WHERE sid NOT IN (SELECT sid FROM push_devices WHERE endpoint LIKE 'android:%')";
+  const due=db.prepare('SELECT * '+webQueue+' AND due<=? ORDER BY due,id LIMIT 10');
+  const nativeDevice=db.prepare(valid+' AND p.endpoint=?');
+  const trim=db.prepare('DELETE FROM push_queue WHERE sid=? AND (expires<=? OR id<=? OR id IN (SELECT id FROM push_queue WHERE sid=? ORDER BY id DESC LIMIT -1 OFFSET 100))');
+  const pending=db.prepare('SELECT id,body,due FROM push_queue WHERE sid=? ORDER BY id');
   const drop=db.prepare('DELETE FROM push_queue WHERE id=?');
   const clear=db.prepare('DELETE FROM push_queue WHERE sid=? AND waiting=1');
   const release=db.prepare('UPDATE push_queue SET due=?,waiting=0 WHERE sid=? AND waiting=1');
   const again=db.prepare('UPDATE push_queue SET due=?,tries=tries+1,waiting=0 WHERE id=?');
-  const next=db.prepare('SELECT min(due) AS time FROM push_queue');
+  const next=db.prepare('SELECT min(due) AS time '+webQueue);
   const later=()=>new Date().toISOString();
   const active=sid=>get.get(later(),sid);
   let timer,busy=false;
@@ -125,7 +133,9 @@ module.exports=function pushService({db,send,bad,readBody}) {
         const body=labels.slice(0,4).join('، ')+(labels.length>4?' و موارد دیگر':'');
         const by=p.by?String(actor.name||'').slice(0,50):'';
         const wait=live.has(row.sid);
-        insert.run(row.sid,JSON.stringify({body,by,at}),at+1800000,at+(wait?7500:0),+wait);
+        const android=isNative(row);
+        insert.run(row.sid,JSON.stringify({body,by,at}),at+(android?86400000:1800000),at+(wait?7500:0),+wait);
+        if(android)trim.run(row.sid,at,0,row.sid);
       }
       schedule();
     } catch { console.warn('ثبت اعلان ممکن نشد'); }
@@ -136,12 +146,29 @@ module.exports=function pushService({db,send,bad,readBody}) {
     publish(actor,types);
   }
   const one=(actor,event,members)=>publish(actor,new Map([[event,1]]),members);
+  // رسید پس از نمایش توسط خود برنامهٔ اندروید فرستاده می‌شود. کلید دستگاه مجوز حساب نیست.
+  async function poll(req,res) {
+    if(req.method!=='POST')return bad(res,405,'روش نامعتبر');
+    const key=/^Bearer ([a-f0-9]{64})$/.exec(req.headers.authorization||'')?.[1];
+    if(!key)return bad(res,401,'اشتراک نامعتبر');
+    const b=await readBody(req,256);
+    const device=nativeDevice.get(later(),nativeEndpoint(key));
+    if(!device)return bad(res,401,'اشتراک نامعتبر');
+    const {sid}=device, at=Date.now(), ack=Number.isSafeInteger(b?.ack)&&b.ack>0?b.ack:0;
+    trim.run(sid,at,ack,sid);
+    const messages=[];
+    for(const row of pending.all(sid)){
+      if(row.due>at)break;
+      messages.push({id:row.id,...JSON.parse(row.body)});
+    }
+    return send(res,200,{messages});
+  }
   async function handle(req,res,a) {
     const sid=a.tokenHash;
     if (a.user.role!=='admin'||a.user.s_pv) return bad(res,403,'تنظیم اعلان فقط برای مدیر کل در برنامهٔ اصلی فعال است');
     if (req.method==='GET') {
       const row=active(sid);
-      return send(res,200,{publicKey:identity().publicKey, device:row?JSON.parse(row.keys).p256dh:null, prefs:row?JSON.parse(row.prefs):null});
+      return send(res,200,{publicKey:identity().publicKey, native:isNative(row), device:row?JSON.parse(row.keys).p256dh:null, prefs:row?JSON.parse(row.prefs):null});
     }
     if (req.method!=='POST') return bad(res,405,'روش نامعتبر');
     const b=await readBody(req,8192);
@@ -158,6 +185,7 @@ module.exports=function pushService({db,send,bad,readBody}) {
       if (t-(testing.get(sid)||0)<5000) return bad(res,429,'چند ثانیه صبر کنید');
       for (const [k,v] of testing) if (t-v>=5000) testing.delete(k);
       testing.set(sid,t);
+      if(isNative(row))return send(res,200,{ok:true,native:true});
       const status=await deliver(row,{test:true,body:'اعلان آزمایشی مطلا',at:t});
       if (status===410||status===404) { remove.run(sid,row.endpoint);return bad(res,410,'اشتراک منقضی شده، دوباره فعال کنید'); }
       if (status<200||status>299) return bad(res,502,'سرویس اعلان در دسترس نیست. دوباره امتحان کنید');
@@ -165,6 +193,13 @@ module.exports=function pushService({db,send,bad,readBody}) {
     }
     const p=parsePrefs(b?.prefs);
     if (!p) return bad(res,400,'حداقل یک بخش و یک نوع تغییر را انتخاب کنید');
+    if (b.action==='native') {
+      const deviceKey=crypto.randomBytes(32).toString('hex');
+      db.prepare('INSERT OR REPLACE INTO push_devices(sid,endpoint,keys,prefs) VALUES(?,?,?,?)')
+        .run(sid,nativeEndpoint(deviceKey),'{}',JSON.stringify(p));
+      presence(sid,true);
+      return send(res,200,{prefs:p,deviceKey});
+    }
     if (b.action==='on') {
       const sub=web.subscription(b.sub);
       if (!sub) return bad(res,400,'اشتراک مرورگر معتبر نیست');
@@ -178,5 +213,5 @@ module.exports=function pushService({db,send,bad,readBody}) {
     } else return bad(res,400,'عملیات نامعتبر');
     return send(res,200,{prefs:p});
   }
-  return {handle,sync,one,changed,presence};
+  return {handle,poll,sync,one,changed,presence};
 };

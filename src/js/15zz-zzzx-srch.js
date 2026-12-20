@@ -66,9 +66,10 @@ function srTopHTML(Q,ORD){if(!Q)return '';const FX={};ORD.forEach(d=>{if(d!=='re
   for(const k of goodsList()){if(['آبشده','سکه','سکه پارسیان','متفرقه'].includes(k)||!srHit(k,Q))continue;const J=srJobs('k:'+k,ORD,FX);if(J.length)A.push({t:k,ico:'ring',J,r:srRank(k,Q),u:(svUsed[k]||0),k})}
   A.sort((a,b)=>a.r-b.r||b.u-a.u);const N=A.slice(0,14);
   // v135.2 خواسته صاحب اپ، جستجوی مستقیم سکه و ارز هم مانده هر نوع را نشان می‌دهد
-  const delta=saleStockDelta(),stock=o=>{
+  // v135.7 خواسته صاحب اپ، مانده فقط برای نتایج دارای فروش یا پرداخت
+  const delta=ORD.some(docShowsStock)?saleStockDelta():null,stock=o=>{
     const k=o.k||gdKeyOf(o.id);
-    return k?'موجودی '+gdStkTx(k,docStock(k,delta)):esc(o.J.map(j=>srJT(j[0])).join('، '))
+    return k&&o.J.some(([d])=>docShowsStock(d))?'موجودی '+gdStkTx(k,docStock(k,delta)):esc(o.J.map(j=>srJT(j[0])).join('، '))
   };
   let h='';if(N.length)h+=srSh('کالا و ردیف',A.length,'coin')+N.map(o=>srRow({th:srHl(o.t,Q),sub:stock(o),ico:o.ico,k:o.k},o.J)).join('');
   const D=srDs(Q,gid=>srJobs(gid,ORD,FX).length>0).slice(0,10);

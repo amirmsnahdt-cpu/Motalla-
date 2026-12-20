@@ -177,8 +177,8 @@ function stSteps(){const a=sv.qa,K=stKind();
        اگر صفر بود مانده همان مشتری انتخاب‌شده؛ عدد دلخواه که زده شود همان کسر می‌شود */
     if((p.m==='cust'||p.m==='dep')&&p.dir==='in'&&!dkBk())R.push(stS('cuId','حواله به','','pick',()=>p.m==='dep'?'d'+p.entId:p.cuId,v=>peerInSet(p,v),{search:1,opts:q=>peerInOpts(q,p.i),lab0:v=>String(v||'')[0]==='d'?(p.entName||depName(p)):((CU().find(c=>String(c.id)===String(v))||{}).name),add:{t:'مشتری',form:1}}));
     else if(p.m==='cust')R.push(stS('cuId',dkBk()?'حساب':'حواله از','','pick',()=>p.cuId,v=>{const c=CU().find(z=>String(z.id)===String(v)&&cuSeen(z)&&String(z.id)!==String(sv.cuId));
-      if(!c){toast('این حساب در دسترس نیست. طرف حواله را دوباره انتخاب کنید',true);return false}
-      p.cuId=c.id;p.cuName=cuName(c);p.amount=pyLeft(p);if(!dkBk()){if(p.dir==='in')pyCuCap(p);else if(!+p.amount)p.amount=Math.abs(cuBal(c).R)||0}},{search:1,opts:q=>{const dOk=pDig(q),nq=nzName(toEn(q||''));/* v71.2: حواله از مشتری دیگر — اول کسانی که از آنها طلبکاریم (بیشترین طلب بالا) */const L=CU().filter(c=>String(c.id)!==String(sv.cuId)&&cuSeen(c)&&(!nq||cuHit(c,nq,dOk))).map(c=>[c,cuBal(c).R]),D=L.filter(z=>z[1]<0).sort((a,b)=>a[1]-b[1]),O=L.filter(z=>z[1]>=0);return (dkBk()?[...D,...O].slice(0,nq?25:30):[...D,...O].slice(0,nq?30:40)).map(z=>z[0]).map(c=>{const r=cuBal(c).R;return {v:c.id,t:cuName(c),sub:[c.grp||'',c.phone?toFa(c.phone):''].filter(Boolean).join('، ')||'حساب مشتری',ico:c.grp==='بانک'?'bank':'user',...(c.grp==='بانک'?{amt:r?fmt(Math.abs(r)):'۰',lab:ourLab(r),cls:r<0?'d':r>0?'c':'z'}:balPv(c,'r'))}})},lab0:v=>((CU().find(c=>String(c.id)===String(v))||{}).name),add:{t:'مشتری',form:1}}));
+      if(!c||!dkBk()&&!peerCanPay(c,p.i)){toast('این حساب در دسترس نیست. طرف حواله را دوباره انتخاب کنید',true);return false}
+      p.cuId=c.id;p.cuName=cuName(c);p.amount=pyLeft(p);if(!dkBk()){const left=-peerCashBalance(c,p.i);p.amount=Math.min(p.amount||left,left)}},{search:1,opts:q=>{const dOk=pDig(q),nq=nzName(toEn(q||''));/* v135.7 خواسته صاحب اپ، مبدأ حوالهٔ پرداخت فقط از حساب‌های بدهکار به ما */const L=CU().filter(c=>String(c.id)!==String(sv.cuId)&&cuSeen(c)&&(!nq||cuHit(c,nq,dOk))).map(c=>[c,dkBk()?cuBal(c).R:peerCashBalance(c,p.i)]),D=L.filter(z=>z[1]<0).sort((a,b)=>a[1]-b[1]),O=L.filter(z=>z[1]>=0);return (dkBk()?[...D,...O].slice(0,nq?25:30):D.filter(([c])=>c.grp!=='بانک')).map(([c,r])=>{return {v:c.id,t:cuName(c),sub:[c.grp||'',c.phone?toFa(c.phone):''].filter(Boolean).join('، ')||'حساب مشتری',ico:c.grp==='بانک'?'bank':'user',...(c.grp==='بانک'?{amt:r?fmt(Math.abs(r)):'۰',lab:ourLab(r),cls:r<0?'d':r>0?'c':'z'}:balPv(c,'r',null,r))}})},lab0:v=>((CU().find(c=>String(c.id)===String(v))||{}).name),empty:'حسابی که از آن طلبکاریم پیدا نشد',add:dkBk()?{t:'مشتری',form:1}:null}));
     if(p.m==='nm')R.push(stS('cuName',p.dir==='out'?'حواله از':'حواله به','','text',()=>p.cuName,v=>p.cuName=v));
     R.push(stS('amount','مبلغ','تومان','num',()=>p.amount,v=>p.amount=v));
     if(p.m==='bkx'&&!(BKX[p.k]||[])[2])R.push(stS('why','شرح','','text',()=>p.why,v=>p.why=v,{opt:1,ph:p.k==='bpos'?'شرح (اختیاری): نام مشتری، شماره پایانه…':'شرح (اختیاری): شماره چک، پیگیری…'}));
@@ -220,18 +220,21 @@ function stAjCost(sum,w,cnt,ay,title){
   return `<div class="ajCost">${ic('tag')}${cell(title||(+ay&&+ay!==750?'تمام‌شده گرم ۷۵۰':'تمام‌شده هر گرم'),w)}${+cnt?cell('تمام‌شده هر عدد',cnt):''}</div>`
 }
 function stLive(){const a=sv.qa,K=stKind(),D=[];let am=0,finalCost='';stLive.bk='';
-  if(K==='it'||K==='ab'){const it=qaIt(a),c=sv.rate||+it.mz?itCalc(it,sv.rate,sv.tax):null;am=c&&c.tot||0;
-    if(it.w)D.push(wFmt(it.w)+' گرم'+(it.ay!=750?' (۷۵۰: '+wFmt(Math.round(it.w*it.ay/750*1000)/1000)+')':''));D.push(c&&c.fx?'<b class="own">مبلغ دستی</b>':stMzTx(a));
-    if(+it.ajUnit)D.push('اجرت '+ajExpr(it,it.ajT));
-    if(+it.ppUnit)D.push('سود '+ppExpr(it));
-    if(+it.cnt&&c&&it.w)finalCost=stAjCost(c.tot,costWeight750(it.w,it.ay),it.cnt,it.ay);
-    /* v115.3: بهای طلا، اجرت و سود هر کدام جدا (درصد و تومان جدا) */if(c&&c.gold&&K==='it'){const J=ajPT(it),f=v=>fmt(Math.round(v)),P=[];P.push(`<span class="stbg"><i>طلا</i>${f(c.gold)}</span>`);
+  // v135.7 خواسته صاحب اپ، تنظیمات فروش فقط روی اطلاعات نمایشی اثر دارند
+  if(K==='it'||K==='ab'){const S=invCfg(K==='ab'?'ab':'sale'),it=qaIt(a),c=sv.rate||+it.mz?itCalc(it,sv.rate,sv.tax):null;am=c&&c.tot||0;
+    if(it.w)D.push(wFmt(it.w)+' گرم'+(S.sellWeight&&it.ay!=750?' (۷۵۰: '+wFmt(Math.round(it.w*it.ay/750*1000)/1000)+')':''));D.push(c&&c.fx?'<b class="own">مبلغ دستی</b>':S.sellRaw?stMzTx(a):'');
+    if(S.sellFees&&+it.ajUnit)D.push('اجرت '+ajExpr(it,it.ajT));
+    if(S.sellFees&&+it.ppUnit)D.push('سود '+ppExpr(it));
+    if(S.sellFinal&&+it.cnt&&c&&it.w)finalCost=stAjCost(c.tot,costWeight750(it.w,it.ay),it.cnt,it.ay);
+    /* v115.3: بهای طلا، اجرت و سود هر کدام جدا (درصد و تومان جدا) */if(S.sellFees&&c&&c.gold&&K==='it'){const J=ajPT(it),f=v=>fmt(Math.round(v)),P=[];P.push(`<span class="stbg"><i>طلا</i>${f(c.gold)}</span>`);
       if(c.aj)P.push(`<span class="stbg aj"><i>${J.P?'اجرت '+toFa(String(Math.round(J.P*100)/100))+'٪'+(J.T?' + '+fmt(Math.round(J.T))+' ت':''):'اجرت تومانی'}</i>${f(c.aj)}</span>`);
       if(c.pr)P.push(`<span class="stbg pp"><i>${+it.pp?'سود '+toFa(String(Math.round(it.pp*100)/100))+'٪'+(+it.ppT?' + '+fmt(Math.round(+it.ppT))+' ت':''):'سود تومانی'}</i>${f(c.pr)}</span>`);
       if(c.tax)P.push(`<span class="stbg"><i>مالیات</i>${f(c.tax)}</span>`);stLive.bk=`<div class="stbk">${P.join('')}</div>`}}
   else if(K==='xr'){const x=a.x,C=xrCalc(x,sv.rate),g=x.a==='gold',m=x.t==='sell'||x.t==='buy';
+    const sell=g&&x.t==='sell'?invCfg(x.cat==='آبشده'?'ab':'sale'):null;
     const opts=g&&x.t==='buy'&&!x.pul?buyRowPrefs(x):null;
-    if(g&&m){am=C.amount||0;if(C.n)D.push((x.cat==='آبشده'?'وزن ترازو ':'')+wFmt(C.n)+' گرم'+(+x.am?' <b class="calc">حساب‌شده</b>':'')+(x.cat==='آبشده'&&!x.pul&&C.q&&x.sh!==1&&opts?.weight!==false?' · عیار '+toFa(String(+x.ay||750))+' · معادل ۷۵۰ <b>'+wFmt(C.q)+' گرم</b>':''));if(+x.rfP&&!C.fx)D.push('<b class="own">به قیمت فروش</b> هر گرم '+fmt(C.pg)+(x.rfI?' · '+esc(x.rfI):''));else if(C.fx&&x.t==='buy'&&x.cat==='متفرقه'&&C.n){D.push('<b class="own">مبلغ دستی</b>')}else if(C.fx){const B=stBuyF(x)!==1?' خرید':'';D.push('هر گرم'+B+' '+fmt(C.pg)+' (مظنه'+B+' '+fmt(Math.round(C.pg*MZK))+') <b class="own">مبلغ دستی</b>')}else{D.push(stMzTx(x,stBuyF(x)));if(+x.am&&C.prT)D.push('هر گرم با سود '+fmt(Math.round(C.pg*(1+x.pp/100))));if(C.prT)D.push('سود '+toFa(String(+x.pp))+'٪ <b>'+fmt(C.prT)+'</b> تومان');const ay=+x.ay||750;if(x.ayw&&opts?.weight&&C.q&&x.cat!=='آبشده')D.push('عیار روی وزن · وزن ۷۵۰ <b>'+wFmt(C.q)+'</b> × هر گرم <b>'+fmt(C.pg)+'</b>');else if(stBuyF(x)===1&&ay!==750&&!x.pul&&x.cat!=='آبشده'&&C.pg)D.push('عیار '+toFa(String(ay))+' · هر گرم این طلا <b>'+fmt(C.pg)+'</b>')}}
+    const raw=opts?opts.raw:!sell||sell.sellRaw;
+    if(g&&m){am=C.amount||0;if(C.n)D.push((x.cat==='آبشده'?'وزن ترازو ':'')+wFmt(C.n)+' گرم'+(+x.am?' <b class="calc">حساب‌شده</b>':'')+(x.cat==='آبشده'&&!x.pul&&C.q&&x.sh!==1&&(sell?sell.sellWeight:opts?.weight!==false)?' · عیار '+toFa(String(+x.ay||750))+' · معادل ۷۵۰ <b>'+wFmt(C.q)+' گرم</b>':''));if(+x.rfP&&!C.fx)D.push('<b class="own">به قیمت فروش</b> هر گرم '+fmt(C.pg)+(x.rfI?' · '+esc(x.rfI):''));else if(C.fx&&(!raw||x.t==='buy'&&x.cat==='متفرقه'&&C.n)){D.push('<b class="own">مبلغ دستی</b>')}else if(C.fx){const B=stBuyF(x)!==1?' خرید':'';D.push('هر گرم'+B+' '+fmt(C.pg)+' (مظنه'+B+' '+fmt(Math.round(C.pg*MZK))+') <b class="own">مبلغ دستی</b>')}else{if(raw)D.push(stMzTx(x,stBuyF(x)));if(raw&&+x.am&&C.prT)D.push('هر گرم با سود '+fmt(Math.round(C.pg*(1+x.pp/100))));if(C.prT&&(!sell||sell.sellFees))D.push('سود '+toFa(String(+x.pp))+'٪ <b>'+fmt(C.prT)+'</b> تومان');const ay=+x.ay||750;if(x.ayw&&opts?.weight&&C.q&&x.cat!=='آبشده')D.push('عیار روی وزن · وزن ۷۵۰ <b>'+wFmt(C.q)+'</b>'+(raw?' × هر گرم <b>'+fmt(C.pg)+'</b>':''));else if(raw&&stBuyF(x)===1&&ay!==750&&!x.pul&&x.cat!=='آبشده'&&C.pg)D.push('عیار '+toFa(String(ay))+' · هر گرم این طلا <b>'+fmt(C.pg)+'</b>')}}
     if(opts&&C.n){
       if(opts.weight&&(!x.ayw||C.fx)&&x.cat!=='آبشده')D.push('وزن ۷۵۰ <b>'+wFmt(costWeight750(C.n,x.ay))+' گرم</b>');
       // v135.6 خواسته صاحب اپ، فی نمایش‌داده‌شده با همان مبنای انتخابی فاکتور
@@ -255,7 +258,13 @@ function stLive(){const a=sv.qa,K=stKind(),D=[];let am=0,finalCost='';stLive.bk=
 function stHTML(){const a=sv.qa,S=stSteps(),n=S.length;
   // v135.3 خواسته صاحب اپ، با افزوده شدن فهرست، پلهٔ پیش‌نویس نسخهٔ قبل جابه‌جا نشود
   if(!a.stockStep&&S[0]?.k==='stockLot'&&!saleStockKey(a)&&a.st!=null){a.st++;if(a.stMax!=null)a.stMax++}
-  a.stockStep=1;
+  // v135.7 خواسته صاحب اپ، با حذف پلهٔ موجودی، پیش‌نویس ورودی روی همان فیلد بماند
+  if(a.stockStep===1&&a.x&&!docShowsStock(a.x.t)&&docListAvailable(a,docListKey(a))){
+    if(a.st!=null)a.st=Math.max(0,a.st-1);
+    if(a.stMax!=null)a.stMax=Math.max(0,a.stMax-1);
+    a.sq=''
+  }
+  a.stockStep=2;
   /* v125.9: فهرست آزمایشگاه‌ها پیش از رسیدن به پله‌اش آماده می‌شود */if(typeof asyWarm==='function'&&S.some(z=>z.asy))asyWarm();/* v125.0: پله اختیاریِ بی‌گزینه (skip0) اول باز نمی‌شود */if(a.st==null){a.st=S.findIndex(z=>!z.skip0);if(a.st<0)a.st=0}if(a.st>=n)a.st=0;if(a.stMax==null)a.stMax=a.st;const i=a.st,cur=S[i],T=stTag(),ed=a.i!=null||(a.x&&a.x.i!=null)||(a.p&&a.p.i!=null)||!!(a.pv&&a.pv.gid),last=i===n-1||!!(S[i+1]&&S[i+1].add0);
   const seg=S.map((s,k)=>{const v=stFmt(s,s.get()),reach=k<=Math.max(a.stMax,i)||ed;return `<button type="button" class="stp${s.kg?' kg-'+s.kg:''}${k===i?' on':''}${v&&k!==i?' dn':''}${reach?'':' fu'}" data-act="stGo" data-i="${k}"${reach?'':' disabled'}><small>${s.lab}</small><b${!v&&k!==i&&s.opt&&!s.nopt?' class="op"':String(v||'').length>8?' class="ln'+(s.type==='text'?' tx':'')+'"':''} style="--c:${Math.max(4,String(v||'').length)}">${v||(k===i?'…':s.opt&&!s.nopt?'اختیاری':'—')}</b></button>`}).join('');
   /* v119.6 (صاحب اپ: شبکه v119.1 جای زیاد می‌گیرد، «ردیف باشد»): پله‌ها یک ردیف کوچک‌اند که داخل خود قاب اسکرول می‌شود (`strw`)؛ پله فعلی همیشه در دید است (stStrip)
@@ -280,11 +289,12 @@ const pkAddRow=(t,q,act)=>`<button type="button" class="bzsr dkrw nw" data-act="
 /* v127.3 (صاحب اپ: «مانده‌ها را طلایی و پولی هم می‌خواهم»): ردیف حساب در فهرست‌های انتخاب، مانده طلا و تومان هر دو (اول همان که این ردیف جابه‌جا می‌کند) */
 const stPv1=(a,l,c)=>`<span class="stpv ${c||''}"><b>${a}</b><small>${l||''}</small></span>`;
 const stPvH=o=>o.amt==null?'':o.amt2!=null?`<span class="stpv2">${stPv1(o.amt,o.lab,o.cls)}${stPv1(o.amt2,o.lab2,o.cls2)}</span>`:stPv1(o.amt,o.lab,o.cls);
-const balPv=(c,f)=>{const b=cuBal(c),r=Math.round(b.R||0),g=Math.round((b.G||0)*1000)/1000,R=r?{a:fmt(Math.abs(r)),l:'تومان · '+ourLab(r),c:r<0?'d':'c'}:null,G=g?{a:wFmt(Math.abs(g))+' گ',l:'طلا · '+ourLab(g),c:g<0?'d':'c'}:null,L=(f==='g'?[G,R]:[R,G]).filter(Boolean);
+// v135.7 خواسته صاحب اپ، نشان هر مانده از علامت خودش و مستقل از جهت سند است
+const balPv=(c,f,gold,cash)=>{const b=cuBal(c),r=cash??Math.round(b.R||0),g=gold??Math.round((b.G||0)*1000)/1000,R=r?{a:fmt(Math.abs(r)),l:'تومان · '+ourLab(r),c:r<0?'d':'c'}:null,G=g?{a:wFmt(Math.abs(g))+' گرم',l:'طلا · '+ourLab(g),c:g<0?'d':'c'}:null,L=(f==='g'?[G,R]:[R,G]).filter(Boolean);
   if(!L.length)return {amt:'۰',lab:'تسویه',cls:'z'};const o={amt:L[0].a,lab:L[0].l,cls:L[0].c};if(L[1]){o.amt2=L[1].a;o.lab2=L[1].l;o.cls2=L[1].c}return o};
 function stPick(s){const q=sv.qa.sq||'',qn=nzName(toEn(clean(q))),L0=s.opts(q),L=s.search||!qn?L0:L0.filter(o=>srHit(o.t+' '+(o.sub||''),q)),v=s.get();
   if(s.add){const ex=qn&&L.some(o=>nzName(toEn(o.t))===qn);return `<div class="bzsug cbl dkl">${L.map(o=>`<button type="button" class="bzsr dkrw${String(o.v)===String(v)?' on':''}" data-act="${o.act||'stPickV'}" data-v="${esc(o.v)}"><span class="av">${o.bk?bankBadge(o.bk):ic(o.ico||'check')}</span><span class="tx"><b>${esc(o.t)}</b><small class="${o.cls||''}">${esc(o.sub||'')}</small></span>${stPvH(o)}</button>`).join('')}${ex||!stAddOk(s)?'':pkAddRow(s.add.t,clean(q),'stPkAdd')}</div>`}
-  if(!L.length&&L0.length)return '<div class="eh" style="padding:8px">چیزی پیدا نشد</div>';if(!L.length)return `<div class="eh" style="padding:8px">${s.k==='chId'?'کارتخوانی تعریف نشده؛ نامش را بنویسید و «افزودن» بزنید':'موردی نیست'}</div>${s.k==='chId'?`<div class="fsearch sm chadd">${ic('plus')}<input id="pyCn" placeholder="نام کارتخوان تازه" autocomplete="off"><button class="lnk" data-act="stChAdd">افزودن</button></div>`:''}`;
+  if(!L.length&&L0.length)return '<div class="eh" style="padding:8px">چیزی پیدا نشد</div>';if(!L.length)return `<div class="eh" style="padding:8px">${s.k==='chId'?'کارتخوانی تعریف نشده؛ نامش را بنویسید و «افزودن» بزنید':s.empty||'موردی نیست'}</div>${s.k==='chId'?`<div class="fsearch sm chadd">${ic('plus')}<input id="pyCn" placeholder="نام کارتخوان تازه" autocomplete="off"><button class="lnk" data-act="stChAdd">افزودن</button></div>`:''}`;
   if(s.tbl)return `<div class="bzsug cbl dkl stpg sktw">${s.tbl(L,v)}</div>`;/* v121.5: فهرست جدول‌وار (آبشده موجود) */
   let gh0=null;/* v115.4: سرتیتر گروه (مثلاً روز فروش) وقتی گزینه‌ها gh دارند */
   return `<div class="bzsug cbl dkl${L.some(o=>o.gh)?' stpg':''}">${L.map(o=>`${o.gh&&o.gh!==gh0?`<div class="stpgh">${esc(gh0=o.gh)}</div>`:''}<button type="button" class="bzsr dkrw${String(o.v)===String(v)?' on':''}" data-act="${o.act||'stPickV'}" data-v="${esc(o.v)}"><span class="av">${o.bk?bankBadge(o.bk):ic(o.ico||'check')}</span><span class="tx"><b>${esc(o.t)}</b><small class="${o.cls||''}">${esc(o.sub||'')}</small></span>${stPvH(o)}</button>`).join('')}</div>`}

@@ -103,8 +103,8 @@ function dkGoodsRows(rows){
   });
   return html
 }
-// v135.2 خواسته صاحب اپ، موجودی کنار هر کالا و ارز، حتی در انتخاب نوع پولی
-function dkList(){const a=sv.qa,delta=saleStockDelta(),q0=clean(a.q||''),q=nzName(toEn(q0)),Q=srQ(q0),hit=t=>!Q||srHit(t,Q);
+// v135.7 خواسته صاحب اپ، فقط در فروش و پرداخت ماندهٔ هر نوع کالا را بخوان
+function dkList(){const a=sv.qa,delta=docShowsStock(a.d)?saleStockDelta():null,q0=clean(a.q||''),q=nzName(toEn(q0)),Q=srQ(q0),hit=t=>!Q||srHit(t,Q);
   /* v61.60: پولی سکه / پولی ارز — اول کدام سکه یا ارز */
   if(a.d&&a.pk){xaSync();const K=(a.pk==='c'?COINS():FXS()).filter(k=>hit(XA[k].t));return `<div class="bzsug cbl dkl"><button type="button" class="bzsr dkrw fix" data-act="dkPk0"><span class="av">${ic('back')}</span><span class="tx"><b>${a.pk==='c'?'پولی سکه':'پولی ارز'}</b><small>بازگشت به فهرست</small></span></button>${K.map(k=>`<button type="button" class="bzsr dkrw fix gd" data-act="dkPul" data-k="${esc(k)}"><span class="av">${ic(a.pk==='c'?'coin':'usd')}</span><span class="tx"><b>پولی ${esc(XA[k].t)}</b><small>نرخ هر ${esc(XA[k].u||'واحد')} · مبلغ به حساب</small></span>${gdEx(k,delta)}</button>`).join('')||'<div class="eh" style="padding:8px">چیزی پیدا نشد</div>'}</div>`}
   const row=(act,data,ico,t,sub,cls,ex)=>`<button type="button" class="bzsr dkrw${cls?' '+cls:''}${ex?' hst':''}" data-act="${act}"${Object.entries(data).map(([k,v])=>` data-${k}="${esc(v)}"`).join('')}><span class="av">${ic(ico)}</span><span class="tx"><b>${t}</b><small>${sub||''}</small></span>${ex||''}</button>`;

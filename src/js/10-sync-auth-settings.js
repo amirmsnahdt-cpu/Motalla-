@@ -61,7 +61,8 @@ const PERM_OF={bkCuAdd:'cuEd',cuAddTop:'cuEd',aaOpen:'split',aaMv:'split',aaTo:'
   atdPage:'att',atpPr:'att',atpR:'att',atpHere:'att',atpU:'att',atpMk:'att',atpMan:'att',atpDel:'att',egIp:'ip',egIpRe:'ip',shareInstall:'ip',chtGo0:'chat',chtNew:'chat',
   go:d=>{const n=d&&d.n;return n==='chats'||n==='chat'?'chat':n==='chg'?'chg':n==='backups'?'bkp':n==='phreq'?'phq':n==='att'?'att':n==='users'?'admin':n==='invset'?'inv':null},userNew:'admin',userEdit:'admin',userCreate:'admin',userSave:'admin',userDel:'admin',backup:'bkp'};
 for(const action of ['pvAdj','pvaN','pvaSg','pvaReset','prnPick','prnBack','prnFind','prnSel','prnIpGo','prnDel',
-  'ivCalP','ivCal','ivCal0','ivTab','ivSec','ivOx','ivT','ivV','ivN','ivTtl','ivZoom','ivPrice','ivEntryReset','ivReset','ivCopy','ivCol','ivSgn'])PERM_OF[action]='inv';
+  // v135.7 خواسته صاحب اپ، نمونهٔ خرید و فروش و تنظیماتِ مستقل داخل دسترسی فاکتور
+  'ivAbSample','ivCalP','ivCal','ivCal0','ivTab','ivSec','ivOx','ivT','ivV','ivN','ivTtl','ivZoom','ivPrice','ivEntryReset','ivReset','ivCopy','ivCol','ivSgn'])PERM_OF[action]='inv';
 const permFor=(k,d)=>{const v=PERM_OF[k];return typeof v==='function'?v(d):v||null};
 const canAct=(k,d)=>{const p=permFor(k,d);return !p||(p==='admin'?isAdmin():can(p))};
 const permLab=p=>p==='admin'?'مدیریت':(PERMS.find(x=>x[0]===p)||[,''])[1];

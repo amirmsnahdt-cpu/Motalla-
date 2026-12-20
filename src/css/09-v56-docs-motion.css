@@ -9699,16 +9699,90 @@ html[data-theme=dark] :is(#qa,#wrnp.wre,#svRows){--danger-ink:#ff98a4}
 #wrnp:has(.drAck) .wrnok{color:var(--ink);background:var(--seg);box-shadow:none}
 @media(prefers-reduced-motion:no-preference){.drRow summary .i,.drFlag summary .i,.drTemp i{transition:transform .18s ease,background .18s ease}.drTemp:active i,.drOpts button:active{transform:scale(.94)}}
 
-/* v135.6 خواسته صاحب اپ، نمونه زندهٔ ردیف خرید در تنظیم فاکتور */
-#ivRowPreview{padding:10px 12px}
-#ivRowPreview .ivrHead,#ivRowPreview .ivrMeta{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
-#ivRowPreview .ivrHead b{font-size:13px;font-weight:850}
-#ivRowPreview .ivrHead button{display:inline-flex;align-items:center;gap:5px;font:inherit;font-weight:800;font-size:12px;padding:8px 10px;border:0;border-radius:12px;background:var(--seg);color:var(--blu)}
-#ivRowPreview .i{width:15px;height:15px;flex:none}
-#ivRowPreview .ivrMeta{font-size:12px;color:var(--mut);margin-block:8px 4px}
-#ivRowPreview .ivrMeta b{color:var(--ink);font-size:14px}
-#ivRowPreview .d8s{background:transparent;padding:0}
-#ivRowPreview .d8c{padding:5px 0;gap:4px;flex-wrap:wrap}
-#ivRowPreview .d8c small{display:inline-flex;align-items:center;gap:5px}
-#ivRowPreview .d8c.gramFinal{padding:6px 8px;margin-top:3px}
-#ivRowPreview .d8c b{font-size:12.5px}
+/* v135.7 خواسته صاحب اپ، رنگ مانده مستقل از آبی یا قرمز بودن عملیات */
+:root{--peerDebt:var(--blu);--peerCredit:var(--red)}
+#qa .stpv.d :is(b,small),#sheet .ptm .tx .peerBalance.d,#sheet .ptm .tx .peerBalance.d em{color:var(--peerCredit)!important}
+#qa .stpv.c :is(b,small),#sheet .ptm .tx .peerBalance.c,#sheet .ptm .tx .peerBalance.c em{color:var(--peerDebt)!important}
+#qa .stpv2>.stpv{flex-direction:column;align-items:flex-end;gap:2px}
+#qa .stpv{max-width:49%;min-width:0}
+#qa .stpv2{max-width:49%}
+#qa .stpv2>.stpv{max-width:100%}
+#qa .stpv :is(b,small){overflow-wrap:anywhere;white-space:normal;text-align:left}
+
+/* v135.7 خواسته صاحب اپ، برگهٔ زنده، کاشی‌های تنظیمات و فرم‌های خرید و فروش */
+.ivs{--ivTint:color-mix(in srgb,var(--blu) 9%,var(--card));--ivEdge:0 0 0 1px var(--line),0 6px 16px -12px #16213a55}
+.ivs .ivtab{margin-bottom:10px;padding:3px;gap:1px}
+.ivs .ivtab button{min-height:44px;font-weight:850;white-space:normal;line-height:1.45}
+.ivs .ivtop{padding:5px 4px;top:-5px}
+.ivs .ivpv{box-shadow:var(--ivEdge);border-radius:18px;padding:8px 8px 0;overflow:hidden}
+.ivs .ivpw{min-height:0;min-width:0;border-radius:4px;width:100%;aspect-ratio:3/2}
+.ivpw.ivFailed{display:none}
+.ivCaption,.ivNav,.ivSubhead,.ivKind,.ivLink,.ivHelp,.ivMini strong,.ivMath{display:flex;align-items:center;gap:7px}
+.ivCaption{align-self:stretch;padding:0 4px;gap:3px;min-height:44px;justify-content:space-between}
+.ivCaption small{display:flex;align-items:center;gap:6px;min-width:0;font-size:12px;font-weight:750;color:var(--mut);overflow-wrap:anywhere}
+.ivCaption small:before{content:"";width:7px;height:7px;border-radius:50%;background:var(--ok);flex:none}
+.ivpw[aria-busy="true"]+.ivCaption small:before{background:var(--blu)}
+.ivpw.ivFailed+.ivCaption small:before{background:var(--red)}
+.ivCaption button,.ivNav button,.ivLink{min-height:44px;border:0;background:none;color:var(--blu);font:inherit;font-weight:800;font-size:12.5px;display:inline-flex;align-items:center;justify-content:center;gap:4px;flex:none;padding:0 6px}
+.ivCaption .i,.ivNav .i,.ivSubhead .i,.ivMini .i,.ivHelp .i,.ivLink .i,.ivKind .i,.ivs .ivr .tx b .i{width:18px;height:18px;flex:none;color:var(--blu)}
+.ivTitle{font-size:13px;font-weight:850;color:var(--mut);margin:13px 6px 7px}
+.ivs .eqcard{border-radius:20px;box-shadow:var(--ivEdge);padding:10px 4px 6px}
+.ivNav:empty{display:none}
+.ivNav{justify-content:space-between;gap:5px;padding:5px 0 0}
+.ivNav strong{display:flex;align-items:center;gap:7px;font-size:15px;color:var(--ink);font-weight:900}
+.ivNav strong .i{width:21px;height:21px}
+.ivNav button{background:var(--ivTint);border-radius:13px;padding:0 10px}
+.ivs .ivc{margin-top:4px}
+.ivs :is(.ivk,.ivcalw){padding:4px 14px;border-radius:20px;box-shadow:var(--ivEdge);background:var(--card)}
+.ivs .ivcalw{padding-top:14px;margin-top:4px}
+.ivs .ivk+.ivk{margin-top:12px}
+.ivs .ivr{gap:9px;padding:13px 0;min-height:60px}
+.ivs .ivr .tx b{display:flex;align-items:center;gap:7px;line-height:1.6;font-size:14px}
+.ivs .ivr .tx small,.ivs .ivnote,.ivs .ivcl{font-size:12px;line-height:1.75;color:var(--mut)}
+.ivs .ivr .tx small:empty{display:none}
+.ivs .ivg{background:var(--bg);border:1px solid var(--hair);grid-template-columns:repeat(2,minmax(0,1fr));gap:3px;padding:3px}
+.ivs .ivg:has(>button:nth-child(3):last-child){grid-template-columns:repeat(3,minmax(0,1fr))}
+.ivs .ivg button,.ivs .ivch button{min-height:44px;line-height:1.5;padding:6px 3px!important;font-weight:800}
+.ivs .ivg button.on{box-shadow:0 3px 7px -5px var(--blu)!important}
+.ivs .ivsw:before{content:"";position:absolute;inset:-7px -2px}
+.ivs .ivsw:focus-visible,.ivs button:focus-visible,.ivKind select:focus-visible{outline:2px solid var(--blu);outline-offset:2px}
+.ivs .ivcc{border-radius:14px;padding:0 10px;background:var(--card);box-shadow:inset 0 0 0 1px var(--line)}
+.ivs .ivcc.on{background:var(--ivTint);box-shadow:none}
+.ivs .ivcc .ivr{padding:10px 0}
+.ivs .ivcc .ivcs{gap:8px}
+.ivs .ivsh,.ivs .ivsh.own{font-size:12px;margin:0 0 10px;padding:9px 11px;background:var(--ivTint);color:var(--blu)}
+.ivs .ivcalg{grid-template-columns:repeat(2,minmax(0,1fr))}
+.ivs .ivcalw .ivr{flex-wrap:wrap}
+.ivs .ivcalw .ivr .tx{min-width:125px}
+.ivs .ivcalw .ivst{margin-inline-start:auto;max-width:100%}
+.ivs .ivst button,.ivs .ivact button{min-height:44px;min-width:44px}
+.ivs .ivact{flex-wrap:wrap;gap:10px}
+.ivs .ivact button{flex-basis:100%}
+.ivs .ivin{font-size:16px;min-width:0;margin-block:4px}
+.ivs .ivch{gap:6px}
+.ivs .ivch button{border-radius:14px;padding-inline:9px!important}
+.ivSubhead{font-size:14px;font-weight:850;color:var(--blu);min-height:46px}
+.ivSubhead small{margin-inline-start:auto;font-weight:650;font-size:11.5px;color:var(--mut)}
+.ivKind{min-height:60px;font-size:14px}
+.ivKind span{position:relative;max-width:68%;min-width:0;margin-inline-start:auto}
+.ivKind select{width:100%;appearance:none;-webkit-appearance:none;border:0;border-radius:13px;background:var(--ivTint);font:inherit;color:var(--blu);font-weight:850;padding:0 12px 0 32px;min-height:44px;text-overflow:ellipsis}
+.ivKind span .i{position:absolute;pointer-events:none;left:8px;top:calc(50% - 9px)}
+.ivLink{width:100%;justify-content:flex-start;border-top:1px solid var(--hair);padding:5px 0;font-size:14px;min-height:54px}
+.ivLink .i:last-child{margin-inline-start:auto}
+.ivMath{flex-wrap:wrap;justify-content:space-between;background:var(--ivTint);padding:10px 12px;border-radius:14px;gap:4px;font-size:12px;font-weight:750;margin:0 0 12px}
+.ivMath b{color:var(--blu);font-size:15px;font-weight:900}
+.ivMath small{width:100%;font-size:12px;color:var(--mut)}
+.ivHelp{color:var(--mut);font-weight:700;font-size:12px;margin-bottom:10px}
+#ivRowPreview{width:100%;border-top:1px solid var(--hair)}
+.ivMini{display:flex;align-items:center;gap:5px 10px;flex-wrap:wrap;color:var(--mut);font-size:11px;line-height:1.65;padding:8px 3px}
+.ivMini strong{color:var(--blu);font-size:12px}
+.ivMini b{color:var(--ink);font-weight:850}
+@media(min-width:600px){.ivs .eqcard .eqg.au{display:flex;justify-content:space-around}.ivs .eqcard .eqt{flex:1}}
+@media(max-height:570px){.ivs .ivtop{position:static}}
+@media(prefers-reduced-motion:no-preference){.ivs button:active{transform:scale(.97)}.ivs .ivsw.on:after{animation:ivThumb .18s ease-out}.ivMath b{animation:bf3Up .23s ease-out}@keyframes ivThumb{from{transform:translateX(-20px) scale(.8)}}}
+
+/* v135.7 خواسته صاحب اپ، ورق‌زدن پیش‌نمایش چندبرگی در اندازهٔ گوشی */
+.ivCaption #ivPage{font-variant-numeric:tabular-nums;white-space:nowrap;min-width:68px}
+.ivCaption.ivPaged [data-act=ivZoom]{width:44px}
+.ivCaption.ivPaged [data-act=ivZoom] span{display:none}
+.pnset .pnretry+.pnretry,.pnset .pntop+.pnnotice:empty+.pnmsg{margin-top:8px}

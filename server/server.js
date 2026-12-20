@@ -1196,6 +1196,8 @@ async function handle(req, res) {
   }
 
   { const dm = p.match(/^\/api\/backup\/dl\/([a-f0-9]{36})$/); if (dm && (req.method === 'GET' || req.method === 'HEAD')) return fullDl(req, res, dm[1]); }
+  // v135.7 خواسته صاحب اپ، دریافت فقط اعلان‌های همان دستگاه اندروید
+  if(p==='/api/push/android'&&!fromPreview(req))return PUSH.poll(req,res);
   const a = auth(req);
   if (!a) return bad(res, 401, 'دوباره وارد شوید');
   const me = a.user;

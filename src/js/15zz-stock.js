@@ -42,7 +42,8 @@ const gdSg2=(v,t)=>(v<0?'−':v>0?'+':'')+t(Math.abs(v));
 // v135.2 خواسته صاحب اپ، واحد یکسان برای مانده سند و انبار
 function gdStkTx(k,o=gdStockAll().get(k)||{w:0,n:0}){if(!k)return '';if(XA[k])return gdSgn(o.n||0,qFmt)+' '+esc(XA[k].u||'عدد');if(gCat(k)==='سایر')return gdSgn(o.n||0,qFmt)+' عدد';return gdSgn(o.w||0,wFmt)+' گرم'+(gdCnt(k)||o.n?' · '+gdSgn(o.n||0,qFmt)+' عدد':'')}
 /* بلوک کنار هر ردیف فهرست: موجودی (پررنگ) و زیرش فی خرید · فی فروش */
-function gdEx(k,delta){if(!k)return '';const o=docStock(k,delta),st=gdStkTx(k,o),f=gdFee(k),neg=!!st&&o&&(XA[k]||gCat(k)==='سایر'?o.n<0:o.w<0),z=!!st&&!(o&&(XA[k]||gCat(k)==='سایر'?o.n:o.w));
+// v135.7 خواسته صاحب اپ، بدون موجودی همچنان فی‌های کالا در دسترس باشند
+function gdEx(k,delta){if(!k)return '';const o=delta?docStock(k,delta):null,st=o?gdStkTx(k,o):'',f=gdFee(k),neg=!!st&&o&&(XA[k]||gCat(k)==='سایر'?o.n<0:o.w<0),z=!!st&&!(o&&(XA[k]||gCat(k)==='سایر'?o.n:o.w));
   const fe=f?[+f.b>0?'خرید '+feeTx(f.b):'',+f.s>0?'فروش '+feeTx(f.s):''].filter(Boolean).join(' · '):'';
   return st||fe?`<span class="dkst${neg?' ng':''}${z?' z':''}">${st?`<b>${st}</b>`:''}${fe?`<small>فی ${fe}</small>`:''}</span>`:''}
 // v131.0 خواسته صاحب اپ: فی اختیاری فقط متعلق به همین ردیف است. پاک کردن فیلد باید قطعی باشد.

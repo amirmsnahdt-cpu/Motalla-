@@ -1064,6 +1064,38 @@ try {
        custom.textContent.includes(fmt(25010000))||custom.textContent.includes(fmt(24509800))||
        render({...S,buyRate:0}).textContent.includes(fmt(24315068))||saved!==JSON.stringify(t))throw Error('نمایش فی در سند ترکیبی');
   });
+  // v135.7 خواسته صاحب اپ، رنگ مبلغ و عنوان و جهت مبدأ حواله مستقل از رنگ فرم است.
+  if(!STYLES)await page.evaluate(()=>{
+    const keep={custs,sv,IS};
+    const c=(name,g,r,grp='مشتری')=>({id:nid++,name,grp,txs:[{id:nid++,type:'xf',at:ns(),date:svBlank(0).date,g,r}]});
+    const self=c('مبدأ',-2,-30),credit=c('طلب طلا',-10,800),debt=c('بدهی طلا',6.696,-5100);
+    const root=document.createElement('div');root.id='qa';document.body.appendChild(root);
+    try{
+      custs=[self,credit,debt,c('تسویه',0,0),c('بانک',-10,-50,'بانک')];memoClear();sv=svBlank(self.id);
+      for(const dir of ['in','out']){
+        const x=xrNew(dir,'gold',{hv:1,cat:'حواله'}),list=ghvOpts('',x),incoming=dir==='in';
+        if(list.length!==1||list[0].v!==(incoming?debt:credit).id||list[0].cls!==(incoming?'c':'d')||
+           list[0].cls===list[0].cls2||!list[0].lab.includes(incoming?'بدهکاریم':'طلبکاریم'))throw Error('جهت حواله '+dir);
+        root.style.setProperty('--blu','var(--red)');root.innerHTML=stPvH(list[0]);
+        const color=s=>getComputedStyle(root.querySelector(s)).color;
+        if(color('.c b')===color('.d b')||color('.c b')!==color('.c small')||color('.d b')!==color('.d small'))throw Error('رنگ حواله '+dir);
+      }
+      const x=xrNew('out','gold',{hv:1,cuId:credit.id,w:10,ay:750});
+      sv.xr.push(x);
+      if(ghvOpts('',{t:'out'}).length||!ghvOpts('',{t:'out',i:0}).length)throw Error('مانده پس از حوالهٔ طلا');
+      sv.pays=[{m:'cust',amount:-5100,cuId:debt.id}];
+      if(peerCanPay(debt)||!peerCanPay(debt,0)||peerCanPay(credit))throw Error('مانده پس از حوالهٔ تومان');
+      ivOpen({p:'sale'});
+      if(IS.sec!=='menu'||!ivMenu().includes('هنگام خرید')||!ivMenu().includes('هنگام فروش'))throw Error('تنظیم جداگانهٔ ردیف‌ها');
+      IS.sec='sellEntry';const X=ivPreviewDoc(),before=JSON.stringify(X.t);
+      const old=IS.W.sale.rowWeight;
+      IS.W.sale.sellWeight=0;ivShSync();
+      if(ivSaleDemo(X).includes('وزن ۷۵۰')||IS.W.sale.rowWeight!==old||IS.W.ab.sellWeight!==0)throw Error('کلید مستقل فروش');
+      IS.W.sale.sellWeight=1;IS.W.sale.ttl='عنوان آزمایشی';IS.shop.nm='فروشگاه آزمایشی';
+      const preview=ivPreviewHTML(X);
+      if(!ivSaleDemo(X).includes('وزن ۷۵۰')||!preview.includes('عنوان آزمایشی')||!preview.includes('فروشگاه آزمایشی')||JSON.stringify(X.t)!==before)throw Error('پیش‌نمایش زندهٔ فاکتور');
+    }finally{root.remove();custs=keep.custs;sv=keep.sv;IS=keep.IS;memoClear()}
+  });
   // v128.7 حواله دوطرفه، اصلاح یک‌طرفه و ثابت ماندن موجودی فیزیکی
   if (!STYLES) await page.evaluate(() => {
     const a = {id:nid++, name:'حساب آزمایش اول', txs:[]};
@@ -1444,8 +1476,25 @@ try {
       sv=svBlank(c.id);sv.rate=25000000;sv.mz=mzOf(sv.rate);sv.live=0;sv.qa=qaBlank();
       PARENT.sell='cust';cur='sell';svKeep();render();
       const pz=xrNew('buy','gold',{cat:'پارسیان',pz:1,cnt:2,w:.15,ay:900});
-      const lot=saleLotStep({x:pz})[0],src=JSON.stringify(pz);
-      check(lot?.k==='stockLot'&&lot.tbl(lot.opts(''),'').includes('lotView')&&lot.set('نامعتبر')===false&&JSON.stringify(pz)===src,'فهرست خرید فقط خواندنی');
+      // v135.7 خواسته صاحب اپ، فهرست موجودی فقط در فروش و پرداخت
+      for(const d of ['buy','in','swap','sell','out']){
+        const show=d==='out'||d==='sell',t=d==='swap'?'buy':d;
+        sv.qa={...qaBlank(),d};
+        const menu=document.createElement('div');menu.innerHTML=dkList();
+        check(!!menu.querySelector('.dkst b')===show,'مانده در انتخاب کالا برای '+d);
+        for(const row of [pz,xrNew(t,'USD'),xrNew(t,'امامی'),xrNew(t,'gold',{cat:'متفرقه'}),xrNew(t,'gold',{cat:'انگشتر'}),xrNew(t,'gold',{cat:'آبشده'})]){
+          const a=sv.qa={...qaBlank(),d,x:{...row,t}};
+          const first=stSteps()[0]?.k,stock=row.cat==='آبشده'?'pc':'stockLot';
+          check((first===stock)===show,'پله موجودی '+d+' '+(row.cat||row.a));
+          if(!show)check(!docStockBar(a),'مانده در ورودی '+d);
+        }
+      }
+      const pay={...pz,t:'out'},lot=saleLotStep({x:pay})[0],src=JSON.stringify(pay);
+      check(lot?.k==='stockLot'&&lot.tbl(lot.opts(''),'').includes('lotView')&&lot.set('نامعتبر')===false&&JSON.stringify(pay)===src,'فهرست پرداخت فقط خواندنی');
+      const draft=sv.qa={...qaBlank(),d:'buy',x:xrNew('buy','gold',{cat:'متفرقه',w:'2.56',ay:735}),st:1,stMax:2,stockStep:1};
+      stHTML();stHTML();
+      check(stSteps()[draft.st].k==='w'&&draft.stMax===1&&draft.x.w==='2.56','حفظ پله و وزن پیش‌نویس خرید قبلی');
+      sv.qa=qaBlank();
       const x=xrNew('buy','gold',{cat:'آبشده',w:10,ay:750,mz:116000000,mzk:'mz',img:'img1',imgs:['img1']});
       sv.xr=[x];svKeep();
       const w=stock(),amount=xrCalc(x,sv.rate).amount;
