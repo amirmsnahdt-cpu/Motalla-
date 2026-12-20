@@ -1,28 +1,58 @@
-// فقط داخل بستهٔ کوچک انتشار، پیش از ساخت در لیارا اجرا می‌شود.
+// فقط هنگام ساخت بستهٔ جایگزین لیارا، پیش از اجرای برنامه
 import {createHash} from 'node:crypto';
-import {writeFileSync} from 'node:fs';
+import {execFileSync} from 'node:child_process';
+import {mkdtempSync, readFileSync, rmSync, writeFileSync, mkdirSync, lstatSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {dirname, join} from 'node:path';
 
-const digest = data => createHash('sha256').update(data).digest('hex');
-export async function restoreAssets(assets, revision) {
-  for (const [file, hash] of Object.entries(assets)) {
-    const live = file === 'dist/motalla.apk' ? 'app.apk' : file;
+const repo = 'amirmsnahdt-cpu/Motalla-';
+async function download(url, timeout) {
+  const response = await fetch(url, {redirect:'error', signal:AbortSignal.timeout(timeout)});
+  if (!response.ok) throw Error('HTTP '+response.status);
+  return Buffer.from(await response.arrayBuffer());
+}
+
+// فقط فایل‌های فهرست انتشار را در پوشهٔ موقت باز کن و پس از تطبیق تک‌تکشان به برنامه بده.
+async function checkout(dir, revision, files) {
+  const archive = join(dir,'source.tar.gz');
+  const bytes = await download('https://codeload.github.com/'+repo+'/tar.gz/'+revision,90000);
+  writeFileSync(archive,bytes);
+  const names = files.map(file=>'Motalla--'+revision+'/'+file);
+  execFileSync('tar',['-xzf',archive,'--strip-components=1','-C',dir,'--',...names],
+    {stdio:'ignore',timeout:45000});
+}
+
+export async function restoreAssets(assets, revision, compact) {
+  const dir = mkdtempSync(join(tmpdir(),'motalla-build-'));
+  const files = Object.keys(assets);
+  function save(file, data) {
+    if (createHash('sha256').update(data).digest('hex')!==assets[file]) return false;
+    mkdirSync(dirname(file),{recursive:true});
+    writeFileSync(file,data);
+    return true;
+  }
+  async function restore(file) {
+    const path = join(dir,file);
+    if (lstatSync(path,{throwIfNoEntry:false})?.isFile() && save(file,readFileSync(path))) return;
     const urls = [
-      'https://talayemotalla.ir/' + live,
-      'https://raw.githubusercontent.com/amirmsnahdt-cpu/Motalla-/' + revision + '/' + file
+      'https://raw.githubusercontent.com/'+repo+'/'+revision+'/'+file,
+      'https://raw.githack.com/'+repo+'/'+revision+'/'+file
     ];
-    let verified = false;
+    if (file.startsWith('ocr/') || file.startsWith('fonts/') || file.startsWith('banks/'))
+      urls.unshift('https://talayemotalla.ir/'+file);
     for (const url of urls) {
       try {
-        const response = await fetch(url, {redirect:'error', signal:AbortSignal.timeout(45000)});
-        if (!response.ok) continue;
-        const data = Buffer.from(await response.arrayBuffer());
-        if (digest(data) !== hash) continue;
-        writeFileSync(file, data);
-        verified = true;
-        break;
+        if (save(file,await download(url,45000))) return;
       } catch { /* منبع دیگر هم باید دقیقاً با فایل مخزن همسان باشد */ }
     }
-    if (!verified) throw Error('دریافت یا بررسی فایل انتشار ناموفق بود ' + file);
-    console.log('Verified', file);
+    throw Error('دریافت یا بررسی فایل انتشار ناموفق بود ' + file);
   }
+  try {
+    if (compact) {
+      try { await checkout(dir,revision,files); }
+      catch { console.log('Checking individual files against the release manifest'); }
+    }
+    for (let i=0;i<files.length;i+=5) await Promise.all(files.slice(i,i+5).map(restore));
+    console.log('Verified release files:',files.length);
+  } finally { rmSync(dir,{recursive:true,force:true}); }
 }

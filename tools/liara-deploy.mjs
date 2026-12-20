@@ -2,7 +2,7 @@
 // ساخت و پیگیری نسخه و تنظیم دیسک‌ها همچنان با CLI رسمی لیارا انجام می‌شود.
 import {createHash} from 'node:crypto';
 import {execFileSync, spawn} from 'node:child_process';
-import {mkdtempSync, readFileSync, rmSync, statSync, unlinkSync, writeFileSync} from 'node:fs';
+import {mkdtempSync, readdirSync, readFileSync, rmSync, statSync, unlinkSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {pathToFileURL} from 'node:url';
@@ -15,11 +15,13 @@ const revision = process.env.GITHUB_SHA;
 if (!token || /[\r\n]/.test(token) || !/^[a-z0-9-]+$/.test(app) || !/^[a-f0-9]{40}$/.test(revision))
   throw Error('تنظیمات انتشار ناقص است');
 
-function smallerBundle(source, dir, omitApk) {
+function smallerBundle(source, dir, compact) {
   const stage = mkdtempSync(join(dir,'stage-'));
   execFileSync('tar',['-xzf',source,'-C',stage]);
-  const files = ['ocr/tesseract-core-lstm.wasm.js', 'ocr/eng.traineddata.gz', 'ocr/fas.traineddata.gz'];
-  if (omitApk) files.push('dist/motalla.apk');
+  // در کوچک‌ترین بسته، فهرست تأییدشدهٔ همان کامیت به‌همراه مشخصات Node فرستاده می‌شود.
+  const files = compact ? readdirSync(stage,{recursive:true}).filter(file=>
+    !file.startsWith('.') && file!=='package.json' && statSync(join(stage,file)).isFile())
+    : ['ocr/tesseract-core-lstm.wasm.js','ocr/eng.traineddata.gz','ocr/fas.traineddata.gz'];
   const hashes = {};
   for (const file of files) {
     const path = join(stage,file);
@@ -28,7 +30,7 @@ function smallerBundle(source, dir, omitApk) {
   }
   // هوک ساخت فقط در نسخهٔ موقت افزوده می‌شود. فایل اجرایی برنامه تغییری ندارد.
   const restore = readFileSync(new URL('./liara-assets.mjs',import.meta.url),'utf8');
-  const command = 'await restoreAssets(' + JSON.stringify(hashes) + ',' + JSON.stringify(revision) + ');';
+  const command = 'await restoreAssets(' + JSON.stringify(hashes) + ',' + JSON.stringify(revision) + ',' + compact + ');';
   writeFileSync(join(stage,'liara_pre_build.sh'),
     "#!/bin/sh\nset -eu\nnode --input-type=module <<'JS'\n" + restore + '\n' + command + '\nJS\n',
     {mode:0o755,flag:'wx'});
@@ -41,10 +43,10 @@ async function sendSource(file, attempt) {
   // ارسال با طول معلوم، بدون دنبال‌کردن تغییر مسیر یا ثبت توکن و بدنهٔ پاسخ در گزارش
   const proc = spawn('curl', [
     '--disable',
-    '--silent','--ipv4','--http1.1','--connect-timeout','20','--max-time','180',
-    '--speed-time','30','--speed-limit','4096','--header','@-','--header','Expect:',
+    '--silent','--ipv4','--http1.1','--connect-timeout','20','--max-time',attempt===3?'240':'150',
+    '--header','@-','--header','Expect:',
     '--form','file=@' + file + ';type=application/gzip',
-    '--write-out','\n%{http_code} %{size_upload} %{time_total}',
+    '--write-out','\n%{http_code} %{size_upload} %{time_total} %{time_starttransfer} %{time_appconnect}',
     'https://api.iran.liara.ir/v2/projects/' + app + '/sources'
   ], {stdio:['pipe','pipe','ignore']});
   let output='';
@@ -59,9 +61,9 @@ async function sendSource(file, attempt) {
   const status=await result;
   output=output.trimEnd();
   const split = output.lastIndexOf('\n');
-  const [http, bytes, seconds] = output.slice(split+1).split(' ').map(Number);
+  const [http, bytes, seconds, response, connected] = output.slice(split+1).split(' ').map(Number);
   console.log('Upload',attempt,'archive',statSync(file).size,'bytes sent',bytes,
-    'HTTP',http,'curl',status,'seconds',seconds);
+    'HTTP',http,'curl',status,'seconds',seconds,'TLS',connected,'first response',response);
   if (!status && http>=200 && http<300) {
     let sourceID;
     try { sourceID = JSON.parse(output.slice(0,split)).sourceID; } catch {}
