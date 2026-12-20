@@ -214,10 +214,10 @@ function stRefHTML(){const a=sv.qa,S=stSteps(),cur=S[Math.min(a.st||0,S.length-1
     if(l&&R.length<2&&!R.some(h=>h.includes('data-v="'+l+'"')))R.push(chip('آخرین نرخ شما',l,cv===l))}
   return R.length?`<div class="strs">${R.join('')}</div>`:''}
 ACT.stRefSet=d=>{const I=$('stI');if(!I)return;const v=+d.v||0;I.value=v?v.toLocaleString('en-US'):'';if(I.oninput)I.oninput();try{I.focus({preventScroll:true});const n=I.value.length;I.setSelectionRange(n,n)}catch(_){}};
-function stAjCost(sum,w,cnt,ay){
+function stAjCost(sum,w,cnt,ay,title){
   if(!(sum>0&&w>0))return '';
   const cell=(title,n)=>`<span><small>${title}</small><b>${fmt(Math.round(sum/n))} <small>تومان</small></b></span>`;
-  return `<div class="ajCost">${ic('tag')}${cell(+ay&&+ay!==750?'تمام‌شده گرم ۷۵۰':'تمام‌شده هر گرم',w)}${+cnt?cell('تمام‌شده هر عدد',cnt):''}</div>`
+  return `<div class="ajCost">${ic('tag')}${cell(title||(+ay&&+ay!==750?'تمام‌شده گرم ۷۵۰':'تمام‌شده هر گرم'),w)}${+cnt?cell('تمام‌شده هر عدد',cnt):''}</div>`
 }
 function stLive(){const a=sv.qa,K=stKind(),D=[];let am=0,finalCost='';stLive.bk='';
   if(K==='it'||K==='ab'){const it=qaIt(a),c=sv.rate||+it.mz?itCalc(it,sv.rate,sv.tax):null;am=c&&c.tot||0;
@@ -234,12 +234,16 @@ function stLive(){const a=sv.qa,K=stKind(),D=[];let am=0,finalCost='';stLive.bk=
     if(g&&m){am=C.amount||0;if(C.n)D.push((x.cat==='آبشده'?'وزن ترازو ':'')+wFmt(C.n)+' گرم'+(+x.am?' <b class="calc">حساب‌شده</b>':'')+(x.cat==='آبشده'&&!x.pul&&C.q&&x.sh!==1&&opts?.weight!==false?' · عیار '+toFa(String(+x.ay||750))+' · معادل ۷۵۰ <b>'+wFmt(C.q)+' گرم</b>':''));if(+x.rfP&&!C.fx)D.push('<b class="own">به قیمت فروش</b> هر گرم '+fmt(C.pg)+(x.rfI?' · '+esc(x.rfI):''));else if(C.fx&&x.t==='buy'&&x.cat==='متفرقه'&&C.n){D.push('<b class="own">مبلغ دستی</b>')}else if(C.fx){const B=stBuyF(x)!==1?' خرید':'';D.push('هر گرم'+B+' '+fmt(C.pg)+' (مظنه'+B+' '+fmt(Math.round(C.pg*MZK))+') <b class="own">مبلغ دستی</b>')}else{D.push(stMzTx(x,stBuyF(x)));if(+x.am&&C.prT)D.push('هر گرم با سود '+fmt(Math.round(C.pg*(1+x.pp/100))));if(C.prT)D.push('سود '+toFa(String(+x.pp))+'٪ <b>'+fmt(C.prT)+'</b> تومان');const ay=+x.ay||750;if(x.ayw&&opts?.weight&&C.q&&x.cat!=='آبشده')D.push('عیار روی وزن · وزن ۷۵۰ <b>'+wFmt(C.q)+'</b> × هر گرم <b>'+fmt(C.pg)+'</b>');else if(stBuyF(x)===1&&ay!==750&&!x.pul&&x.cat!=='آبشده'&&C.pg)D.push('عیار '+toFa(String(ay))+' · هر گرم این طلا <b>'+fmt(C.pg)+'</b>')}}
     if(opts&&C.n){
       if(opts.weight&&(!x.ayw||C.fx)&&x.cat!=='آبشده')D.push('وزن ۷۵۰ <b>'+wFmt(costWeight750(C.n,x.ay))+' گرم</b>');
-      if(opts.final)finalCost=stAjCost(C.amount,C.n,x.cnt)
+      // v135.6 خواسته صاحب اپ، فی نمایش‌داده‌شده با همان مبنای انتخابی فاکتور
+      const price=opts.final&&buyUnitPrice(x,C);
+      if(price)finalCost=stAjCost(C.amount,price.basis,x.cnt,null,price.label)
     }
     else if(g&&!m){if(C.n)D.push(wFmt(C.n)+' گرم');if(C.q)D.push('معادل ۷۵۰: '+wFmt(C.q0!=null?C.q0:C.q));if(x.t==='out'&&(x.cat||'متفرقه')==='متفرقه'&&(+x.ay||750)===750&&C.n)D.push('با عیار ۷۴۰: '+wFmt(Math.round(C.n*740/750*1000)/1000));const J=xrAjTx(x,C);if(J)D.push(J);
       const cost=xrCost(x,C,sv.rate);if(cost?.sum)finalCost=stAjCost(cost.sum,costWeight750(C.n,x.ay),x.cnt,x.ay);
       return `<div class="stam g ${C.n?(stDir()<0?'d':'c'):'z'}"><small>${C.n?(stDir()<0?'طلبکار می‌شویم':'بدهکار می‌شویم'):'وزن را بزنید'}</small><b>${C.q?wFmt(C.q):'—'}<i>گرم ۷۵۰</i></b>${C.amount?`<b class="stam2">${fmt(C.amount)}<i>تومان اجرت</i></b>`:''}${D.length?`<em>${D.join(' · ')}</em>`:''}${finalCost}</div>`}
-    else if(!g){if(C.n)D.push(qFmt(C.n));if(m&&C.pg)D.push('نرخ '+fmt(C.pg)+(C.fx?' <b class="own">مبلغ دستی</b>':xrMk(x.a,x.t)===C.pg?' · '+(GL.src==='tgn'?'تابان گوهر':'بازار'):''));am=m?C.amount||0:0;
+    else if(!g){if(C.n)D.push(qFmt(C.n));const price=buyUnitPrice(x,C);
+      if(price&&price.mode!=='unit'&&price.view!=='off')D.push(price.label+' '+fmt(price.final));
+      if(m&&C.pg)D.push('نرخ '+fmt(C.pg)+(C.fx?' <b class="own">مبلغ دستی</b>':xrMk(x.a,x.t)===C.pg?' · '+(GL.src==='tgn'?'تابان گوهر':'بازار'):''));am=m?C.amount||0:0;
       if(!m)return `<div class="stam ${C.n?(stDir()<0?'d':'c'):'z'}"><small>${C.n?(stDir()<0?'طلبکار می‌شویم':'بدهکار می‌شویم'):'تعداد را بزنید'}</small><b>${C.n?qFmt(C.n):'—'}</b></div>`}}
   else if(K==='py'){am=+a.p.amount||0;if(a.p.m==='chk'){if(chkAm0(a.p))return chkLiveA(a.p);D.push(chkLiveTx(a.p))}}
   else if(K==='pv'){const p=a.pv,dd=stDir()<0?'d':'c',L=[];if(parseFloat(p.g))L.push('طلا <b>'+wFmt(p.g)+'</b> گرم');p.xs.forEach(z=>{if(parseFloat(z.v))L.push(esc((XA[z.k]||{t:z.k}).t)+' <b>'+qFmt(z.v)+'</b>')});

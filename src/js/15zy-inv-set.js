@@ -5,7 +5,7 @@
    در پیش‌نمایش دیده می‌شود. پیش‌نمایش همان invDoc واقعی است (در iframe کوچک‌شده؛ دو iframe که جایشان عوض می‌شود تا چشمک نزند).
    تا «ذخیره» زده نشود چیزی عوض نمی‌شود (IS.W نسخه کاری است)؛ ذخیره فقط فرق با پیش‌فرض را در cfg.inv می‌نویسد و با بقیه گوشی‌ها همگام می‌شود. فقط مدیر. */
 let IS=null;
-const IVSEC=[['paper','کاغذ و PDF'],['head','سربرگ'],['cust','مشتری و نرخ'],['cols','ستون‌ها'],['entry','ردیف سند'],['rows','ردیف‌ها'],['acc','مانده حساب'],['foot','پانویس'],['pre','کاغذ آماده']];
+const IVSEC=[['paper','کاغذ و PDF'],['entry','ردیف‌های سند'],['price','فی خرید'],['head','سربرگ'],['cust','مشتری و نرخ'],['cols','ستون‌ها'],['rows','چیدمان ردیف‌ها'],['acc','مانده حساب'],['foot','پانویس'],['pre','کاغذ آماده']];
 const IVTTL=['فاکتور فروش','فاکتور خرید','فاکتور آبشده','فاکتور طلا','پیش فاکتور','رسید دریافت','رسید پرداخت','صورت حساب'];
 const ivSig=()=>JSON.stringify([IS.W,IS.shop]),ivDirty=()=>!!IS&&ivSig()!==IS.sig0;
 function ivOpen(o){o=o||{};const W={};INVP.forEach(([k])=>{W[k]=invCfg(k)});W.stm=stmCfg();const s=(cfgRec()||{}).shop||{};
@@ -58,17 +58,88 @@ ACT.ivCal=()=>{if(!IS||IS.p==='stm')return;const P=IS.calPl;if(!P)return;const g
   const EW=S['psw'+P]||0,EH=S['psh'+P]||0;S['psk'+P]=R.psk;S['psx'+P]=R.psx;S['psy'+P]=R.psy;IS.W[IS.p]=ivCl(S);IS.cal={};IS.calErr=0;const f=v=>toFa(String(Math.abs(v)));
   IS.calMsg=`${ic('check')} برای چاپ با <b>${esc(ivPlN(P))}</b> تنظیم شد · سیستم چاپ برگه را <b>${toFa(String(R.sc))}٪</b> چاپ می‌کند. از این به بعد چاپ ${R.psx?f(R.psx)+' میلی‌متر به '+(R.psx>0?'راست':'چپ'):''}${R.psx&&R.psy?' و ':''}${R.psy?f(R.psy)+' میلی‌متر به '+(R.psy>0?'پایین':'بالا'):''}${R.psx||R.psy?' می‌رود':'جابه‌جا نمی‌شود'}${EW||EH?'، عرض '+toFa(String(Math.round((R.psk+EW)*10)/10))+'٪ و ارتفاع '+toFa(String(Math.round((R.psk+EH)*10)/10))+'٪':R.psk!==100?'، اندازه '+toFa(String(R.psk))+'٪':''}. حاشیهٔ راست و چپ حدود <b>${f(R.mx)}</b> و بالا و پایین حدود <b>${f(R.my)}</b> میلی‌متر می‌شود. «ذخیره» را بزنید و یک برگه چاپ کنید؛ اگر هنوز کمی جابه‌جا بود دوباره اندازه بگیرید.`;ivRe({noPrev:1})};
 ACT.ivCal0=()=>{if(!IS||IS.p==='stm')return;const P=IS.calPl;if(!P)return;const S=IS.W[IS.p];S['psk'+P]=100;S['psx'+P]=0;S['psy'+P]=0;S['psw'+P]=0;S['psh'+P]=0;S['psr'+P]=0;IS.W[IS.p]=ivCl(S);IS.cal={};IS.calMsg='';IS.calErr=0;ivRe({noPrev:1})};
-// v135.5 خواسته صاحب اپ، نمایش ردیف با همان ذخیره و دسترسی تنظیمات فاکتور
+// v135.6 خواسته صاحب اپ، یک مسیر در تنظیم فاکتور و نمونهٔ زنده از ردیف خرید، بدون نوشتن در سند
+function ivRowDemo(){
+  const X=ivDoc(),row=(X.t.xr||[]).find(x=>x.t==='buy'&&x.a==='gold'&&!x.pul&&!x.ga&&!x.pv&&+x.amount>0&&+(x.n??x.w)>0);
+  const source=row?X:IS.p==='ab'?ivPriceDoc('g:آبشده'):(IS.smp.buy||(IS.smp.buy=invSample('buy',true)));
+  const x=row||source.t.xr[0],C=x,rate=source.t.rate;
+  const rates=xrGramRates(x,C,rate,IS.W[IS.p]),prefs=buyRowPrefs(x,IS.W[x.cat==='آبشده'?'ab':'buy']);
+  const w=+(C.n??x.w),ay=+x.ay||750,q=costWeight750(w,ay),cell=(label,value)=>d6Cell(label+': '+value);
+  return `<div class="ivrHead"><b>${row&&X.real?'ردیف خرید همین سند':'نمونهٔ ردیف خرید'}</b>
+    <button type="button" data-act="ivZoom">${ic('search')}پیش‌نمایش فاکتور</button></div>
+    <div class="ivrMeta"><span>${wFmt(w)} گرم · عیار ${toFa(ay)}</span><b>${fmt(C.amount)} تومان</b></div>
+    <div class="d8s" aria-live="polite">
+      ${prefs.entry&&ay!==750&&q&&+x.w&&!+x.am?cell('ورود فی گرم ۷۵۰',dtT(Math.round(C.amount/q))):''}
+      ${prefs.weight?cell('وزن ۷۵۰',wFmt(q)+' گرم'):''}
+      ${prefs.raw&&rates?.raw?cell('فی خام هر گرم',dtT(rates.raw)):''}
+      ${prefs.raw&&!x.pgM&&(+x.mz||rate)?cell('مظنه',dtT(+x.mz||Math.round(rate*MZK))):''}
+      ${prefs.final&&rates?cell(rates.label,dtT(rates.final)):''}
+    </div>`
+}
+
+// v135.6 خواسته صاحب اپ، تنظیم مستقل فی هر کالا و مشاهدهٔ اثر آن پیش از ذخیره
+function ivPriceKey(){
+  if(IS.priceKey)return IS.priceKey;
+  const X=ivDoc(),x=X.real&&X.t.xr?.find(r=>r.t==='buy'&&!r.pul&&!r.pv&&!r.ga);
+  return x?buyPriceKey(x):IS.p==='ab'?'g:آبشده':'g:متفرقه'
+}
+const ivPriceName=k=>k.startsWith('a:')?XA[k.slice(2)]?.t||k.slice(2):k.slice(2);
+function ivPriceForm(){
+  const S=IS.W[IS.p],k=ivPriceKey(),p=buyPriceRule(S,k),gold=k.startsWith('g:'),coin=XA[k.slice(2)]?.k==='c';
+  const keys=new Set(['g:آبشده','g:متفرقه','g:سکه پارسیان','g:سکه',...COINS().map(a=>'a:'+a),...goodsList().map(g=>'g:'+g),...Object.keys(XA).filter(a=>XA[a].k!=='c').map(a=>'a:'+a),...Object.keys(S.buyPricing||{}),k]);
+  for(const x of ivDoc().t.xr||[])if(x.t==='buy'&&!x.pul&&!x.ga&&!x.pv)keys.add(buyPriceKey(x));
+  const options=Array.from(keys,key=>`<option value="${esc(key)}"${key===k?' selected':''}>${esc(ivPriceName(key))}</option>`).join('');
+  const choice=(f,values)=>`<div class="ivg" role="radiogroup">${values.map(([v,label])=>`<button type="button" class="${v===p[f]?'on':''}" role="radio" aria-checked="${v===p[f]}" data-act="ivPrice" data-k="${f}" data-v="${v}">${label}</button>`).join('')}</div>`;
+  const modes=gold||coin?[['scale','وزن ترازو'],['750','وزن ۷۵۰']]:[];
+  if(!gold)modes.unshift(['unit',coin?'تعداد':'مقدار']);
+  return `<div class="ivk">
+    ${ivRow('نوع کالا','',`<select id="ivPriceKind" class="ivin" aria-label="نوع کالای خرید">${options}</select>`,'col')}
+    ${modes.length>1?ivRow('مبلغ خرید تقسیم بر','فقط برای '+esc(ivPriceName(k)),choice('mode',modes),'col'):''}
+    ${!gold&&coin&&p.mode!=='unit'?ivRow(p.mode==='750'?'وزن ۷۵۰ هر سکه به گرم':'وزن ترازوی هر سکه به گرم','وزن یک عدد را وارد کنید. تعداد در این وزن ضرب می‌شود.',`<input id="ivPriceWeight" class="ivin ltr" aria-label="وزن هر سکه" inputmode="decimal" placeholder="0.000" value="${p.weight||''}">`,'col'):''}
+    ${ivRow('نمایش فی در فاکتور','',choice('view',[['col','ستون جدا'],['note','زیر نام کالا'],['off','پنهان']]),'col')}
+    ${ivSw('buyRate','نمایش فی خرید در چاپ و PDF','کلید اصلی برای همهٔ کالاها، به‌جز قلک')}
+    <div class="ivnote">این تنظیم فقط فی نمایش‌داده‌شده را تغییر می‌دهد. مبلغ سند، موجودی و ماندهٔ حساب ثابت می‌ماند.</div>
+  </div>
+  <div class="ivact"><button type="button" data-act="ivPrice" data-k="reset">${ic('undo')}<span>پیش‌فرض همین کالا</span></button></div>`
+}
+function ivPriceChange(f,v){
+  if(!IS||IS.sec!=='price'||IS.p==='stm'||!can('inv'))return;
+  const S=IS.W[IS.p],key=ivPriceKey(),p=buyPriceRule(S,key),map={...S.buyPricing};
+  if(f==='reset')delete map[key];
+  else if(['view','mode','weight'].includes(f))map[key]={...p,...(f==='mode'&&p.mode!==v?{weight:0}:{}),[f]:v};
+  S.buyPricing=cleanBuyPricing(map);
+  ivRe({keep:f==='weight'})
+}
+ACT.ivPrice=d=>ivPriceChange(d.k,d.v);
+function ivPriceDoc(key=ivPriceKey()){
+  const X=ivDoc(),actual=X.real&&X.t.xr?.find(x=>x.t==='buy'&&!x.pul&&!x.pv&&!x.ga&&buyPriceKey(x)===key);
+  if(actual)return {...X,row:actual,prof:IS.p};
+  const gold=key.startsWith('g:'),kind=key.slice(2),ab=key==='g:آبشده',prof=ab?'ab':'buy';
+  const {c,t}=invSample('buy'),rate=t.rate;
+  const x=gold?{a:'gold',t:'buy',cat:kind,w:ab?12.5:2.5,ay:ab?740:735,pz:kind==='سکه پارسیان'}:{a:kind,t:'buy',q:2,pg:10000000};
+  const C=xrCalc(x,rate),row={...x,...C,...(gold?{q750:C.q}:{})};
+  Object.assign(t,{items:[],xr:[row],total:-C.amount,pays:[]});c.txs=[t];
+  return {c,t,row,prof}
+}
+function ivPriceDemo(){
+  const X=ivPriceDoc(),x=X.row,S=IS.W[X.prof],price=buyUnitPrice(x,x,S);
+  const title=esc(ivPriceName(ivPriceKey())),show=S.buyRate&&price?.view!=='off';
+  const measure=x.a==='gold'?wFmt(x.n??x.w)+' گرم · عیار '+toFa(x.ay||750):qFmt(x.n??x.q)+' '+esc(XA[x.a]?.u||'عدد');
+  const mode=price?.view==='note'?'زیر نام کالا':'ستون جدا';
+  return `<div class="ivrHead"><b>${X.real?'همین سند':'نمونه'} · ${title}</b><button type="button" data-act="ivZoom">${ic('search')}پیش‌نمایش فاکتور</button></div>
+    <div class="ivrMeta"><span>${measure}</span><span>${show&&price?mode:''}</span></div>
+    <div class="ivrMeta"><b>${fmt(x.amount)} تومان</b>${price?`<span>تقسیم بر ${price.mode==='unit'?qFmt(price.basis):wFmt(price.basis)} ${esc(price.unit)}</span>`:''}</div>
+    <div class="d8s" aria-live="polite">${!price?'<div class="ivnote">برای محاسبه، وزن معتبر لازم است.</div>':show?d6Cell(esc(price.label)+': '+dtT(price.final)):'<div class="ivnote">فی خرید در فاکتور پنهان است.</div>'}</div>`
+}
+
 function ivEntryRows(){
   const modes=[['a','مثل فاکتور'],['y','نمایش'],['n','پنهان']];
   return `<div class="ivsh own">${ic('edit')}<span>هنگام خرید طلا · برای همهٔ همکاران</span></div>
     <div class="ivk">${ivSw('rowCost750','ورود فی گرم ۷۵۰','برای عیار غیر ۷۵۰، یک فیلد اختیاری قبل از مبلغ اضافه می‌شود.')}
     ${ivPick('rowWeight','وزن معادل ۷۵۰','در خلاصه و جزئیات ردیف خرید',modes)}
-    ${ivPick('rowFinal','فی تمام‌شده هر گرم','مبلغ ردیف تقسیم بر وزن واقعی ترازو',modes)}
+    ${ivPick('rowFinal','فی خرید','مبنای هر کالا را در بخش «فی خرید» انتخاب کنید.',modes)}
     ${ivPick('rowRaw','فی خام و مظنه','در جزئیات ردیف خرید',modes)}</div>
-    <div class="ivsh">${ic('print')}<span>چاپ و PDF · مطابق بخش ستون‌ها</span></div>
-    <div class="ivk">${ivPick('cw7','وزن ۷۵۰','برای قالب «'+INVP.find(o=>o[0]===IS.p)[1]+'»',AYN)}
-    ${ivSw('buyRate','فی تمام‌شده هر گرم خرید','نمایش فی واقعی خرید در همهٔ قالب‌ها')}</div>
+    <div class="ivact"><button type="button" data-act="ivSec" data-s="cols">${ic('print')}<span>ستون‌های چاپ و PDF</span></button></div>
     <div class="ivact"><button type="button" data-act="ivEntryReset">${ic('undo')}<span>پیش‌فرض ردیف‌های خرید</span></button></div>`
 }
 ACT.ivEntryReset=()=>{
@@ -76,7 +147,7 @@ ACT.ivEntryReset=()=>{
   for(const key of ['rowCost750','rowWeight','rowFinal','rowRaw'])IS.W[IS.p][key]=INVD[key];
   ivRe()
 };
-function ivSecHTML(){if(IS.sec==='entry'&&IS.p!=='stm')return ivEntryRows();if(IS.p==='stm')return stmSecHTML();const S=IS.W[IS.p],k=IS.sec,pn=INVP.find(x=>x[0]===IS.p)[1];let h='';
+function ivSecHTML(){if(IS.sec==='price'&&IS.p!=='stm')return ivPriceForm();if(IS.sec==='entry'&&IS.p!=='stm')return ivEntryRows();if(IS.p==='stm')return stmSecHTML();const S=IS.W[IS.p],k=IS.sec,pn=INVP.find(x=>x[0]===IS.p)[1];let h='';
   if(k==='paper')h=ivPick('paper','اندازه کاغذ','«۲۱ × ۱۴» برای برگه‌های دسته‌فاکتور است (کمی کوتاه‌تر از A5). A4 افقی همان برگه است، بزرگ‌تر. در «A4 عمودی» دو برگه روی یک کاغذ می‌آید: نسخه مشتری بالا و نسخه فروشگاه پایین',[['a5','A5 افقی'],['b14','۲۱ × ۱۴ سانت'],['a4','A4 افقی'],['a42','A4 · دو نسخه']])
     +(S.paper==='a42'?'':ivSw('copy','نسخه فروشگاه','یک برگه دوم با همان محتوا و برچسب «نسخه فروشگاه»'))
     +ivPick('ink','رنگ چاپ','سیاه‌وسفید برای چاپگر لیزری: طلایی‌ها خاکستری تیره و رنگ طلبکار/بدهکار مشکی می‌شود',[['c','رنگی'],['m','سیاه‌وسفید']])
@@ -91,7 +162,7 @@ function ivSecHTML(){if(IS.sec==='entry'&&IS.p!=='stm')return ivEntryRows();if(I
   /* v91.5 (خواسته صاحب اپ: «برای هر قسمت تیک باشد یا نباشد؛ فقط درصد هم باشد»): هر ستون یک کارت با کلید روشن/خاموش؛ روشن = «خودکار/همیشه» و
      برای اجرت و سود شکل نوشتن (فقط درصد، فقط مبلغ، درصد و مبلغ زیرش) همان‌جا زیر خودش */
   else if(k==='cols')h=`<div class="ivnote">ردیف، شرح و مبلغ همیشه هستند. «خودکار» یعنی ستون فقط وقتی می‌آید که در همان فاکتور چیزی برای نشان دادن دارد. اگر عرض جدول کم باشد، اطلاعات ستون روشن زیر نام کالا می‌آید.</div>`+INVCOL.map(([f,l])=>{
-      /* v128.8 خواسته صاحب اپ: مستقل از ستون نرخ خام و مظنه */ if(f==='qlRate')return ivSw(f,'فی تمام‌شده هر گرم قلک','نرخ با سود یا فی نهایی بر اساس مبلغ دستی.')+ivSw('buyRate','فی تمام‌شده هر گرم خرید','مبلغ خرید طلا تقسیم بر وزن واقعی. قلک کلید جدا دارد.');
+      /* v128.8 خواسته صاحب اپ: مستقل از ستون نرخ خام و مظنه */ if(f==='qlRate')return ivSw(f,'فی تمام‌شده هر گرم قلک','نرخ با سود یا فی نهایی بر اساس مبلغ دستی.')+ivSw('buyRate','فی تمام‌شده هر گرم خرید','مبنا و محل نمایش هر کالا در «فی خرید» تنظیم می‌شود. قلک کلید جدا دارد.');
       const on=S['c'+f]!=='n',T=f==='rt'&&S.rt==='g'?'فی هر گرم':l;
       /* v127.7 خواسته صاحب اپ: تنظیم مستقل ستون‌های سود */ const fm=f==='aj'?[['p','مطابق ورود'],['o','فقط درصد'],['t','فقط مبلغ'],['b','درصد + مبلغ زیرش']]:f==='rt'?[['m','مظنه'],['g','فی هر گرم']]:null;
       return `<div class="ivcc${on?' on':''}"><div class="ivr"><span class="tx"><b>${T}</b><small>${IVCH[f]||''}</small></span><button type="button" class="ivsw${on?' on':''}" role="switch" aria-checked="${on}" data-act="ivCol" data-f="${f}" aria-label="${esc(T)}"><i></i></button></div>${on?`<div class="ivcs">${ivSeg('c'+f,[['a','خودکار'],['y','همیشه']])}${fm?`<small class="ivcl">شکل نوشتن</small>${ivSeg(f,fm)}${(f==='aj')&&S[f]==='p'?'<small class="ivcl">درصد و تومان همان‌طور که وارد شده‌اند چاپ می‌شوند.</small>':''}`:''}</div>`:''}</div>`}).join('')
@@ -149,18 +220,25 @@ function stmSecHTML(){const S=IS.W.stm,k=IS.sec,A3=[['a','خودکار'],['y','�
   return `<div class="ivsh own">${ic('edit')}<span>این تنظیم‌ها فقط برای صورت‌حساب مشتری است</span></div><div class="ivk">${h}</div><div class="ivact"><button type="button" class="rd" data-act="ivReset">${ic('undo')}<span>برگشت به پیش‌فرض</span></button></div>`}
 function vInvSet(){if(!can('inv'))return '<div class="card empty"><b>دسترسی تنظیمات فاکتور و چاپ فعال نیست</b></div>';if(!IS)ivOpen();
   return `<div class="ivs"><div class="ivtab" role="tablist" aria-label="قالب فاکتور">${IVTABS().map(([k,l])=>`<button type="button" role="tab" aria-selected="${IS.p===k}" class="${IS.p===k?'on':''}" data-act="ivTab" data-p="${k}">${l}</button>`).join('')}</div>
-  <div class="ivtop"><div class="ivpv"><div class="ivpw" id="ivPw"><iframe id="ivF0" class="on" title="پیش‌نمایش فاکتور" tabindex="-1"></iframe><iframe id="ivF1" title="پیش‌نمایش فاکتور" tabindex="-1" aria-hidden="true"></iframe><button type="button" class="ivpz" data-act="ivZoom" aria-label="بزرگ‌نمایی پیش‌نمایش"><span>${ic('search')}</span></button></div><small class="ivpi" id="ivPi"></small></div>
+  <div class="ivtop"><div id="ivRowPreview" class="ivk hide"></div><div class="ivpv"><div class="ivpw" id="ivPw"><iframe id="ivF0" class="on" title="پیش‌نمایش فاکتور" tabindex="-1"></iframe><iframe id="ivF1" title="پیش‌نمایش فاکتور" tabindex="-1" aria-hidden="true"></iframe><button type="button" class="ivpz" data-act="ivZoom" aria-label="بزرگ‌نمایی پیش‌نمایش"><span>${ic('search')}</span></button></div><small class="ivpi" id="ivPi"></small></div>
   <div class="ivsec" id="ivSc" role="tablist" aria-label="بخش تنظیمات">${ivSecBtns()}</div></div>
   <div class="ivc" id="ivC">${ivSecHTML()}</div></div>`}
 const aInvSet=()=>'';
 /* پیش‌نمایش: برگه واقعی در اندازه واقعی کاغذ، با transform کوچک می‌شود تا در پهنای صفحه (و حداکثر ۳۶٪ ارتفاع) جا شود */
 /* v98.9: در پیش‌نمایش نمونه (نه سند واقعی) اگر به مشتری بدهکاریم، یک واریزی در راه برای فردا نشان داده می‌شود تا کلید «واریزی‌های در راه» دیده شود */
 function ivSchedS(X){if(!X||X.real)return {};let r=0;try{r=Math.round(cuBalBefore(X.c,X.t).R+txD(X.t).r)}catch(_){}if(r<=0)return {};const d=new Date(Date.now()+864e5);return {sched:[{d:d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate()),a:r,n:1,h:[cuName(X.c)],b:'ملت',i:'IR000000000000000000000000'}]}}
-function ivPrev(now){clearTimeout(ivPrev.t);ivPrev.t=setTimeout(()=>{const box=$('ivPw');if(!box||!IS)return;const X=ivDoc(),st=IS.p==='stm';let h;try{h=st?stmtPdfHTML(X.c,{},{S:IS.W.stm}):ivWithShop(()=>invDoc(X.c,X.t,{S:IS.W[IS.p],prof:IS.p,...ivSchedS(X)}))}catch(e){const i=$('ivPi');if(i)i.textContent='پیش‌نمایش ساخته نشد';return}
+function ivPrev(now){
+  clearTimeout(ivPrev.t);
+  const box=$('ivPw'),demo=$('ivRowPreview');if(!box||!demo||!IS)return;
+  const entry=['entry','price'].includes(IS.sec)&&IS.p!=='stm';
+  demo.classList.toggle('hide',!entry);box.parentElement.classList.toggle('hide',entry);
+  if(entry){demo.innerHTML=IS.sec==='price'?ivPriceDemo():ivRowDemo();return}
+  demo.replaceChildren();
+  ivPrev.t=setTimeout(()=>{if(!box.isConnected||!IS)return;const X=ivDoc(),st=IS.p==='stm';let h;try{h=st?stmtPdfHTML(X.c,{},{S:IS.W.stm}):ivWithShop(()=>invDoc(X.c,X.t,{S:IS.W[IS.p],prof:IS.p,...ivSchedS(X)}))}catch(e){const i=$('ivPi');if(i)i.textContent='پیش‌نمایش ساخته نشد';return}
     const Q=pageSpec(h),PX=96/25.4,W=Math.round(Q.mmW*PX),H=Math.round(Q.mmH*PX),n=(h.match(/<section class="sht"/g)||[]).length,cw=Math.max(200,box.parentNode.clientWidth-16),sc=Math.min(cw/W,Math.max(150,innerHeight*.3)/H);
     box.style.width=Math.floor(W*sc)+'px';box.style.height=Math.floor(H*sc)+'px';
     const a=box.querySelector('iframe.on'),b=box.querySelector('iframe:not(.on)');if(!a||!b)return;b.style.width=W+'px';b.style.height=H+'px';b.style.transform=`scale(${sc})`;
-    b.onload=()=>{b.classList.add('on');a.classList.remove('on')};
+    b.onload=()=>{b.classList.add('on');a.classList.remove('on');b.removeAttribute('aria-hidden');a.setAttribute('aria-hidden','true')};
     b.srcdoc=h.replace('</head>',st?`<style>html{background:#fff!important;overflow:hidden!important}html body{width:${W}px!important;margin:0!important;padding:${Q.mv}mm ${Q.mh}mm!important;background:#fff!important;overflow:hidden!important;box-sizing:border-box!important}.pb{display:none!important}</style></head>`:'<style>html,body{margin:0!important;overflow:hidden!important;background:transparent!important}html body .sht{margin:0!important;border-radius:0!important;box-shadow:none!important}</style></head>');
     const i=$('ivPi');if(i)i.textContent=(st?'پیش‌نمایش با حساب نمونه':X.real?'پیش‌نمایش همین سند':'پیش‌نمایش با سند نمونه')+(n>1?' · '+toFa(n)+' برگه':'')+' · برای بزرگ‌نمایی بزنید'},now?0:120)}
 /* بازسازی بدون render: فقط دکمه‌های بالا، فرم بخش و پیش‌نمایش (iframeها می‌مانند) */
@@ -169,28 +247,40 @@ function ivShSync(){if(!IS||IS.p==='stm')return;const S=IS.W[IS.p];INVP.forEach(
 function ivRe(o){o=o||{};ivShSync();document.querySelectorAll('#view .ivtab button').forEach(b=>{const on=b.dataset.p===IS.p;b.classList.toggle('on',on);b.setAttribute('aria-selected',on)});
   document.querySelectorAll('#ivSc button').forEach(b=>{const on=b.dataset.s===IS.sec;b.classList.toggle('on',on);b.setAttribute('aria-selected',on)});
   const C=$('ivC');if(C&&!o.keep){C.innerHTML=ivSecHTML();if(o.anim)C.classList.remove('in'),void C.offsetWidth,C.classList.add('in');ivBindIn()}hdGoSync();if(!o.noPrev)ivPrev()}
-function ivBindIn(){const S=IS.W[IS.p],B=(id,f)=>{const e=$(id);if(e)e.oninput=()=>{f(e.value);ivRe({keep:1})}};
+function ivBindIn(){
+  const priceKind=$('ivPriceKind'),priceWeight=$('ivPriceWeight');
+  if(priceKind)priceKind.onchange=()=>{IS.priceKey=priceKind.value;ivRe()};
+  if(priceWeight)priceWeight.oninput=()=>{
+    priceWeight.value=decIn(priceWeight.value).replace(/(\.\d{3}).*/, '$1');
+    ivPriceChange('weight',+priceWeight.value||0)
+  };
+  const S=IS.W[IS.p],B=(id,f)=>{const e=$(id);if(e)e.oninput=()=>{f(e.value);ivRe({keep:1})}};
   ['ivcT','ivcB','ivcR','ivcL'].forEach((id,i)=>{const e=$(id);if(e)e.oninput=()=>{IS.cal=IS.cal||{};IS.cal['tbrl'[i]]=e.value}});
   document.querySelectorAll('#view .ivsti input').forEach(e=>{e.onkeydown=ev=>{if(ev.key==='Enter')e.blur()};e.onfocus=()=>{try{e.select()}catch(x){}};e.onchange=()=>{const v=parseFloat(decIn(e.value));if(!IS)return;if(e.dataset.m==='s'){const k=e.dataset.k,hi=+e.dataset.hi||25,S=IS.W[IS.p];if(!isFinite(v)||v<0||v>hi){toast('عددی بین ۰ و '+toFa(String(hi))+' بنویسید',true);ivRe({noPrev:1});return}const sg=(+S[k]||0)<0?-1:(+S[k]||0)>0?1:((IS.sg||{})[k]||1);S[k]=Math.round(v*sg*10)/10;IS.W[IS.p]=ivCl(S);ivRe({noPrev:1});return}if(!isFinite(v)||v<80||v>125){toast('عددی بین ۸۰ و ۱۲۵ درصد بنویسید',true);ivRe({noPrev:1});return}const S=IS.W[IS.p],k=e.dataset.k;S[k]=Math.round((v-(+e.dataset.b||100))*10)/10;IS.W[IS.p]=ivCl(S);ivRe({noPrev:1})}});
   B('ivTt',v=>{S.ttl=clean(v).slice(0,28);document.querySelectorAll('#ivC .ivch button').forEach(b=>b.classList.toggle('on',(b.dataset.v||'')===S.ttl))});
   B('ivPickup',v=>{S.pickMsg=clean(v).slice(0,90);ivShSync();$('ivPickupDemo').textContent=pickupNote(S)});
   B('ivNt',v=>{S.note=clean(v).slice(0,170)});B('ivWt',v=>{const had=!!S.wdt;S.wdt=clean(v).slice(0,40);ivShSync();if(had!==!!S.wdt)setTimeout(()=>{ivRe({noPrev:1});const e=$('ivWt');if(e){e.focus();const n=e.value.length;try{e.setSelectionRange(n,n)}catch(_){}}},0);ivWdPaint(S)});B('ivWh',v=>{S.wdh=clean(v).slice(0,40);ivShSync();ivWdPaint(S)});B('ivWx',v=>{S.wdx=clean(v).slice(0,90);ivShSync();ivWdPaint(S)});B('ivSNt',v=>{IS.W.stm.note=clean(v).slice(0,170)});B('ivSn',v=>{IS.shop.nm=clean(v).slice(0,40)});B('ivSa',v=>{IS.shop.ad=clean(v).slice(0,90)});B('ivSt',v=>{IS.shop.tel=clean(v).slice(0,40)});B('ivSi',v=>{IS.shop.ig=clean(v).slice(0,50)})}
-function bindInvSet(){if(!IS||!can('inv'))return;ivBindIn();ivPrev(1);if(IS.sec==='entry')requestAnimationFrame(()=>document.querySelector('#ivSc button.on')?.scrollIntoView({block:'nearest',inline:'center'}));if(!bindInvSet.rz){bindInvSet.rz=1;window.addEventListener('resize',()=>{if(cur==='invset')ivPrev()})}}
+function bindInvSet(){if(!IS||!can('inv'))return;ivBindIn();ivPrev(1);if(!bindInvSet.rz){bindInvSet.rz=1;window.addEventListener('resize',()=>{if(cur==='invset')ivPrev()})}}
 /* مشخصات فروشگاه تا ذخیره نشده فقط در پیش‌نمایش دیده می‌شود: invDoc از cfg می‌خواند، پس هنگام ساختن پیش‌نمایش موقتاً جایش گذاشته می‌شود */
 const ivWithShop=f=>{const r=cfgRec();if(!r)return f();const o=r.shop;r.shop={...IS.shop};try{return f()}finally{if(o===undefined)delete r.shop;else r.shop=o}};
-ACT.invSet=d=>{if(!can('inv')){toast('دسترسی «تنظیمات فاکتور و چاپ» برای حساب شما فعال نیست',true);return}if(cur!=='invset')meRet=cur;PARENT.invset='home';ivOpen({from:'me',p:d?.entry?'buy':'sale'});if(d?.entry)IS.sec='entry';meSubGo('invset')};
+ACT.invSet=()=>{if(!can('inv')){toast('دسترسی «تنظیمات فاکتور و چاپ» برای حساب شما فعال نیست',true);return}if(cur!=='invset')meRet=cur;PARENT.invset='home';ivOpen({from:'me'});meSubGo('invset')};
 ACT.invSetDoc=()=>{if(!can('inv')){toast('دسترسی «تنظیمات فاکتور و چاپ» برای حساب شما فعال نیست',true);return}const X=invGet();if(!X)return;const p=invProf(X.t);PARENT.invset='inv';ivOpen({from:'inv',p,doc:{cu:X.c.id,tx:X.t.id,p}});go('invset');/* v113.4 عکس کالاهای همین سند در پیش‌نمایش تنظیمات */invImgLoad(X.t).then(()=>{if(cur==='invset')ivPrev(1)})};
-ACT.ivTab=d=>{if(!IS||IS.p===d.p)return;const sw=(IS.p==='stm')!==(d.p==='stm');IS.p=d.p;if(sw){IS.sec=ivSecs()[0][0];const c=$('ivSc');if(c)c.innerHTML=ivSecBtns()}ivRe({anim:1})};
-ACT.ivSec=d=>{if(!IS||IS.sec===d.s)return;IS.sec=d.s;ivRe({anim:1,noPrev:1});const b=document.querySelector('#ivSc button.on');if(b&&b.scrollIntoView)b.scrollIntoView({inline:'center',block:'nearest',behavior:'smooth'})};
+ACT.ivTab=d=>{if(!IS||IS.p===d.p)return;const sw=(IS.p==='stm')!==(d.p==='stm');IS.p=d.p;IS.priceKey=null;if(sw){IS.sec=ivSecs()[0][0];const c=$('ivSc');if(c)c.innerHTML=ivSecBtns()}ivRe({anim:1})};
+ACT.ivSec=d=>{if(!IS||IS.sec===d.s)return;const entry=[IS.sec,d.s].some(k=>k==='entry'||k==='price');IS.sec=d.s;ivRe({anim:1,noPrev:!entry});const b=document.querySelector('#ivSc button.on');if(b&&b.scrollIntoView)b.scrollIntoView({inline:'center',block:'nearest',behavior:'smooth'})};
 ACT.ivOx=d=>{if(!IS||IS.p==='stm')return;const S=IS.W[IS.p],v=d.v==='1'?1:0;INVOX.forEach(([q])=>{S[q]=v});ivRe()};
 ACT.ivT=d=>{if(!IS)return;const S=IS.W[IS.p];S[d.k]=S[d.k]?0:1;if(IS.p==='stm')IS.W.stm=stmClean(S);ivRe()};
 ACT.ivV=d=>{if(!IS)return;const S=IS.W[IS.p],n=typeof ivDf()[d.k]==='number';S[d.k]=n?+d.v:d.v;IS.W[IS.p]=ivCl(S);ivRe()};
 ACT.ivN=d=>{if(!IS)return;const S=IS.W[IS.p];S[d.k]=Math.round(((+S[d.k]||0)+(+d.d||0))*10)/10;IS.W[IS.p]=ivCl(S);ivRe()};
 ACT.ivTtl=d=>{if(!IS)return;IS.W[IS.p].ttl=d.v||'';ivRe()};
-ACT.ivZoom=()=>{if(!IS)return;const X=ivDoc(),S={...IS.W[IS.p]},p=IS.p;if(p==='stm'){openPrint(()=>stmtPdfHTML(X.c,{},{S}));return}openPrint(()=>ivWithShop(()=>invDoc(X.c,X.t,{S,prof:p,...ivSchedS(X)})))};
+ACT.ivZoom=()=>{if(!IS)return;const X=IS.sec==='price'?ivPriceDoc():ivDoc(),p=X.prof||IS.p,S={...IS.W[p]};if(p==='stm'){openPrint(()=>stmtPdfHTML(X.c,{},{S}));return}openPrint(()=>ivWithShop(()=>invDoc(X.c,X.t,{S,prof:p,...ivSchedS(X)})))};
 ACT.ivReset=()=>{if(!IS)return;if(IS.p==='stm'){askConfirm('تنظیمات صورت‌حساب به پیش‌فرض برگردد؟','برگردان',()=>{IS.W.stm=stmClean(STMD);ivRe({anim:1});toast('به پیش‌فرض برگشت؛ برای ماندگار شدن «ذخیره» را بزنید')});return}const pn=INVP.find(x=>x[0]===IS.p)[1];askConfirm('همه تنظیمات به پیش‌فرض برگردد؟\nکاغذ، سربرگ، ردیف‌ها، مانده حساب و پانویس برای همه فاکتورها برمی‌گردد؛ ستون‌ها، عنوان و یادداشت فقط برای «'+pn+'».','برگردان',()=>{IS.W[IS.p]=invClean({...INVD,...(INVT[IS.p]||{})});ivRe({anim:1});toast('به پیش‌فرض برگشت؛ برای ماندگار شدن «ذخیره» را بزنید')})};
 ACT.ivCopy=()=>{if(!IS)return;const pn=INVP.find(x=>x[0]===IS.p)[1];askConfirm('ستون‌های «'+pn+'» روی سه فاکتور دیگر هم گذاشته شود؟\nستون‌ها و شکل اجرت، سود و نرخ آن‌ها جایگزین می‌شود.','کپی کن',()=>{INVP.forEach(([k])=>{if(k!==IS.p)for(const q in INVD)if(invOwn(q)&&q!=='ttl'&&q!=='note')IS.W[k][q]=IS.W[IS.p][q]});ivRe({keep:1,noPrev:1});toast('روی همه فاکتورها گذاشته شد؛ برای ماندگار شدن «ذخیره» را بزنید')})};
-ACT.ivSave=()=>{if(!IS||!can('inv'))return;if(!ivDirty()){toast('چیزی عوض نشده است');return}const r=cfgRec(1),inv={};
+ACT.ivSave=()=>{if(!IS||!can('inv'))return;if(!ivDirty()){toast('چیزی عوض نشده است');return}const invalid=Object.entries(IS.W.buy.buyPricing||{}).find(([k,r])=>k.startsWith('a:')&&r.mode!=='unit'&&!r.weight);
+  if(invalid){
+    IS.priceKey=invalid[0];if(IS.p==='stm'){IS.p='buy';$('ivSc').innerHTML=ivSecBtns()}
+    IS.sec='price';ivRe();toast('وزن هر عدد '+ivPriceName(IS.priceKey)+' را وارد کنید',true);$('ivPriceWeight')?.focus();return
+  }
+  const r=cfgRec(1),inv={};
   ivShSync();INVP.forEach(([k])=>{const base=invClean({...INVD,...(INVT[k]||{})}),c2=invClean(IS.W[k]),o={};for(const q in c2)if(c2[q]!==base[q]||q==='cppT'&&c2.cpp==='n')o[q]=c2[q];inv[k]=o});
   /* بخش مشترک جدا هم نوشته می‌شود (all)؛ در هر قالب هم می‌ماند تا گوشی‌ای که هنوز نسخه قبلی برنامه را دارد همان را بخواند */
   {const c2=invClean(IS.W[IS.p==='stm'?'sale':IS.p]),all={};for(const q in c2)if(!invOwn(q)&&c2[q]!==INVD[q])all[q]=c2[q];inv.all=all}

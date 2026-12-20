@@ -1017,6 +1017,53 @@ try {
       if(!rendered({clab:'y',cang:'y',ex:0}).includes('آزمایشگاه نمونه تست'))throw Error('ستون روشن آزمایشگاه');
     }finally{custs=keep;sv=prev}
   });
+  // v135.6 خواسته صاحب اپ، فقط یک ورودی فاکتور، نمونه زنده و فی خرید از مشتری در سند قبلی
+  if(!STYLES)await page.evaluate(()=>{
+    const prev={custs,IS,sv};
+    try{
+      const menu=document.createElement('div');menu.innerHTML=vSettings();
+      if(menu.querySelectorAll('[data-act=invSet]').length!==1||menu.querySelector('[data-act=invSet][data-entry]'))throw Error('ورودی تکراری ردیف سند');
+      const {c,t}=invSample('buy'),rate=25010000,x={a:'gold',t:'buy',cat:'متفرقه',w:'2.5',ay:735,ayw:true};
+      const C=xrCalc(x,rate);
+      Object.assign(t,{items:[],xr:[{...x,...C,q750:C.q}],pays:[],rate,mz:mzOf(rate),total:-C.amount});
+      const cfg={sys:'cfg',id:192,inv:{buy:{cw7:'n'},all:{rowFinal:'y'}}};
+      custs=[cfg,c];const before=JSON.stringify(custs),fee=fmt(24509800);
+      ivOpen({p:'buy',doc:{cu:c.id,tx:t.id,p:'buy'}});IS.sec='entry';
+      if(C.amount!==61274500||!ivRowDemo().includes(fee)||ivRowDemo().includes('وزن ۷۵۰'))throw Error('پیش‌نمایش خرید قبلی');
+      Object.assign(IS.W.buy,{rowWeight:'y',rowFinal:'n',rowRaw:'n',rowCost750:1});
+      const demo=ivRowDemo();
+      if(!demo.includes(wFmt(2.45))||demo.includes(fee)||!demo.includes('ورود فی گرم ۷۵۰')||demo.includes('فی خام'))throw Error('پیش‌نمایش تغییرات ذخیره نشده');
+      const dom=document.createElement('div');dom.innerHTML=ivDet(c,t);
+      const text=dom.querySelector('.gramFinal')?.textContent;
+      sv=svBlank(c.id);sv.rate=rate;sv.xr=[x];
+      if(!text?.includes(fee)||!text.includes('فی خرید')||text.includes('۷۵۰')||!invDoc(c,t).includes(fee)||!svRowDet().includes(fee))throw Error('فی خرید واقعی در جزئیات و چاپ');
+      if(JSON.stringify(custs)!==before)throw Error('پیش‌نمایش نباید تنظیمات یا سند را ذخیره کند');
+    }finally{custs=prev.custs;IS=prev.IS;sv=prev.sv}
+  });
+  // v135.6 خواسته صاحب اپ، مبنای هر کالا و محل نمایش مستقل، با همان وزن گرد شدهٔ سند
+  if(!STYLES)await page.evaluate(()=>{
+    if(new Set(IVSEC.map(([k])=>k)).size!==IVSEC.length)throw Error('تب تکراری تنظیم فاکتور');
+    const {c,t}=invSample('buy'),rate=25010000;
+    const gold=(cat,w,ay,amount)=>{const x={a:'gold',t:'buy',cat,w,ay,amT:amount};const C=xrCalc(x,rate);return {...x,...C,q750:C.q}};
+    const ab=gold('آبشده',17.52,740,426000000),misc=gold('متفرقه',2.5,735,61274500);
+    const pz={...gold('پارسیان',.15,900,4500000),pz:1,cnt:2};
+    const coin={a:'امامی',t:'buy',q:2,n:2,amount:20000000,pg:10000000};
+    const rule={'g:آبشده':{mode:'scale',view:'note'},'g:متفرقه':{mode:'750',view:'off'},'a:امامی':{mode:'750',weight:9.76}};
+    const S=invClean({...INVD,buyPricing:rule});
+    const price=(x,s=INVD)=>buyUnitPrice(x,x,s)?.final;
+    if(price(ab)!==24644221||price({...ab,q:''})!==24644221||price(ab,S)!==24315068||price(misc)!==24509800||price(misc,S)!==25010000||
+       price(pz,S)!==30000000||price(coin)!==10000000||price(coin,S)!==1024590)throw Error('مبنای مستقل فی خرید');
+    if(price({...ab,q750:0})||price({...misc,t:'sell'})||price(coin,invClean({buyPricing:{'a:امامی':{mode:'scale'}}})))throw Error('فی بدون وزن یا خرید');
+    const changed={...ab,w:20};if(buyUnitPrice(changed,xrCalc(changed,rate),INVD).basis!==19.733)throw Error('وزن قدیمی بعد از ویرایش');
+    Object.assign(t,{items:[],xr:[ab,misc,pz,coin],pays:[],rate,total:-511774500});
+    const saved=JSON.stringify(t),render=s=>new DOMParser().parseFromString(invDoc(c,t,{S:{...s,crt:'n',ex:0,mz:0,g18:0}}),'text/html').body;
+    const mix=render(INVD),custom=render(S);
+    if(!mix.textContent.includes(fmt(24644221))||!mix.textContent.includes(fmt(24509800))||!mix.textContent.includes('فی و مبنا')||
+       !custom.textContent.includes(fmt(1024590))||!custom.textContent.includes(fmt(30000000))||
+       !Array.from(custom.querySelectorAll('.nm')).some(n=>n.textContent.includes(fmt(24315068)))||
+       custom.textContent.includes(fmt(25010000))||custom.textContent.includes(fmt(24509800))||
+       render({...S,buyRate:0}).textContent.includes(fmt(24315068))||saved!==JSON.stringify(t))throw Error('نمایش فی در سند ترکیبی');
+  });
   // v128.7 حواله دوطرفه، اصلاح یک‌طرفه و ثابت ماندن موجودی فیزیکی
   if (!STYLES) await page.evaluate(() => {
     const a = {id:nid++, name:'حساب آزمایش اول', txs:[]};

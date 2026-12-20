@@ -9698,3 +9698,17 @@ html[data-theme=dark] :is(#qa,#wrnp.wre,#svRows){--danger-ink:#ff98a4}
 #wrnp:has(.drAck) .wrngo:disabled{opacity:.42}
 #wrnp:has(.drAck) .wrnok{color:var(--ink);background:var(--seg);box-shadow:none}
 @media(prefers-reduced-motion:no-preference){.drRow summary .i,.drFlag summary .i,.drTemp i{transition:transform .18s ease,background .18s ease}.drTemp:active i,.drOpts button:active{transform:scale(.94)}}
+
+/* v135.6 خواسته صاحب اپ، نمونه زندهٔ ردیف خرید در تنظیم فاکتور */
+#ivRowPreview{padding:10px 12px}
+#ivRowPreview .ivrHead,#ivRowPreview .ivrMeta{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+#ivRowPreview .ivrHead b{font-size:13px;font-weight:850}
+#ivRowPreview .ivrHead button{display:inline-flex;align-items:center;gap:5px;font:inherit;font-weight:800;font-size:12px;padding:8px 10px;border:0;border-radius:12px;background:var(--seg);color:var(--blu)}
+#ivRowPreview .i{width:15px;height:15px;flex:none}
+#ivRowPreview .ivrMeta{font-size:12px;color:var(--mut);margin-block:8px 4px}
+#ivRowPreview .ivrMeta b{color:var(--ink);font-size:14px}
+#ivRowPreview .d8s{background:transparent;padding:0}
+#ivRowPreview .d8c{padding:5px 0;gap:4px;flex-wrap:wrap}
+#ivRowPreview .d8c small{display:inline-flex;align-items:center;gap:5px}
+#ivRowPreview .d8c.gramFinal{padding:6px 8px;margin-top:3px}
+#ivRowPreview .d8c b{font-size:12.5px}

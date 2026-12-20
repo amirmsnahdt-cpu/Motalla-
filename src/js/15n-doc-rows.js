@@ -332,15 +332,16 @@ function xrDet(x,C,rate){const g=x.a==='gold',m=x.t==='sell'||x.t==='buy',u=g?'�
   /* قیمت طلا: با مظنه = هر گرم ۱۸ و عیار قیمت ۷۵۰؛ نرخ دستی هر گرم = همان نرخ با عیار خود ردیف */
   const pM=g&&(x.pgM||!r),rates=xrGramRates(x,C,rate),pr=rates?rates.raw:pM?+C.pg||0:r;
   const opts=g&&x.t==='buy'&&!x.pul?buyRowPrefs(x):null;
+  const counted=!g&&m&&buyUnitPrice(x,C);
   return [scrapText(x),'تشخیص: '+nm+(x.pul?' پولی':''),'شرح: '+esc(kn)+esc(dsP(x)),
     g?(x.pz&&+x.cnt?'وزن کل: ':'وزن: ')+wFmt(C.n)+' گرم':'مقدار: '+qFmt(C.n)+' '+u,g?(shAyL(x)||'عیار: '+toFa(ay)):'',
     /* v115.6 (صاحب اپ: «محاسبات ۷۴۰ باید در جزئیات باشه»): خروج متفرقه با عیار ۷۵۰ (حساب ذوب) — معادل همان وزن با عیار ۷۴۰ هم دیده شود */g&&x.t==='out'&&(x.cat||'متفرقه')==='متفرقه'&&ay===750&&+C.n?'با عیار ۷۴۰: '+wFmt(Math.round(C.n*740/750*1000)/1000)+' گرم ۷۵۰':'',
     aj&&!m&&C.amount?'اجرت تومانی: '+ajExpr(x,C.amount):'',aj&&+x.ajP?'٪ اجرت: '+toFa(String(+x.ajP))+'٪'+(C.ajg?' = '+wFmt(C.ajg)+' گرم':''):'',
-    m&&g&&opts?.raw!==false&&pr?(rates?'فی خام هر گرم: ':'قیمت طلا: ')+dtT(pr):'',m&&g&&opts?.raw!==false&&pr?'عیار قیمت: '+toFa(pM?ay:750):'',m&&!g?'فی هر '+u+': '+dtT(C.pg):'',
+    m&&g&&opts?.raw!==false&&pr?(rates?'فی خام هر گرم: ':'قیمت طلا: ')+dtT(pr):'',m&&g&&opts?.raw!==false&&pr?'عیار قیمت: '+toFa(pM?ay:750):'',counted?(counted.view==='off'?'':counted.label+': '+dtT(counted.final)):m&&!g?'فی هر '+u+': '+dtT(C.pg):'',
     x.pul&&x.t==='sell'&&+x.pp?'٪ سود: '+toFa(String(+x.pp))+'٪'+(C.prT?' = '+dtT(C.prT):''):'',aj&&+x.pp?'٪ سود: '+toFa(String(+x.pp))+'٪'+(C.prg?' = '+wFmt(C.prg)+' گرم':''):'',+x.cnt?'تعداد: '+qFmt(x.cnt)+' عدد':'',
     rates&&rates.manual&&rates.pp&&rates.raw&&rates.withProfit!==rates.final?'فی طبق درصد سود: '+dtT(rates.withProfit):'',
-    // v135.4 خواسته صاحب اپ، فی واقعی خرید در جزئیات هم با فاکتور یکی است.
-    opts?.final!==false&&rates?'فی تمام‌شده هر گرم: '+dtT(rates.final):'',
+    // v135.6 خواسته صاحب اپ، فی خرید از مشتری جدا از فی خام و وزن معادل
+    rates&&(opts?opts.final:rates.view!=='off')?(rates.label||'فی تمام‌شده هر گرم')+': '+dtT(rates.final):'',
     g&&opts?.weight!==false?'وزن ۷۵۰: '+wFmt(C.q0!=null?C.q0:q)+' گرم':'',
     m?'مبلغ: '+dtT(C.amount):'',!m&&C.amount&&!aj?'مبلغ: '+dtT(C.amount)+' '+ourLab(xrR(x,C.amount)):'',C.fx||(+x.amT>0&&!+x.am)?'مبلغ دستی':'',
     m&&g&&opts?.raw!==false&&r&&!pM?'مظنه: '+fmt(Math.round(r*MZK))+' تومان':'',

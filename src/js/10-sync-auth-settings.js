@@ -61,7 +61,7 @@ const PERM_OF={bkCuAdd:'cuEd',cuAddTop:'cuEd',aaOpen:'split',aaMv:'split',aaTo:'
   atdPage:'att',atpPr:'att',atpR:'att',atpHere:'att',atpU:'att',atpMk:'att',atpMan:'att',atpDel:'att',egIp:'ip',egIpRe:'ip',shareInstall:'ip',chtGo0:'chat',chtNew:'chat',
   go:d=>{const n=d&&d.n;return n==='chats'||n==='chat'?'chat':n==='chg'?'chg':n==='backups'?'bkp':n==='phreq'?'phq':n==='att'?'att':n==='users'?'admin':n==='invset'?'inv':null},userNew:'admin',userEdit:'admin',userCreate:'admin',userSave:'admin',userDel:'admin',backup:'bkp'};
 for(const action of ['pvAdj','pvaN','pvaSg','pvaReset','prnPick','prnBack','prnFind','prnSel','prnIpGo','prnDel',
-  'ivCalP','ivCal','ivCal0','ivTab','ivSec','ivOx','ivT','ivV','ivN','ivTtl','ivZoom','ivReset','ivCopy','ivCol','ivSgn'])PERM_OF[action]='inv';
+  'ivCalP','ivCal','ivCal0','ivTab','ivSec','ivOx','ivT','ivV','ivN','ivTtl','ivZoom','ivPrice','ivEntryReset','ivReset','ivCopy','ivCol','ivSgn'])PERM_OF[action]='inv';
 const permFor=(k,d)=>{const v=PERM_OF[k];return typeof v==='function'?v(d):v||null};
 const canAct=(k,d)=>{const p=permFor(k,d);return !p||(p==='admin'?isAdmin():can(p))};
 const permLab=p=>p==='admin'?'مدیریت':(PERMS.find(x=>x[0]===p)||[,''])[1];
@@ -440,8 +440,8 @@ function vSettings(){const sgi=(act,icn,cls,t,sub,extra,attrs)=>`<button class="
     let ph=null;if(can('phq')){const n2=BPHK.filter(r=>bphAll(r[0])).length;ph=EQT('go','cam','عکس اجباری','b',' data-n="phreq"',F(n2)+' از '+F(BPHK.length))}
     // v135.3 خواسته صاحب اپ، تنظیم خطاها و دسترسی مستقیم به سندهای موقت
     const reviews=isAdmin()?docReviewList().length:0;
-    h+=grp('سند و فاکتور',[can('inv')&&EQT('invSet','print','تنظیم فاکتور','b'),
-      can('inv')&&EQT('invSet','list','ردیف‌های سند','b',' data-entry="1"','وزن و فی خرید'),ph,
+    // v135.6 خواسته صاحب اپ، ردیف‌های سند فقط داخل تنظیم فاکتور
+    h+=grp('سند و فاکتور',[can('inv')&&EQT('invSet','print','تنظیم فاکتور','b'),ph,
       isAdmin()&&EQT('docRules','alert','خطاهای سند','r'),isAdmin()&&EQT('drList','clock','نیازمند اصلاح','a','','',reviews?F(reviews):'')]);
     /* v122.3 پیام‌رسان، حضور و غیاب، ساعت کاری (15zz-zzzz-zrw/zrx) */
     const un=can('chat')&&typeof chtUnread==='function'?chtUnread():0,ao=ATD.cfg&&ATD.cfg.on,W=WH.h&&WH.h.on?(WH.h.w||[WH.h]):null;

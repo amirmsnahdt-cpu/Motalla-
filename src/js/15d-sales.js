@@ -309,15 +309,54 @@ function xrCalc(x,rate){const g=x.a==='gold',money=x.t==='sell'||x.t==='buy';
 
   const fx=money&&!(g&&+x.am)&&+x.amT>0&&n>0,amount=money?(fx?Math.round(+x.amT):rp?Math.round(n*(+x.rfP)):g&&+x.am?Math.round(+x.am):Math.round((AYW?q0:n)*(fx?0:pg)*(1+PP/100))):(n>0?ajT:0),pgF=fx?Math.round(amount/(AYW&&q0?q0:n)):rp?Math.round(+x.rfP):pg;
   const e=x.t==='in'?q:x.t==='out'?-q:x.pul?(x.t==='sell'?q:-q):0;return{n,pg:pgF,q,amount,e,...(PP&&!fx?{prT:+x.am?Math.round(amount*PP/(100+PP)):amount-Math.round(n*pg)}:{}),...(fx?{fx:1}:{}),...(J&&(ajg||prg||amount)?{q0,ajg,prg}:{})}}
-/* v129.3 خواسته صاحب اپ: فی خام، با سود و نهایی قلک و خرید؛ مبلغ دستی جای نرخ خام نمی‌نشیند. */ function xrGramRates(x,C,rate){
+// v135.6 خواسته صاحب اپ، مبنا و جای نمایش فی مستقل برای هر کالا، بدون تغییر مبلغ، موجودی یا مانده
+const BUY_GRAM_LABEL='فی خرید هر گرم';
+const buyPriceKey=x=>x.a==='gold'?'g:'+(x.pz||x.cat==='پارسیان'?'سکه پارسیان':x.cat||'متفرقه'):'a:'+x.a;
+const buyPriceDefault=k=>k==='g:آبشده'?'750':k.startsWith('g:')?'scale':'unit';
+function cleanBuyPricing(o){
+  if(!o||typeof o!=='object'||Array.isArray(o))return null;
+  const rules={};
+  for(const [k,v] of Object.entries(o)){
+    if(!/^[ga]:.{1,120}$/.test(k)||!v||typeof v!=='object')continue;
+    const gold=k.startsWith('g:'),coin=XA[k.slice(2)]?.k==='c';
+    const mode=['750','scale'].includes(v.mode)&&(gold||coin)?v.mode:buyPriceDefault(k);
+    const view=['col','note','off'].includes(v.view)?v.view:'col';
+    const weight=!gold&&coin&&mode!=='unit'&&Number.isFinite(+v.weight)&&+v.weight>0?Math.round(+v.weight*1000)/1000:0;
+    rules[k]={mode,view,weight}
+  }
+  return Object.keys(rules).length?rules:null
+}
+function buyPriceRule(S,k){
+  return S.buyPricing?.[k]||{mode:buyPriceDefault(k),view:'col',weight:0}
+}
+function buyUnitPrice(x,C,S){
+  if(x.t!=='buy'||x.pv||x.ga)return null;
+  const gold=x.a==='gold',k=buyPriceKey(x),qty=+(C.n??(gold?x.w:x.q)),amount=+C.amount;
+  if(!(qty>0&&amount>0))return null;
+  const cfg=S||invCfg(x.cat==='آبشده'?'ab':'buy');
+  const rule=buyPriceRule(cfg,k),mode=rule.mode;
+  // سکه‌ای که تنها تعداد دارد، فقط با وزن هر عددِ ثبت‌شده در تنظیمات به گرم تبدیل می‌شود.
+  // در سند ذخیره شده q تعداد است. فقط خروجی تازهٔ xrCalc وزن معادل را در q دارد.
+  const converted=C!==x&&C.q!=null?+C.q:x.q750!=null?+x.q750:costWeight750(qty,x.ay);
+  const basis=gold?(mode==='750'?converted:qty):
+    mode==='unit'?qty:Math.round(qty*rule.weight*1000)/1000;
+  if(!(basis>0&&Number.isFinite(basis)))return null;
+  const unit=mode==='unit'?XA[x.a]?.u||'عدد':mode==='750'?'گرم ۷۵۰':'گرم';
+  const label=mode==='scale'?BUY_GRAM_LABEL:mode==='750'?'فی خرید گرم ۷۵۰':'فی خرید هر '+unit;
+  return {basis,unit,label,mode,view:rule.view,final:Math.round(amount/basis)}
+}
+/* v129.3 خواسته صاحب اپ: فی خام، با سود و نهایی قلک و خرید؛ مبلغ دستی جای نرخ خام نمی‌نشیند. */ function xrGramRates(x,C,rate,S){
   if(x.a!=='gold'||!(x.t==='buy'||x.t==='sell'&&x.pul&&x.cat==='قلک')||x.pv||x.ga)return null;
   const w=+(C.n??x.w),amount=+C.amount,manual=!(+x.am)&&(+x.amT>0||+x.rfP>0);
   if(!(w>0&&amount>0))return null;
   const base=+x.mz?mzX(x)/MZK:+rate,raw=Math.round(x.pgM?(+x.rawPg||(!manual||x.amount==null?+x.pg:0)):base||(!manual&&(+x.ay||750)===750?+C.pg:0))||0;
   const pp=x.pul&&x.t==='sell'?Math.max(0,+x.pp||0):0,withProfit=Math.round(raw*(1+pp/100));
-  // v135.4 خواسته صاحب اپ، مبنای فی خرید در سند و فاکتور همان وزن واقعی ردیف است.
-  const basis=x.t==='buy'&&!(x.cat==='قلک'&&x.pul)?w:costWeight750(w,x.ay);if(!basis)return null;
-  const final=x.cat==='قلک'&&x.pul&&!manual&&+C.pg>0?Math.round(C.pg*(1+pp/100)):Math.round(amount/basis);
+  if(x.t==='buy'){
+    const price=buyUnitPrice(x,C,S);
+    return price?{raw,pp,withProfit,manual,...price}:null
+  }
+  const basis=costWeight750(w,x.ay);if(!basis)return null;
+  const final=!manual&&+C.pg>0?Math.round(C.pg*(1+pp/100)):Math.round(amount/basis);
   return {raw,pp,withProfit,final,manual,basis}
 }
 /* اجرت و سودِ بدون مظنه فقط برای دریافت/تحویل واقعی طلا */
@@ -735,7 +774,7 @@ const d6Cell=x=>{if(/مبلغ دستی/.test(x))return `<span class="d8c own">${
   else if((m=x.match(/^(.*?)\s*([0-9۰-۹].*)$/))){l=m[1];v=m[2];if(!l)l=/عدد$/.test(v)?'تعداد':/گرم/.test(v)?'وزن':'مقدار'}
   else if((m=x.match(/^(آزمایشگاه|انگ|پیگیری)\s+(.+)$/))){l=m[1];v=m[2]}
   else return `<span class="d8c nt">${rowSpecIcon(x)}<b>${x}</b></span>`;
-  return `<span class="d8c${l.includes('تمام‌شده')?' gramFinal':''}${String(v).replace(/<[^>]*>/g,'').length>10?' w2':''}">${l?`<small>${rowSpecIcon(l)}${l}</small>`:''}<b>${v}</b></span>`};
+  return `<span class="d8c${l.includes('تمام‌شده')||l.startsWith('فی خرید ')?' gramFinal':''}${String(v).replace(/<[^>]*>/g,'').length>10?' w2':''}">${l?`<small>${rowSpecIcon(l)}${l}</small>`:''}<b>${v}</b></span>`};
 const d6Spec=sub=>String(sub||'').split(' · ').map(x=>x.trim()).filter(Boolean).map(d6Cell).join('');
 /* اثر ردیف در یک قاب: برچسب طلبکاریم/بدهکاریم، عدد (در قاب جا می‌شود) و واحد */
 const d6Eff=(v,k)=>{if(!v)return '';k=k||'r';const n=balV(k,v);return `<span class="d6e ${v<0?'d':'c'}"><small>${ourLab(v)}</small><span class="fz"><b${fitS(n)}>${n}</b></span><i>${esc(k==='r'?'تومان':balU(k))}</i></span>`};
@@ -835,7 +874,9 @@ function svRowDet(doc){const R=[];
     const sub=[dtL('بها',fmt(c.gold)),it.ab?'':dtL('اجرت'+(J.P||J.T?' '+[J.P?toFa(J.P)+'٪':'',J.T?fmt(J.T)+' ت':''].filter(Boolean).join(' + '):''),fmt(c.aj)),dtL('سود '+prLab(it).replace(' تومان',' ت'),fmt(c.pr)),c.tax?dtL('مالیات ۱۰٪',fmt(c.tax)):''].join('');
     R.push(`<div class="dtr"><div class="dth"><span class="dtn"><b>${ic('dSell')}${esc(it.k)}${dsH(it)}</b><small>${it.pz&&+it.cnt?qFmt(it.cnt)+' عدد · ':''}${wFmt(it.w)} گرم · ${toFa(it.ay||750)}${+it.mz?' · مظنه '+fmt(it.mz):''}${c.fx?' · دستی':''}</small></span><b class="dtv d">${rdN(c.tot)}</b></div><div class="dts">${sub}</div>${rowCredit(it,doc)}</div>`)});
   (sv.xr||[]).forEach(x=>{const C=xrCalc(x,sv.rate),g=x.a==='gold',m=x.t==='sell'||x.t==='buy',u=g?'گرم':(XA[x.a]||{}).u||'';if(!m&&!C.n)return;const buy=x.t==='buy'||x.t==='in';
-    R.push(`<div class="dtr"><div class="dth"><span class="dtn"><b>${ic(d6Ico(dkOfX(x),'coin'))}${esc(xrLab(x))}${dsH(x)}</b><small>${x.pz&&+x.cnt?qFmt(x.cnt)+' عدد · ':''}${g?wFmt(C.n)+' گرم · '+toFa(x.ay||750):qFmt(C.n)+' '+esc(u)}${m?' · '+(g?'هر گرم ':'هر '+esc(u||'واحد')+' ')+fmt(C.pg):''}${C.fx?' · دستی':''}${!m&&C.q0!=null?' · '+xrAjTx(x,C):''}</small></span>${m||C.amount?`<b class="dtv ${buy?'c':'d'}">${buy?'<bdi dir="ltr">− '+rdN(C.amount)+'</bdi>':rdN(C.amount)}</b>`:`<b class="dtv z">${x.t==='in'?'دریافت':'تحویل'}</b>`}</div>${rowCredit(x,doc)}</div>`)});
+    const rate=buyUnitPrice(x,C);
+    const unit=rate?((!g||x.pul?rate.view!=='off':buyRowPrefs(x).final)?rate.label+' '+fmt(rate.final):''):m?(g?'هر گرم ':'هر '+esc(u||'واحد')+' ')+fmt(C.pg):'';
+    R.push(`<div class="dtr"><div class="dth"><span class="dtn"><b>${ic(d6Ico(dkOfX(x),'coin'))}${esc(xrLab(x))}${dsH(x)}</b><small>${x.pz&&+x.cnt?qFmt(x.cnt)+' عدد · ':''}${g?wFmt(C.n)+' گرم · '+toFa(x.ay||750):qFmt(C.n)+' '+esc(u)}${unit?' · '+unit:''}${C.fx?' · دستی':''}${!m&&C.q0!=null?' · '+xrAjTx(x,C):''}</small></span>${m||C.amount?`<b class="dtv ${buy?'c':'d'}">${buy?'<bdi dir="ltr">− '+rdN(C.amount)+'</bdi>':rdN(C.amount)}</b>`:`<b class="dtv z">${x.t==='in'?'دریافت':'تحویل'}</b>`}</div>${rowCredit(x,doc)}</div>`)});
   return R.length?`<div class="dtg"><div class="dtt">ردیف‌ها <i>${toFa(R.length)}</i><span>تومان</span></div><div class="dtc">${R.join('')}</div></div>`:''}
 function svDetHTML(o){o=o||{};const c=svCu(),T=svTot(),ng=v=>'<bdi dir="ltr">− '+fmt(v)+'</bdi>',dc=T.total>0?'d':T.total<0?'c':'z',R=T.rest,rc=R>0?'d':R<0?'c':'z';
   const sale=T.sub+T.xs,tot=[sale&&(T.xb||T.disc)?dtL('جمع فروش',fmt(sale)):'',T.tax?dtL('مالیات <i>داخل فروش</i>',fmt(T.tax),'mu'):'',T.xb?dtL('خرید از مشتری',ng(T.xb)):'',T.disc?dtL('تخفیف',ng(T.disc)):''].join('');
