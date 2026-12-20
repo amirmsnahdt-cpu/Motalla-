@@ -1251,6 +1251,29 @@ try {
       }
     }finally{audit.shift()}
   });
+  // v136.2 خواسته صاحب اپ، برگشت از حساب بازشده از خانه به فهرست مشتریان، بدون باز شدن دوبارهٔ حساب.
+  if(!STYLES){
+    await page.evaluate(()=>{
+      closeSheet();go('home');
+      const date=todayISO();
+      custs.push({id:901174,name:'سررسید آزمایشی',grp:'مشتری',collectBy:{day:date,orig:{r:'due-test'}},txs:[{id:'due-test',date,type:'sell',amount:12000}]},
+        {id:901175,name:'تحویل آزمایشی',grp:'مشتری',txs:[{id:'gold-test',date,type:'gin',weight:2}]});
+      memoClear();
+      ACT.deadlineGo({id:'901174',kind:'due'});
+      if(cur!=='cust'||!window.__androidBack()||cur!=='custs'||!$('cuq')||history.state.n!=='custs')throw Error('برگشت اندروید از حساب سررسید');
+    });
+    await page.goBack();
+    await page.evaluate(()=>{
+      if(cur!=='home')throw Error('تکرار حساب پس از خروج از فهرست');
+      ACT.homePickupGo({id:'901175'});
+      if(cur!=='cust')throw Error('ورود به حساب تحویل');
+    });
+    await page.goBack();
+    await page.evaluate(()=>{
+      if(cur!=='custs'||!$('cuq')||history.state.n!=='custs')throw Error('برگشت مرورگر از حساب تحویل');
+      custs=custs.filter(c=>c.id!==901174&&c.id!==901175);memoClear()
+    });
+  }
   // v133.2 خواسته صاحب اپ، برگشت یک مرحله از انتخاب حساب و از فرم تازه، بدون ثبت حساب یا واریزی
   if(!STYLES)await page.evaluate(()=>{
     closeSheet();go('custs');

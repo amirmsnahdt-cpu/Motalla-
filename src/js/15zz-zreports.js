@@ -537,7 +537,8 @@ ACT.homePickupGo=d=>{
   const a=pickupInfo(CU().find(c=>String(c.id)===String(d.id)));
   if(!a)return render();
   if(a.t){invOpen(a.c.id,a.t.id);PARENT.inv='home'}
-  else{ACT.cuOpen({id:a.c.id});if(cur==='cust')PARENT.cust='home'}
+  // v136.2 خواسته صاحب اپ، برگشت از حساب مشتری به فهرست مشتریان است.
+  else{ACT.cuOpen({id:a.c.id});if(cur==='cust')PARENT.cust='custs'}
 };
 function dueAlerts(rows){
   if(!rows.length)return can('debt')&&rpOk('dues')?`<div class="duecard"><button data-act="dueOpen">${dateMark(false)}<b>پیگیری طلب مشتریان</b>${ic('chev')}</button></div>`:'';
@@ -549,7 +550,8 @@ ACT.deadlineGo=d=>{
   const a=homeDeadlines().find(x=>String(x.c.id)===d.id&&!!x.gold===(d.kind==='gold'));
   if(!a)return render();
   if(a.gold){invOpen(a.c.id,a.t.id);PARENT.inv='home'}
-  else{ACT.cuOpen({id:a.c.id});if(cur==='cust')PARENT.cust='home'}
+  // v136.2 خواسته صاحب اپ، حساب بازشده از سررسیدها هم به مشتریان برگردد.
+  else{ACT.cuOpen({id:a.c.id});if(cur==='cust')PARENT.cust='custs'}
 };
 function dueTick(){
   if(!ME||!TOKEN||!can('debt')||!rpOk('dues'))return;

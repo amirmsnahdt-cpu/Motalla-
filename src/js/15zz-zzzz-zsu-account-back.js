@@ -45,6 +45,10 @@ function cuHistoryPush(frame){
     if(frame&&history.state?.cuTurn===frame.key&&!history.state.ck){
       cuPopTo=cur;history.back();return
     }
+    // v136.2 خواسته صاحب اپ، در ورود مستقیم، فهرست جای حساب بسته‌شده را بگیرد تا برگشت بعدی دوباره حساب را باز نکند.
+    if(navBack&&cur==='custs'&&history.state?.n==='cust'&&!frame){
+      history.replaceState(cuHistoryState(),'');return
+    }
     const last=cuTop();
     // v134.8 خواسته صاحب اپ، سند تمام‌شده حتی در ورود مستقیم از خانه در مسیر برگشت نماند.
     if(last?.replace||navBack&&cur==='cust'&&!sv&&history.state?.n==='sell'){
@@ -135,6 +139,11 @@ function cuBrowserBack(e){
   if(cuGroupBack()){
     try{history.pushState(cuHistoryState(),'')}catch(_){}
     return true
+  }
+  // v136.2 خواسته صاحب اپ، وقتی خانه پشت حساب است، برگشت گوشی هم مثل فلش برنامه فهرست مشتریان را باز کند.
+  if(cur==='cust'&&PARENT.cust==='custs'&&(e.state?.n||'home')==='home'&&can('debt')&&
+     !CD.open&&!CD.sub&&$('ov').classList.contains('hide')){
+    leaveTo();return true
   }
   const last=cuTop();
   if(last?.child===cur&&last.from===e.state?.n&&last.user===ME?.id&&$('ov').classList.contains('hide')&&!CD.sub){
