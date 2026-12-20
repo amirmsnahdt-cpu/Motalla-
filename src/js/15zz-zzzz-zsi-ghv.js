@@ -27,7 +27,7 @@ function ghvSteps(x){return [stS('cuId',x.t==='in'?'حواله به':'حواله
     const row=ghvOpts('',x).find(o=>String(o.v)===String(v));
     if(!row){toast('مانده یا دسترسی حساب تغییر کرده است. دوباره انتخاب کنید',true);return false}
     x.cuId=row.v;x.cuName=row.t
-  },{search:1,ph:x.t==='in'?'به چه کسی طلا بدهکاریم؟':'از چه کسی طلا طلبکاریم؟',opts:q=>ghvOpts(q,x),
+  },{search:1,goldPeer:true,ph:x.t==='in'?'به چه کسی طلا بدهکاریم؟':'از چه کسی طلا طلبکاریم؟',opts:q=>ghvOpts(q,x),
     empty:x.t==='in'?'حسابی که به آن طلا بدهکاریم پیدا نشد':'حسابی که از آن طلا طلبکاریم پیدا نشد',
     lab0:v=>((CU().find(c=>String(c.id)===String(v))||{}).name)}),
   stS('w','وزن','گرم','dec',()=>x.w,v=>x.w=v,{pzc:1}),stDsS(x),stS('ay','عیار','','int',()=>x.ay??750,stAyX(x))]}

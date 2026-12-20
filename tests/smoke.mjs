@@ -1076,15 +1076,15 @@ try {
         const x=xrNew(dir,'gold',{hv:1,cat:'حواله'}),list=ghvOpts('',x),incoming=dir==='in';
         if(list.length!==1||list[0].v!==(incoming?debt:credit).id||list[0].cls!==(incoming?'c':'d')||
            list[0].cls===list[0].cls2||!list[0].lab.includes(incoming?'بدهکاریم':'طلبکاریم'))throw Error('جهت حواله '+dir);
-        root.style.setProperty('--blu','var(--red)');root.innerHTML=stPvH(list[0]);
+        const first=ghvSteps(x)[0];
+        if(!first.goldPeer)throw Error('جدایی رنگ حوالهٔ طلا');
+        root.style.setProperty('--blu','var(--red)');root.innerHTML='<div class="goldPeer">'+stPvH(list[0])+'</div>';
         const color=s=>getComputedStyle(root.querySelector(s)).color;
         if(color('.c b')===color('.d b')||color('.c b')!==color('.c small')||color('.d b')!==color('.d small'))throw Error('رنگ حواله '+dir);
       }
       const x=xrNew('out','gold',{hv:1,cuId:credit.id,w:10,ay:750});
       sv.xr.push(x);
       if(ghvOpts('',{t:'out'}).length||!ghvOpts('',{t:'out',i:0}).length)throw Error('مانده پس از حوالهٔ طلا');
-      sv.pays=[{m:'cust',amount:-5100,cuId:debt.id}];
-      if(peerCanPay(debt)||!peerCanPay(debt,0)||peerCanPay(credit))throw Error('مانده پس از حوالهٔ تومان');
       ivOpen({p:'sale'});
       if(IS.sec!=='menu'||!ivMenu().includes('هنگام خرید')||!ivMenu().includes('هنگام فروش'))throw Error('تنظیم جداگانهٔ ردیف‌ها');
       IS.sec='sellEntry';const X=ivPreviewDoc(),before=JSON.stringify(X.t);

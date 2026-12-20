@@ -9699,15 +9699,13 @@ html[data-theme=dark] :is(#qa,#wrnp.wre,#svRows){--danger-ink:#ff98a4}
 #wrnp:has(.drAck) .wrnok{color:var(--ink);background:var(--seg);box-shadow:none}
 @media(prefers-reduced-motion:no-preference){.drRow summary .i,.drFlag summary .i,.drTemp i{transition:transform .18s ease,background .18s ease}.drTemp:active i,.drOpts button:active{transform:scale(.94)}}
 
-/* v135.7 خواسته صاحب اپ، رنگ مانده مستقل از آبی یا قرمز بودن عملیات */
-:root{--peerDebt:var(--blu);--peerCredit:var(--red)}
-#qa .stpv.d :is(b,small),#sheet .ptm .tx .peerBalance.d,#sheet .ptm .tx .peerBalance.d em{color:var(--peerCredit)!important}
-#qa .stpv.c :is(b,small),#sheet .ptm .tx .peerBalance.c,#sheet .ptm .tx .peerBalance.c em{color:var(--peerDebt)!important}
-#qa .stpv2>.stpv{flex-direction:column;align-items:flex-end;gap:2px}
-#qa .stpv{max-width:49%;min-width:0}
-#qa .stpv2{max-width:49%}
-#qa .stpv2>.stpv{max-width:100%}
-#qa .stpv :is(b,small){overflow-wrap:anywhere;white-space:normal;text-align:left}
+/* v135.8 خواسته صاحب اپ، رنگ و چیدمان مانده‌ها فقط در فهرست حوالهٔ طلا */
+:root{--goldPeerDebt:var(--blu);--goldPeerCredit:var(--red)}
+#qa .goldPeer .stpv.d :is(b,small){color:var(--goldPeerCredit)!important}
+#qa .goldPeer .stpv.c :is(b,small){color:var(--goldPeerDebt)!important}
+#qa .goldPeer .stpv2>.stpv{flex-direction:column;align-items:flex-end;gap:2px;max-width:100%}
+#qa .goldPeer .stpv,#qa .goldPeer .stpv2{max-width:49%;min-width:0}
+#qa .goldPeer .stpv :is(b,small){overflow-wrap:anywhere;white-space:normal;text-align:left}
 
 /* v135.7 خواسته صاحب اپ، برگهٔ زنده، کاشی‌های تنظیمات و فرم‌های خرید و فروش */
 .ivs{--ivTint:color-mix(in srgb,var(--blu) 9%,var(--card));--ivEdge:0 0 0 1px var(--line),0 6px 16px -12px #16213a55}
