@@ -5,7 +5,7 @@
    در پیش‌نمایش دیده می‌شود. پیش‌نمایش همان invDoc واقعی است (در iframe کوچک‌شده؛ دو iframe که جایشان عوض می‌شود تا چشمک نزند).
    تا «ذخیره» زده نشود چیزی عوض نمی‌شود (IS.W نسخه کاری است)؛ ذخیره فقط فرق با پیش‌فرض را در cfg.inv می‌نویسد و با بقیه گوشی‌ها همگام می‌شود. فقط مدیر. */
 let IS=null;
-const IVSEC=[['paper','کاغذ و PDF'],['head','سربرگ'],['cust','مشتری و نرخ'],['cols','ستون‌ها'],['rows','ردیف‌ها'],['acc','مانده حساب'],['foot','پانویس'],['pre','کاغذ آماده']];
+const IVSEC=[['paper','کاغذ و PDF'],['head','سربرگ'],['cust','مشتری و نرخ'],['cols','ستون‌ها'],['entry','ردیف سند'],['rows','ردیف‌ها'],['acc','مانده حساب'],['foot','پانویس'],['pre','کاغذ آماده']];
 const IVTTL=['فاکتور فروش','فاکتور خرید','فاکتور آبشده','فاکتور طلا','پیش فاکتور','رسید دریافت','رسید پرداخت','صورت حساب'];
 const ivSig=()=>JSON.stringify([IS.W,IS.shop]),ivDirty=()=>!!IS&&ivSig()!==IS.sig0;
 function ivOpen(o){o=o||{};const W={};INVP.forEach(([k])=>{W[k]=invCfg(k)});W.stm=stmCfg();const s=(cfgRec()||{}).shop||{};
@@ -58,7 +58,25 @@ ACT.ivCal=()=>{if(!IS||IS.p==='stm')return;const P=IS.calPl;if(!P)return;const g
   const EW=S['psw'+P]||0,EH=S['psh'+P]||0;S['psk'+P]=R.psk;S['psx'+P]=R.psx;S['psy'+P]=R.psy;IS.W[IS.p]=ivCl(S);IS.cal={};IS.calErr=0;const f=v=>toFa(String(Math.abs(v)));
   IS.calMsg=`${ic('check')} برای چاپ با <b>${esc(ivPlN(P))}</b> تنظیم شد · سیستم چاپ برگه را <b>${toFa(String(R.sc))}٪</b> چاپ می‌کند. از این به بعد چاپ ${R.psx?f(R.psx)+' میلی‌متر به '+(R.psx>0?'راست':'چپ'):''}${R.psx&&R.psy?' و ':''}${R.psy?f(R.psy)+' میلی‌متر به '+(R.psy>0?'پایین':'بالا'):''}${R.psx||R.psy?' می‌رود':'جابه‌جا نمی‌شود'}${EW||EH?'، عرض '+toFa(String(Math.round((R.psk+EW)*10)/10))+'٪ و ارتفاع '+toFa(String(Math.round((R.psk+EH)*10)/10))+'٪':R.psk!==100?'، اندازه '+toFa(String(R.psk))+'٪':''}. حاشیهٔ راست و چپ حدود <b>${f(R.mx)}</b> و بالا و پایین حدود <b>${f(R.my)}</b> میلی‌متر می‌شود. «ذخیره» را بزنید و یک برگه چاپ کنید؛ اگر هنوز کمی جابه‌جا بود دوباره اندازه بگیرید.`;ivRe({noPrev:1})};
 ACT.ivCal0=()=>{if(!IS||IS.p==='stm')return;const P=IS.calPl;if(!P)return;const S=IS.W[IS.p];S['psk'+P]=100;S['psx'+P]=0;S['psy'+P]=0;S['psw'+P]=0;S['psh'+P]=0;S['psr'+P]=0;IS.W[IS.p]=ivCl(S);IS.cal={};IS.calMsg='';IS.calErr=0;ivRe({noPrev:1})};
-function ivSecHTML(){if(IS.p==='stm')return stmSecHTML();const S=IS.W[IS.p],k=IS.sec,pn=INVP.find(x=>x[0]===IS.p)[1];let h='';
+// v135.5 خواسته صاحب اپ، نمایش ردیف با همان ذخیره و دسترسی تنظیمات فاکتور
+function ivEntryRows(){
+  const modes=[['a','مثل فاکتور'],['y','نمایش'],['n','پنهان']];
+  return `<div class="ivsh own">${ic('edit')}<span>هنگام خرید طلا · برای همهٔ همکاران</span></div>
+    <div class="ivk">${ivSw('rowCost750','ورود فی گرم ۷۵۰','برای عیار غیر ۷۵۰، یک فیلد اختیاری قبل از مبلغ اضافه می‌شود.')}
+    ${ivPick('rowWeight','وزن معادل ۷۵۰','در خلاصه و جزئیات ردیف خرید',modes)}
+    ${ivPick('rowFinal','فی تمام‌شده هر گرم','مبلغ ردیف تقسیم بر وزن واقعی ترازو',modes)}
+    ${ivPick('rowRaw','فی خام و مظنه','در جزئیات ردیف خرید',modes)}</div>
+    <div class="ivsh">${ic('print')}<span>چاپ و PDF · مطابق بخش ستون‌ها</span></div>
+    <div class="ivk">${ivPick('cw7','وزن ۷۵۰','برای قالب «'+INVP.find(o=>o[0]===IS.p)[1]+'»',AYN)}
+    ${ivSw('buyRate','فی تمام‌شده هر گرم خرید','نمایش فی واقعی خرید در همهٔ قالب‌ها')}</div>
+    <div class="ivact"><button type="button" data-act="ivEntryReset">${ic('undo')}<span>پیش‌فرض ردیف‌های خرید</span></button></div>`
+}
+ACT.ivEntryReset=()=>{
+  if(!IS||IS.sec!=='entry'||!can('inv'))return;
+  for(const key of ['rowCost750','rowWeight','rowFinal','rowRaw'])IS.W[IS.p][key]=INVD[key];
+  ivRe()
+};
+function ivSecHTML(){if(IS.sec==='entry'&&IS.p!=='stm')return ivEntryRows();if(IS.p==='stm')return stmSecHTML();const S=IS.W[IS.p],k=IS.sec,pn=INVP.find(x=>x[0]===IS.p)[1];let h='';
   if(k==='paper')h=ivPick('paper','اندازه کاغذ','«۲۱ × ۱۴» برای برگه‌های دسته‌فاکتور است (کمی کوتاه‌تر از A5). A4 افقی همان برگه است، بزرگ‌تر. در «A4 عمودی» دو برگه روی یک کاغذ می‌آید: نسخه مشتری بالا و نسخه فروشگاه پایین',[['a5','A5 افقی'],['b14','۲۱ × ۱۴ سانت'],['a4','A4 افقی'],['a42','A4 · دو نسخه']])
     +(S.paper==='a42'?'':ivSw('copy','نسخه فروشگاه','یک برگه دوم با همان محتوا و برچسب «نسخه فروشگاه»'))
     +ivPick('ink','رنگ چاپ','سیاه‌وسفید برای چاپگر لیزری: طلایی‌ها خاکستری تیره و رنگ طلبکار/بدهکار مشکی می‌شود',[['c','رنگی'],['m','سیاه‌وسفید']])
@@ -72,11 +90,12 @@ function ivSecHTML(){if(IS.p==='stm')return stmSecHTML();const S=IS.W[IS.p],k=IS
   else if(k==='cust')h=ivSw('ph','تلفن مشتری','')+ivSw('cno','شماره مشتری','')+ivSw('nid','کد ملی مشتری','اگر در حساب مشتری ثبت شده باشد')+ivSw('mz','مظنه روز','')+ivSw('g18','قیمت هر گرم ۱۸ عیار','');
   /* v91.5 (خواسته صاحب اپ: «برای هر قسمت تیک باشد یا نباشد؛ فقط درصد هم باشد»): هر ستون یک کارت با کلید روشن/خاموش؛ روشن = «خودکار/همیشه» و
      برای اجرت و سود شکل نوشتن (فقط درصد، فقط مبلغ، درصد و مبلغ زیرش) همان‌جا زیر خودش */
-  else if(k==='cols')h=`<div class="ivnote">ردیف، شرح و مبلغ همیشه هستند. «خودکار» یعنی ستون فقط وقتی می‌آید که در همان فاکتور چیزی برای نشان دادن دارد.</div>`+INVCOL.map(([f,l])=>{
+  else if(k==='cols')h=`<div class="ivnote">ردیف، شرح و مبلغ همیشه هستند. «خودکار» یعنی ستون فقط وقتی می‌آید که در همان فاکتور چیزی برای نشان دادن دارد. اگر عرض جدول کم باشد، اطلاعات ستون روشن زیر نام کالا می‌آید.</div>`+INVCOL.map(([f,l])=>{
       /* v128.8 خواسته صاحب اپ: مستقل از ستون نرخ خام و مظنه */ if(f==='qlRate')return ivSw(f,'فی تمام‌شده هر گرم قلک','نرخ با سود یا فی نهایی بر اساس مبلغ دستی.')+ivSw('buyRate','فی تمام‌شده هر گرم خرید','مبلغ خرید طلا تقسیم بر وزن واقعی. قلک کلید جدا دارد.');
       const on=S['c'+f]!=='n',T=f==='rt'&&S.rt==='g'?'فی هر گرم':l;
       /* v127.7 خواسته صاحب اپ: تنظیم مستقل ستون‌های سود */ const fm=f==='aj'?[['p','مطابق ورود'],['o','فقط درصد'],['t','فقط مبلغ'],['b','درصد + مبلغ زیرش']]:f==='rt'?[['m','مظنه'],['g','فی هر گرم']]:null;
       return `<div class="ivcc${on?' on':''}"><div class="ivr"><span class="tx"><b>${T}</b><small>${IVCH[f]||''}</small></span><button type="button" class="ivsw${on?' on':''}" role="switch" aria-checked="${on}" data-act="ivCol" data-f="${f}" aria-label="${esc(T)}"><i></i></button></div>${on?`<div class="ivcs">${ivSeg('c'+f,[['a','خودکار'],['y','همیشه']])}${fm?`<small class="ivcl">شکل نوشتن</small>${ivSeg(f,fm)}${(f==='aj')&&S[f]==='p'?'<small class="ivcl">درصد و تومان همان‌طور که وارد شده‌اند چاپ می‌شوند.</small>':''}`:''}</div>`:''}</div>`}).join('')
+      +ivSw('labPhone','تلفن آزمایشگاه','در صورت فعال بودن ستون آزمایشگاه و وجود شماره تماس')
       +ivSw('rsd','بدهکار/بستانکار کنار هر ردیف','کنار مبلغ هر ردیف (فروش، خرید، دریافت، پرداخت، تخفیف) و کنار وزن ۷۵۰ ردیفی که به حساب طلا می‌نشیند نوشته می‌شود. برای همه فاکتورها')+ivSw('ppi','سقف ۷٪ در توضیح تخفیف','فقط برای درصدهای توضیح تخفیف است. ستون سود درصد واردشده را نشان می‌دهد.')+ivSw('dpf','سود نهایی کنار ردیف تخفیف','کنار ردیف «تخفیف» نوشته می‌شود «از سود ۷٪ کم شد · سود نهایی n٪»؛ ردیف کالا و مبلغ‌ها همان می‌ماند. برای همه فاکتورها');
   else if(k==='rows')h=ivRow('ارتفاع ردیف','ردیف‌های دوخطی (درصد و مبلغ) خودشان بلندتر می‌شوند',`<div class="ivst"><button type="button" data-act="ivN" data-k="rh" data-d="-0.2" aria-label="کمتر">−</button><b>${toFa(S.rh.toFixed(1))} <small>میلی‌متر</small></b><button type="button" data-act="ivN" data-k="rh" data-d="0.2" aria-label="بیشتر">+</button></div>`)
     +ivPick('fs','اندازه نوشته جدول','',[[-1,'ریز'],[0,'معمولی'],[1,'درشت'],[2,'خیلی درشت']])
@@ -156,10 +175,10 @@ function ivBindIn(){const S=IS.W[IS.p],B=(id,f)=>{const e=$(id);if(e)e.oninput=(
   B('ivTt',v=>{S.ttl=clean(v).slice(0,28);document.querySelectorAll('#ivC .ivch button').forEach(b=>b.classList.toggle('on',(b.dataset.v||'')===S.ttl))});
   B('ivPickup',v=>{S.pickMsg=clean(v).slice(0,90);ivShSync();$('ivPickupDemo').textContent=pickupNote(S)});
   B('ivNt',v=>{S.note=clean(v).slice(0,170)});B('ivWt',v=>{const had=!!S.wdt;S.wdt=clean(v).slice(0,40);ivShSync();if(had!==!!S.wdt)setTimeout(()=>{ivRe({noPrev:1});const e=$('ivWt');if(e){e.focus();const n=e.value.length;try{e.setSelectionRange(n,n)}catch(_){}}},0);ivWdPaint(S)});B('ivWh',v=>{S.wdh=clean(v).slice(0,40);ivShSync();ivWdPaint(S)});B('ivWx',v=>{S.wdx=clean(v).slice(0,90);ivShSync();ivWdPaint(S)});B('ivSNt',v=>{IS.W.stm.note=clean(v).slice(0,170)});B('ivSn',v=>{IS.shop.nm=clean(v).slice(0,40)});B('ivSa',v=>{IS.shop.ad=clean(v).slice(0,90)});B('ivSt',v=>{IS.shop.tel=clean(v).slice(0,40)});B('ivSi',v=>{IS.shop.ig=clean(v).slice(0,50)})}
-function bindInvSet(){if(!IS||!can('inv'))return;ivBindIn();ivPrev(1);if(!bindInvSet.rz){bindInvSet.rz=1;window.addEventListener('resize',()=>{if(cur==='invset')ivPrev()})}}
+function bindInvSet(){if(!IS||!can('inv'))return;ivBindIn();ivPrev(1);if(IS.sec==='entry')requestAnimationFrame(()=>document.querySelector('#ivSc button.on')?.scrollIntoView({block:'nearest',inline:'center'}));if(!bindInvSet.rz){bindInvSet.rz=1;window.addEventListener('resize',()=>{if(cur==='invset')ivPrev()})}}
 /* مشخصات فروشگاه تا ذخیره نشده فقط در پیش‌نمایش دیده می‌شود: invDoc از cfg می‌خواند، پس هنگام ساختن پیش‌نمایش موقتاً جایش گذاشته می‌شود */
 const ivWithShop=f=>{const r=cfgRec();if(!r)return f();const o=r.shop;r.shop={...IS.shop};try{return f()}finally{if(o===undefined)delete r.shop;else r.shop=o}};
-ACT.invSet=()=>{if(!can('inv')){toast('دسترسی «تنظیمات فاکتور و چاپ» برای حساب شما فعال نیست',true);return}if(cur!=='invset')meRet=cur;PARENT.invset='home';ivOpen({from:'me'});meSubGo('invset')};
+ACT.invSet=d=>{if(!can('inv')){toast('دسترسی «تنظیمات فاکتور و چاپ» برای حساب شما فعال نیست',true);return}if(cur!=='invset')meRet=cur;PARENT.invset='home';ivOpen({from:'me',p:d?.entry?'buy':'sale'});if(d?.entry)IS.sec='entry';meSubGo('invset')};
 ACT.invSetDoc=()=>{if(!can('inv')){toast('دسترسی «تنظیمات فاکتور و چاپ» برای حساب شما فعال نیست',true);return}const X=invGet();if(!X)return;const p=invProf(X.t);PARENT.invset='inv';ivOpen({from:'inv',p,doc:{cu:X.c.id,tx:X.t.id,p}});go('invset');/* v113.4 عکس کالاهای همین سند در پیش‌نمایش تنظیمات */invImgLoad(X.t).then(()=>{if(cur==='invset')ivPrev(1)})};
 ACT.ivTab=d=>{if(!IS||IS.p===d.p)return;const sw=(IS.p==='stm')!==(d.p==='stm');IS.p=d.p;if(sw){IS.sec=ivSecs()[0][0];const c=$('ivSc');if(c)c.innerHTML=ivSecBtns()}ivRe({anim:1})};
 ACT.ivSec=d=>{if(!IS||IS.sec===d.s)return;IS.sec=d.s;ivRe({anim:1,noPrev:1});const b=document.querySelector('#ivSc button.on');if(b&&b.scrollIntoView)b.scrollIntoView({inline:'center',block:'nearest',behavior:'smooth'})};
@@ -176,7 +195,8 @@ ACT.ivSave=()=>{if(!IS||!can('inv'))return;if(!ivDirty()){toast('چیزی عوض
   /* بخش مشترک جدا هم نوشته می‌شود (all)؛ در هر قالب هم می‌ماند تا گوشی‌ای که هنوز نسخه قبلی برنامه را دارد همان را بخواند */
   {const c2=invClean(IS.W[IS.p==='stm'?'sale':IS.p]),all={};for(const q in c2)if(!invOwn(q)&&c2[q]!==INVD[q])all[q]=c2[q];inv.all=all}
   {const c2=stmClean(IS.W.stm),o={};for(const q in c2)if(c2[q]!==STMD[q])o[q]=c2[q];r.stm=o}
-  prLocSet({});r.inv=inv;r.shop={nm:IS.shop.nm,ad:IS.shop.ad,tel:IS.shop.tel,ig:IS.shop.ig};saveCu();IS.sig0=ivSig();logA('cust','تنظیمات فاکتور','قالب‌های فاکتور و صورت‌حساب ذخیره شد');toast('تنظیمات فاکتور ذخیره شد');
+  // تغییر تنظیمات ردیف نباید تنظیم محلی چاپگر را پاک کند. prEff تغییر اندازهٔ مشترک را تشخیص می‌دهد.
+  r.inv=inv;r.shop={nm:IS.shop.nm,ad:IS.shop.ad,tel:IS.shop.tel,ig:IS.shop.ig};saveCu();IS.sig0=ivSig();logA('cust','تنظیمات فاکتور','قالب‌های فاکتور و صورت‌حساب ذخیره شد');toast('تنظیمات فاکتور ذخیره شد');
   /* v91.5 (خواسته صاحب اپ: «ذخیره که خورد انیمیشن درست انجام شود، ذخیره شود و بیرون بیاید»): «✓ ذخیره شد» روی خود دکمه، بعد برگشت به تنظیمات */
   setTimeout(()=>{if(cur==='invset'&&!ivDirty())leaveTo()},850)};
 ACT.ivCol=d=>{if(!IS)return;const S=IS.W[IS.p],k='c'+d.f;S[k]=S[k]==='n'?'a':'n';IS.W[IS.p]=invClean(S);ivRe()};

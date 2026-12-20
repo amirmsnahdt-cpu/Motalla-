@@ -953,7 +953,7 @@ try {
       Object.assign(x,{ay:750,a:'gold'});
       const C=xrCalc(x,t.rate);
       t.xr=[{...x,...C}];t.total=C.amount;
-      const h=invDoc(c,t,{S:{g18:0,mz:0}}),d=xrDet(x,C,t.rate);
+      const h=invDoc(c,t,{S:{g18:0,mz:0,rt:'g'}}),d=xrDet(x,C,t.rate);
       if(!h.includes(fmt(unit))||!h.includes(fmt(t.rate))||!d.includes(fmt(unit))||!d6Spec(d).includes('gramFinal'))throw Error('فی '+x.cat+' '+d);
       if(x.pp&&!(h.indexOf('فی خام هر گرم')<h.indexOf('سود درصدی')&&h.indexOf('سود درصدی')<h.indexOf('فی تمام‌شده هر گرم')))throw Error('ترتیب نرخ‌ها');
       if(!x.pp&&invDoc(c,t,{S:{buyRate:0}}).includes('فی تمام‌شده هر گرم'))throw Error('کلید خرید');
@@ -986,6 +986,36 @@ try {
         if(/وزن ۷۵۰|گرم ۷۵۰/.test(h))throw Error('نمایش دوباره در شرح یا جمع تحویل')
       }
     }finally{sv=saved}
+  });
+  // v135.5 خواسته صاحب اپ، تنظیمات ذخیره‌شده مرجع فرم، شرح و خروجی فاکتور است
+  if(!STYLES)await page.evaluate(()=>{
+    const keep=custs,prev=sv;
+    try{
+      const inv={buy:{cw7:'n',crt:'n',cay:'n'},all:{buyRate:0,mz:0,g18:0}};
+      custs=[{id:12345,sys:'cfg',inv}];
+      const {c,t}=invSample('buy');sv=svBlank(c.id);sv.rate=t.rate=25045000;t.mz=mzOf(t.rate);
+      const x=xrNew('buy','gold',{w:'4.09',ay:735,amT:99800000,cat:'متفرقه'}),C=xrCalc(x,t.rate);
+      Object.assign(t,{items:[],xr:[{...x,...C,q750:C.q}],pays:[],total:-C.amount});
+      const doc=()=>new DOMParser().parseFromString(invDoc(c,t),'text/html').body.textContent;
+      const saved=JSON.stringify(t),steps=()=>{sv.qa={x};return stSteps().find(z=>z.k==='cost750')};
+      if(steps()||/وزن ۷۵۰|فی خام|تمام‌شده|مظنه/.test(xrDet(x,C,t.rate)+stLive()+doc()))throw Error('ردیف پیش‌فرض');
+      Object.assign(inv.all,{rowCost750:1,rowWeight:'y',rowRaw:'y',rowFinal:'y'});
+      const step=steps();if(!step||!xrDet(x,C,t.rate).includes('وزن ۷۵۰')||!stLive().includes(fmt(24400978))||/وزن ۷۵۰|تمام‌شده/.test(doc()))throw Error('تفکیک چاپ و فرم');
+      step.set(step.get());if(x.amT!=99800000)throw Error('گرد کردن نباید مبلغ را عوض کند');
+      step.set(25000000);if(x.amT!==100200000||+x.w!==4.09||+x.ay!==735)throw Error('فی تبدیل اختیاری');
+      x.amT=99800000;
+      Object.assign(inv.all,{rowCost750:0,rowRaw:'a',rowWeight:'a',rowFinal:'a',buyRate:1});
+      Object.assign(inv.buy,{cw7:'y',crt:'y',rt:'m'});
+      if(steps()||!stLive().includes('وزن ۷۵۰')||!doc().includes('وزن ۷۵۰')||doc().includes('فی خام هر گرم')||!doc().includes(fmt(24400978)))throw Error('پیروی از تنظیمات فاکتور و مظنه');
+      inv.buy.rt='g';
+      if(!doc().includes('فی خام هر گرم')||!doc().includes(fmt(t.rate)))throw Error('فی خام برحسب گرم');
+      inv.buy.crt='n';inv.buy.cw7='n';
+      if(/وزن ۷۵۰|فی خام/.test(doc()+xrDet(x,C,t.rate))||!doc().includes(fmt(24400978))||saved!==JSON.stringify(t))throw Error('بازگشت به تیک‌های فاکتور');
+      const ab=invSample('ab');Object.assign(ab.t.items[0],{lab:'آزمایشگاه نمونه تست',ang:'86741',ay:731});
+      const rendered=opts=>new DOMParser().parseFromString(invDoc(ab.c,ab.t,{S:opts}),'text/html').body.textContent;
+      if(/آزمایشگاه نمونه تست|۸۶۷۴۱|عیار ۷۳۱/.test(rendered({cay:'n',clab:'n',cang:'n',ex:1})))throw Error('ستون خاموش در شرح آبشده');
+      if(!rendered({clab:'y',cang:'y',ex:0}).includes('آزمایشگاه نمونه تست'))throw Error('ستون روشن آزمایشگاه');
+    }finally{custs=keep;sv=prev}
   });
   // v128.7 حواله دوطرفه، اصلاح یک‌طرفه و ثابت ماندن موجودی فیزیکی
   if (!STYLES) await page.evaluate(() => {

@@ -440,7 +440,8 @@ function vSettings(){const sgi=(act,icn,cls,t,sub,extra,attrs)=>`<button class="
     let ph=null;if(can('phq')){const n2=BPHK.filter(r=>bphAll(r[0])).length;ph=EQT('go','cam','عکس اجباری','b',' data-n="phreq"',F(n2)+' از '+F(BPHK.length))}
     // v135.3 خواسته صاحب اپ، تنظیم خطاها و دسترسی مستقیم به سندهای موقت
     const reviews=isAdmin()?docReviewList().length:0;
-    h+=grp('سند و فاکتور',[can('inv')&&EQT('invSet','print','تنظیم فاکتور','b'),ph,
+    h+=grp('سند و فاکتور',[can('inv')&&EQT('invSet','print','تنظیم فاکتور','b'),
+      can('inv')&&EQT('invSet','list','ردیف‌های سند','b',' data-entry="1"','وزن و فی خرید'),ph,
       isAdmin()&&EQT('docRules','alert','خطاهای سند','r'),isAdmin()&&EQT('drList','clock','نیازمند اصلاح','a','','',reviews?F(reviews):'')]);
     /* v122.3 پیام‌رسان، حضور و غیاب، ساعت کاری (15zz-zzzz-zrw/zrx) */
     const un=can('chat')&&typeof chtUnread==='function'?chtUnread():0,ao=ATD.cfg&&ATD.cfg.on,W=WH.h&&WH.h.on?(WH.h.w||[WH.h]):null;
