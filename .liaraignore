@@ -6,3 +6,7 @@ node_modules/
 src/
 tools/
 tests/
+
+# راهنمای توسعه در بستهٔ اجرایی لیارا لازم نیست
+/CLAUDE.md
+/AGENTS.md

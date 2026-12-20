@@ -8,7 +8,7 @@ on:
     - cron: '35 22 * * *'
     - cron: '35 0 * * *'
   workflow_dispatch:
-permissions: { contents: write }
+permissions: { contents: read }
 jobs:
   wait:
     runs-on: ubuntu-latest
@@ -23,6 +23,7 @@ jobs:
     concurrency: { group: liara-deploy, cancel-in-progress: false }
     steps:
       - uses: actions/checkout@v4
+        with: { persist-credentials: false }
       - name: بررسی وجود توکن و لزوم استقرار
         env: { LIARA_API_TOKEN: '${{ secrets.LIARA_API_TOKEN }}' }
         run: |
@@ -40,22 +41,11 @@ jobs:
       - name: تست سرور
         if: env.SKIP != '1'
         run: npm test
+      - name: نصب ابزار انتشار لیارا
+        if: env.SKIP != '1'
+        run: npm install --prefix "$RUNNER_TEMP/liara" --ignore-scripts --no-save --no-audit --no-fund @liara/cli@5.8.1
       - name: استقرار
         if: env.SKIP != '1'
+        timeout-minutes: 30
         env: { LIARA_API_TOKEN: '${{ secrets.LIARA_API_TOKEN }}', LIARA_APP: '${{ vars.LIARA_APP }}' }
-        run: |
-          npm i -g @liara/cli@5 >/dev/null 2>&1
-          set +e
-          liara deploy --app="${LIARA_APP:-motalla}" --api-token="$LIARA_API_TOKEN" --region=iran --no-app-logs > out.txt 2>&1
-          code=$?
-          cat out.txt
-          if [ $code -ne 0 ]; then
-            # لاگ کامل در شاخه deploy-logs ذخیره می‌شود تا بشود علت را دید
-            sed 's/\x1b\[[0-9;]*m//g' out.txt > /tmp/deploy-log.txt
-            git config user.name motalla-bot; git config user.email motalla-bot@users.noreply.github.com
-            git fetch origin deploy-logs 2>/dev/null && git checkout -q -B deploy-logs origin/deploy-logs || git checkout -q --orphan deploy-logs
-            git rm -rq --cached . 2>/dev/null || true
-            cp /tmp/deploy-log.txt last-deploy.txt; git add last-deploy.txt; git commit -qm "deploy log $(date -u +%FT%TZ)" && git push -q origin deploy-logs || true
-            tail -n 6 out.txt | sed 's/\x1b\[[0-9;]*m//g' | grep -v '^\s*$' | while IFS= read -r l; do echo "::error::$l"; done
-            exit $code
-          fi
+        run: node tools/liara-deploy.mjs
