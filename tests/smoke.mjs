@@ -561,7 +561,7 @@ try {
       if(steps.some(z=>z.k==='cost750'))throw Error('فی ۷۵۰ نباید ورودی خرید باشد');
       steps.find(z=>z.k==='amT').set(4680000);sv.qa=null;
       const calc=xrCalc(x,sv.rate),cost=xrGramRates(x,calc,sv.rate);
-      if(+x.w!==.15||calc.amount!==4680000||cost.basis!==.15||cost.final!==31200000)throw Error('physical purchase cost '+JSON.stringify(cost));
+      if(+x.w!==.15||calc.amount!==4680000||cost.basis!==.18||cost.final!==26000000)throw Error('physical purchase cost '+JSON.stringify(cost));
       const buy={id:91,at:ns(),type:'inv',items:[],xr:[{...x,imgs:['test-photo']}]};
       c.txs.push(buy);memoClear();
       const item={k:'سکه پارسیان',pz:1,cnt:1,ay:900,w:.15},lots=saleLots(item,item.k);
@@ -960,10 +960,50 @@ try {
     }
     if(xrGramRates({a:'gold',t:'buy'},{amount:25709000},t.rate))throw Error('بدون وزن');
   });
+  // v136.0 خواسته صاحب اپ، عبور از وزن یا تعداد با مبلغ، لمس شرح و ثبت مستقیم ممکن نیست.
+  if(!STYLES)await page.evaluate(()=>{
+    const saved=sv;
+    const ok=(v,msg)=>{if(!v)throw Error(msg)};
+    const custom='سکهٔ وزنی آزمایشی';
+    XA[custom]={t:custom,k:'c',u:'عدد',x:1};
+    try{
+      sv=svBlank(0);sv.rate=25000000;
+      const fields=x=>{sv.qa={x};return stSteps()};
+      const step=(x,k)=>fields(x).find(s=>s.k===k);
+      for(const dir of ['buy','sell']){
+        for(const cat of ['آبشده','متفرقه','انگشتر','سکه پارسیان','سکه']){
+          const x=xrNew(dir,'gold',{cat,am:2300000});
+          ok(!stOk(step(x,'w'))&&docIdentityError({xr:[x]}),'عبور از وزن با مبلغ '+dir+' '+cat);
+          if(cat.startsWith('سکه')){
+            x.w=.1;delete x.am;
+            ok(!stOk(step(x,'cnt'))&&docIdentityError({xr:[x]}),'سکه بدون تعداد');
+            x.cnt=1;
+            ok(!docIdentityError({xr:[x]}),'سکه با وزن و تعداد');
+          }
+        }
+        for(const code of ['امامی','بهار','نیم','ربع','گرمی']){
+          const x=xrNew(dir,code,{q:1.5});
+          ok(!step(x,'w')&&!stOk(step(x,'q'))&&docIdentityError({xr:[x]}),'تعداد اعشاری سکه');
+          x.q=1;ok(stOk(step(x,'q'))&&!docIdentityError({xr:[x]}),'سکهٔ بانکی باید فقط تعداد بخواهد');
+        }
+        const x=xrNew(dir,custom,{q:2,pg:4500000});
+        ok(!stOk(step(x,'w'))&&docIdentityError({xr:[x]}),'سکهٔ وزنی بدون وزن');
+        step(x,'w').set('.3');step(x,'ay').set(900);
+        ok(!docIdentityError({xr:[x]})&&xrCalc(x,sv.rate).amount===9000000,'جمع تغییر کرد');
+        if(dir==='buy')ok(buyUnitPrice(x,xrCalc(x,sv.rate),INVD)?.final===25000000,'فی سکهٔ وزنی');
+        const fx=xrNew(dir,'USD',{q:.5});
+        ok(stOk(step(fx,'q'))&&!docIdentityError({xr:[fx]}),'ارز اعشاری');
+        const pul=xrNew(dir,'gold',{pul:true,am:5000000});
+        ok(stOk(step(pul,'w'))&&!docIdentityError({xr:[pul]}),'پولی باید مبلغ را بپذیرد');
+      }
+    }finally{sv=saved;delete XA[custom]}
+  });
   // v135.4 خواسته صاحب اپ، مبنای فاکتور، جزئیات و فرم خرید، وزن ترازو است.
   if(!STYLES)await page.evaluate(()=>{
-    const {c,t}=invSample('buy'),saved=sv;
+    const {c,t}=invSample('buy'),saved=sv,prev=custs;
     try{
+      // v136.0 خواسته صاحب اپ، انتخاب دستی وزن ترازو همچنان معتبر است.
+      custs=[{id:12345,sys:'cfg',inv:{all:{buyPricing:{'g:متفرقه':{mode:'scale'}}}}}];
       sv=svBlank(c.id);t.rate=sv.rate=25045000;t.mz=sv.mz=mzOf(t.rate);
       for(const [w,ay,amount,unit] of [[4.09,735,99800000,24400978],[3.53,735,86132000,24400000],[.15,900,4680000,31200000],[1.75,750,42000000,24000000]]){
         const x=xrNew('buy','gold',{w,ay,cat:'متفرقه',mzk:'g'});
@@ -973,7 +1013,7 @@ try {
         const C=xrCalc(x,t.rate);
         if(C.amount!==amount||C.n!==w||!xrDet(x,C,t.rate).includes(fmt(unit))||/وزن ۷۵۰|گرم ۷۵۰/.test(stLive()))throw Error('مبلغ و وزن خرید '+w);
         t.xr=[{...x,...C,q750:C.q}];t.pays=[];t.total=-amount;
-        const before=JSON.stringify(t),print=(cw7,buyRate)=>invDoc(c,t,{S:{cw7,buyRate,cay:'n',crt:'n'}});
+        const before=JSON.stringify(t),print=(cw7,buyRate)=>invDoc(c,t,{S:{buyPricing:invCfg('buy').buyPricing,cw7,buyRate,cay:'n',crt:'n'}});
         const off=print('n',1),on=print('y',1),auto=print('a',1),none=print('n',0);
         if(!off.includes(fmt(unit))||!on.includes(fmt(unit))||!auto.includes(fmt(unit))||
            off.includes('وزن ۷۵۰')||off.includes('گرم ۷۵۰')||!on.includes('وزن ۷۵۰')||
@@ -985,13 +1025,13 @@ try {
         const h=invDoc(receipt.c,receipt.t,{S:{cw7:'n',ex}});
         if(/وزن ۷۵۰|گرم ۷۵۰/.test(h))throw Error('نمایش دوباره در شرح یا جمع تحویل')
       }
-    }finally{sv=saved}
+    }finally{sv=saved;custs=prev}
   });
   // v135.5 خواسته صاحب اپ، تنظیمات ذخیره‌شده مرجع فرم، شرح و خروجی فاکتور است
   if(!STYLES)await page.evaluate(()=>{
     const keep=custs,prev=sv;
     try{
-      const inv={buy:{cw7:'n',crt:'n',cay:'n'},all:{buyRate:0,mz:0,g18:0}};
+      const inv={buy:{cw7:'n',crt:'n',cay:'n'},all:{buyPricing:{'g:متفرقه':{mode:'scale'}},buyRate:0,mz:0,g18:0}};
       custs=[{id:12345,sys:'cfg',inv}];
       const {c,t}=invSample('buy');sv=svBlank(c.id);sv.rate=t.rate=25045000;t.mz=mzOf(t.rate);
       const x=xrNew('buy','gold',{w:'4.09',ay:735,amT:99800000,cat:'متفرقه'}),C=xrCalc(x,t.rate);
@@ -1026,7 +1066,7 @@ try {
       const {c,t}=invSample('buy'),rate=25010000,x={a:'gold',t:'buy',cat:'متفرقه',w:'2.5',ay:735,ayw:true};
       const C=xrCalc(x,rate);
       Object.assign(t,{items:[],xr:[{...x,...C,q750:C.q}],pays:[],rate,mz:mzOf(rate),total:-C.amount});
-      const cfg={sys:'cfg',id:192,inv:{buy:{cw7:'n'},all:{rowFinal:'y'}}};
+      const cfg={sys:'cfg',id:192,inv:{buy:{cw7:'n'},all:{rowFinal:'y',buyPricing:{'g:متفرقه':{mode:'scale'}}}}};
       custs=[cfg,c];const before=JSON.stringify(custs),fee=fmt(24509800);
       ivOpen({p:'buy',doc:{cu:c.id,tx:t.id,p:'buy'}});IS.sec='entry';
       if(C.amount!==61274500||!ivRowDemo().includes(fee)||ivRowDemo().includes('وزن ۷۵۰'))throw Error('پیش‌نمایش خرید قبلی');
@@ -1048,21 +1088,39 @@ try {
     const ab=gold('آبشده',17.52,740,426000000),misc=gold('متفرقه',2.5,735,61274500);
     const pz={...gold('پارسیان',.15,900,4500000),pz:1,cnt:2};
     const coin={a:'امامی',t:'buy',q:2,n:2,amount:20000000,pg:10000000};
-    const rule={'g:آبشده':{mode:'scale',view:'note'},'g:متفرقه':{mode:'750',view:'off'},'a:امامی':{mode:'750',weight:9.76}};
+    const rule={'g:سکه پارسیان':{mode:'scale'},'g:آبشده':{mode:'scale',view:'note'},'g:متفرقه':{mode:'750',view:'off'},'a:امامی':{mode:'750',weight:9.76}};
     const S=invClean({...INVD,buyPricing:rule});
     const price=(x,s=INVD)=>buyUnitPrice(x,x,s)?.final;
-    if(price(ab)!==24644221||price({...ab,q:''})!==24644221||price(ab,S)!==24315068||price(misc)!==24509800||price(misc,S)!==25010000||
+    if(price(ab)!==24644221||price({...ab,q:''})!==24644221||price(ab,S)!==24315068||price(misc)!==25010000||price(pz)!==25000000||price(misc,S)!==25010000||
        price(pz,S)!==30000000||price(coin)!==10000000||price(coin,S)!==1024590)throw Error('مبنای مستقل فی خرید');
     if(price({...ab,q750:0})||price({...misc,t:'sell'})||price(coin,invClean({buyPricing:{'a:امامی':{mode:'scale'}}})))throw Error('فی بدون وزن یا خرید');
     const changed={...ab,w:20};if(buyUnitPrice(changed,xrCalc(changed,rate),INVD).basis!==19.733)throw Error('وزن قدیمی بعد از ویرایش');
     Object.assign(t,{items:[],xr:[ab,misc,pz,coin],pays:[],rate,total:-511774500});
     const saved=JSON.stringify(t),render=s=>new DOMParser().parseFromString(invDoc(c,t,{S:{...s,crt:'n',ex:0,mz:0,g18:0}}),'text/html').body;
     const mix=render(INVD),custom=render(S);
-    if(!mix.textContent.includes(fmt(24644221))||!mix.textContent.includes(fmt(24509800))||!mix.textContent.includes('فی و مبنا')||
+    if(!mix.textContent.includes(fmt(24644221))||!mix.textContent.includes(fmt(25010000))||mix.textContent.includes('فی و مبنا')||!mix.textContent.includes('فی تمام‌شده هر گرم')||
        !custom.textContent.includes(fmt(1024590))||!custom.textContent.includes(fmt(30000000))||
        !Array.from(custom.querySelectorAll('.nm')).some(n=>n.textContent.includes(fmt(24315068)))||
        custom.textContent.includes(fmt(25010000))||custom.textContent.includes(fmt(24509800))||
        render({...S,buyRate:0}).textContent.includes(fmt(24315068))||saved!==JSON.stringify(t))throw Error('نمایش فی در سند ترکیبی');
+    // v136.0 خواسته صاحب اپ، ۷۵۰ برای خرید وزنی، واحد در همان سطر و عیار کنار نام
+    const ordinary=gold('انگشتر',2,750,50000000);
+    t.xr.push(ordinary,{...ordinary,cat:'پارسیان',pz:1,cnt:2});
+    const withAssay=v=>Array.from(render({...INVD,buyPricing:{'a:امامی':{assay:v}}}).querySelectorAll('.nm')).find(n=>n.textContent.includes('امامی')).textContent;
+    if(withAssay(0).includes('عیار')||withAssay(1001).includes('عیار')||!withAssay(900).includes('عیار ۹۰۰'))throw Error('عیار چاپی سکه');
+    coin.ay=895;
+    if(!withAssay(900).includes('عیار ۸۹۵'))throw Error('عیار خود سند باید اولویت داشته باشد');
+    delete coin.ay;
+    const body=render(INVD),names=Array.from(body.querySelectorAll('.nm'),n=>n.textContent);
+    const inline=(n,u)=>Array.from(body.querySelectorAll('.r .priceUnit')).some(el=>
+      el.textContent===u&&el.parentElement.textContent.includes(fmt(n))&&!el.closest('.d'));
+    if(!inline(24644221,'گرم')||!inline(25010000,'گرم')||!inline(25000000,'گرم')||!inline(10000000,'عدد')||
+       !names.some(n=>n.includes('پارسیان')&&n.includes('عیار ۷۵۰'))||
+       !names.some(n=>n.includes('متفرقه')&&n.includes('عیار ۷۳۵'))||
+       names.some(n=>n.includes('انگشتر')&&n.includes('عیار'))||
+       render({...INVD,buyAy:'diff'}).textContent.includes('عیار ۷۵۰')||
+       render({...INVD,buyAy:'off'}).textContent.includes('عیار ۷۳۵')||
+       render({...INVD,buyGramUnit:0}).querySelector('.priceUnit')?.textContent==='گرم')throw Error('واحد یا عیار شرح خرید');
   });
   // v135.7 خواسته صاحب اپ، رنگ مبلغ و عنوان و جهت مبدأ حواله مستقل از رنگ فرم است.
   if(!STYLES)await page.evaluate(()=>{
@@ -1378,6 +1436,19 @@ try {
       ok(!stKind(),'لغو لمس '+d);
       for(const type of ['pointerdown','pointerup','click'])press(type,row('misc'));
       ok(stTag().it==='متفرقه'&&!sv.qa.x?.pul,'انتخاب متفرقه '+d);
+      // v136.0 خواسته صاحب اپ، همان فرم خرید متفرقه با وزن خالی در همهٔ مسیرها روی وزن می‌ماند.
+      if(d==='buy'){
+        const F=sv.qa,steps=stSteps(),idx=k=>steps.findIndex(s=>s.k===k);
+        F.st=idx('w');F.stMax=idx('ds');stRe();
+        for(const act of [ACT.stNext,()=>ACT.stGo({i:idx('ds')}),ACT.stFin,ACT.xrSave,svFlush]){
+          act();
+          ok(sv.qa===F&&F.st===idx('w')&&$('stI').getAttribute('aria-invalid')==='true'&&
+            $('quoteAlert').textContent.includes('وزن')&&before===JSON.stringify([sv.items,sv.xr,sv.pays]),'ردیف خرید ناقص');
+          warnClose(true)
+        }
+        $('stI').value='2.5';$('stI').dispatchEvent(new Event('input',{bubbles:true}));ACT.stNext();
+        ok(F.st===idx('ds')&&!$('stI').hasAttribute('aria-invalid'),'اصلاح خطای وزن')
+      }
       ACT.stBack0();row('pul').click();
       ok(sv.qa.x?.pul&&sv.qa.x.t===d,'انتخاب صریح پولی '+d);
       ACT.qaCancel();

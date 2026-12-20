@@ -285,6 +285,31 @@ const XT={sell:'فروش',buy:'خرید',in:'دریافت',out:'تحویل'};
 /* v61.12: عیار پیش‌فرض همه ۷۵۰؛ فقط خرید ۷۳۵ و تعویض ۷۴۰ */
 /* v129.0 خواسته صاحب اپ: عیار اعشاری نه گرد شود نه با حذف ممیز ثبت شود. */ const ayValid=v=>Number.isInteger(+v)&&+v>=300&&+v<=1000;
 const ayMsg='عیار را بدون ممیز، بین ۳۰۰ و ۱۰۰۰ وارد کنید';
+// v136.0 خواسته صاحب اپ، فقط کالای واقعی در خرید و فروش. سکه‌های بانکی تعداد دارند
+// و سکهٔ وزنیِ تعریف‌شده در مغازه، علاوه بر تعداد، وزن کل و عیار خود ردیف را دارد.
+const goodsTrade=o=>!!o&&!o.pul&&!o.pv&&!o.ga&&(o.a?o.t==='buy'||o.t==='sell':!!o.k);
+const weighedCoin=a=>XA[a]?.k==='c'&&!!XA[a].x;
+const goldCoinRow=o=>ajPz(o)||/^سکه(?: |$)/.test(o.k||o.cat||'');
+const countedGold=o=>goldCoinRow(o)||gdCnt(o.k||o.cat);
+const tradeQuantity=v=>Number.isSafeInteger(+v)&&+v>0;
+const tradeWeight=v=>Number.isFinite(+v)&&+v>0;
+function tradeMeasureError(o){
+  if(!goodsTrade(o))return null;
+  const countMsg='تعداد را به صورت عدد صحیح و بیشتر از صفر وارد کنید';
+  if(o.a&&o.a!=='gold'){
+    if(XA[o.a]?.k==='f')return tradeWeight(o.q)?null:{field:'q',msg:'مقدار ارز را بیشتر از صفر وارد کنید'};
+    if(!tradeQuantity(o.q))return {field:'q',msg:countMsg};
+    if(!weighedCoin(o.a))return null;
+    if(!tradeWeight(o.coinW))return {field:'w',msg:'وزن کل سکه‌ها را به گرم وارد کنید'};
+    if(!ayValid(o.coinAy))return {field:'ay',msg:ayMsg};
+    if(!costWeight750(o.coinW,o.coinAy))return {field:'w',msg:'وزن معادل ۷۵۰ کمتر از یک سوت است'};
+    return null
+  }
+  if(!o.ab&&countedGold(o)&&!tradeQuantity(o.cnt))return {field:'cnt',msg:countMsg};
+  if(!tradeWeight(o.w))return {field:'w',msg:'وزن را به گرم و بیشتر از صفر وارد کنید'};
+  if(ayValid(o.ay??750)&&!costWeight750(o.w,o.ay))return {field:'w',msg:'وزن معادل ۷۵۰ کمتر از یک سوت است'};
+  return null
+}
 const xrAy=(t,pul,cat)=>pul||cat==='آبشده'?750:cat==='تعویض'?740:cat==='مرجوعی'?750:t==='buy'?735:t==='out'&&cat==='متفرقه'&&!xrMelt()?740:750;
 /* v115.5 (صاحب اپ: «در حساب ذوب وزنی که کامل خارج شده باید باشد؛ ۱٫۵۶۰ خارج شده و بعد آبشده شرطی وارد مغازه می‌شود»): خروج متفرقه به حساب نوع «ذوب» با عیار ۷۵۰ = همان وزن کامل در حساب ذوب؛ عیار واقعی با برگشت «آبشده شرطی» معلوم می‌شود */
 const xrMelt=()=>{try{const c=typeof sv!=='undefined'&&sv&&svCu();return !!(c&&c.grp==='ذوب')}catch(_){return false}};
@@ -312,7 +337,8 @@ function xrCalc(x,rate){const g=x.a==='gold',money=x.t==='sell'||x.t==='buy';
 // v135.6 خواسته صاحب اپ، مبنا و جای نمایش فی مستقل برای هر کالا، بدون تغییر مبلغ، موجودی یا مانده
 const BUY_GRAM_LABEL='فی خرید هر گرم';
 const buyPriceKey=x=>x.a==='gold'?'g:'+(x.pz||x.cat==='پارسیان'?'سکه پارسیان':x.cat||'متفرقه'):'a:'+x.a;
-const buyPriceDefault=k=>k==='g:آبشده'?'750':k.startsWith('g:')?'scale':'unit';
+// v136.0 خواسته صاحب اپ، مبنای پیش‌فرض تمام خریدهای وزنی، وزن معادل ۷۵۰ است.
+const buyPriceDefault=k=>k.startsWith('g:')||weighedCoin(k.slice(2))?'750':'unit';
 function cleanBuyPricing(o){
   if(!o||typeof o!=='object'||Array.isArray(o))return null;
   const rules={};
@@ -321,8 +347,10 @@ function cleanBuyPricing(o){
     const gold=k.startsWith('g:'),coin=XA[k.slice(2)]?.k==='c';
     const mode=['750','scale'].includes(v.mode)&&(gold||coin)?v.mode:buyPriceDefault(k);
     const view=['col','note','off'].includes(v.view)?v.view:'col';
-    const weight=!gold&&coin&&mode!=='unit'&&Number.isFinite(+v.weight)&&+v.weight>0?Math.round(+v.weight*1000)/1000:0;
-    rules[k]={mode,view,weight}
+    const weight=!gold&&coin&&!weighedCoin(k.slice(2))&&mode!=='unit'&&Number.isFinite(+v.weight)&&+v.weight>0?Math.round(+v.weight*1000)/1000:0;
+    rules[k]={mode,view,weight};
+    // v136.0 خواسته صاحب اپ، فقط عیاری که در تنظیمات سکهٔ تعدادی وارد شده روی برگه جایگزین مقدار نامعلوم می‌شود.
+    if(!gold&&coin&&!weighedCoin(k.slice(2))&&ayValid(v.assay))rules[k].assay=+v.assay
   }
   return Object.keys(rules).length?rules:null
 }
@@ -334,12 +362,20 @@ function buyUnitPrice(x,C,S){
   const gold=x.a==='gold',k=buyPriceKey(x),qty=+(C.n??(gold?x.w:x.q)),amount=+C.amount;
   if(!(qty>0&&amount>0))return null;
   const cfg=S||invCfg(x.cat==='آبشده'?'ab':'buy');
-  const rule=buyPriceRule(cfg,k),mode=rule.mode;
+  const rule=buyPriceRule(cfg,k),byWeight=!gold&&(weighedCoin(x.a)||x.coinW!=null);
+  // سند قدیمی سکه بدون وزن کل و عیار، فی گرمیِ ساختگی نگیرد.
+  const mode=byWeight&&x.coinW==null&&!rule.weight?'unit':rule.mode;
   // سکه‌ای که تنها تعداد دارد، فقط با وزن هر عددِ ثبت‌شده در تنظیمات به گرم تبدیل می‌شود.
   // در سند ذخیره شده q تعداد است. فقط خروجی تازهٔ xrCalc وزن معادل را در q دارد.
   const converted=C!==x&&C.q!=null?+C.q:x.q750!=null?+x.q750:costWeight750(qty,x.ay);
-  const basis=gold?(mode==='750'?converted:qty):
-    mode==='unit'?qty:Math.round(qty*rule.weight*1000)/1000;
+  let basis=qty;
+  if(gold&&mode==='750')basis=converted;
+  if(!gold&&mode!=='unit'){
+    if(byWeight&&x.coinW!=null){
+      if(mode==='750'&&!ayValid(x.coinAy))return null;
+      basis=mode==='750'?costWeight750(x.coinW,x.coinAy):+x.coinW
+    }else basis=Math.round(qty*rule.weight*1000)/1000
+  }
   if(!(basis>0&&Number.isFinite(basis)))return null;
   const unit=mode==='unit'?XA[x.a]?.u||'عدد':mode==='750'?'گرم ۷۵۰':'گرم';
   const label=mode==='scale'?BUY_GRAM_LABEL:mode==='750'?'فی خرید گرم ۷۵۰':'فی خرید هر '+unit;
@@ -543,7 +579,7 @@ const qaRe=f=>{const q=$('qa');if(!q)return;const dir=qaDir,kb=qaKbOn();qaDir=''
 // v135.1 خواسته صاحب اپ، فرم هر کالا یا عملیات با مشخصات جدا باز شود.
 ACT.qaK=d=>{qaRead();const a=sv.qa={...qaBlank(),d:'sell'};a.k=d.k?clean(d.k):'';a.i=null;if(a.ab||a.k)Object.assign(a,{ab:0,lab:'',ang:'',mz:'',mzk:'',ay:750,pz:0,cnt:'',imgs:[],img:'',bc:''});qaNewCharges(a);a.ajEach=ajByCount(a);
   /* v134.1 خواسته صاحب اپ، انتخاب از انبار فهرست تعاریف کالا را تغییر نمی‌دهد. */if(a.k&&!d.fromStock)addGoods(a.k);a.q='';svKeep();qaRe(a.k?'qW':'qK')};
-ACT.qaAdd=()=>{qaRead();const a=sv.qa;if(!docRowOK('it',a))return;if(!a.k){toast('کالا را انتخاب کنید',true);dkShow();return}if(a.ay!=null&&!ayValid(a.ay)){toast(ayMsg,true);return}const feeErr=!a.ab&&ajInputError(a);if(feeErr)return toast(feeErr,true);const lotError=saleLotError(a);if(lotError)return toast(lotError,true);const it0=qaIt(a);if(a.ab&&a.pc){const limit=stPcN(a);if(limit.need()){toast(limit.msg,true);return}}if(!it0.w){toast('وزن را بزنید',true);fcs('qW');return}
+ACT.qaAdd=()=>{qaRead();const a=sv.qa;if(!docRowOK('it',a)||!stMeasureOK())return;if(!a.k){toast('کالا را انتخاب کنید',true);dkShow();return}if(a.ay!=null&&!ayValid(a.ay)){toast(ayMsg,true);return}const feeErr=!a.ab&&ajInputError(a);if(feeErr)return toast(feeErr,true);const lotError=saleLotError(a);if(lotError)return toast(lotError,true);const it0=qaIt(a);if(a.ab&&a.pc){const limit=stPcN(a);if(limit.need()){toast(limit.msg,true);return}}if(!it0.w){toast('وزن را بزنید',true);fcs('qW');return}
   /* v90.9: ضرر، سود صفر، زیر فی خرید، نرخ پرت — پنجره خطا پیش از نشستن ردیف (15zz-warn) */
   if(warnGate('it|'+JSON.stringify(it0),itWarn(it0),()=>ACT.qaAdd()))return;
   /* v112.6: ردیف تازه فروش کالا بی‌عکس ثبت نمی‌شود (15zz-zzzh) */
@@ -589,7 +625,7 @@ ACT.xrT=d=>{xrRead();const x=sv.qa.x;if(x.t===d.t)return;xrClearCharges(x);const
 ACT.xrA=d=>{xrRead();const x=sv.qa.x;if(x.a===d.a)return;const n=xrNew(x.t,d.a,{pul:x.pul,i:x.i,fl:x.fl,fd:x.fd});if(d.a==='gold'&&(x.t==='sell'||x.t==='buy')&&!sv.rate){toast('اول مظنه یا نرخ گرم را بالای سند بزنید',true)}sv.qa.x=n;sv.qa.choice=docChoice(sv.qa);svKeep();qaRe()};
 ACT.xrCat=d=>{xrRead();const x=sv.qa.x;if(x.cat===d.k)return;delete x.scrap;xrClearCharges(x);if(+x.ay===xrAy(x.t,x.pul,x.cat))x.ay=xrAy(x.t,x.pul,d.k);x.cat=d.k;x.cnt='';x.pz=0;if(xrAjOn(x))x.ajEach=ajByCount(x);sv.qa.choice=docChoice(sv.qa);svKeep();qaRe()};
 ACT.xrPgR=()=>{xrRead();const x=sv.qa.x;x.pgM=false;x.pg=0;svKeep();qaRe()};
-ACT.xrSave=()=>{xrRead();const x=sv.qa.x;if(!x||!docRowOK('xr',x))return;const lotError=saleLotError(sv.qa);if(lotError)return toast(lotError,true);const C=xrCalc(x,sv.rate),g=x.a==='gold',m=x.t==='sell'||x.t==='buy';
+ACT.xrSave=()=>{xrRead();const x=sv.qa.x;if(!x||!docRowOK('xr',x)||!stMeasureOK())return;const lotError=saleLotError(sv.qa);if(lotError)return toast(lotError,true);const C=xrCalc(x,sv.rate),g=x.a==='gold',m=x.t==='sell'||x.t==='buy';
   if(x.scrap&&x.pc){const limit=stPcN(x);if(limit.need?.())return toast(limit.msg,true)}
   const feeErr=xrAjOn(x)?ajInputError(x):g&&ajBadCount(x)?'تعداد باید عدد صحیح و مثبت باشد':'';if(feeErr)return toast(feeErr,true);
   /* v128.7 خواسته صاحب اپ: اصلاح طلا فقط روی مانده، با وزن مثبت و بدون اجرت */ if(x.ga&&!clean(x.why||'')){toast('علت کسر یا اضافه را انتخاب کنید',true);return}
@@ -611,6 +647,8 @@ ACT.xrSave=()=>{xrRead();const x=sv.qa.x;if(!x||!docRowOK('xr',x))return;const l
   if(x.ga){o.ga=1;o.why=clean(x.why);if(!bdReasons().includes(o.why)){const c=cfgRec(1);c.adj=[...(c.adj||[]),o.why];saveCu()}}
   if(o.pul&&o.t==='sell'&&g&&+x.pp>0)o.pp=+x.pp;if(xrAjOn(o)){if(+x.ajP>0)o.ajP=+x.ajP;if(+x.pp>0)o.pp=+x.pp;if(+x.ajT>0||ajPz(x)&&x.ajEach)Object.assign(o,ajFields(x))}
   if(g&&!x.pz&&+x.cnt>0)o.cnt=+x.cnt;
+  // v136.0 خواسته صاحب اپ، موجودی سکه در حساب تعدادی می‌ماند. وزن کل و عیار فقط برای فی چاپ است.
+  if(goodsTrade(x)&&weighedCoin(x.a)){o.coinW=+x.coinW;o.coinAy=+x.coinAy}
   // v130.8 خواسته صاحب اپ: فی قدیمی روی پیش‌نویس طلای خام به سند تازه منتقل نشود.
   if(g&&!gdNoFee(o.cat)){
     if(+x.fb>0)o.fb=+x.fb;if(+x.fs>0)o.fs=+x.fs
@@ -954,6 +992,8 @@ function svFlush(){
   if(a.choice&&a.choice!==docChoice(a)){toast('نوع ردیف تغییر کرده است. ردیف را دوباره انتخاب کنید',true);return false}
   if([a.k,a.x,a.p,a.pv].filter(Boolean).length>1){toast('فرم ردیف مبهم است. آن را ببندید و ردیف را دوباره انتخاب کنید',true);return false}
   if($('stI')){stRead();stTkC()}
+  // v136.0 خواسته صاحب اپ، ردیف باز با وزن یا تعداد ناقص از ثبت کل سند جا نماند.
+  if((a.x||a.k)&&!stMeasureOK())return false;
   const editing=a.editRow||a.i!=null||a.x?.i!=null||a.p?.i!=null||a.pv?.gid;
   if(a.pv&&(editing||pvHas(a.pv)))ACT.pvSave();
   else if(a.p&&(editing||+a.p.amount))ACT.pySave();
@@ -973,6 +1013,10 @@ function invLabContact(row){
 function docIdentityError(doc){
   for(const [i,it] of (doc.items||[]).entries())if(!clean(it?.k||''))return 'نام کالای ردیف '+fmt(i+1)+' مشخص نیست';
   for(const [i,x] of (doc.xr||[]).entries())if(!clean(x?.a||'')||!Object.hasOwn(XT,x.t))return 'نوع معامله یا کالای ردیف '+fmt(i+1)+' مشخص نیست';
+  // v136.0 خواسته صاحب اپ، پیش‌نویس و ثبت مستقیم هم به همان مقدار واقعی نیاز دارند.
+  for(const rows of [doc.items,doc.xr])for(const [i,row] of (rows||[]).entries()){
+    const b=tradeMeasureError(row);if(b)return 'ردیف '+fmt(i+1)+' · '+b.msg
+  }
   // v135.2 خواسته صاحب اپ، مقصد نامشخص یا روش پرداخت ناشناخته نباید مثل نقد نمایش داده و ثبت شود
   for(const [i,p] of (doc.pays||[]).entries()){
     const n=fmt(i+1);

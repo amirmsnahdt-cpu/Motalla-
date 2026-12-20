@@ -19,7 +19,7 @@ function ivDoc(){if(IS.p==='stm')return IS.smp.stm||(IS.smp.stm=stmSample());con
 const IVICO={
   paper:'inv',ink:'edit',bg:'eye',frame:'copy',copy:'copy',lp:'gal',cal:'edit',cn:'inv',wd:'cal',ph:'phone',cno:'user',nid:'card',mz:'drTrend',g18:'coin',
   w:'skScale',ay:'ring',w7:'skScale',lab:'skBox',ang:'bcd',rt:'tag',gv:'coin',aj:'calc',pp:'drPercent',ppT:'cash',tx:'list',
-  qlRate:'qlk',buyRate:'tag',labPhone:'phone',rsd:'swap',ppi:'drPercent',dpf:'tag',fs:'edit',cap:'list',sum:'calc',ex:'info',py:'cash',tn:'bcd',fill:'list',
+  qlRate:'qlk',buyRate:'tag',buyGramUnit:'skScale',buyAy:'ring',labPhone:'phone',rsd:'swap',ppi:'drPercent',dpf:'tag',fs:'edit',cap:'list',sum:'calc',ex:'info',py:'cash',tn:'bcd',fill:'list',
   acc:'user',ap:'clock',ad:'inv',ag:'coin',ax:'cash',an:'list',lg:'info',wr:'swap',bph:'cam',wds:'clock',wdi:'bank',
   sgc:'edit',sgs:'edit',by:'user',th:'chat',shp:'pinL',cdv:'cal',cbl:'calc',csl:'list',cby:'users',cin:'arD',cout:'arU',
   gd:'coin',gdv:'coin',cx:'cash',s1:'skBox',s2:'bank',da:'cal',tot:'calc',fb:'calc',fbs:'info',fr:'list',grp:'users',cnt:'inv',lgd:'info',sg:'edit',
@@ -100,25 +100,32 @@ function ivPriceForm(){
   const options=Array.from(keys,key=>`<option value="${esc(key)}"${key===k?' selected':''}>${esc(ivPriceName(key))}</option>`).join('');
   // v135.7 خواسته صاحب اپ، انتخاب کالا و مبنا کنار نتیجهٔ زندهٔ همان ردیف
   const choice=(f,name,values)=>`<div class="ivg ivChoice" role="radiogroup" aria-label="${name}">${values.map(([v,label])=>`<button type="button" class="${v===p[f]?'on':''}" role="radio" aria-checked="${v===p[f]}" data-act="ivPrice" data-k="${f}" data-v="${v}">${label}</button>`).join('')}</div>`;
+  // v136.0 خواسته صاحب اپ، وزن کل سکهٔ وزنی از سند می‌آید و تنظیم عیار، مخصوص شرح فاکتور خرید است.
+  const weighted=gold||weighedCoin(k.slice(2));
   const modes=gold||coin?[['scale','وزن ترازو'],['750','وزن ۷۵۰']]:[];
-  if(!gold)modes.unshift(['unit',coin?'تعداد':'مقدار']);
+  if(!weighted)modes.unshift(['unit',coin?'تعداد':'مقدار']);
   return `<div class="ivk ivControls">
     <label class="ivKind" for="ivPriceKind">${ic('skBox')}<b>نوع کالا</b><span><select id="ivPriceKind" aria-label="نوع کالای خرید">${options}</select>${ic('chev')}</span></label>
     ${modes.length>1?ivRow(ic('skScale')+'مبنای محاسبهٔ فی','',choice('mode','مبنای محاسبه',modes),'col'):''}
-    ${!gold&&coin&&p.mode!=='unit'?ivRow('وزن هر سکه به گرم','وزن یک عدد را وارد کنید تا در تعداد ضرب شود.',`<input id="ivPriceWeight" class="ivin ltr" aria-label="وزن هر سکه" inputmode="decimal" placeholder="0.000" value="${p.weight||''}">`,'col'):''}
+    ${!weighted&&coin&&p.mode!=='unit'?ivRow(p.mode==='750'?'وزن معادل ۷۵۰ هر سکه':'وزن هر سکه به گرم','وزن یک عدد را وارد کنید تا در تعداد ضرب شود.',`<input id="ivPriceWeight" class="ivin ltr" aria-label="وزن هر سکه" inputmode="decimal" placeholder="0.000" value="${p.weight||''}">`,'col'):''}
+    ${!weighted&&coin?ivRow('عیار چاپی این سکه','اختیاری، فقط برای خریدهای بدون عیار ثبت‌شده',`<input id="ivPriceAy" class="ivin ltr" aria-label="عیار چاپی سکه" inputmode="numeric" placeholder="۳۰۰ تا ۱۰۰۰" value="${p.assay||''}">`,'col'):''}
     <div id="ivPriceResult" aria-live="polite"></div>
     ${ivRow(ic('eye')+'جای فی در فاکتور','',choice('view','جای فی در فاکتور',[['col','ستون جدا'],['note','زیر نام کالا'],['off','پنهان']]),'col')}
+    ${ivSw('buyGramUnit','«گرم» کنار فی','فقط کنار فی گرمی در ستون قیمت خرید')}
+    ${ivPick('buyAy','عیار در شرح خرید','عیار ثبت‌شده کنار نام کالا می‌آید. ستون عیار در حالت «همیشه» اولویت دارد.',[['coins','سکه و غیر ۷۵۰'],['diff','غیر ۷۵۰'],['off','خاموش']])}
     ${ivSw('buyRate','چاپ فی خرید','برای همهٔ کالاها در چاپ و PDF به‌جز قلک')}
   </div>
-  <div class="ivact"><button type="button" data-act="ivPrice" data-k="reset">${ic('undo')}<span>پیش‌فرض همین کالا</span></button></div>`
+  <div class="ivact">${Object.entries(S.buyPricing||{}).some(([key,r])=>buyPriceDefault(key)==='750'&&r.mode==='scale')?'<button type="button" data-act="ivPrice" data-k="all750">'+ic('skScale')+'<span>وزن ۷۵۰ برای همهٔ طلاهای وزنی</span></button>':''}<button type="button" data-act="ivPrice" data-k="reset">${ic('undo')}<span>پیش‌فرض همین کالا</span></button></div>`
 }
 function ivPriceChange(f,v){
   if(!IS||IS.sec!=='price'||IS.p==='stm'||!can('inv'))return;
   const S=IS.W[IS.p],key=ivPriceKey(),p=buyPriceRule(S,key),map={...S.buyPricing};
-  if(f==='reset')delete map[key];
-  else if(['view','mode','weight'].includes(f))map[key]={...p,...(f==='mode'&&p.mode!==v?{weight:0}:{}),[f]:v};
+  if(f==='all750'){
+    for(const [k,r] of Object.entries(map))if(buyPriceDefault(k)==='750')map[k]={...r,mode:'750'}
+  }else if(f==='reset')delete map[key];
+  else if(['view','mode','weight','assay'].includes(f))map[key]={...p,...(f==='mode'&&p.mode!==v?{weight:0}:{}),[f]:v};
   S.buyPricing=cleanBuyPricing(map);
-  ivRe({keep:f==='weight'})
+  ivRe({keep:f==='weight'||f==='assay'})
 }
 ACT.ivPrice=d=>ivPriceChange(d.k,d.v);
 function ivPriceDoc(key=ivPriceKey()){
@@ -127,6 +134,8 @@ function ivPriceDoc(key=ivPriceKey()){
   const gold=key.startsWith('g:'),kind=key.slice(2),ab=key==='g:آبشده',prof=ab?'ab':'buy';
   const {c,t}=invSample('buy'),rate=t.rate;
   const x=gold?{a:'gold',t:'buy',cat:kind,w:ab?12.5:2.5,ay:ab?740:735,pz:kind==='سکه پارسیان'}:{a:kind,t:'buy',q:2,pg:10000000};
+  if(weighedCoin(x.a))Object.assign(x,{coinW:.75,coinAy:900});
+  if(gold&&countedGold(x))x.cnt=2;
   const C=xrCalc(x,rate),row={...x,...C,...(gold?{q750:C.q}:{})};
   Object.assign(t,{items:[],xr:[row],total:-C.amount,pays:[]});c.txs=[t];
   return {c,t,row,prof}
@@ -368,6 +377,13 @@ function ivRe(o){o=o||{};ivShSync();document.querySelectorAll('#view .ivtab butt
   const C=$('ivC');if(C&&!o.keep){C.innerHTML=ivSecHTML();if(o.anim)C.classList.remove('in'),void C.offsetWidth,C.classList.add('in');ivBindIn()}hdGoSync();if(!o.noPrev||IS.sec==='printer')ivPrev()}
 function ivBindIn(){
   const priceKind=$('ivPriceKind'),priceWeight=$('ivPriceWeight');
+  const priceAy=$('ivPriceAy');
+  if(priceAy)priceAy.oninput=()=>{
+    const v=toEn(priceAy.value.trim()),invalid=v!==''&&(!/^\d+$/.test(v)||!ayValid(v));
+    priceAy.setCustomValidity(invalid?ayMsg:'');
+    priceAy.setAttribute('aria-invalid',String(invalid));
+    if(!invalid)ivPriceChange('assay',+v)
+  };
   if(priceKind)priceKind.onchange=()=>{IS.priceKey=priceKind.value;ivRe()};
   if(priceWeight)priceWeight.oninput=()=>{
     priceWeight.value=decIn(priceWeight.value).replace(/(\.\d{3}).*/, '$1');
@@ -408,7 +424,9 @@ ACT.ivTtl=d=>{if(!IS)return;IS.W[IS.p].ttl=d.v||'';ivRe()};
 ACT.ivZoom=()=>{if(!IS)return;const X=ivPreviewDoc();openPrint(()=>ivPreviewHTML(X))};
 ACT.ivReset=()=>{if(!IS)return;if(IS.p==='stm'){askConfirm('تنظیمات صورت‌حساب به پیش‌فرض برگردد؟','برگردان',()=>{IS.W.stm=stmClean(STMD);ivRe({anim:1});toast('به پیش‌فرض برگشت؛ برای ماندگار شدن «ذخیره» را بزنید')});return}const pn=INVP.find(x=>x[0]===IS.p)[1];askConfirm('همه تنظیمات به پیش‌فرض برگردد؟\nکاغذ، سربرگ، ردیف‌ها، مانده حساب و پانویس برای همه فاکتورها برمی‌گردد؛ ستون‌ها، عنوان و یادداشت فقط برای «'+pn+'».','برگردان',()=>{IS.W[IS.p]=invClean({...INVD,...(INVT[IS.p]||{})});ivRe({anim:1});toast('به پیش‌فرض برگشت؛ برای ماندگار شدن «ذخیره» را بزنید')})};
 ACT.ivCopy=()=>{if(!IS)return;const pn=INVP.find(x=>x[0]===IS.p)[1];askConfirm('ستون‌های «'+pn+'» روی سه فاکتور دیگر هم گذاشته شود؟\nستون‌ها و شکل اجرت، سود و نرخ آن‌ها جایگزین می‌شود.','کپی کن',()=>{INVP.forEach(([k])=>{if(k!==IS.p)for(const q in INVD)if(invOwn(q)&&q!=='ttl'&&q!=='note')IS.W[k][q]=IS.W[IS.p][q]});ivRe({keep:1,noPrev:1});toast('روی همه فاکتورها گذاشته شد؛ برای ماندگار شدن «ذخیره» را بزنید')})};
-ACT.ivSave=()=>{if(!IS||!can('inv'))return;if(!ivDirty()){toast('چیزی عوض نشده است');return}const invalid=Object.entries(IS.W.buy.buyPricing||{}).find(([k,r])=>k.startsWith('a:')&&r.mode!=='unit'&&!r.weight);
+ACT.ivSave=()=>{if(!IS||!can('inv'))return;
+  if($('ivPriceAy')&&!$('ivPriceAy').checkValidity()){toast(ayMsg,true);$('ivPriceAy').focus();return}
+  if(!ivDirty()){toast('چیزی عوض نشده است');return}const invalid=Object.entries(IS.W.buy.buyPricing||{}).find(([k,r])=>k.startsWith('a:')&&!weighedCoin(k.slice(2))&&r.mode!=='unit'&&!r.weight);
   if(invalid){
     IS.priceKey=invalid[0];if(IS.p==='stm'){IS.p='buy';$('ivSc').innerHTML=ivSecBtns()}
     IS.sec='price';$('ivSc').innerHTML=ivSecBtns();ivRe();toast('وزن هر عدد '+ivPriceName(IS.priceKey)+' را وارد کنید',true);$('ivPriceWeight')?.focus();return
