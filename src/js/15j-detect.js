@@ -103,10 +103,42 @@ function dkGoodsRows(rows){
   });
   return html
 }
+// v135.9 خواسته صاحب اپ، فقط فهرست کالای خرید و فروش. در موبایل پس از حرکت
+// فهرست، مقصد click می‌تواند با دکمهٔ شروع لمس فرق کند. انتخاب مبهم لغو می‌شود.
+const dkTrade=d=>d==='sell'||d==='buy';
+(()=>{
+  if(!window.PointerEvent)return;
+  let press=null;
+  function item(t){
+    if(cur!=='sell'||!sv?.qa)return null;
+    const b=t?.closest?.('#qa #qKs .dkl button[data-act]');
+    if(!b)return null;
+    return dkTrade(sv.qa.d)||(b.dataset.act==='dkGo'&&dkTrade(b.dataset.d))?b:null
+  }
+  document.addEventListener('pointerdown',e=>{
+    const b=item(e.target);
+    press=b&&e.isPrimary&&e.button===0?{b,id:e.pointerId,data:JSON.stringify(b.dataset),current:docFormGuard()}:null
+  },true);
+  document.addEventListener('pointercancel',()=>{press=null},true);
+  document.addEventListener('pointerup',e=>{
+    if(!press)return;
+    // به‌خاطر ضبط خودکار لمس، خود target ممکن است هنوز دکمهٔ قبلی باشد.
+    if(e.pointerId!==press.id||item(document.elementFromPoint(e.clientX,e.clientY))!==press.b)press=null;
+    else press.up=true
+  },true);
+  document.addEventListener('click',e=>{
+    const b=item(e.target);
+    if(!b||(!e.detail&&!e.pointerType))return; // فعال‌سازی با صفحه‌کلید
+    const p=press;press=null;
+    if(p?.up&&p.b===b&&p.current()&&p.data===JSON.stringify(b.dataset))return;
+    e.preventDefault();e.stopImmediatePropagation()
+  },true)
+})();
 // v135.7 خواسته صاحب اپ، فقط در فروش و پرداخت ماندهٔ هر نوع کالا را بخوان
 function dkList(){const a=sv.qa,delta=docShowsStock(a.d)?saleStockDelta():null,q0=clean(a.q||''),q=nzName(toEn(q0)),Q=srQ(q0),hit=t=>!Q||srHit(t,Q);
+  const listClass='bzsug cbl dkl'+(dkTrade(a.d)?' noan':'');
   /* v61.60: پولی سکه / پولی ارز — اول کدام سکه یا ارز */
-  if(a.d&&a.pk){xaSync();const K=(a.pk==='c'?COINS():FXS()).filter(k=>hit(XA[k].t));return `<div class="bzsug cbl dkl"><button type="button" class="bzsr dkrw fix" data-act="dkPk0"><span class="av">${ic('back')}</span><span class="tx"><b>${a.pk==='c'?'پولی سکه':'پولی ارز'}</b><small>بازگشت به فهرست</small></span></button>${K.map(k=>`<button type="button" class="bzsr dkrw fix gd" data-act="dkPul" data-k="${esc(k)}"><span class="av">${ic(a.pk==='c'?'coin':'usd')}</span><span class="tx"><b>پولی ${esc(XA[k].t)}</b><small>نرخ هر ${esc(XA[k].u||'واحد')} · مبلغ به حساب</small></span>${gdEx(k,delta)}</button>`).join('')||'<div class="eh" style="padding:8px">چیزی پیدا نشد</div>'}</div>`}
+  if(a.d&&a.pk){xaSync();const K=(a.pk==='c'?COINS():FXS()).filter(k=>hit(XA[k].t));return `<div class="${listClass}"><button type="button" class="bzsr dkrw fix" data-act="dkPk0"><span class="av">${ic('back')}</span><span class="tx"><b>${a.pk==='c'?'پولی سکه':'پولی ارز'}</b><small>بازگشت به فهرست</small></span></button>${K.map(k=>`<button type="button" class="bzsr dkrw fix gd" data-act="dkPul" data-k="${esc(k)}"><span class="av">${ic(a.pk==='c'?'coin':'usd')}</span><span class="tx"><b>پولی ${esc(XA[k].t)}</b><small>نرخ هر ${esc(XA[k].u||'واحد')} · مبلغ به حساب</small></span>${gdEx(k,delta)}</button>`).join('')||'<div class="eh" style="padding:8px">چیزی پیدا نشد</div>'}</div>`}
   const row=(act,data,ico,t,sub,cls,ex)=>`<button type="button" class="bzsr dkrw${cls?' '+cls:''}${ex?' hst':''}" data-act="${act}"${Object.entries(data).map(([k,v])=>` data-${k}="${esc(v)}"`).join('')}><span class="av">${ic(ico)}</span><span class="tx"><b>${t}</b><small>${sub||''}</small></span>${ex||''}</button>`;
   /* v90.9: موجودی و فی کنار هر کالا (gdEx)؛ «⋯» = فی و موجودی (برای کالاهای مغازه: ویرایش نام و حذف هم) */
   const gdAdm=isAdmin()||can('src'),wrapG=(h,k,fx)=>(h=gimRow(h,k),fx&&!gdAdm?h:`<div class="dkg">${h}<button type="button" class="dkgm" data-act="gdMenu" data-k="${esc(k)}"${fx?' data-fx="1"':''} aria-label="فی، موجودی${fx?'':'، ویرایش یا حذف'} ${esc(XA[k]?XA[k].t:k)}" aria-haspopup="menu">${ic('more')}</button></div>`);
@@ -144,7 +176,7 @@ function dkList(){const a=sv.qa,delta=docShowsStock(a.d)?saleStockDelta():null,q
   /* v121.3: شرح‌های قبلی کالاهای همین کار */if(Q&&!bkL&&!a.pk)out+=srDsRows(Q,a.d);
   out+=N;
   {const bR=(!a.d||a.d==='sell')&&typeof bcDkRow==='function'?bcDkRow(q0):'';if(bR)out=bR+out}
-  return out?`<div class="bzsug cbl dkl">${out}</div>`:'<div class="eh" style="padding:8px">چیزی پیدا نشد</div>'}
+  return out?`<div class="${listClass}">${out}</div>`:'<div class="eh" style="padding:8px">چیزی پیدا نشد</div>'}
 /* v78.9 (خواسته صاحب اپ: «معرفی کالای جدید یک پنجره جدا باز کند»): پنجره «کالای تازه» — نام و نوع کالا؛ مشخصات بیشتر (فی، اجرت…) بعداً همین‌جا */
 const GDT=[['ساخته','طلای ساخته','ring','وزن، عیار، اجرت و سود'],['سایر','غیر طلا','tag','فقط تعداد و مبلغ'],['سکه','سکه','coin','تعداد و نرخ هر سکه'],['ارز','ارز','usd','مقدار و نرخ هر واحد']];
 let GN=null;
@@ -277,6 +309,8 @@ const dkRateOk=()=>{if(sv.rate)return true;toast('اول مظنه یا نرخ گ
     try{open()}finally{q.classList.remove('dkEntering','swap')}
     const panel=q.querySelector('.dkbox.open:not(.dkHome),.stw');
     if(!panel||!q.isConnected){clear();return}
+    // v135.9 خواسته صاحب اپ، جای کالاهای خرید و فروش از اولین فریم ثابت بماند.
+    if(dkTrade(qa.d)){panel.animate([{opacity:.55},{opacity:1}],{duration:160});return}
     const delta=top-q.getBoundingClientRect().top;
     const slide=run(q.closest('.d6'),[{transform:move(0,delta,1)},{transform:'none'}],340);
     const reveal=run(q,[{opacity:.5,transform:'scale(.88,.7)',transformOrigin:'92% 0'},{opacity:1,transform:'none',transformOrigin:'92% 0'}],310);

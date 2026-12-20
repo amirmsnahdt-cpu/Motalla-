@@ -1352,6 +1352,36 @@ try {
       {m:'chk',ct:'امانی',cdir:'in',amount:0,cv:8000000,cb:'ملت',cn:'123',cd:todayISO(),ck:'ex'}];
     svKeep();render();
     const log=[],ok=(b,msg)=>{if(!b)throw Error(msg)};
+    // v135.9 خواسته صاحب اپ، کلیک موبایل بعد از جابه‌جایی فهرست ممکن است به «پولی» برسد.
+    for(const d of ['sell','buy']){
+      ACT.dkD({d});
+      const row=id=>document.querySelector('#qKs [data-id="g:'+id+'"]');
+      const press=(type,el)=>{
+        const r=el.getBoundingClientRect();
+        el.dispatchEvent(new PointerEvent(type,{bubbles:true,cancelable:true,pointerType:'touch',pointerId:5,
+          isPrimary:true,detail:1,clientX:r.left+r.width/2,clientY:r.top+r.height/2}));
+      };
+      const before=JSON.stringify([sv.items,sv.xr,sv.pays]);
+      // پیش از لمس، ردیف باید داخل محدودهٔ دید گوشی باشد.
+      for(let i=0;i<60;i++){
+        const el=row('misc'),r=el.getBoundingClientRect();
+        if(el.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)))break;
+        await new Promise(requestAnimationFrame);
+      }
+      for(const refresh of [false,true]){
+        press('pointerdown',row('misc'));
+        if(refresh)gdRe();
+        press('pointerup',row('pul'));press('click',row('pul'));
+        ok(!stKind()&&sv.qa.d===d&&before===JSON.stringify([sv.items,sv.xr,sv.pays]),'لمس متفرقه به پولی تبدیل شد '+d);
+      }
+      press('pointerdown',row('misc'));press('pointercancel',row('misc'));press('click',row('misc'));
+      ok(!stKind(),'لغو لمس '+d);
+      for(const type of ['pointerdown','pointerup','click'])press(type,row('misc'));
+      ok(stTag().it==='متفرقه'&&!sv.qa.x?.pul,'انتخاب متفرقه '+d);
+      ACT.stBack0();row('pul').click();
+      ok(sv.qa.x?.pul&&sv.qa.x.t===d,'انتخاب صریح پولی '+d);
+      ACT.qaCancel();
+    }
     for(const [d,choice,kind,label] of [
       ['sell','g:pz','it','سکه پارسیان'],['sell','g:abs','ab','آبشده شرطی'],
       ['buy','g:pz','xr','سکه پارسیان'],['swap','g:misc','xr','متفرقه'],
