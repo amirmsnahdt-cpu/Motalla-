@@ -1,23 +1,124 @@
 name: تست خودکار
-# با هر push و درخواست ادغام: تست‌های سرور + باز کردن همه صفحه‌ها در مرورگر
+# خواسته صاحب اپ، انتشار دستی و شبانه دقیقاً همین آزمون‌ها را برای همان کامیت اجرا می‌کنند.
 on:
   push:
     branches: [main]
   pull_request:
   workflow_dispatch:
+  workflow_call:
+    outputs:
+      verified_sha:
+        description: شناسهٔ کامیت پس از موفقیت همهٔ آزمون‌ها
+        value: ${{ jobs.gate.outputs.verified_sha }}
 permissions: { contents: read }
+defaults:
+  run:
+    shell: bash
 jobs:
-  test:
-    runs-on: ubuntu-24.04   # Playwright 1.56 does not support ubuntu-latest (26.04) yet
+  core:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    outputs:
+      sha: ${{ steps.done.outputs.sha }}
     steps:
       - uses: actions/checkout@v4
+        with: { ref: '${{ github.sha }}', persist-credentials: false }
       - uses: actions/setup-node@v4
         with: { node-version: '22' }
-      - name: به‌روز بودن app.js و styles.css
-        run: python3 tools/build.py --check
-      - name: تست سرور
-        run: npm test
-      - name: نصب مرورگر تست (فقط داخل CI)
-        run: npm i --no-save playwright@1.56.0 && npx playwright install --with-deps chromium
-      - name: تست مرورگر (همه صفحه‌ها)
-        run: node tests/smoke.mjs
+      - name: تطبیق نسخهٔ ساخته‌شده با کد و نصب ابزارهای آزمون
+        run: |
+          python3 tools/build.py --check
+          npm ci --prefix tests --ignore-scripts --no-audit --no-fund
+          npm audit --prefix tests --audit-level=low
+      - name: تست سرور و کنترل اجرای همهٔ موارد
+        run: |
+          NODE_OPTIONS=--test-reporter=tap npm test | tee "$RUNNER_TEMP/server.tap"
+          node tools/check-results.mjs server "$RUNNER_TEMP/server.tap"
+      - name: موجودی، وزن و کنترل‌های انتشار
+        run: |
+          npm test --prefix tests -- --reporter=default --reporter=json --outputFile.json="$RUNNER_TEMP/tests.json"
+          node tools/check-results.mjs vitest "$RUNNER_TEMP/tests.json"
+      - id: done
+        run: git rev-parse --verify HEAD | sed 's/^/sha=/' >> "$GITHUB_OUTPUT"
+
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    outputs:
+      sha: ${{ steps.done.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: '${{ github.sha }}', persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - name: مرورگر آزمایشی
+        run: |
+          npm ci --prefix tests --ignore-scripts --no-audit --no-fund
+          tests/node_modules/.bin/playwright install --with-deps --only-shell chromium
+      - name: روشن، عرض ۳۹۰
+        run: SMOKE_WIDTH=390 node tests/smoke.mjs
+      - name: تیره، عرض ۳۶۰
+        run: SMOKE_DARK=1 SMOKE_WIDTH=360 node tests/smoke.mjs
+      - id: done
+        run: git rev-parse --verify HEAD | sed 's/^/sha=/' >> "$GITHUB_OUTPUT"
+
+  safety:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      sha: ${{ steps.done.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: '${{ github.sha }}', persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - name: دریافت ابزارها و تطبیق اثر انگشت SHA-256
+        run: bash tests/ci/install-tools.sh
+      - name: کنترل تنظیمات و بررسی کلیدهای ناخواسته در تمام فایل‌های نسخه
+        run: |
+          actionlint .github/workflows/tests.yml .github/workflows/deploy-liara.yml
+          mkdir "$RUNNER_TEMP/snapshot"
+          git archive HEAD | tar -xf - -C "$RUNNER_TEMP/snapshot"
+          gitleaks dir --no-banner --redact=100 "$RUNNER_TEMP/snapshot"
+      - name: آزمون بار k6 فقط روی سرور موقت
+        run: node --experimental-sqlite tests/ci/load.mjs
+      - id: done
+        run: git rev-parse --verify HEAD | sed 's/^/sha=/' >> "$GITHUB_OUTPUT"
+
+  codeql:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    outputs:
+      sha: ${{ steps.done.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: '${{ github.sha }}', persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - uses: github/codeql-action/init@v4
+        with:
+          languages: javascript-typescript
+          build-mode: none
+      - uses: github/codeql-action/analyze@v4
+        with:
+          upload: never
+          output: '${{ runner.temp }}/analysis'
+      - name: توقف در صورت وجود یافته یا گزارش ناقص
+        run: node tools/check-results.mjs codeql "$RUNNER_TEMP/analysis"
+      - id: done
+        run: git rev-parse --verify HEAD | sed 's/^/sha=/' >> "$GITHUB_OUTPUT"
+
+  gate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    needs: [core, browser, safety, codeql]
+    if: ${{ !cancelled() }}
+    outputs:
+      verified_sha: ${{ steps.proof.outputs.verified_sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: '${{ github.sha }}', persist-credentials: false }
+      - id: proof
+        env:
+          CHECK_RESULTS: ${{ toJSON(needs) }}
+        run: node tools/check-results.mjs jobs >> "$GITHUB_OUTPUT"

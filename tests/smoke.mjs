@@ -38,6 +38,23 @@ try {
     saveE(); render();
   });
   await page.waitForTimeout(500);
+  // خواسته صاحب اپ، محاسبات واقعی برنامه در هر دو اندازه، با دادهٔ ساختگی
+  if (!STYLES) await page.evaluate(() => {
+    const row = {t:'buy', a:'gold', w:15, ay:735, cat:'متفرقه'};
+    const price = xrCalc(row, 24978000);
+    const weight = xrCalc({...row, ayw:true}, 24978000);
+    if (price.n !== 15 || price.q !== 14.7 || price.pg !== 24478440 ||
+        price.amount !== 367176600 || weight.amount !== price.amount || weight.pg !== 24978000)
+      throw Error('buy price / assay / net weight');
+    const doc = {type:'inv', id:41, total:-83200000, pays:[{m:'nm', amount:-83200000}]};
+    const partial = {type:'inv', id:42, total:-368200000,
+      pays:[{m:'cash', amount:-40000000}, {m:'wd', amount:-46500000}]};
+    const txs = [doc, partial, {...partial, id:43, del:true}];
+    if (txD(doc).r !== 0 || txD(partial).r !== 281700000 || cuBal({txs}).R !== 281700000 ||
+        cuBal({txs}, new Set(['42'])).R !== 0) throw Error('transfer / partial / edited balance');
+    partial.pays.push({m:'cash', amount:-281699999});
+    if (cuBal({txs}).R !== 1) throw Error('one toman remaining');
+  });
   const out = {};
   for (const v of VIEWS) {
     await page.evaluate(n => { try { if (typeof closeSheet === 'function') closeSheet() } catch (e) { } go(n) }, v).catch(e => fail.push(v + ': ' + e.message));
@@ -1330,55 +1347,63 @@ try {
       custs=before.custs;entries=before.entries;audit=before.audit;ME=before.me;delete HS.payDay;Object.assign(HS,before.hs);memoClear()
     }
   });
-  // v136.2 خواسته صاحب اپ، برگشت از حساب بازشده از خانه به فهرست مشتریان، بدون باز شدن دوبارهٔ حساب.
-  if(!STYLES){
-    await page.evaluate(()=>{
-      closeSheet();go('home');
-      const date=todayISO();
-      custs.push({id:901174,name:'سررسید آزمایشی',grp:'مشتری',collectBy:{day:date,orig:{r:'due-test'}},txs:[{id:'due-test',date,type:'sell',amount:12000}]},
-        {id:901175,name:'تحویل آزمایشی',grp:'مشتری',txs:[{id:'gold-test',date,type:'gin',weight:2}]});
-      memoClear();
-      ACT.deadlineGo({id:'901174',kind:'due'});
-      if(cur!=='cust'||!window.__androidBack()||cur!=='custs'||!$('cuq')||history.state.n!=='custs')throw Error('برگشت اندروید از حساب سررسید');
-    });
-    await page.goBack();
-    await page.evaluate(()=>{
-      if(cur!=='home')throw Error('تکرار حساب پس از خروج از فهرست');
-      ACT.homePickupGo({id:'901175'});
-      if(cur!=='cust')throw Error('ورود به حساب تحویل');
-    });
-    await page.goBack();
-    await page.evaluate(()=>{
-      if(cur!=='custs'||!$('cuq')||history.state.n!=='custs')throw Error('برگشت مرورگر از حساب تحویل');
-      custs=custs.filter(c=>c.id!==901174&&c.id!==901175);memoClear()
-    });
-  }
-  // v136.7 خواسته صاحب اپ، بعد از واریز، برگشت فاکتور ← حساب ← مشتریان نباید فرم سند را باز کند.
-  if(!STYLES)for(const route of ['account','list','iban']){
-    const snapshot=await page.evaluate(route=>{
-      const {c,t}=invSample('buy');c.id=901176;c.cno=901176;c.grp='مشتری';
-      closeSheet();go('home');custs.push(c);memoClear();go('custs');
-      if(route!=='list')ACT.cuOpen({id:c.id});
-      sv=invSv(c,t);PARENT.sell=cur;go('sell');sv.sig0=svSig();
-      if(route!=='iban')ckOpen('f');
-      WD={cu:c.id,amount:5000,max:5000,pay:todayISO(),holder:c.name,iban:'',card:''};
-      wdShow();WD=null;svGoDoc();
-      if(cur!=='inv'||sv)throw Error('فاکتور پس از واریز');
-      const draft=svBlank('other');draft.pays=[{m:'cash',amount:12345}];
-      ls.set('m_svd',draft);return JSON.stringify([c.txs,entries,draft])
-    },route);
-    const settled=()=>page.waitForFunction(()=>cuPopTo===null,null,{timeout:3000});
-    await settled();
-    for(const n of ['cust','custs','home']){
-      if(route==='list'||n==='home')await page.goBack();
-      else await page.evaluate(()=>window.__androidBack());
-      await settled();
-      await page.evaluate(({n,snapshot,route})=>{
-        const c=custs.find(x=>x.id===901176);
-        if(cur!==n||history.state?.n!==n||sv||n==='custs'&&!$('cuq'))throw Error('برگشت '+route+' از حساب به '+n+' رفت به '+cur);
-        if(JSON.stringify([c.txs,entries,ls.get('m_svd',null)])!==snapshot)throw Error('تغییر سند یا پیش‌نویس هنگام برگشت');
-        if(n==='home'){custs.splice(custs.indexOf(c),1);ls.set('m_svd',null);memoClear()}
-      },{n,snapshot,route})
+  // خواسته صاحب اپ، مشتری این آزمون فقط در حافظهٔ مرورگر است. پاسخ همگام‌سازی
+  // نباید در میانهٔ آزمون برگشت، آن را با فهرست خالی سرور موقت جایگزین کند.
+  if (!STYLES) {
+    const syncEnabled = await page.evaluate(() => { const prior=SY.boot; SY.boot=false; return prior });
+    await page.waitForFunction(() => !SY.busy, null, {timeout:5000});
+    try {
+      // v136.2 خواسته صاحب اپ، برگشت از حساب بازشده از خانه به فهرست مشتریان، بدون باز شدن دوبارهٔ حساب.
+      await page.evaluate(()=>{
+        closeSheet();go('home');
+        const date=todayISO();
+        custs.push({id:901174,name:'سررسید آزمایشی',grp:'مشتری',collectBy:{day:date,orig:{r:'due-test'}},txs:[{id:'due-test',date,type:'sell',amount:12000}]},
+          {id:901175,name:'تحویل آزمایشی',grp:'مشتری',txs:[{id:'gold-test',date,type:'gin',weight:2}]});
+        memoClear();
+        ACT.deadlineGo({id:'901174',kind:'due'});
+        if(cur!=='cust'||!window.__androidBack()||cur!=='custs'||!$('cuq')||history.state.n!=='custs')throw Error('برگشت اندروید از حساب سررسید');
+      });
+      await page.goBack();
+      await page.evaluate(()=>{
+        if(cur!=='home')throw Error('تکرار حساب پس از خروج از فهرست');
+        ACT.homePickupGo({id:'901175'});
+        if(cur!=='cust')throw Error('ورود به حساب تحویل');
+      });
+      await page.goBack();
+      await page.evaluate(()=>{
+        if(cur!=='custs'||!$('cuq')||history.state.n!=='custs')throw Error('برگشت مرورگر از حساب تحویل');
+        custs=custs.filter(c=>c.id!==901174&&c.id!==901175);memoClear()
+      });
+      // v136.7 خواسته صاحب اپ، بعد از واریز، برگشت فاکتور ← حساب ← مشتریان نباید فرم سند را باز کند.
+      for(const route of ['account','list','iban']){
+        const snapshot=await page.evaluate(route=>{
+          const {c,t}=invSample('buy');c.id=901176;c.cno=901176;c.grp='مشتری';
+          closeSheet();go('home');custs.push(c);memoClear();go('custs');
+          if(route!=='list')ACT.cuOpen({id:c.id});
+          sv=invSv(c,t);PARENT.sell=cur;go('sell');sv.sig0=svSig();
+          if(route!=='iban')ckOpen('f');
+          WD={cu:c.id,amount:5000,max:5000,pay:todayISO(),holder:c.name,iban:'',card:''};
+          wdShow();WD=null;svGoDoc();
+          if(cur!=='inv'||sv)throw Error('فاکتور پس از واریز');
+          const draft=svBlank('other');draft.pays=[{m:'cash',amount:12345}];
+          ls.set('m_svd',draft);return JSON.stringify([c.txs,entries,draft])
+        },route);
+        const settled=()=>page.waitForFunction(()=>cuPopTo===null,null,{timeout:3000});
+        await settled();
+        for(const n of ['cust','custs','home']){
+          if(route==='list'||n==='home')await page.goBack();
+          else await page.evaluate(()=>window.__androidBack());
+          await settled();
+          await page.evaluate(({n,snapshot,route})=>{
+            const c=custs.find(x=>x.id===901176);
+            if(cur!==n||history.state?.n!==n||sv||n==='custs'&&!$('cuq'))throw Error('برگشت '+route+' از حساب به '+n+' رفت به '+cur);
+            if(JSON.stringify([c.txs,entries,ls.get('m_svd',null)])!==snapshot)throw Error('تغییر سند یا پیش‌نویس هنگام برگشت');
+            if(n==='home'){custs.splice(custs.indexOf(c),1);ls.set('m_svd',null);memoClear()}
+          },{n,snapshot,route})
+        }
+      }
+    } finally {
+      await page.evaluate(prior => { SY.boot=prior }, syncEnabled);
     }
   }
   // v133.2 خواسته صاحب اپ، برگشت یک مرحله از انتخاب حساب و از فرم تازه، بدون ثبت حساب یا واریزی

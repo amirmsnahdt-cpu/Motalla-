@@ -1,7 +1,5 @@
 name: استقرار روی لیارا
-# استقرار فقط شبانه: ساعت ۰۰:۰۵ به وقت تهران (۲۰:۳۵ UTC) آخرین نسخه main روی لیارا می‌رود.
-# دو تلاش پشتیبان (۰۲:۰۵ و ۰۴:۰۵ تهران) فقط اگر سرور هنوز عقب باشد. push دیگر سهمیه روزانه لیارا را مصرف نمی‌کند.
-# در طول روز، نسخه جدید از لینک raw.githack (با کد commit) در دسترس است.
+# زمان‌بندی قبلی حفظ شده است. انتشار دستی هم باید تمام کنترل‌ها را بگذراند.
 on:
   schedule:
     - cron: '35 20 * * *'
@@ -9,43 +7,67 @@ on:
     - cron: '35 0 * * *'
   workflow_dispatch:
 permissions: { contents: read }
+defaults:
+  run:
+    shell: bash
 jobs:
-  wait:
-    runs-on: ubuntu-latest
-    concurrency: { group: liara-wait, cancel-in-progress: true }
+  plan:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      required: ${{ steps.plan.outputs.required }}
     steps:
-      - name: صبر برای جمع شدن تغییرات پشت‌سرهم
-        if: github.event_name == 'push'
-        run: sleep 150
+      - uses: actions/checkout@v4
+        with: { ref: '${{ github.sha }}', persist-credentials: false }
+      - id: plan
+        name: بررسی نیاز به انتشار
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" == schedule ]]; then
+            want=$(grep -oE 'const APP_V=[0-9.]+' index.html | cut -d= -f2)
+            [[ "$want" =~ ^[0-9]+([.][0-9]+)?$ ]]
+            have=$(curl -fsS -m 30 --retry 2 https://talayemotalla.ir/api/status | jq -er '.v | select(type == "number" and . > 0)')
+            if jq -en --argjson have "$have" --argjson want "$want" '$have == $want' >/dev/null; then
+              echo 'نسخهٔ فعلی روی سرور است'
+              exit 0
+            fi
+          fi
+          echo "required=true" >> "$GITHUB_OUTPUT"
+
+  verify:
+    needs: plan
+    if: needs.plan.outputs.required == 'true'
+    uses: ./.github/workflows/tests.yml
+
   deploy:
-    needs: wait
-    runs-on: ubuntu-latest
+    needs: verify
+    if: >-
+      success() && github.ref == 'refs/heads/main' &&
+      needs.verify.result == 'success' && needs.verify.outputs.verified_sha == github.sha
+    permissions: { contents: read, actions: read }
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
     concurrency: { group: liara-deploy, cancel-in-progress: false }
     steps:
       - uses: actions/checkout@v4
-        with: { persist-credentials: false }
-      - name: بررسی وجود توکن و لزوم استقرار
-        env: { LIARA_API_TOKEN: '${{ secrets.LIARA_API_TOKEN }}' }
-        run: |
-          if [ -z "$LIARA_API_TOKEN" ]; then echo "::warning::توکن لیارا (LIARA_API_TOKEN) تنظیم نشده"; echo "SKIP=1" >> $GITHUB_ENV; exit 0; fi
-          WANT=$(grep -o 'const APP_V=[0-9.]*' index.html | head -1 | cut -d= -f2)
-          HAVE=$(curl -s -m 30 --retry 3 https://talayemotalla.ir/api/status | grep -o '"v":[0-9.]*' | cut -d: -f2 || true)
-          echo "::notice::repo=$WANT server=$HAVE"
-          if [ "${{ github.event_name }}" = "schedule" ] && [ -n "$HAVE" ] && [ "$WANT" = "$HAVE" ]; then echo "::notice::سرور به‌روز است یا در دسترس نیست؛ استقرار زمان‌بندی‌شده لازم نیست"; echo "SKIP=1" >> $GITHUB_ENV; fi
+        with: { ref: '${{ github.sha }}', persist-credentials: false }
       - uses: actions/setup-node@v4
-        if: env.SKIP != '1'
         with: { node-version: '22' }
-      - name: بررسی به‌روز بودن app.js و styles.css (ساخته‌شده از src/)
-        if: env.SKIP != '1'
-        run: python3 tools/build.py --check
-      - name: تست سرور
-        if: env.SKIP != '1'
-        run: npm test
       - name: نصب ابزار انتشار لیارا
-        if: env.SKIP != '1'
         run: npm install --prefix "$RUNNER_TEMP/liara" --ignore-scripts --no-save --no-audit --no-fund @liara/cli@5.8.1
-      - name: استقرار
-        if: env.SKIP != '1'
+      - name: موفقیت آزمون خودکار شاخهٔ اصلی و تطبیق آخرین نسخه
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/workflows/tests.yml/runs?branch=main&event=push&head_sha=$GITHUB_SHA&per_page=1" |
+            jq -e --arg sha "$GITHUB_SHA" '.workflow_runs[0] | .head_sha == $sha and .status == "completed" and .conclusion == "success"'
+          head=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
+          test "$head" = "$GITHUB_SHA"
+          test -z "$(git status --porcelain)"
+      - name: استقرار نسخهٔ آزموده‌شده
         timeout-minutes: 30
-        env: { LIARA_API_TOKEN: '${{ secrets.LIARA_API_TOKEN }}', LIARA_APP: '${{ vars.LIARA_APP }}' }
+        env:
+          MOTALLA_VERIFIED_SHA: ${{ needs.verify.outputs.verified_sha }}
+          LIARA_API_TOKEN: ${{ secrets.LIARA_API_TOKEN }}
+          LIARA_APP: ${{ vars.LIARA_APP }}
         run: node tools/liara-deploy.mjs

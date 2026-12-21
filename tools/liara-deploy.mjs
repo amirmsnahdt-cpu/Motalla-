@@ -7,12 +7,18 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {pathToFileURL} from 'node:url';
 
+// خواسته صاحب اپ، پیش از بارگذاری ابزار لیارا همان نسخهٔ آزموده را کنترل کن.
+const revision = process.env.GITHUB_SHA;
+if (process.env.GITHUB_ACTIONS !== 'true' || process.env.GITHUB_REF !== 'refs/heads/main' ||
+    !/^[a-f0-9]{40}$/.test(revision) || process.env.MOTALLA_VERIFIED_SHA !== revision ||
+    execFileSync('git', ['rev-parse', 'HEAD'], {encoding:'utf8'}).trim() !== revision)
+  throw Error('Unverified release');
+
 const cli = join(process.env.RUNNER_TEMP, 'liara', 'node_modules', '@liara', 'cli');
 const {default: Deploy} = await import(pathToFileURL(join(cli, 'lib/commands/deploy.js')));
 const token = process.env.LIARA_API_TOKEN;
 const app = process.env.LIARA_APP || 'motalla';
-const revision = process.env.GITHUB_SHA;
-if (!token || /[\r\n]/.test(token) || !/^[a-z0-9-]+$/.test(app) || !/^[a-f0-9]{40}$/.test(revision))
+if (!token || /[\r\n]/.test(token) || !/^[a-z0-9-]+$/.test(app))
   throw Error('تنظیمات انتشار ناقص است');
 
 function smallerBundle(source, dir, compact) {
