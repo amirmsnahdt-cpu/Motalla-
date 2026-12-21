@@ -299,7 +299,7 @@ ACT.pyNextGo=d=>{
   const x=pyNextGet(d);
   if(!x||!['dep','hav'].includes(d.m))return toast('مانده یا دسترسی تغییر کرده است',true);
   const {c,z,t,amount}=x;
-  const current=sv||ls.get('m_svd',null),parked=svtL(),same=o=>o?.edit&&String(o.edit.tx)===String(t.id);
+  const current=sv||draftLS.get('m_svd',null),parked=svtL(),same=o=>o?.edit&&String(o.edit.tx)===String(t.id);
   if(same(current)||parked.some(same))return toast('این سند پیش‌نویس باز دارد. از سندهای باز ادامه دهید.',true);
   if(current&&(current.cuId||svtRows(current))){
     if(parked.length>=SVT_MAX-1)return toast('ابتدا یکی از سندهای باز را ببندید',true);
@@ -339,11 +339,24 @@ function pyNextSave(){
   go('ent');
   requestAnimationFrame(()=>{if(cur==='ent')$('py7')?.scrollIntoView({block:'center'})})
 }
-function entPay(x){const F=famOf(x),e=entries.find(z=>z.id===x.id)||x,S=e.settles||[],ed=can('edit'),A=allocMap(),sent=F.some(r=>r.sentBid),tot=(+e.amount||0)+(x.id===famRoot(x)?F.filter(r=>r.id!==e.id).reduce((a,r)=>a+(+r.amount||0),0):0);
+function entPay(x){const F=famOf(x),e=entries.find(z=>z.id===x.id)||x,S=e.settles||[],ed=can('edit'),A=allocMap(),sent=F.some(r=>r.sentBid),tot=(wdCoverageOf(e)?.left??(+e.amount||0))+(x.id===famRoot(x)?F.filter(r=>r.id!==e.id).reduce((a,r)=>a+(+r.amount||0),0):0);
   const open=!x.full&&x.amount>0&&!(x.sentBid&&stOf(x.id)==='ok'),canAdd=ed&&open;if(!S.length&&!tot)return '';
   const SC=S.filter(z=>!stlBkC(z)),cOk=SC.filter(z=>z.st!=='wait').reduce((a,z)=>a+(+z.amount||0),0),cW=SC.filter(z=>z.st==='wait').reduce((a,z)=>a+(+z.amount||0),0);
   const bk=F.length>1?F.map(r=>({r,s:famSrc(r,A)})):[{r:x,s:famSrc(x,A)}],bOk=bk.filter(o=>o.s&&o.s.sent&&o.s.st==='ok').reduce((a,o)=>a+(+o.r.amount||0),0),bAll=Math.max(0,tot-cOk-cW);/* bAll شامل تسویه‌های بانکی هم هست (SC فقط مشتری) */
-  const DP=depDocPay(x),dp=DP?DP.paid:0,T2=tot+dp;
+  const DP=depDocPay(x),T2=DP?DP.G:tot;
+  // نمایش سهم پرداخت‌کنندهٔ قبلی بدون تغییر مبلغ واریزی یا افزودن پرداخت
+  const prior=DP?DP.L.filter(({p,v})=>p.m==='wd'&&p.nm&&v<0):[];
+  const posted=prior.reduce((a,{v})=>a-v,0),queued=prior.reduce((a,{v,p})=>p.w?a-v:a,0);
+  const dp=(DP?DP.paid:0)-posted,shownConfirmed=cOk+posted-queued,shownWait=cW+queued;
+  const rv=wdReviewOf(x);
+  if(rv?.missing)return '<div class="esec py7" id="py7">'+wdReviewCard(rv)+'</div>';
+  if(rv){
+    const src=DP||{c:rv.c,t:rv.t,L:rv.t.pays.filter(p=>p.m!=='wd').map(p=>({p,v:pAmt(p)})).filter(o=>o.v)};
+    return `<div class="esec py7" id="py7"><b class="py7t">پرداخت‌های سند</b>
+      <small class="py7sb">${rv.gross>0?'خرید سند '+fmt(rv.gross)+' تومان · ':''}سند ${toFa(rv.t.no)}</small>
+      <div class="py7l">${depDocPayRows(src)}</div>${wdReviewCard(rv)}
+      <button class="rvLink" data-act="depDocGo" data-id="${rv.root.id}">${ic('inv')} بررسی اصل سند ${toFa(rv.t.no)}</button></div>`
+  }
   const pc=v=>T2?Math.max(0,Math.min(100,v/T2*100)).toFixed(2)+'%':'0%';
   // v133.3 خواسته صاحب اپ، همان ردیف اولیه با شماره سند، مبلغ واقعی و رسید. مقصدهای قبلی ردیف جدا دارند.
   const cuRow=(z,i)=>{
@@ -406,8 +419,12 @@ function entPay(x){const F=famOf(x),e=entries.find(z=>z.id===x.id)||x,S=e.settle
   const xr=validated().find(z=>z.id===rootId)||x,addOk=pyAddOk(x),rc=rcOfEnt(x);
   return `<div class="esec py7" id="py7"><div class="py7h"><b class="py7t">پرداخت این واریزی</b>${head||rc.length?`<span class="py7hc">${head}${rc.length?`<button class="stladd sh" data-act="rcEntAll" data-id="${x.id}">${ic('open')} رسیدها <i>${toFa(rc.length)}</i></button>`:''}</span>`:''}</div>
   <small class="py7sb">${DP?'خرید سند '+fmt(T2)+' تومان، '+toFa(DP.L.length)+' پرداخت در سند':'جمع '+fmt(tot)+' تومان'}${SC.length?'، '+toFa(SC.length)+' تسویه از مشتری':''}${S.length>SC.length?'، '+toFa(S.length-SC.length)+' تسویه از حساب بانکی':''}</small>
-  <div class="py7bar" role="img" aria-label="${esc((dp?'در سند '+fmt(dp)+' تومان، ':'')+'از مشتری '+fmt(cOk+cW)+' تومان، از بانک '+fmt(bBank)+' تومان'+(bFree?'، مانده '+fmt(bFree)+' تومان':''))}">${dp>0?`<i class="d" style="--w:${pc(dp)}"></i>`:''}<i class="k" style="--w:${pc(cOk)}"></i><i class="w" style="--w:${pc(cW)}"></i><i class="b${bOk>=bBank&&bBank?' ok':''}" style="--w:${pc(bBank)}"></i>${bFree?`<i class="r" style="--w:${pc(bFree)}"></i>`:''}</div>
-  <div class="py7k">${dp?`<span class="d">در سند ${fmt(dp)}</span>`:''}<span class="k${cW&&!cOk?' w':''}">از مشتری ${fmt(cOk+cW)}</span><span class="b">از بانک ${fmt(bBank)}</span>${bFree?`<span class="r">مانده ${fmt(bFree)}</span>`:''}</div>
+  <div class="py7bar" role="img" aria-label="${esc((dp?'در سند '+fmt(dp)+' تومان، ':'')+'از مشتری '+fmt(shownConfirmed+shownWait)+' تومان، '+(bOk===bBank?'از بانک ':'برای بانک ')+fmt(bBank)+' تومان'+(bFree?'، مانده '+fmt(bFree)+' تومان':''))}">${dp>0?`<i class="d" style="--w:${pc(dp)}"></i>`:''}<i class="k" style="--w:${pc(shownConfirmed)}"></i><i class="w" style="--w:${pc(shownWait)}"></i><i class="b${bOk>=bBank&&bBank?' ok':''}" style="--w:${pc(bBank)}"></i>${bFree?`<i class="r" style="--w:${pc(bFree)}"></i>`:''}</div>
+  ${prior.length&&dp>0&&bBank>0&&!bFree?`<div class="py7k priorBreakdown">
+   <span class="d">${DP.L.filter(o=>!prior.includes(o)).every(o=>o.p.m==='cash')?'نقدی':'در سند'}<b>${fmt(dp)}</b></span>
+   <span class="k${shownWait&&!shownConfirmed?' w':''}">از مشتری<b>${fmt(shownConfirmed+shownWait)}</b></span>
+   <span class="b">${bOk===bBank?'از بانک':'برای بانک'}<b>${fmt(bBank)}</b></span>
+  </div>`:`<div class="py7k">${dp?`<span class="d">در سند ${fmt(dp)}</span>`:''}<span class="k${shownWait&&!shownConfirmed?' w':''}">از مشتری ${fmt(shownConfirmed+shownWait)}</span><span class="b">${bOk===bBank?'از بانک':'برای بانک'} ${fmt(bBank)}</span>${bFree?`<span class="r">مانده ${fmt(bFree)}</span>`:''}</div>`}
   <div class="py7l">${DP?depDocPayRows(DP):''}${S.map(cuRow).join('')}${bAll||!S.length?bkS.map(bkRow).join(''):''}</div>
   ${(()=>{/* v127.4 قانون صاحب اپ: کارت بزرگ «افزودن پرداخت» → آیکون‌های کوچک (از حساب مشتری · از بانک مغازه · یکی کردن بخش‌ها) */
     const T=[addOk&&EQT('pyAdd','users','از حساب مشتری','b',' data-t="cu"'),addOk&&can('split')&&EQT('pyAdd','bank','از بانک مغازه','v',' data-t="bk"'),
@@ -417,7 +434,7 @@ function entPay(x){const F=famOf(x),e=entries.find(z=>z.id===x.id)||x,S=e.settle
 </div>`}
 /* v68.8: ردیف پیگیری یک واریزی؛ اگر هنوز ارسال نشده، فقط همین واریزی (جدا از بقیه همان منبع) به پیگیری می‌رود */
 function bkItem(e){const b=e&&e.sentBid&&batches.find(z=>z.id===e.sentBid),i=b?b.items.findIndex(x=>x.id===e.id):-1;return i<0?null:{b,i,it:b.items[i]}}
-function bkSend(e){let p=null;for(const d in drafts){p=(drafts[d]||[]).find(z=>z&&!z.sent&&(z.ids||[]).includes(e.id));if(p)break}if(!p)return null;
+function bkSend(e){if(wdBlock([e.id]))return null;let p=null;for(const d in drafts){p=(drafts[d]||[]).find(z=>z&&!z.sent&&(z.ids||[]).includes(e.id));if(p)break}if(!p)return null;
   const k0=ldKey;ldKey=PD(e);try{if(p.ids.length>1)p=moveTo([e.id],p,p.src,'new');commitParts([p.id],true)}finally{ldKey=k0}
   const q=bkItem(e);if(q){const pid=p.id;toast('واریز بانکی ثبت شد · رسید و پیگیری را وارد کنید','','برگرداندن',()=>{const k1=ldKey;ldKey=PD(e);try{uncommitParts([pid])}finally{ldKey=k1}closeSheet();pyRe()})}return q}
 ACT.bkGo=d=>{const e=entries.find(z=>String(z.id)===String(d.id));if(!e||!can('track'))return;let q=bkItem(e);if(!q){q=bkSend(e);if(q)pyRe()/* v69.6: ردیف همان لحظه «در انتظار تأیید» می‌شود (قبلاً تا بستن صفحه کهنه می‌ماند) */}if(!q){toast('اول بانک این واریزی را انتخاب کنید',true);return}openItem(q.b.id,q.i)};
@@ -490,7 +507,7 @@ ACT.pkEdit=d=>{const x=entRow();if(!x)return;const L=pkL(x),l=L.find(z=>String(z
 /* از صفحه لیست/تخصیص: همان پنل، فقط بانک‌ها */
 ACT.pkFrom=d=>{closeSheet();entId=d.id;setTimeout(()=>{PX={step:1,q:'',sel:null,amount:0,tn:'',note:'',imgD:'',bz:false,dir:1,only:'bk',more:{}};sheet(pxHTML());pxBind()},60)};
 const pxWho=()=>PX.bz?clean(bz.d.name||''):fullName(entRow()||{});
-function pxOpen(bzMode,tab){PX={step:1,q:'',sel:null,amount:0,tn:'',note:'',imgD:'',bz:!!bzMode,dir:1,more:{}};if(tab)PX.tab=tab;sheet(pxHTML());pxBind()}
+function pxOpen(bzMode,tab){if(wdBlock([entId]))return;PX={step:1,q:'',sel:null,amount:0,tn:'',note:'',imgD:'',bz:!!bzMode,dir:1,more:{}};if(tab)PX.tab=tab;sheet(pxHTML());pxBind()}
 ACT.pyAdd=d=>pxOpen(false,d&&(d.t==='bk'||d.t==='cu')?d.t:'');
 const cuSub=c=>[c.grp?esc(c.grp):'',c.phone?'<bdi dir="ltr">'+esc(toFa(c.phone))+'</bdi>':''].filter(Boolean).join(' · ')||'حساب مشتری';
 let PXM=[];
@@ -511,7 +528,7 @@ function pxUni(x){if(!x||x.sentBid||!can('split'))return false;const root=famRoo
   PX={step:1,q:'',sel:null,amount:0,tn:'',note:'',imgD:'',bz:false,dir:1,tab:'bk',pc:x.id,more:{}};sheet(pxHTML());pxBind();return true}
 ACT.pxUnalloc=d=>{PX=null;closeSheet();setTimeout(()=>ACT.entUnalloc({id:d.id}),90)};
 /* v69.9 (خواسته صاحب اپ): دکمه دوبخشی تازه — یک «قرص» آبی زیر دو دکمه که با فنر به سمت انتخاب‌شده می‌لغزد (بدون ساختن دوباره پنل، پس پرش ندارد) */
-const pxSegHTML=tb=>`<div class="px9seg" role="tablist" style="--i:${tb==='bk'?1:0}"><i class="px9th" aria-hidden="true"></i><button type="button" role="tab" class="${tb==='cu'?'on':''}" aria-selected="${tb==='cu'}" data-act="pxTab" data-t="cu">${ic('users')}<span>حساب مشتری</span>${(n=>n?`<em>${toFa(n)}</em>`:'')(pxOwe().length)}</button><button type="button" role="tab" class="${tb==='bk'?'on':''}" aria-selected="${tb==='bk'}" data-act="pxTab" data-t="bk">${ic('bank')}<span>بانک‌های مغازه</span></button></div>`;
+const pxSegHTML=tb=>`<div class="px9seg" role="tablist" style="--i:${tb==='bk'?1:0}"><i class="px9th" aria-hidden="true"></i><button type="button" role="tab" class="${tb==='cu'?'on':''}" aria-selected="${tb==='cu'}" data-act="pxTab" data-t="cu">${ic('users')}<span>حساب مشتری</span>${(n=>n?`<em>${toFa(n)}</em>`:'')((PX.bz?pxOwe().length:pxCuAll().filter(c=>{if(String(c.id)===pxMe())return false;const b=cuBal(c);const r=Math.round(b.R-cuWait(c).v);return Number.isSafeInteger(r)&&r<0}).length))}</button><button type="button" role="tab" class="${tb==='bk'?'on':''}" aria-selected="${tb==='bk'}" data-act="pxTab" data-t="bk">${ic('bank')}<span>بانک‌های مغازه</span></button></div>`;
 ACT.pxTab=d=>{pxRead();if(pxTab()===d.t)return;PX.tab=d.t;PX.q='';PX.dt='';PX.fo=0;PX.fg='';PX.fk='';PX.fb=0;const W=$('sheet').querySelector('.px9');if(!W){pxRe(0);return}
   const S=W.querySelector('.px9seg');if(S){S.style.setProperty('--i',d.t==='bk'?1:0);S.querySelectorAll('button').forEach(b=>{const on=b.dataset.t===d.t;b.classList.toggle('on',on);b.setAttribute('aria-selected',on)})}
   pxTopRe();const L=$('pxL');if(L){L.innerHTML=pxList();L.scrollTop=0;if(!RM()&&L.animate)L.animate([{opacity:0},{opacity:1}],{duration:180,easing:'ease-out'})}};
@@ -519,22 +536,22 @@ ACT.pxTab=d=>{pxRead();if(pxTab()===d.t)return;PX.tab=d.t;PX.q='';PX.dt='';PX.fo
    تقویم: مشتری = حساب‌هایی که آن روز گردش دارند، بانک = حساب‌هایی که آن روز حواله/برداشت دارند. فیلتر زیر جستجو باز می‌شود. */
 const pxFN=()=>pxTab()==='bk'?(PX.fb?1:0):(PX.fg?1:0)+(PX.fk?1:0);
 function pxTopHTML(){const tb=pxTab(),n=pxFN(),G=tb==='cu'?groupsList().filter(g=>clean(g)):[];
-  const bar=`<div class="fwrap pxfw"><div class="fsearch">${ic('search')}<input id="pxQ" type="search" placeholder="${tb==='bk'?'نام بانک یا حساب…':'نام، تلفن یا گروه مشتری…'}" value="${esc(PX.q||'')}" autocomplete="off" enterkeyhint="search" aria-label="جستجو" aria-controls="pxL"><button class="x${PX.q?'':' hide'}" data-act="pxQClr" aria-label="پاک کردن">×</button><button class="fcal${PX.dt?' on':''}" data-act="pxCal" aria-label="جستجوی تاریخ">${ic('cal')}</button><button class="cufbtn${n||PX.fo?' on':''}" data-act="pxFlt" aria-label="فیلتر" aria-expanded="${!!PX.fo}">${ic('filter')}<span>فیلتر</span>${n?`<em>${toFa(n)}</em>`:''}</button></div></div>`;
+  const bar=`<div class="fwrap pxfw"><div class="fsearch">${ic('search')}<input id="pxQ" type="search" placeholder="${tb==='bk'?'نام بانک یا حساب…':PX.bz?'نام، تلفن یا گروه مشتری…':'نام، شماره مشتری یا مبلغ…'}" value="${esc(PX.q||'')}" autocomplete="off" enterkeyhint="search" aria-label="جستجو" aria-controls="pxL"><button class="x${PX.q?'':' hide'}" data-act="pxQClr" aria-label="پاک کردن">×</button><button class="fcal${PX.dt?' on':''}" data-act="pxCal" aria-label="جستجوی تاریخ">${ic('cal')}</button><button class="cufbtn${n||PX.fo?' on':''}" data-act="pxFlt" aria-label="فیلتر" aria-expanded="${!!PX.fo}">${ic('filter')}<span>فیلتر</span>${n?`<em>${toFa(n)}</em>`:''}</button></div></div>`;
   const chip=(act,v,on,t)=>`<button type="button" class="${on?'on':''}" data-act="${act}" data-v="${esc(v)}">${t}</button>`;
   const fp=PX.fo?`<div class="pxfp">${tb==='bk'?`<div class="pxfr"><small>نمایش</small><div>${chip('pxFb','0',!PX.fb,'همه حساب‌ها')}${chip('pxFb','1',!!PX.fb,'فقط با مانده ثبت‌شده')}</div></div>`:
-    `<div class="pxfr"><small>نوع طلب</small><div>${chip('pxFk','',!PX.fk,'همه')}${chip('pxFk','r',PX.fk==='r','طلب مبلغ')}${chip('pxFk','g',PX.fk==='g','طلب طلا')}</div></div>${G.length?`<div class="pxfr"><small>گروه</small><div>${chip('pxFg','',!PX.fg,'همه')}${G.map(g=>chip('pxFg',g,PX.fg===g,esc(g))).join('')}</div></div>`:''}`}</div>`:'';
+    `${PX.bz?`<div class="pxfr"><small>نوع طلب</small><div>${chip('pxFk','',!PX.fk,'همه')}${chip('pxFk','r',PX.fk==='r','طلب مبلغ')}${chip('pxFk','g',PX.fk==='g','طلب طلا')}</div></div>`:''}${G.length?`<div class="pxfr"><small>گروه</small><div>${chip('pxFg','',!PX.fg,'همه')}${G.map(g=>chip('pxFg',g,PX.fg===g,esc(g))).join('')}</div></div>`:''}`}</div>`:'';
   const act=[PX.dt?`<div class="fdate">${ic('cal')} ${tb==='bk'?'گردش':'گردش حساب'}: ${esc(relDay(PX.dt))}، ${esc(dates(PX.dt).fa)}<button data-act="pxDtClr" aria-label="حذف">×</button></div>`:'',
-    !PX.fo&&PX.fk?`<div class="fdate">${ic('filter')} ${PX.fk==='g'?'طلب طلا':'طلب مبلغ'}<button data-act="pxFk" data-v="" aria-label="حذف">×</button></div>`:'',
+    !PX.fo&&PX.fk?`<div class="fdate">${ic('filter')} ${PX.bz?(PX.fk==='g'?'طلب طلا':'طلب مبلغ'):({g:'طلا',d:'بدهی پولی',r:'طلب پولی'}[PX.fk])}<button data-act="pxFk" data-v="" aria-label="حذف">×</button></div>`:'',
     !PX.fo&&PX.fg?`<div class="fdate">${ic('filter')} گروه «${esc(PX.fg)}»<button data-act="pxFg" data-v="" aria-label="حذف">×</button></div>`:'',
     !PX.fo&&PX.fb?`<div class="fdate">${ic('filter')} فقط با مانده ثبت‌شده<button data-act="pxFb" data-v="0" aria-label="حذف">×</button></div>`:''].join('');
   return bar+`<div id="pxFa">${fp+act}</div>`}
 /* v69.10 (خواسته صاحب اپ: «باز هم موقع سوییچ و سرچ می‌پره»): فیلد جستجو دیگر از نو ساخته نمی‌شود (ساختن دوباره، کیبورد آیفون را
    می‌بست و صفحه می‌پرید)؛ فقط متن راهنما، ×، تقویم، شمار فیلتر و بخش فیلترها عوض می‌شوند */
 function pxTopRe(focus){const T=$('pxTop'),Q=$('pxQ');if(!T)return;if(!Q){T.innerHTML=pxTopHTML();pxBindQ();return}
-  const H=document.createElement('div');H.innerHTML=pxTopHTML();const tb=pxTab();if(Q.value!==(PX.q||''))Q.value=PX.q||'';Q.placeholder=tb==='bk'?'نام بانک یا حساب…':'نام، تلفن یا گروه مشتری…';
+  const H=document.createElement('div');H.innerHTML=pxTopHTML();const tb=pxTab();if(Q.value!==(PX.q||''))Q.value=PX.q||'';Q.placeholder=tb==='bk'?'نام بانک یا حساب…':PX.bz?'نام، تلفن یا گروه مشتری…':'نام، شماره مشتری یا مبلغ…';
   const F=T.querySelector('.fsearch'),NF=H.querySelector('.fsearch');['.x','.fcal','.cufbtn'].forEach(k=>{const o=F.querySelector(k),n=NF.querySelector(k);if(o&&n&&o.outerHTML!==n.outerHTML)o.replaceWith(n)});
   const A=$('pxFa'),NA=H.querySelector('#pxFa');if(A&&NA&&A.innerHTML!==NA.innerHTML)A.innerHTML=NA.innerHTML;if(focus)Q.focus()}
-ACT.pxMore=()=>{if(!PX)return;if(!liteDone())PX.lim=(PX.lim||40)+120;const L=$('pxL');if(L){const y=L.scrollTop;L.innerHTML=pxList();if(typeof phPaint==='function')phPaint(L);L.scrollTop=y}};
+ACT.pxMoreAccounts=()=>{if(!PX)return;if(!liteDone())PX.lim=(PX.lim||40)+120;const L=$('pxL');if(L){const y=L.scrollTop;L.innerHTML=pxList();if(typeof phPaint==='function')phPaint(L);L.scrollTop=y}};
 function pxListRe(){const L=$('pxL');if(L){L.innerHTML=pxList();L.scrollTop=0}}
 const pxFRe=()=>{pxTopRe();pxListRe()};
 ACT.pxFlt=()=>{pxRead();PX.fo=PX.fo?0:1;pxTopRe();const F=document.querySelector('#pxFa .pxfp');if(F&&!RM()&&F.animate)F.animate([{opacity:0,transform:'translateY(-6px)'},{opacity:1,transform:'none'}],{duration:220,easing:'cubic-bezier(.2,.9,.25,1)'})};
@@ -556,10 +573,74 @@ const pxAvT=(nm,ex)=>`<span class="pxua"${ex||''}>${esc(userInit(nm||'؟'))}</sp
    برای بانک‌ها لوگو و نقش کم‌رنگ پشت کارت). ردیف فشرده pxRow فقط برای چیزهایی که حساب ندارند می‌ماند (منبع بدون حساب بانکی، افراد بدون حساب، پرداخت‌کننده تازه، بانک فعلی) */
 function pxCuL(B){const PW=pendMap();return `<div class="cuLs"><div class="c6l c6lb cuL">${B.map(([c,b],ri)=>cuRowH(c,b,ri,PW,{act:'pxPick',k:'cu',sw:false,cls:'px7o'})).join('')}</div></div>`}
 const pxGh=(t,n)=>`<div class="c6gh px9g">${t}${n?` <i>${toFa(n)}</i>`:''}</div>`;
-function pxCuList(){const q0=clean(PX.q||''),T=pxTok(q0),dOk=pDig(q0),me=pxMe(),O=pxOwe().filter(o=>pxHitC(o.c,T,dOk)&&pxCuF(o.c,o.b)),out=[],fl=!!(PX.dt||PX.fg||PX.fk);
+/* v137.1 خواسته صاحب اپ، فقط انتخاب حساب در جزئیات واریزی.
+   ماندهٔ نمایشی مثل فهرست حساب‌ها است. در سقف تسویه سهم انتظار دوباره خرج نمی‌شود. */
+function pxPendingAmounts(){
+ const byId=new Map();
+ for(const e of entries)if(!e.del)for(const z of e.settles||[]){
+   if(z&&z.st==='wait'&&!z.byInv&&z.cuId!=null&&z.cuId!==''){
+     const key=String(z.cuId);byId.set(key,(byId.get(key)||0)+Math.max(0,+z.amount||0))
+   }
+ }
+ return byId
+}
+function pxBalance(c,raw=cuBal(c),pending=pxPendingAmounts()){
+ const waiting=cuWait(c).v,R=Math.round(raw.R-waiting),G=raw.G;
+ const locked=pending.get(String(c.id))||0;
+ const reserved=cuWait(c).L.reduce((s,o)=>s+Math.max(0,o.a),0);
+ return {c,raw,R,G,available:Math.max(0,-R-locked-reserved),kind:R<0?'r':R>0?'d':G?'g':'zero'}
+}
+function pxAccount(id){
+ const c=CU().find(z=>String(z.id)===String(id));
+ return c&&c.grp!=='بانک'&&cuSeen(c)&&String(c.id)!==pxMe()?c:null
+}
+function pxReason(row){
+ if(!row)return 'حساب در دسترس نیست';
+ if(row.R>0)return 'مغازه به این مشتری بدهکار است';
+ if(row.G&&!row.R)return 'طلا منبع پرداخت تومانی نیست';
+ if(!row.available)return 'مبلغی برای تسویهٔ این واریزی آزاد نیست';
+ return ''
+}
+ACT.pxViewOnly=d=>{const c=pxAccount(d.id);toast(pxReason(c&&pxBalance(c))||'مانده تغییر کرده است. فهرست را دوباره بررسی کنید',true)};
+function pxBalanceList(){
+ const q=clean(PX.q||''),T=pxTok(q),dOk=pDig(q),me=pxMe(),filters=PX.dt||PX.fg||PX.fk;
+ const num=toEn(q).replace(/[\s,،٬]/g,'').replace('٫','.'),value=/^\d+(\.\d+)?$/.test(num)&&+num>0?+num:0;
+ const no=/^#?\d{1,7}$/.test(num)?String(+num.replace('#','')):'',groups={r:[]},out=[];
+ const permits=pxCuAll(),pending=pxPendingAmounts();cuWPRe();
+ for(const c of permits){
+  if(String(c.id)===me||PX.fg&&gacK(c)!==PX.fg||!pxCuDay(c))continue;
+  const raw=cuBal(c),o=pxBalance(c,raw,pending);
+  if(o.kind!=='r'||!Number.isSafeInteger(o.R))continue;
+  if(!T.length&&o.kind==='zero')continue;
+  const exact=!!no&&String(c.cno)===no;
+  if(T.length&&!exact&&!(value&&Math.abs(o.R)===value)&&!pxHitC(c,T,dOk))continue;
+  groups[o.kind].push({...o,exact})
+ }
+ const L=groups.r,n=L.length;
+ L.sort((a,b)=>+b.exact-+a.exact||a.R-b.R||a.c.cno-b.c.cno);
+ const max=liteCap(n,PX.lim||40,8);
+ PXM=[];
+ if(n){
+   out.push(`<div class="nvhead"><b>${ic('cash')} طلب پولی ما</b><span>${fmt(n)} حساب</span></div><div class="nvclaims">`);
+   for(const o of L.slice(0,max)){
+     const ok=o.available>0;
+     const c=o.c;
+     out.push(`<button type="button" class="nvclaim${ok?'':' frozen'}" data-act="${ok?'pxPick':'pxViewOnly'}" data-k="cu" data-id="${esc(String(c.id))}" aria-disabled="${!ok}">
+       <span class="nvavatar">${ic(c.grp==='همکار'?'users':c.grp==='قلک'?'qlk':'user')}</span>
+       <span class="nvname"><b>${esc(cuName(c))}</b><small>${esc(c.grp||'مشتری')} · کد ${toFa(c.cno||'—')}</small></span>
+       <span class="nvmoney"><b>${fmt(-o.R)}</b><small>تومان</small></span>${ic(ok?'chev':'clock')}
+       ${o.available< -o.R?`<small class="nvlock">${ok?'قابل تسویه '+fmt(o.available)+' تومان':'در انتظار تأیید · غیرقابل انتخاب'}</small>`:''}</button>`)
+   }
+   out.push('</div>');
+   if(n>max)out.push(`<button type="button" class="cumore" data-act="pxMoreAccounts">${ic('chev')}<span>${fmt(n-max)} حساب دیگر</span></button>`)
+ }else out.push(`<div class="px7e px9e">${ic('search')}<b>${T.length||filters?'طلب پولی با این مشخصات پیدا نشد':'طلب پولی برای نمایش نیست'}</b><small>گروه، تاریخ و دسترسی حساب را بررسی کنید</small></div>`);
+ if(gacMe().size)out.push(`<div class="pxperm">${ic('padlock')}فقط حساب‌های مجاز شما نمایش داده می‌شوند</div>`);
+ return out.join('')
+}
+function pxCuList(){if(!PX.bz)return pxBalanceList();const q0=clean(PX.q||''),T=pxTok(q0),dOk=pDig(q0),me=pxMe(),O=pxOwe().filter(o=>pxHitC(o.c,T,dOk)&&pxCuF(o.c,o.b)),out=[],fl=!!(PX.dt||PX.fg||PX.fk);
   /* v99.1: فهرست بدهکارها ۴۰ تا ۴۰ تا می‌آید (قبلاً همه با هم ساخته می‌شد و پنجره را کُند می‌کرد)؛ هنگام تایپ فقط چند ردیف اول */
   const ON=liteCap(O.length,PX.lim||40,8);
-  if(O.length)out.push(pxGh(T.length?'طلب ما · نتیجه جستجو':'طلب ما از این مشتری‌ها',O.length),pxCuL(O.slice(0,ON).map(o=>[o.c,o.b])),O.length>ON?`<button type="button" class="cumore" data-act="pxMore">${ic('chev')}<span>${fmt(O.length-ON)} حساب دیگر</span></button>`:'');
+  if(O.length)out.push(pxGh(T.length?'طلب ما · نتیجه جستجو':'طلب ما از این مشتری‌ها',O.length),pxCuL(O.slice(0,ON).map(o=>[o.c,o.b])),O.length>ON?`<button type="button" class="cumore" data-act="pxMoreAccounts">${ic('chev')}<span>${fmt(O.length-ON)} حساب دیگر</span></button>`:'');
   else if(!T.length)out.push(fl?`<div class="px7e px9e">${ic('filter')}<b>با این فیلتر حسابی نیست</b><small>تاریخ یا فیلتر را بردارید</small></div>`:`<div class="px7e px9e">${ic('check')}<b>از هیچ مشتری‌ای طلب نداریم</b><small>برای مشتری دیگر یا نام تازه، نامش را جستجو کنید</small></div>`);
   if(T.length||dOk('')){const seen=new Set(O.map(o=>String(o.c.id))),C=pxCuAll().filter(c=>String(c.id)!==me&&!seen.has(String(c.id))&&pxHitC(c,T,dOk)&&(!PX.dt&&!PX.fg||pxCuF(c,{R:-1,G:-1}))).sort((a,b)=>(nzName(b.name).startsWith(T[0]||'#')-nzName(a.name).startsWith(T[0]||'#'))||String(b.lastAt||'').localeCompare(String(a.lastAt||'')));C.length=Math.min(C.length,liteCap(C.length,30,6));
     if(C.length)out.push(pxGh('حساب‌های دیگر · طلبی از آن‌ها نداریم',C.length),pxCuL(C.map(c=>[c,cuBal(c)])));
@@ -613,7 +694,7 @@ ACT.pxBkGo=d=>{let id=d.id;if(d.cu){const c=bkCus().find(z=>String(z.id)===Strin
 function pxList(){return pxTab()==='bk'?pxBkList():pxCuList()}
 /* واریزی ارسال‌شده: بانک انتخاب‌شده در پنجره منابع با مبلغ خالی می‌آید (بقیه در بانک فعلی) */
 ACT.pxSentBk=d=>{const x=entRow();if(!x)return;const id=famRoot(x);PX=null;closeSheet();setTimeout(()=>ACT.sentSplit({id,to:d.id}),80)};
-function pxSel(){const s=PX.sel;if(!s)return null;if(s.k==='bk'){const z=sources.find(o=>String(o.id)===String(s.id));if(!z)return null;const bk=acBank(z);return {bk:z,name:z.name,av:bk?bankBadge(bk,'lg'):ic('bank'),sub:bkSub(z),bal:'',R:0}}if(s.k==='cu'){const c=CU().find(z=>String(z.id)===String(s.id));if(!c)return null;const R=cuBal(c).R;return {c,name:cuName(c),sub:cuSub(c),bal:R?`<b class="${R<0?'r':'b'}">${R<0?'طلب ما':'بدهی ما'} ${fmt(Math.abs(R))} تومان</b>`:'<b>حساب تسویه است</b>',R}}return {c:null,name:s.name,sub:'پرداخت‌کننده تسویه · حساب مشتری باز نمی‌شود',bal:'',R:0}}
+function pxSel(){const s=PX.sel;if(!s)return null;if(s.k==='bk'){const z=sources.find(o=>String(o.id)===String(s.id));if(!z)return null;const bk=acBank(z);return {bk:z,name:z.name,av:bk?bankBadge(bk,'lg'):ic('bank'),sub:bkSub(z),bal:'',R:0}}if(s.k==='cu'){const c=PX.bz?CU().find(z=>String(z.id)===String(s.id)):pxAccount(s.id);if(!c)return null;const R=PX.bz?cuBal(c).R:-pxBalance(c).available;return {c,name:cuName(c),sub:cuSub(c),bal:R?`<b class="${R<0?'r':'b'}">${R<0?'طلب ما':'بدهی ما'} ${fmt(Math.abs(R))} تومان</b>`:'<b>حساب تسویه است</b>',R}}return {c:null,name:s.name,sub:'پرداخت‌کننده تسویه · حساب مشتری باز نمی‌شود',bal:'',R:0}}
 function pxHTML(){const rest=pxRest(),who0=pxWho();
   if(PX.step===1){const tb=pxTab(),seg=pxSegOn()?pxSegHTML(tb):'';
     return `<div class="px7w s1 px9"><div class="sh-h px9h"><div><b>پرداخت از کجا؟</b><small class="shsub">${(fp=>fp?'این بخش «'+esc(who0)+'»: '+fmt(fp.amount):'مانده بانکی «'+esc(who0)+'»: '+fmt(rest))(tb==='bk'?pxFreeP():null)} تومان</small></div><button class="x" data-act="close" aria-label="بستن">×</button></div>
@@ -622,7 +703,7 @@ function pxHTML(){const rest=pxRest(),who0=pxWho();
   /* v66.0 (خواسته صاحب اپ: «فیلدها دونه‌دونه، خودکار پر بشه و بعد مبلغ»): مسیر «از → به» خودکار پر است، بعد یک عدد بزرگ با دکمه‌های
      آماده، و فیلدهای اختیاری فقط وقتی لازم است با یک لمس باز می‌شوند */
   const S=pxSel()||{name:'',sub:'',bal:'',R:0},bkm=PX.sel&&PX.sel.k==='bk',owe=S.R<0?Math.min(rest,-S.R):0,a=+PX.amount||0,M=PX.more||{},x=entRow(),pgm=PX.pg!=null,L0=bkm&&x&&!pgm?pkL(x)[0]:null,pgS=pgm?pkSrcOf(PX.pg):'';
-  const half=rest>1?Math.round(rest/2):0,chip=(v,t)=>v>0?`<button type="button" class="${a===v?'on':''}" data-act="pxAmt" data-v="${v}">${t} · ${fmt(v)}</button>`:'';
+  const limit=(!PX.bz&&S.c)?owe:rest,half=limit>1?Math.round(limit/2):0,chip=(v,t)=>v>0?`<button type="button" class="${a===v?'on':''}" data-act="pxAmt" data-v="${v}">${t} · ${fmt(v)}</button>`:'';
   const opt=[['tn','شماره پیگیری','list'],['img','رسید','cam'],['note','یادداشت','edit']].filter(o=>!bkm);
   const fld={tn:`<div class="ef px8f"><label for="pxT">شماره پیگیری</label><input id="pxT" class="ltr" inputmode="numeric" autocomplete="off" value="${esc(PX.tn)}"></div>`,
     img:`<div class="ef px8f"><label>رسید</label><div class="stimg${PX.imgD?' on':''}">${PX.imgD?`<img src="${PX.imgD}" alt="">`:`<i>${ic('cam')}</i>`}<span>${PX.imgD?'تغییر رسید':'عکس رسید'}</span>${phPair(null,{cls:'sm',attr:'data-pxf="1"',multi:false})}</div></div>`,
@@ -639,7 +720,7 @@ function pxHTML(){const rest=pxRest(),who0=pxWho();
     <span class="pxrc">تغییر</span></button>
   <div class="pxam"><label class="pxin"><input id="pxA" class="ltr" inputmode="numeric" autocomplete="off" enterkeyhint="done" placeholder="۰" aria-label="مبلغ" value="${a?a.toLocaleString('en-US'):''}"><i>تومان</i></label>
     <div class="px8l" id="pxAv"></div>
-    <div class="px7qa px8q pxch">${kp?'':chip(rest,'همه')}${half&&half!==rest?chip(half,'نصف'):''}${owe&&owe!==rest&&owe!==half?chip(owe,'به اندازه طلب ما'):''}</div></div>
+    <div class="px7qa px8q pxch">${kp?'':chip(limit,limit<rest?'طلب آزاد':'همه')}${half&&half!==rest?chip(half,'نصف'):''}${owe&&owe!==limit&&owe!==half?chip(owe,'به اندازه طلب ما'):''}</div></div>
   ${opt.length?`<div class="px8m pxop">${opt.map(([k,t,i])=>M[k]?'':`<button type="button" data-act="pxMore" data-f="${k}">${ic(i)}<span>${t}</span></button>`).join('')}</div><div class="px8fs">${opt.filter(([k])=>M[k]).map(([k])=>fld[k]).join('')}</div>`:''}
   <div class="pxgo"><button class="xgo" data-act="pxSave">${ic('check')} ${kp?'ثبت مبلغ':bkm?(PX.edit!=null?'ذخیره':'ثبت تخصیص'):PX.bz?'افزودن تسویه':'ثبت تسویه'}</button></div></div>`}
 function pxRead(){const g=id=>{const el=$(id);return el?el.value:undefined};if(g('pxQ')!==undefined)PX.q=g('pxQ');if(g('pxA')!==undefined)PX.amount=num(g('pxA'));if(g('pxT')!==undefined)PX.tn=toEn(g('pxT')).trim();if(g('pxN')!==undefined)PX.note=clean(g('pxN'))}
@@ -655,6 +736,10 @@ function pxAv(){const A=$('pxA'),h=$('pxAv');if(!A||!h)return;const a=num(A.valu
   /* v118.2: زیر مبلغ، حساب بانک هم روشن است: موجودی کارت بانک − واریزی‌های در صف ارسال همین بانک (بدون بخشی که همین کار عوضش می‌کند) = قابل تخصیص، و بعد از این واریزی */
   const sg=v=>(v<0?'−':'')+fmt(Math.abs(v)),Q=bk&&f!=null?acQue(bk,new Set([PX.keep,PX.pg,PX.edit].filter(z=>z!=null).map(String))):null,F=Q?f-Q.t:0;
   const bq=Q?`<div class="pxbq"><small>موجودی «${esc(bk.name)}» <b>${sg(f)}</b>${Q.t?`، در صف ارسال همین بانک ${toFa(Q.n)} واریزی <b class="q">−${fmt(Q.t)}</b>`:'، واریزی دیگری در صف این بانک نیست'}</small><div class="pxbq3"><span><small>قابل تخصیص الان</small><b class="${F<0?'n':''}">${sg(F)}</b></span><span class="af${F-a<0?' ng':''}"><small>${kp||pgm?'بعد از این بخش':'بعد از این واریزی'}</small><b>${sg(F-a)}</b></span></div></div>`:'';
+  if(!PX.bz&&PX.sel?.k==='cu'){
+    const free=-(pxSel()?.R||0);
+    if(a>free){h.textContent='بیشتر از طلب آزاد مشتری ('+fmt(free)+' تومان)';h.className='px8l bad';return}
+  }
   h.innerHTML=(!a?'':a>r?`<span>بیشتر از ${pgm?'این بخش':'مانده بانکی'} (${fmt(r)})</span>`:`<span>${tx}${/چیزی نمی‌ماند|همان است/.test(tx)?'':` <b>${fmt(v)}</b>`}</span>`)+bq;h.className='px8l'+(a>r?' bad':a?' ok':'')+(bq?' hbq':'');
   document.querySelectorAll('#sheet .px8q button').forEach(b=>b.classList.toggle('on',+b.dataset.v===a))}
 ACT.pxMore=d=>{pxRead();(PX.more=PX.more||{})[d.f]=1;$('sheet').innerHTML=pxHTML();pxBind(true);const f=document.querySelector('#sheet .px8fs .px8f:last-child');if(f){if(!RM()&&f.animate)f.animate([{opacity:0,transform:'translateY(-6px)'},{opacity:1,transform:'none'}],{duration:240,easing:'cubic-bezier(.2,.9,.25,1)'});const i=f.querySelector('input:not([type=file])');if(i)i.focus();else{const fi=f.querySelector('input[type=file]');if(fi)fi.click()}}};
@@ -662,21 +747,31 @@ function pxBind(still){const W=$('sheet').querySelector('.px7w');if(W&&!still&&!
   if(PX.step===1){if(W&&!still&&!RM()){W.classList.add('in');setTimeout(()=>W.classList.remove('in'),700)}pxBindQ();const L=$('pxL');if(L)L.onpointerdown=e=>{if(e.target.closest('.px7o'))e.preventDefault()};return}
   const A=$('pxA');if(A){A.oninput=()=>{const v=num(A.value);A.value=v?v.toLocaleString('en-US'):'';PX.amount=v;PX.typed=1;pxAv()};A.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();A.blur()}};pxAv();if(!PX.amount&&!still)setTimeout(()=>{if(A.isConnected)A.focus()},280)}
   document.querySelectorAll('#sheet input[data-pxf]').forEach(F=>{F.onchange=async e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;try{PX.imgD=await shrink(f);pxRead();PX.more.img=1;$('sheet').innerHTML=pxHTML();pxBind(true)}catch(z){toast('این عکس خوانده نشد',true)}}})}
-function pxBindQ(){const Q=$('pxQ');if(!Q)return;const W=Q.closest('.px9');if(W&&!W._pd){W._pd=1;W.addEventListener('pointerdown',e=>{if(document.activeElement===Q&&e.target.closest('.px9seg button,.pxfr button,.cufbtn,.x,.fdate button'))e.preventDefault()})}Q.oninput=()=>{PX.q=Q.value;const x=Q.parentNode.querySelector('.x');if(x)x.classList.toggle('hide',!PX.q);PX.lim=40;liteType(Q,()=>{const L=$('pxL');if(L&&L.isConnected&&PX){const y=LITE.on?0:L.scrollTop;L.innerHTML=pxList();if(typeof phPaint==='function')phPaint(L);L.scrollTop=y}},100)};Q.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();const b=document.querySelector('#pxL .px7o');if(b)b.click()}}}
+function pxBindQ(){const Q=$('pxQ');if(!Q)return;const W=Q.closest('.px9');if(W&&!W._pd){W._pd=1;W.addEventListener('pointerdown',e=>{if(document.activeElement===Q&&e.target.closest('.px9seg button,.pxfr button,.cufbtn,.x,.fdate button'))e.preventDefault()})}Q.oninput=()=>{PX.q=Q.value;const x=Q.parentNode.querySelector('.x');if(x)x.classList.toggle('hide',!PX.q);PX.lim=40;liteType(Q,()=>{const L=$('pxL');if(L&&L.isConnected&&PX){const y=LITE.on?0:L.scrollTop;L.innerHTML=pxList();if(typeof phPaint==='function')phPaint(L);L.scrollTop=y}},100)};Q.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();if(!PX.bz&&pxTab()==='cu'){clearTimeout(Q._t);liteDone();pxListRe();const hits=document.querySelectorAll('#pxL [data-k="cu"]');if(hits.length!==1||hits[0].dataset.act!=='pxPick')return;hits[0].click();return}
+    const b=document.querySelector('#pxL .px7o');if(b)b.click()}}}
 function pxRe(dir){PX.dir=dir==null?1:dir;$('sheet').innerHTML=pxHTML();pxBind()}
 ACT.pxPick=d=>{pxRead();if(d.k==='bk'){PX.keep=null;PX.sel={k:'bk',id:d.id};const x=entRow(),L=x?pkL(x):[],has=L.find((l,i)=>i&&l.src===String(d.id));if(has&&PX.edit==null)PX.edit=has.id;/* v78.1 (خواسته صاحب اپ: «در تخصیص مبالغ دیفالت مبلغ مورد نظر باشه»): بانک تازه = کل مانده بانکی از پیش نوشته شده */PX.amount=PX.edit!=null?pkCur():Math.min(pxRest(),+PX.amount||pxRest())||0;PX.step=2;pxRe(1);return}
   if(d.k==='cu')PX.sel={k:'cu',id:d.id};else if(d.k==='mem'){const p=PXM[+d.id];if(!p)return;const c=cuFindBy({name:p.name,phone:p.phone});PX.sel=c?{k:'cu',id:c.id}:{k:'mem',name:p.name,phone:p.phone||'',nid:p.nid||''}}
   else PX.sel={k:'new',name:clean(PX.q)};
-  const S=pxSel(),r=pxRest();if(!PX.amount)PX.amount=S&&S.R<0?Math.min(r,-S.R):r;PX.step=2;pxRe(1)};
+  const S=pxSel(),r=pxRest();
+  if(!PX.bz&&PX.sel.k==='cu'){
+    if(!S||S.R>=0||!pxCuOk()){PX.sel=null;pxListRe();return toast('حساب یا مبلغ آزاد را دوباره بررسی کنید',true)}
+    PX.amount=Math.min(-S.R,r);PX.typed=0
+  }
+  if(!PX.amount)PX.amount=S&&S.R<0?Math.min(r,-S.R):r;PX.step=2;pxRe(1)};
 ACT.pxBack=()=>{pxRead();PX.step=1;if(PX.keep!=null){PX.typed=0;PX.keep=null}if(PX.sel&&PX.sel.k==='bk'){PX.tab='bk';PX.edit=null;PX.pg=null}pxRe(-1);setTimeout(()=>{const q=$('pxQ');if(q)q.focus()},260)};
 ACT.pxAmt=d=>{const A=$('pxA');if(!A)return;PX.typed=1;PX.amount=+d.v;A.value=(+d.v).toLocaleString('en-US');pxAv();const h=A.closest('.px8i');if(h&&!RM()&&h.animate)h.animate([{transform:'scale(1.03)'},{transform:'none'}],{duration:260,easing:'cubic-bezier(.2,.9,.25,1)'})};
-ACT.pxSave=async()=>{pxRead();const a=Math.round(PX.amount||0),r=pxRest(),s=PX.sel;if(!s){PX.step=1;pxRe(-1);return}if(!a){toast('مبلغ را وارد کنید',true);$('pxA').focus();return}if(a>r){toast('بیشتر از '+(PX.pg!=null?'این بخش':'مانده بانکی')+' ('+fmt(r)+') است',true);$('pxA').focus();return}
+ACT.pxSave=async()=>{if(wdBlock([entId]))return;pxRead();const a=Math.round(PX.amount||0),r=pxRest(),s=PX.sel;if(!s){PX.step=1;pxRe(-1);return}if(!a){toast('مبلغ را وارد کنید',true);$('pxA').focus();return}if(a>r){toast('بیشتر از '+(PX.pg!=null?'این بخش':'مانده بانکی')+' ('+fmt(r)+') است',true);$('pxA').focus();return}
   if(s.k==='bk'){const x=entRow();if(!x)return;if(PX.keep!=null){const kid=PX.keep;if(a===r){PX=null;closeSheet();return}PX=null;closeSheet();const R=pcKeep(kid,a);if(!R){toast('این تغییر ممکن نیست؛ این بخش همین الان عوض شد',true);return}pyFlash=R.id;pyRe();toast('«'+srcName(R.src)+'» '+fmt(a)+' تومان شد · '+fmt(R.rest)+' مانده بدون بانک');setTimeout(()=>{pyFlash=null},1600);return}
     if(PX.pg!=null){const pg=PX.pg;PX=null;closeSheet();const R=pcGive(pg,s.id,a);if(!R){toast('این تغییر ممکن نیست؛ این بخش همین الان عوض شد یا مبلغ بیشتر است',true);return}pyFlash=R.id;pyRe();toast(R.rest?fmt(a)+' تومان از «'+srcName(s.id)+'» · '+fmt(R.rest)+(R.cur?' در «'+srcName(R.cur)+'» ماند':' مانده بدون بانک'):'«'+srcName(s.id)+'» برای '+fmt(a)+' تومان انتخاب شد');setTimeout(()=>{pyFlash=null},1600);return}const ed=PX.edit;PX=null;closeSheet();if(!pkSave(x,s.id,a,ed))toast('این تغییر ممکن نیست؛ یکی از بخش‌ها ارسال شده یا مبلغ بیشتر است',true);return}
   if(PX.bz){const S=pxSel();bz.d.settles=(bz.d.settles||[]).concat([{name:S.name,phone:s.phone||(S.c&&S.c.phone)||'',cuId:S.c?S.c.id:'',amount:a,tn:PX.tn,note:PX.note,imgD:PX.imgD||'',inv:''}]);PX=null;closeSheet();bzStlRe();toast('تسویه اضافه شد · با ثبت واریزی سندش صادر می‌شود');return}
-  const x=entRow(),e=x&&entries.find(z=>z.id===x.id);if(!e)return;if(PX.busy)return;PX.busy=1;
+  const x=entRow(),e=x&&entries.find(z=>z.id===x.id);if(!e)return;if(PX.busy)return;
+  const panel=PX,allowed=()=>panel===PX&&pyAddOk(entRow())&&a>0&&Number.isSafeInteger(a)&&a<=pxRest()&&(s.k==='cu'?a<=(pxSel()?.R||0)*-1:!cuFindBy(s));
+  if(!allowed())return toast('دسترسی، ماندهٔ آزاد مشتری یا مبلغ واریزی را بررسی کنید',true);
+  PX.busy=1;
   try{let K=[];if(PX.imgD){const k=newImgKey('stl:'+e.id+'.'+Date.now());if(await imgPut(k,PX.imgD))K=[k];else toast('حافظه پر است؛ عکس ذخیره نشد',true)}
-    const c=s.k==='cu'?CU().find(z=>String(z.id)===String(s.id)):pyOf({name:s.name,phone:s.phone});if(!c){toast('حساب پیدا نشد',true);return}
+    if(!allowed()||entries.find(z=>z.id===x.id)!==e)return toast('اطلاعات واریزی تغییر کرد. دوباره بررسی کنید',true);
+    const c=s.k==='cu'?pxAccount(s.id):pyOf({name:s.name,phone:s.phone});if(!c){toast('حساب پیدا نشد',true);return}
     if(pxPcMove(x,a))memoClear();const R=payDocMake(e,c,a,{tn:PX.tn,note:PX.note,imgs:K});e.updatedAt=ns();e.updatedBy=who();saveE();
     logA('edit','تسویه از مشتری (سند)',fullName(e)+' ← '+cuName(c)+' | '+fmt(a)+' تومان | '+invTitle(R.t));pyFlash=R.z?R.z.id:null;PX=null;closeSheet();pyRe();
     setTimeout(()=>{pyFlash=null},1400);const el=$('py7');if(el&&!RM())try{el.scrollIntoView({block:'nearest',behavior:'smooth'})}catch(_){}

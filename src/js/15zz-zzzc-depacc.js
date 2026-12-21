@@ -21,9 +21,22 @@ function depAccH(x){try{if(depDocPay(x))return '';
 /* v119.5 (صاحب اپ، عکس جزئیات واریزی: «این پرداخت و دریافت‌ها باید در قسمت زیر باشد»): وقتی این واریزی تنها واریزیِ سندش است،
    پرداخت/دریافت‌های خودِ سند (نقد، کارتخوان، حواله، تخفیف…) ردیف‌های «پرداخت این واریزی» هستند — نه کارت جدای «حساب سند».
    خرید سند = پرداخت‌های همان سند + تسویه‌ها + بخش‌های بانکی + مانده. فقط نمایش؛ هیچ عددی ذخیره نمی‌شود. */
+// v137.1 خواسته صاحب اپ، سند ۴۶۴۶. پرداختی را فقط وقتی از فهرست سند کنار بگذار که خود ردیف بانکی یا تسویه‌اش در همین بخش نمایش دارد.
+function depVisiblePayments(root,t){
+  const listed=new Set();
+  for(const z of famOf(root))listed.add('wd'+z.id);
+  (root.settles||[]).forEach((z,i)=>listed.add('wds'+root.id+'.'+(z.id||i)));
+  return (t.pays||[]).filter(p=>{
+    if(!p||p.m!=='wd')return !!p;
+    const k=String(p.wk||'');
+    if(k&&listed.has(k))return false;
+    if(k)listed.add(k);
+    return true
+  })
+}
 function depDocPay(x){try{const e0=entries.find(z=>z.id===famRoot(x))||x;if(!e0||!e0.wd)return null;const D=depDoc(e0);if(!D)return null;const t=D.t,c=D.c;
   const W=entries.filter(z=>!z.del&&z.splitOf==null&&z.wd&&String(z.wd.cu)===String(c.id)&&String(z.wd.no)===String(t.no));if(W.length!==1||W[0].id!==e0.id)return null;
-  const base={...t,pays:[]},G=Math.round(txD(base).r||0);const L=(t.pays||[]).filter(p=>p.m!=='wd').map(p=>({p,v:Math.round((txD({...base,pays:[p]}).r||0)-G)})).filter(o=>o.v);
+  const base={...t,pays:[]},G=Math.round(txD(base).r||0);const L=depVisiblePayments(e0,t).map(p=>({p,v:Math.round((txD({...base,pays:[p]}).r||0)-G)})).filter(o=>o.v);
   if(!L.length)return null;return {c,t,G,L,paid:-L.reduce((s,o)=>s+o.v,0)}}catch(err){console.warn('depDocPay',err);return null}}
-function depDocPayRows(DP){return DP.L.map(({p,v})=>{const M=PM[p.m]||PM.cash,pd=v<0,lb=esc(String(pyLab(p,1)).replace(/ · (طلبکاریم|بدهکاریم)$/,''));
-  return `<div class="py7r dd${pd?'':' up'}"><button class="py7b" data-act="xfInv" data-cu="${esc(DP.c.id)}" data-tx="${esc(DP.t.id)}"><span class="py7a dd">${ic(M.i)}</span><span class="tx"><b>${lb}</b><small>در سند ${esc(toFa(String(DP.t.no)))}${p.pat?' · '+esc(pyAtD(p).replace(/\s\S+$/,''))+' '+hm(p.pat):''}${p.tn?' · پیگیری '+esc(toFa(p.tn)):''}</small></span><span class="py7v"><em class="py9t d">در سند</em><b>${pd?'':'+ '}${fmt(Math.abs(v))}<i>تومان</i></b><small>${pd?'پرداخت شد':'به بدهی اضافه شد'}</small></span></button></div>`}).join('')}
+function depDocPayRows(DP){return DP.L.map(({p,v})=>{const M=PM[p.m]||PM.cash,pd=v<0,cross=p.m==='wd'&&!!p.nm,lb=cross?'تسویه از «'+esc(p.nm)+'»':esc(String(pyLab(p,1)).replace(/ · (طلبکاریم|بدهکاریم)$/,''));
+  return `<div class="py7r dd${cross?' fromCustomer':''}${pd?'':' up'}"><button class="py7b" data-act="xfInv" data-cu="${esc(DP.c.id)}" data-tx="${esc(DP.t.id)}"><span class="py7a dd">${ic(cross?'users':M.i)}</span><span class="tx"><b>${lb}</b><small>در سند ${esc(toFa(String(DP.t.no)))}${p.pat?' · '+esc(pyAtD(p).replace(/\s\S+$/,''))+' '+hm(p.pat):''}${p.tn?' · پیگیری '+esc(toFa(p.tn)):''}</small></span><span class="py7v"><em class="py9t d">${cross?'از مشتری':'در سند'}</em><b>${pd?'':'+ '}${fmt(Math.abs(v))}<i>تومان</i></b><small>${p.m==='wd'&&p.w?'در انتظار تأیید':pd?'پرداخت شد':'به بدهی اضافه شد'}</small></span></button></div>`}).join('')}

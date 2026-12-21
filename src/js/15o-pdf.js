@@ -132,7 +132,8 @@ const pdfTitle=h=>(String(h).match(/<title>([^<]*)<\/title>/)||[])[1]||'مطلا
 /* از openPrint: وقتی پیش‌نمایش آماده شد، روی آیفون PDF هم ساخته می‌شود (دکمه‌ها تا آماده شدنش صبر می‌کنند) */
 /* v61.84: اندروید هم همان PDF را می‌سازد (اشتراک = فایل PDF برای تلگرام/واتساپ؛ چاپ = همان صفحه‌ها) */
 const pdfOn=()=>isIOS()||!!window.AndroidBridge;
-const pdfTtl=h=>pdfTitle(h).replace(/&amp;/g,'&').replace(/&quot;/g,'"').replace(/&#39;/g,"'").replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&[^;]+;/g,'');
+// v137.1 خواسته صاحب اپ، فقط محتوای عنوان را یک بار به متن تبدیل کن
+const pdfTtl=h=>new DOMParser().parseFromString('<title>'+pdfTitle(h)+'</title>','text/html').title;
 function pdfPrep(html){PDFK.html=html;PDFK.file=null;PDFK.p=pdfMake(html,pdfTtl(html),!!window.AndroidBridge).then(fl=>{if(PDFK.html===html)PDFK.file=fl;return fl}).catch(e=>{if(PDFK.html===html)PDFK.file=false;return false});return PDFK.p}
 /* «چاپ / ذخیره PDF» و «اشتراک» روی آیفون: همان لحظه منوی اشتراک با فایل PDF A5 (چاپ هم داخلش هست) */
 /* v116.2: cp = برای «چاپ» با چند نسخه، فایل PDF با صفحه‌های تکرارشده (اشتراک همیشه یک نسخه) */

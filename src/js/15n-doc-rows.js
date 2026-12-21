@@ -120,14 +120,38 @@ function docRowOK(kind,form){
 }
 // v136.4 خواسته صاحب اپ، در ویرایش سند ثبت‌شده حذف کالا فقط با تأیید همان ردیف.
 const docTradeRow=(kind,row)=>!!row&&(kind==='it'||kind==='xr'&&['buy','sell'].includes(row.t));
+// v137.1 خواسته صاحب اپ، مجوز ویرایش یا حذف عمومی جای مجوز مدیر برای حذف خرید را نمی‌گیرد.
+function purchaseRows(t){return Array.isArray(t?.xr)?t.xr.filter(x=>x?.t==='buy'):[]}
+function hasPurchase(t){return !!t&&!t.del&&!t.draft&&(t.type==='buy'||t.type==='inv'&&purchaseRows(t).length>0)}
+function purchaseLost(before,after,posted=false){
+ if(!after||after.del||after.draft||after.lk||after.bl||after.pd||after.bd)return true;
+ if(before.type==='buy')return after.type!=='buy'||before.amount>0&&!(after.amount>0);
+ const old=purchaseRows(before),rows=purchaseRows(after);
+ if(rows.length<old.length||posted&&after.type!=='inv')return true;
+ if(posted&&rows.filter(x=>x.amount>0&&!x.del).length<old.filter(x=>x.amount>0).length)return true;
+ const count=new Map();
+ for(const x of rows)if(x.pat&&!x.del){
+   const key=JSON.stringify([x.pat,x.pby||'']);count.set(key,(count.get(key)||0)+1)
+ }
+ for(const x of old)if(x.pat){
+   const key=JSON.stringify([x.pat,x.pby||'']);if(!count.get(key))return true;
+   count.set(key,count.get(key)-1)
+ }
+ return false
+}
+
+const purchaseMsg='حذف خرید فقط برای مدیر مجاز است';
+const buyLocked=t=>!isAdmin()&&hasPurchase(t);
+const buyRowLocked=(kind,i)=>kind==='xr'&&!isAdmin()&&sv?.xr?.[i]?.t==='buy';
 function docRemoveChecked(kind,i,remove){
+  if(buyRowLocked(kind,i))return toast(purchaseMsg,true);
   const row=docRows(kind)?.[i];
   if(!row)return;
   if(!sv.edit||!docTradeRow(kind,row))return remove();
   const current=docFormGuard(),tx=sv.edit.tx,source=docRowSource(kind,i);
   const title=kind==='it'?row.k:row.cat||XA[row.a]?.t||'کالا';
   askConfirm('ردیف «'+title+'» از سند '+toFa(sv.edit.no)+' حذف شود؟','حذف ردیف',()=>{
-    if(!current()||sv.edit?.tx!==tx||docRows(kind)?.[i]!==row||docRowSource(kind,i)!==source||
+    if(buyRowLocked(kind,i)||!current()||sv.edit?.tx!==tx||docRows(kind)?.[i]!==row||docRowSource(kind,i)!==source||
         !svCu()||svConflict(svCu())||!can('docEd')){
       toast('ردیف حذف نشد. سند را دوباره بررسی کنید',true);return
     }
@@ -264,7 +288,9 @@ const depAllocSet=()=>{const S=new Set();Object.values(drafts||{}).forEach(L=>(L
 /* v115.9 (صاحب اپ: «در لیست ۹ واریزی بود، در حواله به مشتری یکی کمتر»): واریزی‌ای که خودش تخصیص نخورده ولی بخش دیگرش تخصیص/ارسال شده
    هم قابل حواله است (مبلغ خودش آزاد است) — قبلاً کل خانواده کنار گذاشته می‌شد (depFreeOk/busy حذف شد؛ قاعده در oweIx) */
 /* v110.9: به ترتیب روز لیست (نزدیک‌ترین اول) */
-const cuDeps0=(c,skip,I)=>{if(!I)I=oweIx();return (I.byCu.get(String(c.id))||[]).map(x=>[x,depLeft(x,skip)]).filter(z=>z[1]>0)};
+const cuDeps0=(c,skip,I)=>{if(!I)I=oweIx();
+  if(!ckEligiblePeer(c)||cuDepPend(c,I)>Math.max(0,cuBal(c).R))return [];
+  return (I.byCu.get(String(c.id))||[]).map(x=>[x,depLeft(x,skip)]).filter(z=>z[1]>0)};
 const cuDeps=(c,skip,I)=>cuDeps0(c,skip,I).map((z,i)=>[z,i]).sort((a,b)=>{const p=PD(a[0][0])||'',q=PD(b[0][0])||'';return p<q?-1:p>q?1:a[1]-b[1]}).map(z=>z[0]);
 /* v100.9 (ویدیوی صاحب اپ: «حواله به مشتری لگ دارد، دکمه بار اول کار نمی‌کند»): oweAccts برای هر حساب همه واریزی‌ها را دوباره می‌گشت و برای هر واریزی
    دوباره همه را (depFreeOk) — با ۹۰۰ حساب و ۴۰۰۰ واریزی ۱۲ ثانیه روی کامپیوتر. حالا یک بار در هر فراخوانی یک فهرست آماده ساخته می‌شود:
@@ -272,13 +298,13 @@ const cuDeps=(c,skip,I)=>cuDeps0(c,skip,I).map((z,i)=>[z,i]).sort((a,b)=>{const 
 function oweIx(){const A=depAllocSet(),byId=new Map(),FP=new Map();entries.forEach(z=>{byId.set(z.id,z);if(!z.del&&z.splitOf!=null&&z.sentBid==null&&!A.has(String(z.id))&&+z.amount>0){const f=FP.get(z.splitOf)||{s:0,d:''},d=PD(z)||'';f.s+=+z.amount;if(!f.d||d&&d<f.d)f.d=d;FP.set(z.splitOf,f)}});
   OWFP=FP;queueMicrotask(()=>{if(OWFP===FP)OWFP=null});
   /* واریزی ارسال‌شده فقط وقتی که بخش آزاد (مانده) دارد؛ تخصیص‌خورده هیچ‌وقت */
-  const ok=x=>!A.has(String(x.id))&&(!x.sentBid||FP.has(x.id)),byCu=new Map(),pend=new Map();
+  const flagged=wdReviewIndex();const ok=x=>!x.del&&!flagged.has(String(x.id))&&!A.has(String(x.id))&&(!x.sentBid||FP.has(x.id)),byCu=new Map(),pend=new Map();
   validated().forEach(x=>{if(x.splitOf!=null||!x.wd||!ok(x))return;const k=String(x.wd.cu);if(!byCu.has(k))byCu.set(k,[]);byCu.get(k).push(x)});
   entries.forEach(e=>{if(e.del||!e.wd)return;if(e.splitOf!=null){const r=byId.get(e.splitOf);if(r&&r.wd)return}const k=String(e.wd.cu);pend.set(k,(pend.get(k)||0)+wdState(e).pend)});
   return {A,ok,byCu,pend}}
 function oweAccts(q,skip){const dOk=pDig(q||''),nq=nzName(toEn(q||'')),me=String(sv&&sv.cuId),I=oweIx();
   return CU().filter(c=>String(c.id)!==me&&c.grp!=='بانک'&&cuSeen(c)&&(!nq||cuHit(c,nq,dOk))).map(c=>{const f=cuFree(c,skip,I),D=cuDeps(c,skip,I);return {c,f,D,a:f+D.reduce((s,z)=>s+z[1],0)}}).filter(o=>o.a>0).sort((x,y)=>y.a-x.a)}
-const oweDeps=(q,skip)=>{const dOk=pDig(q||''),nq=nzName(toEn(q||'')),me=String(sv&&sv.cuId),I=oweIx(),CS=new Set(CU().map(c=>String(c.id)));return validated().filter(x=>x.splitOf==null&&I.ok(x)&&!(x.wd&&CS.has(String(x.wd.cu)))&&!(x.wd&&String(x.wd.cu)===me)).map(x=>[x,depLeft(x,skip)]).filter(([x,r])=>r>0&&(!nq||nzName(fullName(x)+' '+(x.holder||'')).includes(nq)||dOk([x.phone,x.iban,x.code,x.card].join(' ')))).sort((a,b)=>String(PD(b[0])).localeCompare(String(PD(a[0]))))};
+const oweDeps=(q,skip)=>{const dOk=pDig(q||''),nq=nzName(toEn(q||'')),me=String(sv&&sv.cuId),I=oweIx(),CS=new Set(custs.map(c=>String(c.id)));return validated().filter(x=>x.splitOf==null&&I.ok(x)&&!(x.wd&&CS.has(String(x.wd.cu)))&&!(x.wd&&String(x.wd.cu)===me)).map(x=>[x,depLeft(x,skip)]).filter(([x,r])=>r>0&&(!nq||nzName(fullName(x)+' '+(x.holder||'')).includes(nq)||dOk([x.phone,x.iban,x.code,x.card].join(' ')))).sort((a,b)=>String(PD(b[0])).localeCompare(String(PD(a[0]))))};
 const oweSub=o=>[o.c.grp?esc(o.c.grp):'',o.D.length?(o.f?'آزاد '+fmt(o.f)+' · ':'')+'واریزی '+ddTx(o.D):'',o.c.phone?'<bdi dir="ltr">'+esc(toFa(o.c.phone))+'</bdi>':''].filter(Boolean).join('، ')||'حساب مشتری';
 /* مبلغ a از حساب c: ردیف‌های پرداخت (اول طلب آزاد، بعد هر واریزی ارسال‌نشده) */
 function oweSplit(c,a,skip){const R=[];let r=Math.round(a);const f=Math.min(r,cuFree(c,skip));if(f>0){R.push({m:'cust',amount:f,cuId:c.id,cuName:cuName(c)});r-=f}

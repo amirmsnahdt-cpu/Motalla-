@@ -147,7 +147,7 @@ function edDupFix(){const now=new Date().toISOString();let ch=0;
       if(!Z.some(o=>o.t!==t&&o.c===c)){const ids=new Set();for(const e of entries){if(e.wd&&String(e.wd.cu)===String(c.id)&&String(e.wd.no)===String(old)){e.wd.no=nw;if(String(e.code)===String(old))e.code=String(nw);ids.add(e.id);eCh++}}
         if(ids.size){for(const e of entries)if(e.splitOf!=null&&ids.has(e.splitOf)){if(String(e.code)===String(old))e.code=String(nw);ids.add(e.id)}for(const b of batches)for(const x of b.items||[])if(ids.has(x.id)&&String(x.code)===String(old)){x.code=String(nw);bCh++}}}
       for(const e of entries)for(const z of e.settles||[])if(z.byInv&&String(z.byInv.tx)===String(t.id)&&String(z.byInv.cu)===String(c.id)&&String(z.inv)===String(old)){z.inv=String(nw);if(z.note)z.note=String(z.note).replace(toFa(old),toFa(nw));eCh++}})}
-  if(eCh)audBg(()=>saveE());if(bCh)audBg(()=>ls.set('m_batches',batches));return ch}
+  if(eCh)audBg(()=>saveE());if(bCh)audBg(()=>ls.ledger('m_batches',batches));return ch}
 function lnkOrph(){const now=new Date().toISOString(),CI=new Map(custs.map(c=>[String(c.id),c]));let ch=0;try{ch+=edDupFix()}catch(_){}try{ch+=noDupFix()}catch(_){}
   const live=(cu,tx)=>{const C=CI.get(String(cu));if(!C||C.del)return false;const T=(C.txs||[]).find(z=>String(z.id)===String(tx));return !!(T&&!T.del)};
   for(const c of custs){if(c.sys)continue;for(const t of c.txs||[]){const src=t.type==='inv'&&t.lk?t.lk:t.type==='xf'&&t.inv?t.inv:null;if(!src||CI.get(String(src.cu))?.sys==='gacHidden')continue;const ok=live(src.cu,src.tx);

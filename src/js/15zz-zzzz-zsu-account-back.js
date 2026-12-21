@@ -4,7 +4,7 @@ const cuTrail=[],cuTop=()=>cuTrail[cuTrail.length-1];
 function cuCancelTemp(n){
   const frame=cuTop();
   if(!navBack||frame?.from!==n||!sv||frame.draft!==sv||sv.edit||svRows())return false;
-  sv=null;WD=null;CK=null;ls.set('m_svd',frame.old);return true
+  sv=null;WD=null;CK=null;draftLS.set('m_svd',frame.old);return true
 }
 let cuSerial=0,cuPopTo=null;
 const cuGroupPath=[];
@@ -147,7 +147,7 @@ function cuBrowserBack(e){
     return true
   }
   // v134.8 خواسته صاحب اپ، برگشت گوشی روی ردّ قدیمی فرم پایان‌یافته، سند سفید نسازد.
-  if(e.state?.n==='sell'&&cur!=='sell'&&!sv&&!ls.get('m_svd',null)&&$('ov').classList.contains('hide')){
+  if(e.state?.n==='sell'&&cur!=='sell'&&!sv&&!draftLS.get('m_svd',null)&&$('ov').classList.contains('hide')){
     const next=cuTop()?.child===cur?cuTop().from:PARENT[cur]||'home';
     if(next!=='sell'&&next!==cur){
       navBack=true;go(next,true);

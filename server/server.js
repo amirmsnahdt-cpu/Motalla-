@@ -684,6 +684,69 @@ function guardScrap(user,id,before,after){
 }
 // v136.4 خواسته صاحب اپ، نبودن سند یا ردیف کالا در نسخهٔ ارسالی درخواست حذف نیست.
 // ویرایش عادی یک نسخهٔ تازه با edOf می‌سازد و حذف صریح اصل سند را نگه می‌دارد.
+// v137.1 خواسته صاحب اپ، مجوز ویرایش یا حذف عمومی جای مجوز مدیر برای حذف خرید را نمی‌گیرد.
+function purchaseRows(t){return Array.isArray(t?.xr)?t.xr.filter(x=>x?.t==='buy'):[]}
+function hasPurchase(t){return !!t&&!t.del&&!t.draft&&(t.type==='buy'||t.type==='inv'&&purchaseRows(t).length>0)}
+function purchaseLost(before,after,posted=false){
+ if(!after||after.del||after.draft||after.lk||after.bl||after.pd||after.bd)return true;
+ if(before.type==='buy')return after.type!=='buy'||before.amount>0&&!(after.amount>0);
+ const old=purchaseRows(before),rows=purchaseRows(after);
+ if(rows.length<old.length||posted&&after.type!=='inv')return true;
+ if(posted&&rows.filter(x=>x.amount>0&&!x.del).length<old.filter(x=>x.amount>0).length)return true;
+ const count=new Map();
+ for(const x of rows)if(x.pat&&!x.del){
+   const key=JSON.stringify([x.pat,x.pby||'']);count.set(key,(count.get(key)||0)+1)
+ }
+ for(const x of old)if(x.pat){
+   const key=JSON.stringify([x.pat,x.pby||'']);if(!count.get(key))return true;
+   count.set(key,count.get(key)-1)
+ }
+ return false
+}
+function purchaseRemoved(old,c){
+ if(!old||old.del||old.sys||!Array.isArray(old.txs)||!old.txs.some(hasPurchase))return false;
+ if(!c||c.del||c.sys||!Array.isArray(c.txs))return true;
+ const ids=new Map(),next=new Map();
+ for(const t of c.txs){
+   if(t?.id==null)continue;
+   const key=String(t.id);
+   if(ids.has(key))return true;
+   ids.set(key,t);
+   if(t.edOf!=null){
+     const parent=String(t.edOf);
+     if(!next.has(parent))next.set(parent,[]);
+     next.get(parent).push(t)
+   }
+ }
+ for(const parent of old.txs.filter(hasPurchase)){
+   let row=ids.get(String(parent.id));
+   const seen=new Set();
+   while(row?.del){
+     const key=String(row.id),children=next.get(key);
+     if(row.edBy!==1||seen.has(key)||children?.length!==1)return true;
+     seen.add(key);row=children[0]
+   }
+   if(purchaseLost(parent,row,true))return true
+ }
+ return false
+}
+// پیش از نوشتن واریزی، تغییراتی را که به حذف خرید می‌انجامند به همراه پیوندهایشان متوقف کن.
+function protectedPurchaseBatch(changes,access){
+ const seen=new Map();
+ for(const ch of changes){
+   if(ch?.coll!=='custs'||ch.id==null)continue;
+   const key=String(ch.id),row=q.getDoc.get('custs',key);
+   if(!row||row.deleted)continue;
+   const before=seen.get(key)||JSON.parse(row.data);
+   if(access.blocked(before)||!Array.isArray(before?.txs)||!before.txs.some(hasPurchase))continue;
+   if(!isObj(ch.data))return true;
+   const candidate=merge3(ch.base??null,ch.data,before);
+   if(purchaseRemoved(before,candidate))return true;
+   seen.set(key,candidate)
+ }
+ return false
+}
+
 function savedTrade(t){
   return t&&!t.del&&!t.draft&&!t.lk&&!t.bd&&!t.pd&&!t.bl&&!t.auto&&(
     t.type==='buy'||t.type==='sell'||t.type==='inv'&&(
@@ -795,6 +858,168 @@ function keepServerInvoices(blocked,coll,id,base,mine,remote,merged) {
   return true;
 }
 const settlementBatch = require('./settlement');
+// v137.1 خواسته صاحب اپ، ثبت هم‌زمان دو گوشی. کنترل هنگام ایجاد ارسال جدید، بدون دستکاری پرداخت‌های قبلی.
+function pendingTransferCheck(changes){
+  const read=(coll,id)=>{const r=q.getDoc.get(coll,String(id));return r&&!r.deleted?JSON.parse(r.data):null};
+  const proposed=new Map(changes.filter(x=>x?.coll==='custs'&&Array.isArray(x.data?.txs)).map(x=>[String(x.id),x.data]));
+  const denied='واریزی با ماندهٔ سند هم‌خوان نیست. ارسال متوقف شد. حساب را به‌روز و رسید را بررسی کنید';
+  function linked(e){
+    if(e?.splitOf!=null)e=read('entries',e.splitOf);
+    return e&&!e.del&&e.wd?.cu!=null&&e.wd?.no!=null?e.wd:null
+  }
+  function review(wd,amount){
+    if(!wd)return false;
+    const c=read('custs',wd.cu),next=proposed.get(String(wd.cu));
+    for(const source of [c,next]){
+      if(!source||source.del||!Array.isArray(source.txs))continue;
+      const t=source.txs.find(z=>z&&!z.del&&z.type==='inv'&&String(z.no)===String(wd.no));
+      if(!t||!Array.isArray(t.pays)||!t.pays.some(p=>p?.m==='nm'&&+p.amount<0))continue;
+      const gross=-(+t.total||0)+(+t.gc?.r||0);
+      if(gross<=0)continue;
+      const remaining=gross+t.pays.reduce((s,p)=>s+(+p?.amount||0),0);
+      if(!Number.isSafeInteger(amount)||amount<=0||amount>Math.max(0,remaining))return true
+    }
+    return false
+  }
+  // هنگام ثبت لیست، مبالغ در انتظارِ همین سند در فهرست دیگر هم رزرو شده‌اند.
+  const keyOf=wd=>JSON.stringify([String(wd.cu),String(wd.no)]);
+  function conflicts(ids,sums,bid){
+    if(!ids.size)return false;
+    const prev=new Map();
+    const st=db.prepare(`SELECT b.id AS bid,CAST(json_extract(j.value,'$.id') AS TEXT) AS eid,
+      json_extract(j.value,'$.amount') AS amount,json_extract(j.value,'$.st') AS st
+      FROM docs b,json_each(b.data,'$.items') j
+      WHERE b.coll='batches' AND b.deleted=0 AND j.type='object'
+      AND coalesce(json_extract(j.value,'$.st'),'pending')<>'fail'`);
+    for(const row of st.iterate()){
+      if(String(row.bid)===String(bid))continue;
+      if(ids.has(row.eid))return true;
+      if(row.st!=='ok')prev.set(row.eid,+row.amount)
+    }
+    for(const [id,amount] of prev){
+      const wd=linked(read('entries',id)),s=wd&&sums.get(keyOf(wd));
+      if(s)s.amount+=amount
+    }
+    for(const {wd,amount} of sums.values())if(review(wd,amount))return true;
+    return false
+  }
+  return (coll,old,data,docId)=>{
+    if(coll==='entries'&&data?.sentBid!=null&&String(data.sentBid)!==String(old?.sentBid)){
+      const wd=linked(data);
+      if(wd){
+        const net=+data.amount-(Array.isArray(data.settles)?data.settles:[]).reduce((a,p)=>a+(+p?.amount||0),0);
+        const active=read('custs',wd.cu)?.txs?.find(t=>t&&!t.del&&t.type==='inv'&&String(t.no)===String(wd.no));
+        const matched=active?.wdMatch;
+        const carry=matched&&String(matched.entry)===String(docId)&&+matched.left>0&&+matched.left<net&&active.pays?.some(p=>p?.m==='nm'&&+p.amount<0);
+        if(review(wd,carry?+matched.left:net))return denied
+      }
+    }
+    if(coll!=='batches'||!Array.isArray(data?.items))return null;
+    const oldItems=new Map((Array.isArray(old?.items)?old.items:[]).map(x=>[String(x?.id),x]));
+    const sums=new Map(),seen=new Set(),ids=new Set();
+    if(!data.items.some(it=>it&&it.st!=='ok'&&it.st!=='fail'&&(!oldItems.has(String(it.id))||oldItems.get(String(it.id))?.st!==it.st||+oldItems.get(String(it.id))?.amount!==+it.amount)))return null;
+    for(const item of data.items){
+      if(!item||item.st==='ok'||item.st==='fail')continue;
+      const id=String(item.id),prev=oldItems.get(id);
+      const wd=linked(read('entries',id));if(!wd)continue;
+      if(seen.has(id))return denied;
+      seen.add(id);
+      const k=keyOf(wd);
+      const s=sums.get(k)||{wd,amount:0,changed:false};s.amount+=+item.amount;sums.set(k,s);
+      if(prev&&prev.st!=='fail'&&prev.st!=='ok'&&+prev.amount===+item.amount)continue;
+      s.changed=true;ids.add(id)
+    }
+    for(const [key,s] of sums)if(!s.changed)sums.delete(key);
+    if(conflicts(ids,sums,docId))return denied;
+    return null
+  }
+}
+
+// کنترل قبل از نهایی کردن تراکنش، برای دو ترتیب دریافت پرداخت دستی و فهرست بانکی.
+function checkNewPayouts(changes, rejected) {
+  const sends=new Map(), changedBatches=new Map(),keys=new Set();
+  const read=(coll,id)=>{const r=q.getDoc.get(coll,String(id));return r&&!r.deleted?JSON.parse(r.data):null};
+  const key=(cu,no)=>JSON.stringify([String(cu),String(no)]);
+  const entryMap=new Map();
+  function find(id){
+    if(!entryMap.has(String(id)))entryMap.set(String(id),read('entries',id));
+    return entryMap.get(String(id));
+  }
+  function link(e){return (e?.splitOf==null?e:find(e.splitOf))?.wd}
+  const bad=new Set(rejected.map(x=>x.coll+'/'+x.id));
+  const signature=t=>JSON.stringify([t.total,t.gc?.r,(t.pays||[]).filter(p=>p&&p.m!=='wd').map(p=>[p.m,p.amount,p.del,p.wt])]);
+  for(const ch of changes){
+    if(!ch?.data||bad.has(ch.coll+'/'+ch.id))continue;
+    const id=String(ch.id),d=ch.data;
+    if(ch.coll==='entries'&&d.sentBid!=null&&String(ch.base?.sentBid)!==String(d.sentBid)){
+      const e=find(id),wd=link(e);
+      if(wd&&e?.sentBid!=null){sends.set(id,String(e.sentBid));keys.add(key(wd.cu,wd.no))}
+    }
+    if(ch.coll==='custs'&&Array.isArray(d.txs)&&!d.sys){
+      const base=new Map((ch.base?.txs||[]).filter(t=>t?.type==='inv'&&!t.del).map(t=>[String(t.no),t]));
+      for(const t of d.txs){
+        if(t?.type!=='inv'||t.del||t.draft)continue;
+        const prev=base.get(String(t.no));
+        if((prev&&signature(t)!==signature(prev))||(!prev&&t.pays?.some(p=>p&&p.m!=='wd'&&p.amount<0))){
+          const k=key(id,t.no);keys.add(k)
+        }
+      }
+    }
+    if(ch.coll==='batches'&&Array.isArray(d.items)){
+      const prev=new Map((ch.base?.items||[]).map(it=>[String(it?.id),it]));
+      for(const it of d.items){
+        if(!it||it.st==='fail')continue;
+        const old=prev.get(String(it.id));
+        if(old&&old.st===it.st&&old.amount===it.amount)continue;
+        const e=find(it.id),wd=link(e);if(!wd)continue;
+        keys.add(key(wd.cu,wd.no));changedBatches.set(id+'/'+it.id,true);
+      }
+    }
+  }
+  if(!keys.size)return true;
+  const sums=new Map(),used=new Map(),byOwner=new Map();
+  for(const row of db.prepare("SELECT id,data FROM docs WHERE coll='batches' AND deleted=0").iterate()){
+    const b=JSON.parse(row.data);if(b.del||!Array.isArray(b.items))continue;
+    for(const it of b.items){
+      if(!it||it.st==='fail')continue;
+      const id=String(it.id),e=find(id),wd=link(e);
+      if(!wd)continue;
+      const k=key(wd.cu,wd.no);if(!keys.has(k))continue;
+      const amount=Number(it.amount);
+      if(e.del||e.closed||!Number.isSafeInteger(amount)||amount<=0||used.has(id))return false;
+      if(changedBatches.has(row.id+'/'+id)&&amount>Number(e.amount))return false;
+      used.set(id,String(row.id));
+      if(!byOwner.has(String(wd.cu)))byOwner.set(String(wd.cu),read('custs',wd.cu));
+      const c=byOwner.get(String(wd.cu));
+      const active=c?.txs?.filter(t=>t&&!t.del&&t.type==='inv'&&!t.draft&&String(t.no)===String(wd.no));
+      if(!c||c.del||active?.length!==1)return false;
+      const t=active[0];
+      if(!sums.has(k))sums.set(k,{t,amount:0,ok:new Map()});
+      const sum=sums.get(k);sum.amount+=amount;
+      if(it.st==='ok')sum.ok.set('wd'+id,amount)
+    }
+  }
+  for(const [id,bid] of sends)if(used.get(id)!==bid)return false;
+  for(const {t,amount,ok} of sums.values()){
+    const gross= -Number(t.total)+Number(t.gc?.r??0);
+    if(!Number.isSafeInteger(gross)||!Number.isSafeInteger(amount))return false;
+    // سند خودکار تسویه مانده پیشین ممکن است ردیف خرید نداشته باشد.
+    if(gross<=0&&t.auto==='dep')continue;
+    let net=gross;
+    for(const p of t.pays||[]){
+      if(!p||!Number.isSafeInteger(+p.amount))return false;
+      if(p.m==='wd'&&ok.has(p.wk)){
+        if(-Number(p.amount)!==ok.get(p.wk))return false;
+        ok.delete(p.wk);continue
+      }
+      net+=Number(p.amount)
+    }
+    if(!Number.isSafeInteger(net)||gross>0&&amount>net||gross<=0&&t.pays?.some(p=>p?.m==='nm'&&+p.amount<0))return false
+  }
+  return true
+}
+
+
 function doSync(user, body) {
   const notices=new Map();
   const access = accountAccess(user);
@@ -815,6 +1040,16 @@ function doSync(user, body) {
     try { const d = JSON.parse(r.data); if (d && d.splitOf != null) splitIds.add(sv(d.splitOf)); } catch (_) {}
   }
   tx(() => {
+    if(user.role!=='admin'&&protectedPurchaseBatch(changes,access)){
+      for(const ch of changes){
+        if(!ch||!COLLS.has(ch.coll)||ch.id==null)continue;
+        const id=String(ch.id);
+        rejected.push({coll:ch.coll,id,why:'بسته ثبت نشد. حذف خرید فقط برای مدیر مجاز است'});
+        touched.add(ch.coll+'\u0000'+id)
+      }
+      return
+    }
+    const startVersion=VER;db.exec('SAVEPOINT wdVerify');
     const payments=settlementBatch({
       user, P, maySettle, blocked:access.blocked, now:now(), eq,
       load(id) {const r=q.getDoc.get('custs',id);return r&&!r.deleted?JSON.parse(r.data):null},
@@ -822,6 +1057,7 @@ function doSync(user, body) {
       maxNo:()=>Math.max(1000,printMax.get().n,invoiceMax.get().n)
     });
     payments.prepare(changes);
+    const checkTransfer=pendingTransferCheck(changes);
     const incomplete=new Set(),conflicts=invoiceConflicts(changes,user,access,incomplete);
     let usedNumbers, maxNumber = 0;
     function assignNumber(record, previous) {
@@ -913,7 +1149,7 @@ function doSync(user, body) {
         )) {
           rejected.push({coll,id,why:'تغییر حساب بسته یا دسترسی همکاران مجاز نیست'});touched.add(coll+'\u0000'+id);continue;
         }
-        const g = guardDoc(user, P, coll, theirs, merged) || (coll==='custs' && (guardScrap(user,id,theirs,merged) || payments.plan(theirs,merged,ch))); if (g) { rejected.push({ coll, id, why: g }); touched.add(coll + '\u0000' + id); continue; }
+        const g = (coll==='custs'&&user.role!=='admin'&&purchaseRemoved(theirs,merged)&&'حذف خرید فقط برای مدیر مجاز است') || guardDoc(user, P, coll, theirs, merged) || checkTransfer(coll,theirs,merged,id) || (coll==='custs' && (guardScrap(user,id,theirs,merged) || payments.plan(theirs,merged,ch))); if (g) { rejected.push({ coll, id, why: g }); touched.add(coll + '\u0000' + id); continue; }
         if (coll === 'custs' && !merged.sys) assignNumber(merged, theirs);
         logChanges(user, coll, id, theirs, merged, splitIds);
         if (coll === 'custs' && theirs && txGone(theirs, merged).length) q.keepOldDoc.run(coll, id, cur.data, now(), user.name, 'tx-removed');
@@ -923,6 +1159,17 @@ function doSync(user, body) {
       touched.add(coll + '\u0000' + id);
     }
     payments.commit();
+    if(!checkNewPayouts(changes,rejected)){
+      db.exec('ROLLBACK TO wdVerify');VER=startVersion;notices.clear();
+      const reported=new Set(rejected.map(x=>x.coll+'/'+x.id));
+      for(const ch of changes){
+        if(!ch||!COLLS.has(ch.coll)||ch.id==null)continue;
+        const id=String(ch.id);
+        if(!reported.has(ch.coll+'/'+id))rejected.push({coll:ch.coll,id,why:'ثبت و ارسال متوقف شد. مانده واریزی، فهرست بانک و پرداخت سند را بررسی کنید.'});
+        touched.add(ch.coll+'\u0000'+id)
+      }
+    }
+    db.exec('RELEASE wdVerify');
   });
   PUSH.sync(user,notices);
   let rows, more = false;
@@ -1133,10 +1380,17 @@ const LAB_TTL = 24 * 3600e3;
 let labC = null, labBusy = null, labTry = 0;
 try { const m = q.getMeta.get('labs'); if (m && m.v) labC = JSON.parse(m.v); } catch (e) { labC = null; }
 const labEn = s => String(s || '').replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+// v137.1 خواسته صاحب اپ، واکشی فقط برای خواندن متن آزمایشگاه است. هر نویسه را یک بار باز می‌کنیم.
+const LAB_ENTITIES = {nbsp:' ',zwnj:'‌',amp:'&',quot:'"',apos:"'",lt:'<',gt:'>'};
+function labEntity(match, key) {
+  if (key[0] !== '#') return LAB_ENTITIES[key.toLowerCase()] ?? match;
+  const n = key[1].toLowerCase()==='x' ? parseInt(key.slice(2),16) : Number(key.slice(1));
+  if (n===0 || n>0x10ffff || (n>=0xd800 && n<=0xdfff)) return '�';
+  return String.fromCodePoint(n);
+}
 function labTxt(h) {
   return String(h || '').replace(/<br\s*\/?>/gi, '\n').replace(/<\/(p|div|li|h\d)>/gi, '\n').replace(/<[^>]+>/g, ' ')
-    .replace(/&nbsp;|&#160;/g, ' ').replace(/&zwnj;|&#8204;/g, '‌').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#0?39;|&apos;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>')
-    .replace(/&#x([0-9a-f]+);/gi, (m, x) => String.fromCodePoint(parseInt(x, 16))).replace(/&#(\d+);/g, (m, x) => String.fromCodePoint(+x))
+    .replace(/&(nbsp|zwnj|amp|quot|apos|lt|gt|#x[0-9a-f]+|#\d+);/gi, labEntity)
     .split('\n').map(l => l.replace(/[ \t ]+/g, ' ').trim()).filter(Boolean).join('\n');
 }
 /* تلفن‌های یک خانه: هر خط/جداکننده یک شماره؛ «۰۲۱-۵۵۱۵۶۰۲۶-۷» یک شماره است، برچسب کوتاه («تلفن گویا») کنارش می‌ماند */
@@ -1162,8 +1416,24 @@ function labRow(cells, M) {
   const ci = M && M.c >= 0 ? M.c : -1; if (ci >= 0 && C[ci]) o.c = C[ci].replace(/\s+/g, ' ').slice(0, 30);
   return o;
 }
+// متن خام اسکریپت، سبک یا نظر نباید به‌عنوان ردیف دفتر تلفن خوانده شود.
+// در صورت نبود پایان، ادامهٔ بلوک ناقص را هم نخوان. این خروجی برای نمایش HTML نیست.
+function labContent(html) {
+  const parts=[], open=/<!--|<(script|style)(?=[\s/>])/ig;
+  let start=0, tag;
+  while ((tag=open.exec(html))) {
+    parts.push(html.slice(start, tag.index));
+    const close = !tag[1] ? /--!?>/g : tag[1].toLowerCase()==='style'
+      ? /<\/style(?=[\s/>])[^>]*>/ig : /<\/script(?=[\s/>])[^>]*>/ig;
+    close.lastIndex=open.lastIndex;
+    if (!close.exec(html)) return parts.join(' ');
+    start=open.lastIndex=close.lastIndex;
+  }
+  parts.push(html.slice(start));
+  return parts.join(' ');
+}
 function labParse(html) {
-  const s = String(html || '').replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>|<!--[\s\S]*?-->/gi, ' ');
+  const s = labContent(String(html || ''));
   const L = []; let tb;
   const TRE = /<table[\s\S]*?<\/table>/gi;
   while ((tb = TRE.exec(s))) {

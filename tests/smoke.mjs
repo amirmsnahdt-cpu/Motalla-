@@ -3,6 +3,7 @@
    اجرا: node tests/smoke.mjs        (نیاز: پکیج playwright و مرورگر chromium)
    SMOKE_DARK=1 و SMOKE_WIDTH=700 حالت تیره و عرض دیگر را می‌آزمایند.
    با --styles out.json سبک محاسبه‌شده همه عناصر هر صفحه را هم ذخیره می‌کند (برای مقایسه CSS قبل/بعد). */
+import { checkCache } from './cache-check.mjs';
 import { spawn } from 'node:child_process';
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
@@ -24,6 +25,7 @@ try {
   for (let i = 0; ; i++) { try { if ((await fetch(BASE + '/api/status')).ok) break; } catch (e) { } if (i > 50) throw new Error('server did not start'); await new Promise(r => setTimeout(r, 200)); }
   const s = await (await fetch(BASE + '/api/setup', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username: 'tester', name: 'آزمایش', password: 'secret123' }) })).json();
   browser = await chromium.launch();
+  if (!STYLES) await checkCache(browser,BASE);
   const page = await browser.newPage({ viewport: { width: +(process.env.SMOKE_WIDTH || 390), height: 844 }, colorScheme: process.env.SMOKE_DARK ? 'dark' : 'light', locale: 'fa-IR', timezoneId: 'Asia/Tehran' });
   // تست به اینترنت دست نمی‌زند (قیمت tgju، کتابخانه‌های cdn): هر درخواست بیرون از سرور آزمایشی قطع می‌شود تا نتیجه در CI و محلی یکی باشد
   await page.route(u => !String(u).startsWith(BASE), r => r.abort());
@@ -519,14 +521,14 @@ try {
   });
   // v134.9 خواسته صاحب اپ، سند ثبت‌شده یا حذف‌شده با پیش‌نویس باز گوشی دوباره ثبت نشود.
   if(!STYLES)await page.evaluate(()=>{
-    const saved=sv,prior=custs,local=ls.get('m_svd',null),parked=svtL();
+    const saved=sv,prior=custs,local=draftLS.get('m_svd',null),parked=svtL();
     const c={id:91101,name:'حساب آزمایشی',grp:'مشتری',txs:[]};
     try{
       custs=[c];memoClear();sv=svBlank(c.id);sv.rate=25000000;sv.mz=mzOf(sv.rate);svFix();
       sv.xr.push(xrNew('sell','gold',{pul:true,w:15,ay:750,cat:'پولی',amT:375000000}));
       sv.pickPlan={cu:c.id,day:isoAdd(todayISO(),4),weight:15,prior:undefined};
       svKeep();
-      const draft=ls.get('m_svd',null),t=svDraftTx().t;
+      const draft=draftLS.get('m_svd',null),t=svDraftTx().t;
       Object.assign(t,{type:'inv',draft:false,id:91102,draftKey:draft.tk,at:ns()});
       delete t.delivery;
       c.txs.push(t);memoClear();
@@ -535,25 +537,25 @@ try {
       const other={...draft,cuId:91103};
       svtSet([draft,sameAmount,other]);
       svReconcile();
-      if(sv||ls.get('m_svd',null)||svtCount()!==2||svtL()[0].tk!==sameAmount.tk||svtL()[1].cuId!==other.cuId)throw Error('wrong open draft after posting');
+      if(sv||draftLS.get('m_svd',null)||svtCount()!==2||svtL()[0].tk!==sameAmount.tk||svtL()[1].cuId!==other.cuId)throw Error('wrong open draft after posting');
       if(!svDraftLinked(draft,t)||svDraftLinked(sameAmount,t)||svDraftLinked({...draft,edit:{tx:t.id}},t))throw Error('draft identity');
       delete t.draftKey;t.del=true;memoClear();
       const edit={...draft,tk:svtKey(),edit:{tx:t.id}};
-      svtSet([edit,sameAmount]);ls.set('m_svd',draft);
+      svtSet([edit,sameAmount]);draftLS.set('m_svd',draft);
       svReconcile();
       if(svDraft(c)||svtCount()!==1||svtL()[0].tk!==sameAmount.tk||cuBal(c).G||c.txs.length!==1)throw Error('old deleted invoice reappeared');
       const noStamp=structuredClone(draft);delete noStamp.xr[0].pat;
       if(svDraftLinked(noStamp,t))throw Error('amount match erased an unrelated draft');
-      sv=sameAmount;ls.set('m_svd',sv);KV.hold.m_svd=JSON.stringify(sv);
+      sv=sameAmount;draftLS.set('m_svd',sv);KV.hold.m_svd=JSON.stringify(sv);
       svDiscardLocal(sv);
-      if(sv||ls.get('m_svd',null)||svtCount()||KV.hold.m_svd)throw Error('pending write restored discarded draft');
+      if(sv||draftLS.get('m_svd',null)||svtCount()||KV.hold.m_svd)throw Error('pending write restored discarded draft');
       const box=document.createElement('div');
       sv=sameAmount;box.innerHTML=pickupTools({draft:sv,has:true,linked:t.id,dismissed:true});
       for(const action of ['pickupRemove','pickupDismiss','ckDiscard']){
         if(!box.querySelector('[data-act="'+action+'"] svg'))throw Error('missing date action icon '+action)
       }
     }finally{
-      sv=saved;custs=prior;ls.set('m_svd',local);svtSet(parked);memoClear()
+      sv=saved;custs=prior;draftLS.set('m_svd',local);svtSet(parked);memoClear()
     }
   });
   // v134.8 خواسته صاحب اپ، جستجوی شبا در همهٔ بخش‌ها و حفظ وزن واقعی خرید و مبلغ دستی
@@ -1386,7 +1388,7 @@ try {
           wdShow();WD=null;svGoDoc();
           if(cur!=='inv'||sv)throw Error('فاکتور پس از واریز');
           const draft=svBlank('other');draft.pays=[{m:'cash',amount:12345}];
-          ls.set('m_svd',draft);return JSON.stringify([c.txs,entries,draft])
+          draftLS.set('m_svd',draft);return JSON.stringify([c.txs,entries,draft])
         },route);
         const settled=()=>page.waitForFunction(()=>cuPopTo===null,null,{timeout:3000});
         await settled();
@@ -1397,8 +1399,8 @@ try {
           await page.evaluate(({n,snapshot,route})=>{
             const c=custs.find(x=>x.id===901176);
             if(cur!==n||history.state?.n!==n||sv||n==='custs'&&!$('cuq'))throw Error('برگشت '+route+' از حساب به '+n+' رفت به '+cur);
-            if(JSON.stringify([c.txs,entries,ls.get('m_svd',null)])!==snapshot)throw Error('تغییر سند یا پیش‌نویس هنگام برگشت');
-            if(n==='home'){custs.splice(custs.indexOf(c),1);ls.set('m_svd',null);memoClear()}
+            if(JSON.stringify([c.txs,entries,draftLS.get('m_svd',null)])!==snapshot)throw Error('تغییر سند یا پیش‌نویس هنگام برگشت');
+            if(n==='home'){custs.splice(custs.indexOf(c),1);draftLS.set('m_svd',null);memoClear()}
           },{n,snapshot,route})
         }
       }
@@ -1895,7 +1897,7 @@ try {
       write('لوکس');check(selected('زردیس'),'حفظ تیک قبلی حین جستجو');
       await pick('لوکس');check(o.ds==='زردیس و لوکس'&&selected('لوکس'),'انتخاب دوم');
       await pick('زردیس');check(o.ds==='لوکس'&&!selected('زردیس'),'برداشتن فقط یک تیک');
-      check((ls.get('m_svd').qa.x||ls.get('m_svd').qa).ds==='لوکس','حفظ انتخاب در پیش‌نویس');
+      check((draftLS.get('m_svd').qa.x||draftLS.get('m_svd').qa).ds==='لوکس','حفظ انتخاب در پیش‌نویس');
       ACT.qaCancel()
     }
   });

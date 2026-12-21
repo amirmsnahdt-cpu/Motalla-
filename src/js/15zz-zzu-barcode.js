@@ -127,7 +127,7 @@ ACT.bcPvAdd=()=>{if(!BQ)return;if(!can('debt')){toast('دسترسی سند بر�
     try{svRe()}catch(_){render()}toast(toFa(L.length)+' قطعه به سند اضافه شد'+(svCu()?'':'؛ مشتری را انتخاب کنید'))};
   BQ=null;closeSheet();
   if(cur==='sell'&&sv){setTimeout(put,40);return}
-  const old=ls.get('m_svd',null);if(old&&typeof svtKeepOld==='function')svtKeepOld(old);ACT.svNew({fresh:1});setTimeout(put,180)};
+  const old=draftLS.get('m_svd',null);if(old&&typeof svtKeepOld==='function')svtKeepOld(old);ACT.svNew({fresh:1});setTimeout(put,180)};
 /* ---------- دوربین ---------- */
 const bcInApp=()=>typeof AndroidBridge!=='undefined';
 let BCC=null;

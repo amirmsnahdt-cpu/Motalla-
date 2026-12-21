@@ -39,7 +39,7 @@ function undoEv(id){const x=audit.find(a=>a.id==id);if(!x||x.undone)return;
   else if(x.type==='merge'){if(!mgUndo(x))return;x.undone=true;logA('undo',x.mg&&x.mg.abs!=null?'جدا کردن واریزی‌های یکی‌شده':'لغو خرید اضافه‌شده به واریزی',x.detail);toast('برگشت به قبل از یکی کردن')}
   else if(x.type==='del'||x.type==='clear'){const b=restoreIds(x.ids||[]);if(!b.length){toast('در سطل بازیابی پیدا نشد',true);return}x.undone=true;logA('restore','بازگردانی',fmt(b.length)+' واریزی | '+b.map(z=>z.name).slice(0,3).join('، '),{ids:b.map(z=>z.id)});toast(fmt(b.length)+' واریزی بازگردانده شد')}
   saveAud();render()}
-function reopen(id){const x=audit.find(a=>a.id==id);if(!x||!x.snap)return;const s=x.snap;dateVal=s.date;ls.set('m_date',s.date);
+function reopen(id){const x=audit.find(a=>a.id==id);if(!x||!x.snap)return;const s=x.snap;dateVal=s.date;
   alloc={res:s.res,left:s.left||[],excl:(s.excl||[]).map(r=>({...r,issues:r.issues||[]})),D:dates(s.date),fromHist:x.ts};go('split3')}
 /* ============ خروجی‌ها ============ */
 const rdate=(r,D)=>r&&r.entryDate?dates(r.entryDate):D;
@@ -190,15 +190,33 @@ async function dayReport(iso,G0,FS0,T0,R0,refs,pv){
 /* چاپ داخل همین صفحه (بدون دانلود) */
 /* v61.33: آیفون/آیپد — چاپ داخل صفحه برنامه (پشت پنجره پیش‌نمایش) در Safari گاهی هیچ کاری نمی‌کند یا برگه سفید می‌دهد؛
    برگه در یک صفحه جدا باز می‌شود و همان‌جا پنجره چاپ می‌آید (از آن‌جا «Save to Files» یا اشتراک PDF). دکمه چاپ هم بالای آن صفحه هست. */
+// v137.1 خواسته صاحب اپ، ساخت سند چاپ بدون قرار دادن آدرس صفحه در رشتهٔ HTML
+function printDocument(html){
+  const doc=new DOMParser().parseFromString(html,'text/html');
+  doc.querySelectorAll('script,iframe,object,embed,base,meta[http-equiv],link,button.pb').forEach(el=>el.remove());
+  for(const el of doc.querySelectorAll('*')){
+    for(const a of [...el.attributes]){
+      if(/^on|^(?:srcdoc|formaction|action|href|xlink:href)$/i.test(a.name))el.removeAttribute(a.name)
+    }
+  }
+  return doc
+}
 function printWin(html){let w=null;try{w=window.open('','_blank')}catch(e){}if(!w)return false;
-  const base=location.href.replace(/[^/]*$/,''),bar='<div class="pb0" style="position:sticky;top:0;z-index:9;display:flex;gap:8px;justify-content:center;padding:10px;background:#f4f5f8;border-bottom:1px solid #e3e6ec;font-family:Vazirmatn,Tahoma,sans-serif"><button id="iosPrint" disabled style="font:inherit;font-weight:800;font-size:15px;padding:10px 22px;border:0;border-radius:12px;background:#2152d9;color:#fff">آماده‌سازی…</button><button onclick="window.close()" style="font:inherit;font-size:15px;padding:10px 16px;border:0;border-radius:12px;background:#e6ebf5;color:#2152d9">بستن</button></div><style>@media print{.pb0{display:none!important}}</style>';
+  const bar='<div class="pb0" style="position:sticky;top:0;z-index:9;display:flex;gap:8px;justify-content:center;padding:10px;background:#f4f5f8;border-bottom:1px solid #e3e6ec;font-family:Vazirmatn,Tahoma,sans-serif"><button id="iosPrint" disabled style="font:inherit;font-weight:800;font-size:15px;padding:10px 22px;border:0;border-radius:12px;background:#2152d9;color:#fff">آماده‌سازی…</button><button id="iosClose" style="font:inherit;font-size:15px;padding:10px 16px;border:0;border-radius:12px;background:#e6ebf5;color:#2152d9">بستن</button></div><style>@media print{.pb0{display:none!important}}</style>';
   /* v61.71 (خواسته صاحب اپ): پنجره چاپ آیفون — برگه روی صفحه گوشی کامل و کوچک‌شده دیده می‌شود (فقط روی صفحه؛ چاپ اندازه واقعی)،
      و چاپ خودکار بعد از بار شدن فونت‌ها و عکس‌ها (نه با تأخیر ثابت) تا PDF ناقص یا با فونت پیش‌فرض نشود */
   const pw=/@page\{size:A5;/.test(html)?'132mm':/@page\{size:A4;/.test(html)?'190mm':'194mm';
   /* v78.8 امنیت (CSP): اسکریپت‌های درون صفحه چاپ برداشته شد؛ همان کارها (کوچک‌نمایی برگه روی صفحه و چاپ خودکار بعد از بار شدن فونت‌ها)
      از خود برنامه روی پنجره چاپ انجام می‌شود */
-  const h=html.replace(/<head>/i,'<head><base href="'+base+'">').replace(/<body([^>]*)>/i,'<body$1>'+bar)+'<style id="pvz"></style>';
-  try{w.document.open();w.document.write(h);w.document.close()}catch(e){try{w.close()}catch(_){}return false}
+  try{
+    const doc=printDocument(html),base=doc.createElement('base'),style=doc.createElement('style');
+    base.href=new URL('.',location.href).href;
+    style.id='pvz';doc.head.prepend(base);doc.head.append(style);
+    doc.body.insertAdjacentHTML('afterbegin',bar);
+    const d=w.document;
+    d.replaceChild(d.importNode(doc.documentElement,true),d.documentElement);
+    d.getElementById('iosClose').addEventListener('click',()=>w.close())
+  }catch(e){try{w.close()}catch(_){}return false}
   const z=()=>{try{const d=w.document,g=d.querySelector('.pg'),W=g?g.scrollWidth:794,k=Math.min(1,(w.innerWidth-16)/(W+8)),st=d.getElementById('pvz');if(st)st.textContent='@media screen{body{margin:0!important;padding:0 8px 24px!important;overflow-x:hidden}.pg,section.pg{width:'+pw+'!important;max-width:none!important;zoom:'+k+';margin:10px auto 0!important}}'}catch(e){}};
   z();try{w.addEventListener('resize',z)}catch(e){}
   let started=false;
@@ -293,4 +311,4 @@ function askConfirm(msg,yes,cb){confirmCb=cb;const m=msg&&typeof msg==='object'&
 function delEntry(id){const x=entries.find(y=>y.id==id);if(!x)return;/* v106.2: واریزی سندی که روز دیگری هم دارد → مبلغش به همان روز می‌رود */if(typeof wdMergeDel==='function'&&wdMergeDel(x))return;trashIds([x.id],'حذف دستی');logA('del','حذف واریزی',x.name+' | '+fmt(x.amount)+' تومان | '+dates(x.entryDate).fa,{ids:[x.id],before:pick(x)});
   const evId=audit[0].id;render();toast('«'+x.name+'» به سطل بازیابی رفت','', 'بازگردانی',()=>undoEv(evId))}
 {const _u=updDp;updDp=function(){_u();if(dpMode==='new'&&$('dprev')){const n=entries.filter(e=>e.entryDate===tmpISO).length;$('dprev').insertAdjacentHTML('beforeend',`<div class="dpn">${n?'این تاریخ '+fmt(n)+' واریزی دارد؛ ادامه همان لیست':'لیست خالی؛ از ردیف ۱ شروع می‌شود'}</div>`)}}}
-function startList(iso){dateVal=iso;ls.set('m_date',iso);alloc=null;editId=null;go('entry');const n=dayEntries().length;toast(n?'ادامه لیست '+dates(iso).fa+' ('+fmt(n)+' واریزی)':'لیست '+dates(iso).fa+' شروع شد')}
+function startList(iso){dateVal=iso;alloc=null;editId=null;go('entry');const n=dayEntries().length;toast(n?'ادامه لیست '+dates(iso).fa+' ('+fmt(n)+' واریزی)':'لیست '+dates(iso).fa+' شروع شد')}

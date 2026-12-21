@@ -67,6 +67,8 @@ const fmt=n=>toFa(Number(n||0).toLocaleString('en-US'));
    CSS: font-size:min(بیشینه, calc(var(--fw)*1cqi)) داخل عنصری با container-type:inline-size */
 const fitW=s=>{const t=String(s==null?'':s).replace(/<[^>]*>/g,'');let u=0;for(const ch of t)u+=/[0-9۰-۹]/.test(ch)?1:/[,٬.٫:\s]/.test(ch)?.4:.8;return Math.round(100/(Math.max(5,u)*.7)*10)/10},fitS=s=>` style="--fw:${fitW(s)}"`;
 const num=s=>parseInt(toEn(s).replace(/\D/g,''),10)||0;
+// v137.1 پسوند مستقل شناسهٔ هر عکس و زبانه، با الفبای سازگار با شناسه‌های قبلی
+const localKeySuffix=()=>Array.from(crypto.getRandomValues(new Uint8Array(8)),n=>n.toString(16).padStart(2,'0')).join('');
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const clean=s=>s.replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\uFE0F\u200e\u200f]/gu,'').replace(/\s+/g,' ').trim();
 const $=id=>document.getElementById(id);
@@ -160,40 +162,153 @@ const DVN={};
 /* v122.7: شمارش عددها (count-up) روی دستگاه کند هر قاب کل فهرست را دوباره می‌چید (تبلت/گوشی ضعیف: قاب‌های ۱۰۰ms و پرش). اگر دو قاب شمارش کند بود (>48ms، قاب اول و دوم حساب نمی‌شود)، این دستگاه کند است و از آن به بعد عددها یک‌باره سر جایشان می‌نشینند */
 let CUPS=0;try{const t=+(LS&&LS.getItem('m_cup'))||0;if(t&&Date.now()-t<12096e5){CUPS=2;document.documentElement.classList.add('lowfx')}}catch(e){}/* یادِ «دستگاه کند» دو هفته روی همین گوشی می‌ماند */
 const cupOff=()=>CUPS>=2;function cupEnd(o,n){if(CUPS>=2)return true;const d=o.l?n-o.l:0;o.l=n;o.k=(o.k||0)+1;if(o.k>2&&d>48&&++CUPS>=2){document.documentElement.classList.add('lowfx');try{LS&&LS.setItem('m_cup',String(Date.now()))}catch(e){}}return CUPS>=2}
-const ls={get(k,d){try{const v=(k==='m_svd'||k==='m_svp')&&KV.hold[k]||LS.getItem(k);return v?JSON.parse(v):d}catch(e){storeOK=false;return d}},set(k,v){/* پیش‌نویس سند (با هر حرف ذخیره می‌شود) و نرخ لحظه‌ای طلا داده‌ای را که حافظه‌ها از آن ساخته شده‌اند عوض نمی‌کنند */if(k!=='m_svd'&&k!=='m_gl'&&k!=='m_svp')memoClear();DVN[k]=(DVN[k]||0)+1;let j;try{j=JSON.stringify(v)}catch(e){return}stoSet(k,j)}};
-/* v104.0 (خواسته صاحب اپ: «آیفون به‌روز نمی‌شود؛ در اندروید تأیید خورده ولی آیفون نه، با اینکه اینترنت داریم»):
-   همه داده‌های همگام در localStorage بود. سقف آن در آیفون (Safari/WebKit) خیلی کمتر از اندروید است؛ وقتی پر می‌شد نوشتن بی‌صدا شکست می‌خورد،
-   ولی «تا کجا همگام شده» (m_since) نوشته می‌شد — پس بعد از بسته و باز شدن برنامه، داده کهنه بود و گوشی خیال می‌کرد به‌روز است و دیگر نمی‌گرفت.
-   حالا: (۱) مجموعه‌های بزرگ (BIGK) اگر در localStorage جا نشوند به IndexedDB می‌روند (KVF = فهرست کلیدهایی که آن‌جا هستند؛ بعد از نوشتن موفق،
-   کلید از localStorage پاک می‌شود)؛ (۲) تا نوشتن IndexedDB تمام نشده، m_since و m_pend نوشته نمی‌شوند (KV.hold) تا هیچ‌وقت جلوتر از داده نباشند؛
-   (۳) اگر جایی برای نوشتن نبود، m_since = 0 تا بار بعد همه داده دوباره گرفته شود. پیش‌نمایش githack به IndexedDB دست نمی‌زند (دامنه مشترک) */
-const BIGK=new Set(['m_entries','m_sources','m_batches','m_creds','m_custs','m_trash','m_audit','m_drafts','m_vv']);
-let KVF=(()=>{try{const a=JSON.parse((LS&&LS.getItem('m_kvf'))||'[]');return Array.isArray(a)?a:[]}catch(e){return []}})();
-const KV={q:Promise.resolve(),n:0,hold:{},fail:0,db:null,bad:new Set()};/* bad = کلیدهایی که الان نوشته نشده‌اند؛ هشدار «ذخیره ممکن نیست» فقط تا وقتی یکی مانده */
+// v137.1 خواسته صاحب اپ، اطلاعات بانکی، سند و صف ارسال هرگز در تنظیمات متنی گوشی نوشته نشوند.
+const BOOK_KEYS=new Set(['m_entries','m_sources','m_batches','m_creds','m_custs','m_trash','m_audit','m_drafts','m_vv','m_pend','m_svd','m_svp','m_held']);
+const DRAFT_KEYS=new Set(['m_svd','m_svp','m_held']);
+const KV={q:Promise.resolve(),n:0,hold:{},db:null,bad:new Set(),drafts:new Map(),pending:new Map(),key:null};
+let KVF=[];
 const stoMark=(k,ok)=>{if(ok)KV.bad.delete(k);else KV.bad.add(k);storeOK=!KV.bad.size};
-const kvOk=()=>!PVW&&typeof indexedDB!=='undefined';
+const kvOk=()=>!PVW&&typeof indexedDB!=='undefined'&&!!globalThis.crypto?.subtle;
+const ls={
+  get(k,d){
+    try{
+      const v=LS.getItem(k);
+      return v?JSON.parse(v):d
+    }catch(e){storeOK=false;return d}
+  },
+  set(k,v){
+    if(BOOK_KEYS.has(k))return ls.ledger(k,v);
+    if(k!=='m_gl')memoClear();
+    DVN[k]=(DVN[k]||0)+1;
+    rawSet(k,v)
+  }
+};
 function kvDb(){return KV.db||(KV.db=new Promise((res,rej)=>{try{const r=indexedDB.open('motalla_kv',1);r.onupgradeneeded=()=>{try{r.result.createObjectStore('kv')}catch(e){}};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}}).catch(e=>{KV.db=null;throw e}))}
-function kvDrain(){const H=KV.hold;KV.hold={};if(KV.fail){KV.fail=0;delete H.m_since;try{LS.setItem('m_since','0')}catch(e){}}for(const k in H)stoSet(k,H[k])}
-function kvPut(k,s){KV.n++;KV.q=KV.q.then(()=>kvDb()).then(db=>new Promise((res,rej)=>{const t=db.transaction('kv','readwrite');t.objectStore('kv').put(s,k);t.oncomplete=res;t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)}))
-  .then(()=>{try{LS.removeItem(k)}catch(e){}if(!KVF.includes(k))KVF.push(k);let f;try{f=LS.getItem('m_kvf')}catch(e){}const j=JSON.stringify(KVF);if(f!==j){try{LS.setItem('m_kvf',j)}catch(e){KV.fail=1}}})/* اول نسخه کهنه localStorage پاک می‌شود تا جا برای نشانی m_kvf باشد */
-  .catch(()=>{KV.fail=1;stoMark(k,0)}).finally(()=>{KV.n--;if(!KV.n)kvDrain()})}
-/* v118.1 (روانی): نوشتن یک مجموعه بزرگ در localStorage روی اصلی‌ترین رشته انجام می‌شود (۴٫۶ مگ حساب‌ها ≈ ۲۰۰–۳۰۰ میلی‌ثانیه در گوشی کند، در هر ذخیره).
-   مجموعه‌ای بزرگ‌تر از KVBIG از همان اول به IndexedDB می‌رود — همان مسیر آزموده v104 (صف KV، نگه داشتن m_since/m_pend تا پایان نوشتن، kvLoad پیش از اولین نمایش) */
-const KVBIG=500000;
+// کلید غیرقابل‌استخراج مرورگر. دو زبانه حق بازنویسی کلید همدیگر را ندارند.
+const KV_KEY='motalla:book-key:1';
+function kvRead(db,k){
+  return new Promise((ok,fail)=>{
+    const r=db.transaction('kv').objectStore('kv').get(k);
+    r.onsuccess=()=>ok(r.result);r.onerror=()=>fail(r.error)
+  })
+}
+async function kvKey(db,create){
+  if(KV.key)return KV.key;
+  const old=await kvRead(db,KV_KEY);
+  if(old)return KV.key=old;
+  if(!create)throw Error('کلید داده‌های محلی پیدا نشد');
+  const key=await crypto.subtle.generateKey({name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+  try{
+    await new Promise((ok,fail)=>{
+      const tx=db.transaction('kv','readwrite');
+      tx.oncomplete=ok;tx.onabort=()=>fail(tx.error);
+      tx.objectStore('kv').add(key,KV_KEY)
+    });
+    return KV.key=key
+  }catch(e){
+    const other=await kvRead(db,KV_KEY);
+    if(!other)throw e;
+    return KV.key=other
+  }
+}
+function kvParams(k,iv){return {name:'AES-GCM',iv,additionalData:new TextEncoder().encode('motalla:1:'+k)}}
+async function kvCommit(rows){
+  const db=await kvDb(),key=await kvKey(db,true),sealed=[];
+  for(const [k,s] of rows){
+    const iv=crypto.getRandomValues(new Uint8Array(12));
+    const data=await crypto.subtle.encrypt(kvParams(k,iv),key,new TextEncoder().encode(s));
+    sealed.push([k,{v:1,iv,data}])
+  }
+  // رکوردها و صف ارسال همان نوبت با هم ثبت می‌شوند. نسخهٔ قبلی تا پایان تراکنش محفوظ است.
+  await new Promise((ok,fail)=>{
+    const t=db.transaction('kv','readwrite'),st=t.objectStore('kv');
+    t.oncomplete=ok;t.onabort=()=>fail(t.error);
+    try{for(const [k,v] of sealed)st.put(v,k)}catch(e){t.abort();fail(e)}
+  });
+  for(const [k] of rows){
+    if(!KVF.includes(k))KVF.push(k);
+    try{LS.removeItem(k);stoMark(k,true)}catch(e){stoMark(k,false)}
+  }
+}
+// v137.1 خواسته صاحب اپ، خواندن هم‌زمان پیش‌نویس از حافظهٔ خودش و مستقل از دفتر و تنظیمات
+// v137.1 فقط داده‌های فرم در حافظهٔ پیش‌نویس بمانند. ویرایش یک زبانه نباید نسخهٔ ذخیره‌شده را تغییر دهد.
+function draftCopy(v){
+  if(v===null||typeof v!=='object')return v;
+  if(Array.isArray(v))return v.map(draftCopy);
+  if(v instanceof Date)return v.toJSON();
+  return Object.fromEntries(Object.entries(v).filter(([,n])=>n!==undefined&&typeof n!=='function').map(([k,n])=>[k,draftCopy(n)]))
+}
+const draftLS={
+  get(k,d){
+    if(!DRAFT_KEYS.has(k))throw Error('پیش‌نویس نامعتبر است');
+    return KV.drafts.has(k)?draftCopy(KV.drafts.get(k)):d
+  },
+  set(k,v){
+    if(!DRAFT_KEYS.has(k))throw Error('پیش‌نویس نامعتبر است');
+    const s=JSON.stringify(v);
+    delete KV.hold[k];
+    DVN[k]=(DVN[k]||0)+1;
+    KV.drafts.set(k,draftCopy(v));
+    return kvPut(k,s)
+  }
+};
+function kvPut(k,s){
+  if(!BOOK_KEYS.has(k)||typeof s!=='string')throw Error('کلید ذخیره نامعتبر است');
+  if(!kvOk()){stoMark(k,false);return false}
+  const queued=KV.pending.size;
+  KV.pending.set(k,s);
+  if(queued)return true;
+  KV.n++;
+  KV.q=KV.q.then(async()=>{
+    const rows=KV.pending;KV.pending=new Map();
+    try{await kvCommit(rows)}
+    catch(e){
+      for(const key of rows.keys())stoMark(key,false);
+      delete KV.hold.m_since;
+      try{LS.setItem('m_since','0')}catch(_){}
+      try{toast('ذخیره روی گوشی ناموفق بود. پیش از خروج، همگام‌سازی را بررسی کنید.',true)}catch(_){}
+    }finally{
+      KV.n--;
+      if(!KV.n&&KV.hold.m_since!=null){const v=KV.hold.m_since;delete KV.hold.m_since;stoSet('m_since',v)}
+    }
+  });
+  return true
+}
 function stoSet(k,s){
-  // v134.9 خواسته صاحب اپ، نوشتن معوق قبلی نباید پیش‌نویس حذف‌شده را برگرداند.
-  if(k==='m_svd'||k==='m_svp')delete KV.hold[k];
-  if(BIGK.has(k)){if((KVF.includes(k)||s.length>KVBIG)&&kvOk()){if(!KVF.includes(k))KVF.push(k);kvPut(k,s);stoMark(k,1);return true}
-    try{LS.setItem(k,s);stoMark(k,1);return true}catch(e){if(kvOk()){if(!KVF.includes(k))KVF.push(k);kvPut(k,s);stoMark(k,1);return true}stoMark(k,0);try{LS.setItem('m_since','0')}catch(_){}return false}}
-  if((k==='m_since'||k==='m_pend')&&KV.n){KV.hold[k]=s;return true}
-  try{LS.setItem(k,s);stoMark(k,1);return true}catch(e){/* جا نیست: بزرگ‌ترین مجموعه‌ای که هنوز در localStorage است به IndexedDB می‌رود و همین کلید بعد از آن نوشته می‌شود */
-    if(kvOk()&&!BIGK.has(k)){let bk='',bn=0;try{for(const x of BIGK){if(KVF.includes(x))continue;const v=LS.getItem(x);if(v&&v.length>bn){bn=v.length;bk=x}}}catch(_){}
-      if(bk){const v=LS.getItem(bk);KVF.push(bk);KV.hold[k]=s;kvPut(bk,v);return true}}
-    stoMark(k,0);return false}}
-/* شروع برنامه: کلیدهایی که در IndexedDB هستند پیش از اولین نمایش خوانده می‌شوند (16-boot). شکست = همه داده از سرور (since 0) */
-async function kvLoad(){if(!KVF.length||!kvOk())return {};const db=await kvDb(),o={};
-  for(const k of KVF){const v=await new Promise(res=>{try{const r=db.transaction('kv').objectStore('kv').get(k);r.onsuccess=()=>res(r.result==null?null:r.result);r.onerror=()=>res(null)}catch(e){res(null)}});
-    if(v!=null){try{o[k]=JSON.parse(v)}catch(e){}}}return o}
+  if(BOOK_KEYS.has(k))throw Error('اطلاعات دفتر باید در حافظهٔ رمزدار ثبت شود');
+  if(k==='m_since'){
+    if(KV.n){KV.hold.m_since=s;return true}
+    if([...KV.bad].some(x=>BOOK_KEYS.has(x)))s='0'
+  }
+  try{LS.setItem(k,s);stoMark(k,true);return true}catch(e){stoMark(k,false);return false}
+}
+async function kvLoad(){
+  const db=await kvDb(),out={},migrate=new Map();
+  const records=await Promise.all([...BOOK_KEYS].map(async k=>[k,await kvRead(db,k)]));
+  const index=ls.get('m_kvf',[]);
+  for(const [k,record] of records){
+    const local=LS.getItem(k);
+    let s;
+    if(record!=null&&typeof record!=='string'){
+      if(record.v!==1)throw Error('نسخهٔ ناشناختهٔ دادهٔ محلی');
+      const buf=await crypto.subtle.decrypt(kvParams(k,record.iv),await kvKey(db,false),record.data);
+      s=new TextDecoder().decode(buf)
+    }else{
+      s=(Array.isArray(index)&&index.includes(k)?record:null)??local??record;
+      if(s==null)continue;
+      migrate.set(k,s)
+    }
+    out[k]=JSON.parse(s);KVF.push(k);
+    if(DRAFT_KEYS.has(k))KV.drafts.set(k,draftCopy(out[k]))
+  }
+  if(migrate.size)await kvCommit(migrate);
+  // اگر پس از تراکنش موفق قبلی برنامه بسته شد، نسخهٔ متنی باقی‌مانده را پاک کن.
+  for(const k of KVF)if(LS.getItem(k)!==null)LS.removeItem(k);
+  LS.removeItem('m_kvf');
+  return out
+}
+function rawSet(k,v){const s=JSON.stringify(v);if(s!==undefined)stoSet(k,s)}
+const bookSet=(k,v)=>kvPut(k,JSON.stringify(v));
 const isoAdd=(iso,n)=>{const d=new Date(iso+'T12:00:00');d.setDate(d.getDate()+n);return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())};
 const todayISO=()=>{const d=new Date();return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())};
 const JM=['فروردین','اردیبهشت','خرداد','تیر','مرداد','شهریور','مهر','آبان','آذر','دی','بهمن','اسفند'];
@@ -232,22 +347,30 @@ let audit=ls.get('m_audit',[]),user=ls.get('m_user',''),nid=Date.now()*1000+Math
    (یا آفلاین) مانده بود شناسه‌های «قدیمی» می‌ساخت و ردیف‌هایش جای اشتباه می‌نشستند. شمارنده همیشه با ساعت جلو می‌رود (یکتا و صعودی می‌ماند) */
 const nidSync=()=>{const t=Date.now()*1000+Math.floor(Math.random()*1000);if(t>nid)nid=t};setInterval(nidSync,1000);document.addEventListener('visibilitychange',nidSync);
 let listMode='all',listQ='',listSort=ls.get('m_sort','seq'),listFilter='all',openGroups=new Set(),lastList=[],histTab='ev',histFilter='all';
-const saveE=()=>ls.set('m_entries',entries),saveS=()=>ls.set('m_sources',sources),saveAud=()=>ls.set('m_audit',audit),saveT=()=>ls.set('m_trash',trash);
+const saveE=()=>ls.ledger('m_entries',entries),saveS=()=>ls.ledger('m_sources',sources),saveAud=()=>ls.ledger('m_audit',audit),saveT=()=>ls.ledger('m_trash',trash);
 /* پاکسازی خودکار سطل بازیابی بعد از ۶۰ روز */
 (()=>{const lim=Date.now()-60*864e5,n=trash.length;trash=trash.filter(x=>!x.deletedAt||new Date(x.deletedAt).getTime()>lim);if(trash.length!==n)saveT()})();
 const who=()=>user||'کاربر نامشخص';
 const pick=e=>({id:e.id,name:e.name,code:e.code,amount:e.amount,iban:e.iban,card:e.card||'',bank:e.bank||'',entryDate:e.entryDate,payDate:e.payDate||''});
 function logA(type,summary,detail,extra){const A=window.__audx,id=nid++;/* v117.4: ردیف کار کاربر تا پایان همان کار (15zl audEnd) نگه داشته می‌شود تا «قبلی ← جدید» با خودش برود */if(A){A.logged=1;(A.rows||(A.rows=[])).push(id);(window.__audh||(window.__audh=new Map())).set(String(id),Date.now()+9000)}audit.unshift({id,type,user:who(),ts:new Date().toISOString(),summary,detail:detail||'',...(extra||{})});audit=audit.slice(0,400);saveAud()}
-function trashIds(ids,reason){const S=new Set(ids.map(String)),now=new Date().toISOString(),moved=[];entries=entries.filter(e=>{if(S.has(String(e.id))){moved.push({...e,deletedAt:now,deletedBy:who(),reason});return false}return true});trash=moved.concat(trash).slice(0,500);saveE();saveT();alloc=null;if(moved.length)depDocTrash(moved);return moved}
+function trashIds(ids,reason){const S=new Set(ids.map(String));
+  if(!isAdmin()&&CU().some(c=>(c.txs||[]).some(t=>t.auto&&S.has(String(t.entId))&&buyLocked(t)))){toast(purchaseMsg,true);return []}
+  const now=new Date().toISOString(),moved=[];entries=entries.filter(e=>{if(S.has(String(e.id))){moved.push({...e,deletedAt:now,deletedBy:who(),reason});return false}return true});trash=moved.concat(trash).slice(0,500);saveE();saveT();alloc=null;if(moved.length)depDocTrash(moved);return moved}
 function restoreIds(ids){const S=new Set(ids.map(String)),back=[];trash=trash.filter(t=>{if(S.has(String(t.id))&&!entries.some(e=>e.id===t.id)){const{deletedAt,deletedBy,reason,...e}=t;back.push(e);return false}return !S.has(String(t.id))});entries=entries.concat(back);saveE();saveT();alloc=null;if(back.length)depDocBack(back);return back}
 /* ============ اعتبارسنجی و پارس ============ */
 const dayEntries=()=>entries.filter(e=>e.entryDate===dateVal);
 /* v99.1 (لگ تایپ روی اندروید): بازبینی همه واریزی‌ها (validated0) قبلاً در هر «نوبت کار» از نو انجام می‌شد — یعنی با هر حرف در هر جستجو و با هر رسم صفحه.
    حالا نتیجه تا وقتی واریزی‌ها واقعاً عوض نشده‌اند می‌ماند: هر ذخیره (ls.set) هم memoClear می‌زند و هم شماره نسخه DVN را بالا می‌برد؛ آمدن داده از سرور خود آرایه را عوض می‌کند.
    قاعده (مثل قبل): هر کدی که واریزی‌ای را درجا عوض می‌کند و پیش از ذخیره دوباره validated() می‌خواهد، باید memoClear() بزند. */
-function validated(){if(_vc&&_vcE===entries&&_vcN===entries.length&&_vcV===(DVN.m_entries||0))return _vc;const L=validated0();_vc=L;_vcE=entries;_vcN=entries.length;_vcV=DVN.m_entries||0;return L}
+let _wdCovered=new Map(),_wdCustomers,_wdCheck;
+function validated(){
+  const stamp=[DVN.m_custs||0,DVN.m_batches||0,DVN.m_drafts||0].join('/');
+  if(_vc&&_wdCustomers===custs&&_wdCheck===stamp&&_vcE===entries&&_vcN===entries.length&&_vcV===(DVN.m_entries||0))return _vc;const L=validated0();_wdCustomers=custs;_wdCheck=stamp;_vc=L;_vcE=entries;_vcN=entries.length;_vcV=DVN.m_entries||0;return L}
 function validated0(){
-  const L=entries.map(e=>{const SC=(e.settles||[]),st=SC.reduce((s,x)=>s+(+x.amount||0),0),t=+e.amount||0;return{...e,issues:[],level:0,total:t,settles:SC,stlW:(e.settles||[]).filter(x=>x.st==='wait'),settled:st,amount:Math.max(0,t-st),full:st>0&&st>=t}}),codes={},keys={},seqs={};
+  _wdCovered=wdCoverage();
+  const L=entries.filter(e=>_wdCovered.get(String(e.id))?.left!==0).map(e=>{
+    const cover=_wdCovered.get(String(e.id));if(cover)e={...e,amount:cover.left};
+    const SC=(e.settles||[]),st=SC.reduce((s,x)=>s+(+x.amount||0),0),t=+e.amount||0;return{...e,issues:[],level:0,total:t,settles:SC,stlW:(e.settles||[]).filter(x=>x.st==='wait'),settled:st,amount:Math.max(0,t-st),full:st>0&&st>=t}}),codes={},keys={},seqs={};
   for(const r of L){const bad=t=>{r.issues.push(t);r.level=2},warn=t=>{r.issues.push(t);r.level=Math.max(r.level,1)};
     r.seq=seqs[r.entryDate]=(seqs[r.entryDate]||0)+1;
     if(!r.name)bad('نام ندارد');if(!(r.total>0))bad('مبلغ نامعتبر');if(r.settled>r.total)bad('مبلغ تسویه با مشتری از مبلغ کل بیشتر است');
@@ -291,7 +414,7 @@ function parse(text){
   return recs}
 /* ============ تاریخ سراسری (هماهنگ در همه بخش‌ها) ============ */
 function setDate(iso,quiet){if(!iso)return;const keep={};['fn','fc','fa','fi','fk','bulk'].forEach(i=>{const el=$(i);if(el)keep[i]=el.value});
-  const changed=iso!==dateVal;dateVal=iso;ls.set('m_date',iso);if(changed)alloc=null;
+  const changed=iso!==dateVal;dateVal=iso;if(changed)alloc=null;
   /* v78.8: صفحه‌های قدیمی حذف‌شده (اگر گوشی هنوز روی یکی از آن‌ها بود) → خانه */if(['split3','srcview','part','track','batch','day','debt','cred','cwiz','pwiz','list','entry'].includes(cur)||!TITLES[cur])cur=['split3','srcview','part','track','batch','day','list'].includes(cur)?'split1':'home';
   render();
   Object.keys(keep).forEach(i=>{const el=$(i);if(el&&keep[i]!=='')el.value=keep[i]});if($('fk'))$('fk').oninput();if($('fi')&&$('fi').value)ibanLive();
@@ -301,7 +424,7 @@ function setDate(iso,quiet){if(!iso)return;const keep={};['fn','fc','fa','fi','f
 /* عنوان و نحوه تسویه */
 const FEM=new Set('مریم فاطمه زهرا سمیه زینب معصومه طاهره شکوفه مهدیه نرگس فریبا افسانه مینا مبینا یگانه شیما زهره سکینه الهام مهسا سارا نازنین نگار لیلا نسرین پروین فرزانه فرشته اعظم اکرم منیژه شهلا ژاله رویا هانیه حدیثه ریحانه کوثر عاطفه سمانه صدیقه طیبه ناهید مهناز مهری پریسا پگاه آزاده آتنا آیدا ستاره سحر هما هدی نیلوفر الناز ساناز شبنم شیرین فرناز بهاره بهناز ترانه تینا سپیده صبا غزاله کبری گلناز لادن محبوبه مرضیه منصوره نجمه نفیسه وحیده یاسمن راضیه رقیه زری سهیلا سوسن فهیمه کیانا مائده ملیکه نوشین هستی خدیجه آمنه اشرف بتول ثریا جمیله حمیده حوریه خاطره دنیا ربابه رحیمه رضوان زیبا سمیرا شهناز صغری عفت فائزه فریده لیلی محدثه ملیحه منیره نادیا نرجس هاجر یاسمین پرستو گلاره آذر مژگان مهتاب ماهرخ شکیبا کیمیا تهمینه عطیه شقایق سیده بانو خانم ملیکا آوا النا رها هلیا ثمین نیوشا مهشید فرحناز شیدا مهرنوش پوران فروغ مرجان'.split(' '));
 const MAL=new Set('علی محمد حسن حسین رضا مهدی امیر احمد جواد سعید مجید حمید محمود قاسم یوسف سهیل بشیر علیرضا امیرحسین امیرعلی محمدرضا محمدحسین سینا داوود داود کریم ناصر مسعود مصطفی مرتضی ابراهیم اسماعیل عباس جعفر صادق کاظم هادی محسن بهروز بهزاد فرهاد فرزاد کامران کیوان پیمان پویا آرش بابک نیما سامان میلاد وحید حامد عرفان امید سجاد مهران رامین شهرام اکبر اصغر غلامرضا منصور نادر هوشنگ پرویز یعقوب موسی عیسی ایمان یاسر فرشید کورش حسام مهرداد بهنام روح‌الله ابوالفضل میثم مهیار آرمین آریا دانیال شهاب شایان طاها عماد فرید کمال مجتبی نوید هومن یزدان سیاوش رسول جلال جمال اسد منوچهر سید آقا حاج حاجی مصطفی مهدیار ماهان سپهر بردیا امین رحیم رحمان صمد عبدالله'.split(' '));
-function gender(n){const t=String(n||'').replace(/\u200c/g,'‌').trim().split(/\s+/);if(!t[0])return '';let f=t[0];if(f==='سیده')return 'f';if(f==='سید'||f==='حاج'||f==='حاجی')return 'm';if(FEM.has(f))return 'f';if(MAL.has(f))return 'm';const f2=f.replace(/‌/g,'');if(FEM.has(f2))return 'f';if(MAL.has(f2)||/^(محمد|علی|امیر|ابو|عبد|غلام)/.test(f2))return 'm';return ''}
+function gender(n){const t=String(n||'').trim().split(/\s+/);if(!t[0])return '';let f=t[0];if(f==='سیده')return 'f';if(f==='سید'||f==='حاج'||f==='حاجی')return 'm';if(FEM.has(f))return 'f';if(MAL.has(f))return 'm';const f2=f.replace(/‌/g,'');if(FEM.has(f2))return 'f';if(MAL.has(f2)||/^(محمد|علی|امیر|ابو|عبد|غلام)/.test(f2))return 'm';return ''}
 const honor=n=>{const g=gender(n);return g==='m'?'جناب آقای':g==='f'?'سرکار خانم':''};
 const honTag=n=>{const h=honor(n);return h?`<small class="hon">${h}</small>`:''};
 const fullName=r=>(r.name||'');
@@ -338,7 +461,7 @@ function scrBack(V){const m=navBack?SCRM[cur]:null;delete SCRM[cur];const tok=++
 function go(n,noPush){/* v78.8: نام صفحه حذف‌شده (تاریخچه مرورگر، لینک قدیمی) → جای تازه‌اش */if(!TITLES[n])n=['split3','srcview','part','track','batch','day','list'].includes(n)?'split1':['debt','cred','cwiz','pwiz'].includes(n)?'custs':n==='entry'?'buy':'home';/* v124.9: جلسه صفحه‌های تنظیمات (15ze) */if(typeof mssNav==='function')mssNav(n);navStk(n);/* v62.9: جستجوی «لیست‌های واریز» بعد از خروج از لیست‌ها پاک می‌شود؛ برگشت از صفحه‌های زیرمجموعه (جزئیات واریزی، لیست روز…) جستجو را نگه می‌دارد */if(n==='split1'&&cur!=='split1'){let p=cur,i=0;while(p&&p!=='split1'&&i++<12)p=PARENT[p];if(p!=='split1'){arcQ='';arcD='';arcN=120}}if(n==='lday'){if(cur==='banks')PARENT.lday='banks';else if(cur==='split1'||cur==='home'||cur==='find'||cur==='track')PARENT.lday='split1'}/* v62.3: لیست واریز از بانک‌ها → برگشت به بانک‌ها */if(cur==='sell'&&n!=='sell'&&typeof svAuto==='function'&&!cuCancelTemp(n)){/* v107.9: با سند باز دیگر، سند جاری هم باز می‌ماند (15zz-zzt) */if(typeof svLeave==='function')svLeave();else svAuto('leave')}const accountReturn=cuTravel(n);if(n==='custs'&&cur!=='custs'&&!['cust','inv','sell'].includes(cur)){cuDt='';cuN=60;cuLim=30;cuQ=''}srchLeave(cur,n);
   if(accountReturn?.list)cuListRestore(accountReturn.list);
   if(accountReturn?.stm!==undefined)STM.q=accountReturn.stm;
-  if(n==='find'&&cur!=='find'&&!(cur==='ent'&&PARENT.ent==='find')){fQ='';fF='all';fS='';fR=0;fD='';fP='';fT='';fN=120;findY=0}if(cur==='find'&&n==='ent'){try{findY=$('view').scrollTop}catch(e){}}if((n==='home'||n==='buy'||(n==='entry'||n==='bulk')&&!editId)&&dateVal!==todayISO()){dateVal=todayISO();ls.set('m_date',dateVal);alloc=null}if(n!==cur&&TOKEN&&['home','list','split1','track','debt','audit','day','batch'].includes(n))setTimeout(quietRefresh,30);if(!$('ov').classList.contains('hide')){aSt=null;closeSheet()}if(cur==='entry'&&n!=='entry'&&n!=='bulk')editId=null;turnDir=tabTurnDir(cur,n);scrKeep(n);cur=n;if(!noPush)cuHistoryPush(accountReturn);const kY=navBack&&SCRM[n]&&SCRM[n].y>0;render(true);if(!kY)window.scrollTo(0,0);cuReopen(accountReturn)}
+  if(n==='find'&&cur!=='find'&&!(cur==='ent'&&PARENT.ent==='find')){fQ='';fF='all';fS='';fR=0;fD='';fP='';fT='';fN=120;findY=0}if(cur==='find'&&n==='ent'){try{findY=$('view').scrollTop}catch(e){}}if((n==='home'||n==='buy'||(n==='entry'||n==='bulk')&&!editId)&&dateVal!==todayISO()){dateVal=todayISO();alloc=null}if(n!==cur&&TOKEN&&['home','list','split1','track','debt','audit','day','batch'].includes(n))setTimeout(quietRefresh,30);if(!$('ov').classList.contains('hide')){aSt=null;closeSheet()}if(cur==='entry'&&n!=='entry'&&n!=='bulk')editId=null;turnDir=tabTurnDir(cur,n);scrKeep(n);cur=n;if(!noPush)cuHistoryPush(accountReturn);const kY=navBack&&SCRM[n]&&SCRM[n].y>0;render(true);if(!kY)window.scrollTo(0,0);cuReopen(accountReturn)}
 const FULLP=new Set(['bank','bdoc','sell','inv','lday','cust','bulk','buy','ent','split1','users','backups','invset','stock','phreq','chg']),SLIDEP=new Set(['bank','bdoc','sell','inv','lday','cust','bulk','buy','ent','split1','users','backups','invset','stock','phreq','chg']);
 /* v61.38: صفحه حساب مشتری با پایین کشیدن بسته نمی‌شود؛ تازه‌سازی (لود) می‌شود و با دکمه یا کشیدن از لبه برمی‌گردد */
 const PTRP=SLIDEP,slideDown=()=>SLIDEP.has(cur)&&!PTRP.has(cur);

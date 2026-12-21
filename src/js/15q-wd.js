@@ -25,7 +25,7 @@ function wdState(e,F,BI){const ok=[],bi=BI||entBI;if(!F){try{F=famOf(e)}catch(_)
    علت: ویرایش مبلغ واریزی‌ای که با «واریز به مشتری» از یک سند معمولی ساخته شده بود (و ادغام واریزی‌ها) e.amount را عوض می‌کرد ولی depDocFix
    برای سندهای غیرخودکار زود برمی‌گشت و wd.amt قدیمی می‌ماند (مثلاً ۹۲ میلیون در برابر واریزی ۴۶ میلیونی ارسال‌شده) → wdParts فرق را یک ردیف
    «در لیست واریز · تخصیص نخورده» می‌ساخت که هیچ واریزی پشتش نبود. حالا آن مانده درست «نرفته به لیست» است و depDocFix هم wd.amt را همراه می‌کند */
-function wdFamAmt(e){let L=null;try{L=famIdx().get(e.id)}catch(_){}if(!L||!L.length)return Math.max(0,Math.round(+e.amount||0));
+function wdFamAmt(e){const matched=wdCoverageOf(e);if(matched)return matched.left;let L=null;try{L=famIdx().get(e.id)}catch(_){}if(!L||!L.length)return Math.max(0,Math.round(+e.amount||0));
   return Math.max(0,Math.round(L.reduce((s,r)=>s+(r.del?0:(r.total!=null?+r.total:+r.amount)||0),0)))}
 /* v67.5 (خواسته صاحب اپ): مانده در انتظار یک واریزی به تفکیک — هر تسویه از مشتری (با سند دریافت خودش) و هر بخش بانکی جدا،
    تا در سند فروشنده هر بخش ردیف خودش را داشته باشد (نه یک ردیف کلی). جمع بخش‌ها = S.pend (اختلاف احتمالی در ردیف بانک). */
@@ -33,7 +33,7 @@ function wdFamAmt(e){let L=null;try{L=famIdx().get(e.id)}catch(_){}if(!L||!L.len
    بقیه (بانک خورده، ارسال‌شده، تسویه از مشتری در انتظار) = تخصیص‌شده، زرد «در انتظار تأیید» تا تأیید واریزی */
 /* مبلغ بانکی خالص یک واریزی از رکورد ذخیره‌شده (نه ردیف validated که خالص است) */
 // v136.7 خواسته صاحب اپ، هنگام برگشت از حساب، همان ردیف اصلی را یک بار با شناسه پیدا کن.
-function depNet(p,byId){const e=(p&&(byId?byId.get(p.id):entries.find(z=>z.id===p.id)))||p;if(!e)return 0;return Math.max(0,Math.round((+e.amount||0)-(e.settles||[]).reduce((s,z)=>s+(+z.amount||0),0)))}
+function depNet(p,byId){const e=(p&&(byId?byId.get(p.id):entries.find(z=>z.id===p.id)))||p;if(!e)return 0;const covered=wdCoverageOf(e);if(covered)return covered.left;return Math.max(0,Math.round((+e.amount||0)-(e.settles||[]).reduce((s,z)=>s+(+z.amount||0),0)))}
 function wdParts(e,S,A,index){S=S||wdState(e);if(!S.pend)return [];A=A||allocMap();let F;try{F=famOf(e)}catch(_){F=[e]}if(!F.length)F=[e];const P=[];
   (e.settles||[]).forEach((z,i)=>{if(stlCounts(z)||!(+z.amount))return;const c=z.byInv&&custs.find(q=>String(q.id)===String(z.byInv.cu)),t=c&&(c.txs||[]).find(q=>String(q.id)===String(z.byInv.tx)&&!q.del);
     P.push({k:'s'+(z.id||i),t:'s',a:+z.amount,nm:z.name||'مشتری',doc:t?invTitle(t):'',cu:t?c.id:null,tx:t?t.id:null,tn:z.tn||''})});
@@ -98,7 +98,7 @@ let wdBusy=false;const WDLOG=new Map();
 function wdAmtHeal(R){
   const byCu=R.length&&wdListBack()?new Map():null;
   if(byCu)for(const c of custs){const k=String(c.id);if(!c.del&&!byCu.has(k))byCu.set(k,c)}
-  let ch=0;for(const e of R){const D=typeof depDoc==='function'?depDoc(e,byCu):null;if(D&&D.t.auto==='dep')continue;const a=wdFamAmt(e);if(a>0&&Math.round(+e.wd.amt||0)!==a){e.wd.amt=a;ch=1}}if(ch){const f=()=>saveE();typeof audBg==='function'?audBg(f):f()}}
+  let ch=0;for(const e of R){const D=typeof depDoc==='function'?depDoc(e,byCu):null;if(D&&D.t.auto==='dep'||wdCoverageOf(e))continue;const a=wdFamAmt(e);if(a>0&&Math.round(+e.wd.amt||0)!==a){e.wd.amt=a;ch=1}}if(ch){const f=()=>saveE();typeof audBg==='function'?audBg(f):f()}}
 function wdSync(){if(wdBusy)return;const R=wdRoots();try{wdAmtHeal(R)}catch(_){}let any=R.length;if(!any){for(const c of custs){if(c.sys||c.del)continue;for(const t of c.txs||[])if(!t.del&&t.type==='inv'&&(t.pays||[]).some(p=>p.m==='wd')){any=1;break}if(any)break}}if(!any)return;
   wdBusy=true;try{const W=new Map(),live=new Set(entries.filter(e=>!e.del).map(e=>String(e.id)));
     const bi=R.length&&wdListBack()?wdBankLookup():null;
@@ -117,13 +117,16 @@ function wdSync(){if(wdBusy)return;const R=wdRoots();try{wdAmtHeal(R)}catch(_){}
 /* ردیف «رفته برای واریز» (در انتظار تأیید) در فهرست ردیف‌های سند — در جمع حساب نمی‌آید */
 // v133.8 خواسته صاحب اپ، ابزار و ثبت زیر ردیف‌های در انتظار.
 function wdRowsHTML(c,no,txId){if(no==null||!c)return [];const A=allocMap(),view=txId!=null,R=[];
-  wdPendL(c,no).forEach(({e,S})=>{const D=dates(PD(e)),dl=esc(payLab(PD(e))||D.fa),depL=rowTool('depGo','open','مشاهدهٔ واریزی',`data-e="${esc(e.id)}"`);
+  const rv=wdReviewIndex();wdPendL(c,no).forEach(({e,S})=>{const D=dates(PD(e)),dl=esc(payLab(PD(e))||D.fa),depL=rowTool('depGo','open','مشاهدهٔ واریزی',`data-e="${esc(e.id)}"`);
     wdParts(e,S,A).forEach(o=>{const v=`<span class="d6e wdv"><small>${o.t==='s'?'در انتظار تأیید':'رفته برای واریز'}</small><span class="fz"><b${fitS(fmt(o.a))}>${fmt(o.a)}</b></span><i>تومان</i></span>`;
       if(o.t==='s'){const sub=[o.doc?'تسویه با '+esc(o.doc)+' در حساب «'+esc(o.nm)+'»':'تسویه از مشتری · بدون سند دریافت','وضعیت: پرداخت مستقیم به فروشنده · منتظر تأیید',o.tn?'پیگیری '+esc(toFa(o.tn)):'','تاریخ واریز: '+esc(D.fa)].filter(Boolean).join(' · ');
         const z=wdStOf(e.id,String(o.k).slice(1));
         R.push(d6Row({ico:'swap',row:{pat:z?.at,pby:z?.by},phs:wdStPh(z),tag:'<em class="d6k k-wd">در انتظار تأیید</em>',b:esc(o.nm),sub,v,ex:view&&o.tx!=null?rowTool('cuInv','inv',o.doc||'سند مشتری',`data-cu="${esc(o.cu)}" data-tx="${esc(o.tx)}"`):depL,key:'w'+e.id+o.k}));return}
       const sub=['وضعیت: '+String(o.st||'').replace(/ · /g,'، '),'تاریخ واریز: '+esc(D.fa),o.src?'منبع: '+esc(o.src):'',e.iban?'بانک: '+esc((ibanBank(e.iban)||'')+' '+String(e.iban).slice(-4)):'شبا ندارد',e.holder?'صاحب حساب: '+esc(e.holder):''].filter(Boolean).join(' · ');
       const src=entries.find(x=>x.id===o.ent)||e;
+      if(rv.has(String(src.id))){
+        R.push(d6Row({row:{pat:src.createdAt,pby:src.createdBy},ico:'alert',tag:'<em class="d6k k-wf">نیازمند بررسی</em>',b:'واریزی قبلی · '+dl,sub:'ارسال متوقف است. رسید و مانده را بررسی کنید.',v:v.replace('رفته برای واریز','مبلغ در لیست'),ex:depL,key:'w'+e.id+o.k}));return
+      }
       R.push(wdSw(e,d6Row({row:{pat:src.createdAt,pby:src.createdBy},ico:o.fr?'cal':'clock',phs:o.k!=='r'&&o.ent!=null?wdBkPh(o.ent):[],tag:o.fr?'<em class="d6k k-wf">در لیست واریز</em>':'<em class="d6k k-wd">در انتظار تأیید</em>',b:'واریز به «'+esc(holdOf(e)||clean(e.name||'')||'مشتری')+'» · '+dl+(o.src?' · '+esc(o.src):''),sub,v:o.fr?v.replace('d6e wdv','d6e wdv wf').replace('رفته برای واریز','تخصیص نخورده · آزاد'):v.replace('رفته برای واریز','تخصیص‌شده'),ex:depL+wdActs(e,o),key:'w'+e.id+o.k})))})});return R}
 /* v106.2: ردیف واریزی سند کشیده می‌شود — «حذف» (مبلغ به روز دیگر همان سند) و «مبلغ و روز» */
 const wdSw=(e,h)=>swW(h,{r:remCan()?[['wdAmt','مبلغ و روز','cal','#3b6fd6']]:[],l:[['wdDel','حذف','trash','#d23c48']],data:{e:e.id}});
@@ -144,7 +147,7 @@ const PPL={f:'نرفته',l:'در لیست',a:'تخصیص‌شده'},PPF={l:'د�
 /* v88.1 (خواسته صاحب اپ: «هنوز کمی گیج‌کننده»): همه مانده در یک مرحله = یک جمله کامل بدون عدد؛ چند مرحله = «عدد + کلمه» در قرص‌های سفید */
 /* v91.7 (گزارش صاحب اپ: «بخشی از کلمه تخصیص در کادر نیست»): برچسب‌ها هیچ‌وقت بریده نمی‌شوند — پهنای نوشته (به em، از جدول اندازه‌گیری‌شده قلم) در --n می‌نشیند و
    قلم با پهنای کاشی (cqi) جمع می‌شود؛ اگر دو برچسب بلند باشند (nl) در کاشی باریک کلمه کوتاه («لیست»، «تخصیص») و در کاشی خیلی باریک فقط نقطه رنگی + عدد می‌ماند */
-const PPSH={f:'نرفته',l:'لیست',a:'تخصیص'},PPE={f:[2.02,2.02],l:[3.5,2.46],a:[5.34,3.43],F:{l:10.45,a:10.57}},ppEm=t=>{let w=0;for(const ch of String(t))w+=/[۰-۹]/.test(ch)?.56:ch===','?.26:ch==='٫'?.45:.62;return w};
+const PPSH={f:'نرفته',l:'لیست',a:'تخصیص'},PPE={f:[2.02,2.02],l:[3.5,2.46],a:[5.34,3.43],F:{l:10.45,a:10.57}},ppEm=t=>{let w=0;for(const ch of String(t))w+=/[۰-۹]/.test(ch)?0.56:ch===','?0.26:ch==='٫'?0.45:0.62;return w};
 function ppLine(p){const S=PPS.filter(([k])=>p[k]>0),one=S.length===1&&PPF[S[0][1]],f2=v=>(v*1.05).toFixed(2),K=S.length,nn=S.reduce((a,[k])=>a+ppEm(ppM(p[k])),0),fd=K*20+(K-1)*3+2;
   if(one)return `<span class="ppl" style="--n:${f2(PPE.F[S[0][1]])};--fx:22px"><span class="${S[0][1]}"><i></i>${one}</span></span>`;
   if(K>2)return `<span class="ppl n3" style="--n:${f2(nn)};--fx:${K*16+(K-1)*3+2}px">${S.map(([k,c])=>`<span class="${c} n"><i></i>${ppM(p[k])}</span>`).join('')}</span>`;
@@ -152,7 +155,7 @@ function ppLine(p){const S=PPS.filter(([k])=>p[k]>0),one=S.length===1&&PPF[S[0][
   return `<span class="ppl${n>11.4?' nl':''}" style="--n:${f2(n)};--ns:${f2(ns)};--nn:${f2(nn)};--fx:${K*12+(K-1)*3+2}px;--fd:${fd}px">${S.map(([k,c])=>`<span class="${c}"><i class="d2"></i>${ppM(p[k])} <span class="lg">${PPL[c]}</span><span class="sh">${PPSH[c]}</span></span>`).join('')}</span>`}
 const PPC={f:'نرفته به لیست',l:'در لیست',a:'تخصیص‌شده'};/* v87.8 (خواسته صاحب اپ: «فضای زیادی نگیرد»): کارت فشرده — یک خط عنوان، نوار، سه خانه کنار هم */
 function ppCard(p,title,extra,cls){return `<div class="ppc${cls?' '+cls:''}"><div class="pph"><b>${title}</b><small>از ${fmt(p.tot)}</small></div>${ppBar(p,1)}<div class="pps">${PPS.map(([k,c])=>`<span class="ppr ${c}${p[k]>0?'':' z'}"><small><i></i>${PPC[c]}</small><b>${p[k]>0?fmt(p[k]):'—'}</b></span>`).join('')}</div>${extra||''}</div>`}
-function wdSumHTML(c,no,tot){const E=wdRoots().filter(e=>String(e.wd.cu)===String(c.id)&&(no==null||String(e.wd.no)===String(no)));const s=wdSpl(c,no),sent=s.fr+s.al;if(!sent&&!E.length)return '';
+function wdSumHTML(c,no,tot){const E=wdRoots().filter(e=>String(e.wd.cu)===String(c.id)&&(no==null||String(e.wd.no)===String(no)));const s=wdSpl(c,no),sent=s.fr+s.al;if(!sent&&(!E.length||E.every(e=>wdCoverageOf(e)?.left===0)))return '';
   return ppCard(ppParts(tot,sent,s.al),no==null?'مسیر پرداخت مانده حساب':'مسیر پرداخت این سند')}
 /* v88.5 قفل‌های ایمنی (بازبینی مسیرها):
    docDelLock = سندی که واریزی در لیست واریز دارد حذف نمی‌شود (قبلاً سند می‌رفت، واریزی در لیست می‌ماند و پول بدون طلب از بانک پرداخت می‌شد)،
@@ -200,6 +203,7 @@ function wdCuHTML(c){const L=wdPendL(c);if(!L.length)return '';const A=allocMap(
   const V=vMap(),parts=L.map(o=>({...V.get(o.e.id),...o.e,amount:o.S.pend,part:o}));
   const draw=({part:{e,S,fr,al}})=>`<button type="button" class="ppd ${al&&!fr?'a':'l'}" data-act="depGo" data-e="${e.id}"><i></i><b>${fmt(S.pend)}</b><small>سند ${toFa(e.wd.no)} · ${esc(payLab(PD(e))||dates(PD(e)).fa)}</small><em>${al&&fr?'بخشی تخصیص‌شده':al?'تخصیص‌شده':'تخصیص نخورده'}</em>${ic('back').replace('class="i"','class="i flip"')}</button>`;
   const rows=wdDisplayGroups(parts,false,A).map(group=>wdGroupRow(group,draw,true,A)).join('');
+  if(fr+al>Math.max(0,b.R))return '<div class="rvList">'+L.map(o=>wdReviewRow(o.e,{t:{no:o.e.wd.no},net:b.R})).join('')+'</div>';
   return ppCard(ppParts(b.R,fr+al,al),'مسیر پرداخت بدهی',rows)}
 /* پنجره تسویه: سطر «رفته برای واریز» زیر عدد مانده */
 /* v87.6 (خواسته صاحب اپ): در زمان ارسال به لیست — مانده کل · رفته به لیست · نرفته به لیست */
@@ -208,7 +212,12 @@ function wdCuHTML(c){const L=wdPendL(c);if(!L.length)return '';const A=allocMap(
    (قبلاً فقط واریزی همین سند، و در سند تازه هیچ‌کدام → کل مانده دوباره پیشنهاد می‌شد)؛ «این سند» (d) فقط واریزی همین سند؛ «مانده قبلی» (p) بقیه */
 const wdPendTg=c=>{if(!c)return 0;const t=typeof ckTg==='function'?ckTg():'f',own=sv&&sv.edit?wdPend(c,sv.edit.no):0;return t==='d'?own:t==='p'?Math.max(0,wdPend(c)-own):wdPend(c)};
 function wdCkHTML(){const c=svCu();if(!c)return '';const t=typeof ckTg==='function'?ckTg():'f';if(t==='d'){if(!sv.edit)return '';return wdPend(c,sv.edit.no)?wdSumHTML(c,sv.edit.no,ckLeft()):''}return wdPend(c)?wdSumHTML(c,null,ckLeft()):''}
-const wdFree=()=>{const c=svCu();return Math.max(0,ckLeft()-wdPendTg(c))};
+// v137.1 خواسته صاحب اپ، هیچ مانده‌ای دوبار وارد صف نشود.
+const wdFree=()=>{
+  const c=svCu();if(!c)return 0;
+  const byTarget=-ckRest()-wdPendTg(c), byAccount=svRBal()-wdPend(c);
+  return Math.max(0,Math.min(byTarget,byAccount))
+};
 /* ---- v98.6 واریزی سند همراه سند (خواسته صاحب اپ: «وقتی مبلغ فاکتور ویرایش می‌شود مانده تخصیص‌داده‌شده چیدمان درست داشته باشد که دوباره حذف و تخصیص دوباره نشود؛
    وقتی پرداختی انجام شد و از مانده تخصیص‌داده‌شده کم شد، مانده اصلاح شود؛ مانده مستقیم ادیت و تخصیص داده شود»).
    قاعده: جمع واریزی‌های در راه یک مشتری (wdPend) هرگز از بدهی ما به او (cuBal.R) بیشتر نمی‌شود.
@@ -238,6 +247,8 @@ const wdOwe=c=>{memoClear();return Math.max(0,Math.round(cuBal(c).R||0))};
    یا کارهای پس‌زمینه)، به اندازه افزایش بدهی خود همین سند (o.dR) و نه بیشتر از بدهی خود سند (o.own)؛ (۲) کوچک شدن (بدهی کمتر از واریزی) مثل قبل خودکار است
    چون جلوی پرداخت اضافه را می‌گیرد؛ (۳) ردیف تکراری پیش از ثبت هشدار می‌گیرد (xrDupOf در 15zz-warn) */
 function wdFit(c,no,R0,D0,o){o=o||{};if(!c||c.grp==='بانک')return '';const L=wdPendL(c);if(!L.length)return '';const R1=wdOwe(c),D=L.reduce((s,o)=>s+o.S.pend,0);let msg='';
+  // مغایرت از قبل موجود را با کم کردن یا حذف واریزی دیگری اصلاح نکن.
+  if(D>R1&&D0>Math.max(0,R0))return 'مغایرت قبلی حساب و لیست واریز باقی است. مبلغ واریزی تغییر نکرد';
   if(D>R1+1){if(!remCan())return 'واریزی‌های در راه این حساب '+fmt(D-R1)+' تومان از مانده بیشتر است؛ حساب شما اجازه تغییر واریزی ندارد';
     let need=D-R1;const O=L.slice().sort((a,b)=>(String(b.e.wd.no)===String(no))-(String(a.e.wd.no)===String(no))||b.e.id-a.e.id);
     for(const o of O){if(need<=0)break;need-=wdAdj(entries.find(z=>z.id===o.e.id),-Math.min(need,o.S.pend))}
@@ -247,7 +258,7 @@ function wdFit(c,no,R0,D0,o){o=o||{};if(!c||c.grp==='بانک')return '';const L
   if(msg){saveE();saveD();memoClear();alloc=null;logA('split','هماهنگی واریزی با مانده سند',cuName(c)+' | سند '+toFa(no)+' | '+msg)}return msg}
 /* پرسش: بدهی همین سند بیشتر شد، به واریزی در راهش اضافه شود؟ پیش‌فرض «نه» (مانده «نرفته به لیست» قرمز دیده می‌شود و هر وقت خواستید با «واریز به مشتری» یا «مبلغ و روز» می‌رود) */
 function wdGrowAsk(cu,no,eid,add){const c=custs.find(z=>String(z.id)===String(cu)),e=entries.find(z=>z.id===eid&&!z.del);if(!c||!e||!e.wd)return;const S=wdState(e);
-  askWarn({kind:'info',ico:'info',t:'بدهی سند '+toFa(no)+' '+fmt(add)+' تومان بیشتر شد',h:'واریزی این سند الان <b>'+fmt(S.pend)+'</b> تومان است. این '+fmt(add)+' تومان هم به همان واریزی اضافه شود (مبلغی که بانک می‌پردازد بیشتر می‌شود)؟<small>اگر ردیفی را دو بار زده‌اید (مثلاً همان خرید دستی)، «نه» را بزنید و ردیف تکراری را از سند پاک کنید.</small>',
+  askWarn({kind:'info',ico:'info',t:'بدهی سند '+esc(toFa(no))+' '+fmt(add)+' تومان بیشتر شد',h:'واریزی این سند الان <b>'+fmt(S.pend)+'</b> تومان است. این '+fmt(add)+' تومان هم به همان واریزی اضافه شود (مبلغی که بانک می‌پردازد بیشتر می‌شود)؟<small>اگر ردیفی را دو بار زده‌اید (مثلاً همان خرید دستی)، «نه» را بزنید و ردیف تکراری را از سند پاک کنید.</small>',
     ok:'نه، اضافه نشود',goT:'بله، '+fmt(add)+' به واریزی',go:()=>{const x=entries.find(z=>z.id===eid&&!z.del);if(!x)return;const got=wdAdj(x,add);saveE();saveD();memoClear();alloc=null;
       logA('split','هماهنگی واریزی با مانده سند',cuName(c)+' | سند '+toFa(no)+' | واریزی '+fmt(got)+' تومان بیشتر شد (با تأیید)',{ids:[x.id]});render();toast('واریزی '+fmt(got)+' تومان بیشتر شد')}})}
 
@@ -266,7 +277,7 @@ function wdBank(c){
   return saved?{...saved,pf:1}:L[0]
 }
 // v133.2 خواسته صاحب اپ، ورودی مستقل شبا و تسویه
-function wdOpen(iban,ibanFrom){const c=svCu();if(!c)return;const free=wdFree();if(!free){toast('همه این مانده قبلاً برای واریز رفته است',true);return}
+function wdOpen(iban,ibanFrom){const c=svCu();if(!c)return;const free=wdFree();if(!free){toast('برای این حساب ماندهٔ آزاد قابل واریز وجود ندارد',true);return}
   const o=iban===undefined?wdBank(c):iban?cibHistory(c).find(z=>z.d===iban&&cibValid(z)):null;
   if(iban&&!o)return toast('شبای انتخاب‌شده دیگر در حساب مشتری نیست',true);
   WD={cu:c.id,amount:free,max:free,...wdRecipient(c,o),pay:payDef(),tg:CK&&CK.tg,ibanFrom,top:$('sheet').scrollTop};
@@ -274,6 +285,7 @@ function wdOpen(iban,ibanFrom){const c=svCu();if(!c)return;const free=wdFree();i
 function wdRead(){if(!WD)return;const g=id=>{const e=$(id);return e?e.value:undefined};if($('wdA'))WD.amount=num(g('wdA'));if($('wdI'))WD.iban=dg(g('wdI')).slice(0,24);if($('wdK'))WD.card=dg(g('wdK')).slice(0,16);if($('wdH'))WD.holder=clean(g('wdH')||'');if($('wdM'))WD.hnid=toEn(g('wdM')).replace(/\D/g,'')}
 function wdShow(){const c=svCu();if(!c||!WD)return;if(WD.hnA&&hnz(WD.holder||'')!==WD.hnF){WD.hnid='';WD.hnA=0}/* v125.6: کد ملی خودکار مال صاحب حساب قبلی بود */const no=sv.edit?sv.edit.no:invNext(),T=wdDocInfo(c);
   sheet(`<div class="wdw"><div class="sh-h"><div><b>واریز به مشتری</b><small class="shsub">${esc(cuName(c))} · مانده به لیست واریزی می‌رود</small></div><button class="x" data-act="wdBack" aria-label="بازگشت">×</button></div>
+  ${WD.notice?`<div class="wdMismatch" role="alert"><strong>${ic('alert')} واریزی ارسال نشد</strong><small>${esc(WD.notice)}</small></div>`: ''}
   <div class="px8a wdam2"><small>مبلغ واریز</small><label class="px8i"><input id="wdA" class="ltr" inputmode="numeric" value="${WD.amount?Number(WD.amount).toLocaleString('en-US'):''}" autocomplete="off" aria-label="مبلغ واریز"><i>تومان</i></label><div class="px8l">مانده آزاد <b class="n">${fmt(WD.max)}</b> تومان</div></div>${sv.edit&&wdPend(c,sv.edit.no)?wdSumHTML(c,sv.edit.no,WD.max+wdPend(c,sv.edit.no)):''}
   <div class="f6 bzf6 wdf6">${(()=>{const sec=(ico,t,x)=>`<div class="c9h"><span class="c9hi">${ic(ico)}</span><b>${t}</b>${x||''}</div>`;/* v76.2 (خواسته صاحب اپ): مثل فرم خرید دستی — بخش‌های عنوان‌دار با ردیف‌های یک‌خطی در کارت */
     return sec('bank','حساب بانکی مشتری',(WD.from==='c'?'<i>از مشخصات مشتری</i>':WD.from==='e'?'<i>از واریزی قبلی</i>':WD.from==='p'?'<i>مشخصات قبلی</i>':''))+wdIbHistory(c)+(typeof cdsBtns==='function'?(cdsWarm(),cdsBtns()):'')+'<div class="cdss" id="cdsS" hidden></div>'
@@ -339,22 +351,28 @@ function wdAllGone(tg){try{const C0=CK;CK={...(C0||{}),tg};let fr,L;try{fr=wdFre
 function svGoDoc(){const c=svCu(),no=sv&&sv.edit&&sv.edit.no;if(!c||no==null){svFinish();return}svAuto('leave');
   const t=(c.txs||[]).filter(x=>!x.del&&x.type==='inv'&&String(x.no)===String(no)).pop();custId=c.id;PARENT.cust=c.grp==='بانک'?'banks':'custs';navBack=true;go('cust');
   if(!t)return;invOpen(c.id,t.id);setTimeout(()=>toast(invTitle(t)+' ثبت شد · واریزی رفت به لیست','','چاپ فاکتور',()=>{if(cur==='inv'&&ACT.invPrint)ACT.invPrint()}),200)}
+function wdAmountCurrent(request){
+  const before=CK;
+  let free;
+  try{CK={...(before||{}),tg:WD.tg};free=Math.round(wdFree())}finally{CK=before}
+  if(!Number.isSafeInteger(free)||free<=0){toast('واریزی ارسال نشد. ماندهٔ آزاد وجود ندارد',true);return false}
+  if(free!==WD.max){
+    WD.amount=Math.min(request,free);WD.max=free;
+    WD.notice='مانده تغییر کرد. مبلغ قبلی '+fmt(request)+' تومان بود. مبلغ را دوباره بررسی کنید و ارسال را بزنید.';
+    wdShow();return false
+  }
+  return request<=free
+}
 ACT.wdSave=()=>{wdRead();const c=svCu();if(!c||!WD)return;if(WD.cu!=null&&String(WD.cu)!==String(c.id))return toast('مشتری تغییر کرده است، فرم واریز را دوباره باز کنید',true);let X=Math.round(+WD.amount||0);if(typeof ckFreeze==='function')ckFreeze();
-  if(!X){toast('مبلغ واریز را بنویسید',true);$('wdA').focus();return}if(X>WD.max+1){toast('مبلغ از مانده آزاد ('+fmt(WD.max)+') بیشتر است',true);$('wdA').focus();return}
+  if(!X){toast('مبلغ واریز را بنویسید',true);$('wdA').focus();return}if(X>WD.max){toast('مبلغ از مانده آزاد ('+fmt(WD.max)+') بیشتر است',true);$('wdA').focus();return}
   if(WD.iban&&(WD.iban.length!==24||!ibanOk('IR'+WD.iban))){toast('شماره شبا درست نیست',true);$('wdI').focus();return}
-  if(!wdCheckNid(X,true))return;
+  if(!wdCheckNid(X,true)||!wdAmountCurrent(X))return;
   /* اول سند ثبت شود تا شماره‌اش قطعی باشد (اگر تغییر نکرده، همان نسخه ثبت‌شده) */
   /* v81.6 رفع باگ (خواسته صاحب اپ: «واریز به حساب مشتری عمل نمی‌کند»): واریز مانده قبلی از سند خالی (بدون ردیف) رد می‌شد («سند ردیفی ندارد») و هیچ اتفاقی نمی‌افتاد.
      حالا سند خالی به‌عنوان سند همین واریز ثبت می‌شود (بعد از تأیید بانک ردیف واریز در همین سند می‌نشیند) */
   if(!sv.edit||svSig()!==sv.sig0){if(!svRows()&&!sv.edit){const R=svCommit();sv.edit=svEditRef(R.t);sv.sig0=svSig();svKeep();TITLES.sell='ویرایش سند '+toFa(R.t.no)}else{const er=svErr();if(er){toast('اول سند را کامل کنید: '+er,true);return}svAuto('bg')}}
   if(!sv.edit){toast('سند ثبت نشد؛ دوباره امتحان کنید',true);return}
-  /* v114.4: مانده آزاد بعد از ثبت سند دوباره حساب می‌شود؛ «کل مانده» = همان مانده تازه، بیشتر از آن هرگز نمی‌رود */
-  {const C0=CK;let F=0;CK={...(C0||{}),tg:WD.tg};try{F=Math.round(wdFree())}finally{CK=C0}
-    if(!(F>0)){toast('همه این مانده قبلاً برای واریز رفته است',true);return}
-    if(X>=Math.round(WD.max)&&X!==F){
-      X=F;WD.max=F;WD.amount=F;
-      if(wdNeedId(X)&&!nidOk(WD.hnid||'')){wdShow();wdCheckNid(X,true);return}
-    }else if(X>F+1){toast('مبلغ از مانده آزاد ('+fmt(F)+') بیشتر است',true);WD.max=F;WD.amount=F;wdShow();return}}
+  if(!wdAmountCurrent(X))return;
   const no=sv.edit.no,T=wdDocInfo(c),now=new Date().toISOString(),iban=WD.iban?'IR'+WD.iban:'',cn=clean(stripName(c.name||cuName(c)).replace(/[(（][^)）]*[)）]/g,' ')),holder=clean(WD.holder||''),name=cn||holder;/* v87.0 (خواسته صاحب اپ: «نام مشتری و صاحب حساب جدا و درست»): نام واریزی = مشتری، صاحب حساب جدا در holder (متن بانک با accName همان صاحب حساب را می‌نویسد) *//* v81.2 (خواسته صاحب اپ: «نام واریزی باید درست شود»): نام واریزی = صاحب حساب بانکی (کسی که پول به حسابش می‌رود)، وگرنه نام مشتری بدون توضیح داخل پرانتز؛ پیوند به مشتری در wd.cu می‌ماند */
   /* مشخصات بانکی مشتری: خودکار ذخیره می‌شود (دفعه بعد پر است) */
   const hni=WD.hnid&&nidOk(WD.hnid)?WD.hnid:'',hOwn=!holder||hnz(holder)===hnz(cn);
@@ -363,7 +381,7 @@ ACT.wdSave=()=>{wdRead();const c=svCu();if(!c||!WD)return;if(WD.cu!=null&&String
   if(c.grp!=='بانک'&&(iban||WD.card)){cibRemember(c,iban);c.bk={iban,card:WD.card||'',holder:holder||cn,at:now};if(hni)c.bk.nid=hni;c.updatedAt=now;saveCu()}
   /* v125.6: صاحب حساب خود مشتری است و حساب کد ملی ندارد = همین کد ملی در حساب مشتری هم می‌نشیند (روی کد ملی قبلی نمی‌نویسد) */
   if(hni&&hOwn&&!toEn(c.nid||'')){c.nid=hni;c.updatedAt=now;saveCu()}
-  if(dateVal!==todayISO()){dateVal=todayISO();ls.set('m_date',dateVal)}
+  if(dateVal!==todayISO()){dateVal=todayISO();}
   // v133.8 خواسته صاحب اپ، ساعت ایجاد واریزی در خود ردیف می‌ماند.
   const ne={id:nid++,createdAt:now,name,title:c.title||'',phone:toEn(c.phone||''),nid:toEn(c.nid||''),...(hni?{hnid:hni}:{}),code:String(no),weight:T.w?String(T.w):'',amount:X,ppg:T.ppg,items:T.items.map(x=>({...x})),iban,card:WD.card||'',bank:'',holder:holder&&hnz(holder)!==hnz(cn)?holder:'',payDate:WD.pay||payDef(),kind:'buy',settles:[],wd:{cu:c.id,no,amt:X},entryDate:todayISO(),createdBy:who(),updatedBy:who(),updatedAt:now};
   entries.push(ne);saveE();alloc=null;logA('add','ثبت واریزی (مانده سند)',name+' | سند '+toFa(no)+' | '+fmt(X)+' تومان | واریز '+dates(ne.payDate).fa,{ids:[ne.id],after:pick(ne)});
@@ -396,3 +414,143 @@ ACT.waQ=d=>{if(!WA)return;WA.v=+d.v;$('sheet').innerHTML=waHTML();waBind()};
 ACT.waSave=()=>{const I=waInfo();if(!I)return;const X=WA.v===''?I.cur:Math.round(+WA.v);if(X>I.max){toast('حداکثر '+fmt(I.max)+' تومان',true);return}if(X<I.lock){toast('حداقل '+fmt(I.lock)+' تومان (بخش ارسال‌شده)',true);return}
   const d=X-I.cur;if(!d){WA=null;closeSheet();return}const got=wdAdj(I.e,d);saveE();saveD();logA('split','ویرایش مبلغ واریزی سند',fullName(I.e)+' | سند '+toFa(I.e.wd.no)+' | '+fmt(I.cur)+' ← '+fmt(I.cur+(d>0?got:-got))+' تومان',{ids:[I.e.id]});
   WA=null;closeSheet();const v=$('view'),y=v?v.scrollTop:0;render();if(v)v.scrollTop=y;toast(d>0?'واریزی '+fmt(got)+' تومان بیشتر شد':got>=-d?'واریزی '+fmt(got)+' تومان کم شد':'فقط '+fmt(got)+' تومان کم شد (بخش ارسال‌شده عوض نمی‌شود)')};
+
+// محاسبهٔ وضعیت از سند و وضعیت زندهٔ واریزها، بدون ذخیره یا پاک کردن مبلغ.
+function wdReviewIndex(){
+  const rev=new Map(), people=new Map(custs.filter(c=>!c.del).map(c=>[String(c.id),c]));
+  const totals=new Map(), docs=new Map(), open=[], bi=wdBankLookup(),fm=famIdx();
+  for(const e of wdRoots()){
+    if(e.splitOf!=null)continue;
+    const s=wdState(e,fm.get(e.id)||[e],bi);if(!s.pend)continue;
+    const cu=String(e.wd.cu),key=cu+'/'+e.wd.no;
+    totals.set(cu,(totals.get(cu)||0)+s.pend);docs.set(key,(docs.get(key)||0)+s.pend);
+    open.push({e,s,cu,key})
+  }
+  const isolated=new Map(), checks=[];
+  for(const {e,s,cu,key} of open){
+    const c=people.get(cu), matches=c?.txs?.filter(t=>t&&!t.del&&!t.draft&&t.type==='inv'&&String(t.no)===String(e.wd.no));
+    if(matches?.length!==1){
+      const reason={missing:true,root:e,t:{no:e.wd.no,pays:[]},amount:s.pend,net:null};
+      for(const row of fm.get(e.id)||[e])rev.set(String(row.id),reason);
+      isolated.set(cu,(isolated.get(cu)||0)+s.pend);continue
+    }
+    const t=matches[0];
+    const balance=Math.round(cuBal(c).R),gross=Math.round(txD({...t,pays:[]}).r),net=Math.round(txD(t).r);
+    const manual=(t.pays||[]).filter(p=>p.m==='nm'&&pAmt(p)<0).reduce((a,p)=>a-Math.round(pAmt(p)),0);
+    const over=gross>0&&docs.get(key)>Math.max(0,net);
+    if(over)isolated.set(cu,(isolated.get(cu)||0)+s.pend);
+    checks.push({cu,e,s,c,t,balance,gross,net,manual,over});
+  }
+  for(const {cu,e,s,c,t,balance,gross,net,manual,over} of checks){
+    if(!over&&totals.get(cu)-(isolated.get(cu)||0)<=Math.max(0,balance))continue;
+    const review={c,t,balance,gross,net,manual,amount:s.pend,done:s.done,root:e};
+    for(const z of fm.get(e.id)||[e])if(!z.full&&bi(z)?.it?.st!=='ok')rev.set(String(z.id),review);
+    rev.set(String(e.id),review)
+  }
+  return rev
+}
+function wdReviewOf(x){return x&&wdReviewIndex().get(String(x.id))}
+function wdBlock(ids){
+  if(!ids.length)return false;
+  validated();
+  if(ids.some(id=>_wdCovered.get(String(id))?.left===0)){
+    toast('این واریزی قبلاً با حواله تسویه شده است',true);return true
+  }
+  const idx=wdReviewIndex(),row=ids.map(id=>idx.get(String(id))).find(Boolean);
+  if(!row)return false;
+  toast('ارسال متوقف شد. مانده و واریزی سند '+toFa(row.t.no)+' را بررسی کنید',true);
+  return true
+}
+function wdSaveConflict(c){
+  if(!c||!sv||!sv.pays||!sv.pays.some(p=>p.m==='nm'&&pAmt(p)<0))return '';
+  const old=sv.edit&&(c.txs||[]).find(t=>!t.del&&String(t.id)===String(sv.edit.tx));
+  const pending=wdPend(c);if(!pending)return '';
+  const cash=ps=>ps.filter(p=>p.m==='nm'&&pAmt(p)<0).reduce((s,p)=>s-pAmt(p),0);
+  const added=cash(sv.pays)-cash(old?.pays||[]);
+  if(added<=0)return '';
+  if(wdManualCandidate(c,old))return '';
+  const after=Math.round(svRBal()),before=Math.round(cuBal(c).R),doc=old?wdPend(c,old.no):0;
+  if(pending<=Math.max(0,after)&&(!doc||doc<=Math.max(0,Math.round(txD(old).r)+after-before)))return '';
+  return 'این حواله با واریزی قبلی هم‌پوشانی دارد. ابتدا مانده و ردیف قبلی را در لیست واریز بررسی کنید. سند تغییر نکرد.'
+}
+function wdReviewCard(v){
+  if(v.missing)return '<section class="rvPay"><strong>'+ic('alert')+' توقف ارسال</strong><p>سند خرید به صورت یکتا پیدا نشد. ابتدا حساب و شمارهٔ سند را بررسی کنید.</p><div class="rvStop">قابل تخصیص به بانک<b>۰ تومان</b></div></section>';
+  const line=(k,n)=>`<div><span>${k}</span><b>${fmt(Math.abs(n))} <small>تومان</small></b></div>`;
+  return `<section class="rvPay"><strong>${ic('alert')} توقف ارسال · مغایرت در پرداخت</strong>${v.gross>0?line('خرید سند',v.gross):''}${v.manual?line('حوالهٔ دستی',v.manual):''}${line('ماندهٔ سند'+(v.net?' · '+ourLab(v.net):''),v.net)}<div class="rvStop">قابل تخصیص به بانک<b>۰ <small>تومان</small></b></div><p>برای جلوگیری از پرداخت تکراری، ارسال این ردیف متوقف است. مبلغ و رسید را با گردش بانک تطبیق دهید.</p></section>`
+}
+function wdReviewRow(x,v){
+  return `<button type="button" class="rvItem" data-act="depGo" data-e="${esc(x.id)}"><span><strong>${esc(fullName(x))}</strong><small>سند ${toFa(v.t.no)} · ${v.missing?'پیوند سند نیاز به بررسی دارد':v.net?'مانده و فهرست هم‌خوان نیستند':'ماندهٔ سند صفر است'}</small></span><span><b>${fmt(x.amount)} <i>تومان</i></b><small>توقف ارسال ${ic('back')}</small></span></button>`
+}
+
+// v137.1 خواسته صاحب اپ، پرداخت ثبت‌شده فقط یک بار در مانده اثر می‌گذارد.
+// فقط یک واریزی آزاد با پیوند قطعی به همان مشتری و همان سند قابل تطبیق است.
+function wdCoverage(){
+  const customers=new Map(),groups=new Map(),pieces=new Set(),fixed=new Set(),sent=new Map(),out=new Map();
+  for(const c of custs)if(c&&!c.del&&!c.sys)customers.set(String(c.id),c);
+  for(const e of entries){
+    if(!e||e.del)continue;
+    if(e.splitOf!=null){pieces.add(String(e.splitOf));continue}
+    if(e.wd&&e.wd.no!=null&&e.wd.cu!=null){
+      const k=JSON.stringify([String(e.wd.cu),String(e.wd.no)]);
+      groups.set(k,groups.has(k)?null:e)
+    }
+  }
+  if(!groups.size)return out;
+  for(const list of Object.values(drafts||{}))for(const p of list||[])for(const id of p.ids||[])fixed.add(String(id));
+  for(const b of batches)for(const it of b.items||[])sent.set(String(it.id),it);
+  const docs=new Map();
+  for(const e of groups.values()){
+    if(!e||e.closed||e.settles?.length||pieces.has(String(e.id)))continue;
+    const c=customers.get(String(e.wd.cu));if(!c)continue;
+    if(!docs.has(c)){
+      const byNumber=new Map();
+      for(const doc of c.txs||[])if(doc&&!doc.del&&doc.type==='inv'){
+        const number=String(doc.no);byNumber.set(number,byNumber.has(number)?null:doc)
+      }
+      docs.set(c,byNumber)
+    }
+    const t=docs.get(c).get(String(e.wd.no));
+    if(!t||t.auto==='dep'||t.lk||t.pd||t.bd||t.bl||t.draft||t.review||t.gc||!Array.isArray(t.pays))continue;
+    const manual=t.pays.filter(p=>p?.m==='nm'&&+p.amount<0&&(!p.wt||p.okAt)&&!p.del);
+    if(!manual.length||t.pays.some(p=>!p||p.del||p.wt&&!p.okAt||!Number.isSafeInteger(+p.amount)))continue;
+    const principal=-(+t.total),amount=+e.amount,covered=manual.reduce((s,p)=>s-pAmt(p),0);
+    const pre=principal+t.pays.filter(p=>p.m!=='wd'&&!manual.includes(p)).reduce((s,p)=>s+pAmt(p),0);
+    if(![amount,principal,covered,pre].every(Number.isSafeInteger)||principal<=0||amount<=0||amount!==pre||covered<=0||covered>amount)continue;
+    const left=amount-covered,key=String(e.id),it=sent.get(key);
+    if((e.sentBid!=null||it)&&(!it||!left||+it.amount!==left))continue;
+    if(!it&&fixed.has(key)&&!(left>0&&String(t.wdMatch?.entry)===key&&+t.wdMatch?.left===left))continue;
+    out.set(key,{e,t,c,left,covered})
+  }
+  return out
+}
+function wdCoverageOf(e){
+  if(!e||!e.wd)return null;
+  validated();return _wdCovered.get(String(e.id))
+}
+function wdManualCandidate(c,old){
+  if(!c||!old||!sv||!sv.pays||old.auto==='dep'||old.gc||old.review||old.lk||old.bd||old.bl||old.pd||sv.gconv)return null;
+  const roots=wdRoots().filter(e=>e.splitOf==null&&String(e.wd.cu)===String(c.id)&&String(e.wd.no)===String(old.no));
+  if(roots.length!==1)return null;
+  const e=roots[0];
+  if(e.closed||e.sentBid!=null||e.settles?.length||wdFam(e).length!==1||entBI(e)||allocMap().has(e.id))return null;
+  const amount=+e.amount,principal=-svTot().total;
+  if(principal<=0||principal!==-old.total||!Number.isSafeInteger(amount)||amount<=0)return null;
+  let pre=principal,covered=0;
+  for(const p of sv.pays){
+    if(!p||p.del||p.m==='wd'||p.wt&&!p.okAt||!Number.isSafeInteger(+p.amount))return null;
+    if(p.m==='nm'&&pAmt(p)<0)covered-=pAmt(p);else pre+=pAmt(p)
+  }
+  const left=amount-covered;
+  if(pre!==amount||covered<=0||left<0||svRBal()<left+wdPend(c)-wdPend(c,old.no))return null;
+  return {entry:e.id,left}
+}
+function wdArchiveH(k){
+  validated();
+  const items=[..._wdCovered.values()].filter(z=>z.left===0&&PD(z.e)===k);
+  if(!items.length)return '';
+  return `<section class="closedByDoc nvarchive"><strong>${ic('check')} تسویه با حوالهٔ دستی</strong><small>از صف پرداخت خارج شد</small>${items.map(({e,c,t,covered})=>{
+    const manual=t.pays.filter(p=>p.m==='nm'&&+p.amount<0&&!p.del);
+    const images=manual.flatMap(p=>xrPh(p)),party=manual.length===1?'از '+esc(manual[0].cuName||'طرف حواله'):fmt(manual.length)+' حواله';
+    return `<div class="nvtrace"><button class="nvdoc" data-act="depDocGo" data-id="${esc(e.id)}"><span class="nvthumb">${images.length?`<img data-ik="${esc(images[0])}" alt="رسید حواله">`:ic('inv')}</span><span class="nvname"><b>${esc(cuName(c))}</b><small>سند ${toFa(t.no)} · ${party}</small></span><span class="nvmoney"><b>${fmt(covered)}</b><small>تومان</small></span></button>
+    <div class="nvjump"><button data-act="cuOpen" data-id="${esc(c.id)}">${ic('user')} حساب مشتری</button><button data-act="depDocGo" data-id="${esc(e.id)}">${ic(images.length?'gal':'inv')} ${images.length?'سند و رسید':'مشاهدهٔ سند'}</button></div></div>`}).join('')}</section>`
+}

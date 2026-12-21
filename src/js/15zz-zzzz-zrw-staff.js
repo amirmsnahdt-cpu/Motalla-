@@ -158,6 +158,8 @@ ACT.whSave=async()=>{const h=WH.set.h;for(const w of h.w)if(whM(w.f)===whM(w.t))
     logA('edit','ساعت کاری برنامه',h.on?h.w.map(w=>'از '+whT(w.f)+' تا '+whT(w.t)).join('، '):'خاموش');closeSheet();toast(h.on?'ساعت کاری ذخیره شد ✓':'قفل ساعت کاری خاموش شد');whPull()}catch(e){toast(e.message,true)}};
 
 /* ================= حضور و غیاب ================= */
+// v137.1 خواسته صاحب اپ، آخرین نقطهٔ حضور فقط در حافظهٔ همین صفحه بماند.
+try{LS.removeItem('m_atdp')}catch(e){}
 const ATD={cfg:null,today:[],last:null,pos:null,err:'',wid:null,busy:0,day:'',t:0,need:false,skip:false};
 const atdGeoOk=()=>!!navigator.geolocation&&!(/MotallaAndroid/.test(navigator.userAgent)&&!(window.AndroidBridge&&AndroidBridge.geoOk));
 // v133.4 خواسته صاحب اپ، در صورت لغو درخواست، پنجره و مکان‌یاب خودکار در همان نشست بسته شوند.
@@ -174,7 +176,7 @@ function atdDist(){const c=ATD.cfg,p=ATD.pos;if(!c||c.lat==null||!p)return null;
 const atdOkD=()=>{const d=atdPosOk()?atdDist():null;return d!=null&&d-Math.min(ATD.pos.acc||0,40)<=ATD.cfg.r&&(ATD.pos.acc||0)<=150};
 /* v123.6 (صاحب اپ، عکس «در حال پیدا کردن موقعیت… کمی طول کشید»: «با دسترسی گرفتن سریع انجام بده»): فقط GPS دقیق خواسته می‌شد که داخل مغازه
    دیر یا هرگز می‌رسید. حالا: (۱) اپ اندروید تازه: AndroidBridge.geoFix = آخرین موقعیت تازه گوشی همان لحظه + موقعیت شبکه (وای‌فای/دکل) + GPS؛
-   (۲) بقیه: موقعیت کم‌دقت (شبکه، تا ۱ دقیقه کهنه) و GPS هم‌زمان؛ (۳) موقعیتی که همین ۱ دقیقه پیش پیدا شده (m_atdp) همان لحظه نشان داده می‌شود؛
+   (۲) بقیه: موقعیت کم‌دقت (شبکه، تا ۱ دقیقه کهنه) و GPS هم‌زمان؛ (۳) موقعیتی که همین ۱ دقیقه پیش پیدا شده در همین صفحه همان لحظه نشان داده می‌شود؛
    (۴) هر بار ورود به برنامه/برگشت به آن، اگر اجازه از قبل داده شده، موقعیت در پس‌زمینه آماده می‌شود (atdPre)؛ (۵) دکمه پیش از پیدا شدن موقعیت هم
    زده می‌شود و به محض رسیدن موقعیتِ داخل محدوده خودش ثبت می‌کند (ATD.want). بهترین موقعیت نگه داشته می‌شود (atdFix) و موقعیت کهنه‌تر از
    ۹۰ ثانیه دیگر حساب نیست (atdPosOk). */
@@ -182,7 +184,7 @@ const ATDMAX=90e3,atdNat=()=>!!(window.AndroidBridge&&typeof AndroidBridge.geoFi
 const atdPosOk=()=>!!(ATD.pos&&Date.now()-ATD.pos.at<ATDMAX);
 function atdFix(p){if(!p||!isFinite(p.lat)||!isFinite(p.lng))return;const n=Date.now();p.at=Math.min(n,+p.at||n);p.acc=+p.acc||999;if(n-p.at>ATDMAX)return;
   const c=atdPosOk()?ATD.pos:null;if(c&&p.at<c.at-1000)return;if(c&&!(p.acc<=c.acc*1.15||p.acc<=25||p.at-c.at>15000))return;
-  ATD.pos={lat:p.lat,lng:p.lng,acc:p.acc,at:p.at};ATD.err='';try{LS.setItem('m_atdp',JSON.stringify(ATD.pos))}catch(e){}atdPaint();atdAuto()}
+  ATD.pos={lat:p.lat,lng:p.lng,acc:p.acc,at:p.at};ATD.err='';atdPaint();atdAuto()}
 /* v124.5 (صاحب اپ: «تأیید GPS از همین‌جا بخورد و بعد از تأیید تا زمان بعدی GPS خاموش شود و دوباره پیام بیاید»):
    اپ اندروید تازه: locOn = مکان‌یاب روشن است؟، locAsk = پنجره گوگل «مکان‌یاب روشن شود؟» داخل خود برنامه (وگرنه صفحه تنظیمات)، نتیجه __geoOn.
    بعد از ثبت ورود/خروج برنامه همه گوش دادن‌های موقعیت را می‌بندد (atdWatch(false)) و موقعیت ذخیره‌شده را پاک می‌کند؛ برای ثبت بعدی دوباره می‌پرسد.
@@ -229,7 +231,7 @@ function atdWatch(on){const id=++atdAttempt;if(ATD.wid!=null){try{navigator.geol
   if(!on){ATD.want='';return}if(!atdGeoOk())return;ATD.done=0;
   /* v124.5: مکان‌یاب خاموش = همان لحظه پنجره «روشن شود؟» داخل برنامه (اپ اندروید تازه)، نه انتظار ۹ ثانیه‌ای */
   if(!atdLocOn()){ATD.err='off';ATD.wasOff=1;atdPaint();if(!ATD.asked&&atdLocAsk()){ATD.asked=1;try{AndroidBridge.locAsk()}catch(e){}}return}
-  if(!atdPosOk()){try{const c=JSON.parse(LS.getItem('m_atdp')||'null');if(c&&Date.now()-c.at<60e3)ATD.pos=c}catch(e){}}
+
   ATD.err='';ATD.slowT=setTimeout(()=>{if(!atdPosOk()&&!ATD.err){ATD.err='slow';atdPaint();if(!ATD.asked&&atdLocAsk()&&$('atdS')){ATD.asked=1;try{AndroidBridge.locAsk()}catch(e){}}}},7000);
   if(atdNat()){try{AndroidBridge.geoFix(60000,true);ATD.natOn=1;return}catch(e){}}
   const fix=p=>{if(id===atdAttempt)atdFix(p)};

@@ -257,8 +257,8 @@ try{sysDark.addEventListener('change',()=>paintBars())}catch(e){}
 /* تخصیص قدیمی که ردیف‌هایی از تاریخ واریز دیگر هم دارد، موقع ارسال جدا می‌شود تا هر بخش در لیست خودش بماند */
 function partOwnPay(p){const M=vMap(),other={};p.ids.forEach(id=>{const r=M.get(id);if(r&&PD(r)!==ldKey)(other[PD(r)]=other[PD(r)]||[]).push(id)});
   Object.keys(other).forEach(k=>{const ids=other[k];p.ids=p.ids.filter(id=>!ids.includes(id));addPart({...p,id:nid++,ids,sent:false,bid:undefined,param:{...(p.param||{})}},k)});p.pay=ldKey}
-async function hubSendParts(P){P=P.filter(p=>!p.sent&&p.ids.length);if(!P.length)return;P.forEach(partOwnPay);saveD();txtGen=null;
-  const A=partsAlloc(P),sc=P.length>1?'all':'0';expCtx={A,sc};const ok=await copyText(withCtx(txt)),ids=P.map(p=>p.id),b=commitParts(ids,true);
+async function hubSendParts(P){P=P.filter(p=>!p.sent&&p.ids.length);if(!P.length||wdBlock(P.flatMap(p=>p.ids)))return;P.forEach(partOwnPay);saveD();txtGen=null;
+  const A=partsAlloc(P),sc=P.length>1?'all':'0';expCtx={A,sc};const ok=await copyText(withCtx(txt)),ids=P.map(p=>p.id),b=commitParts(ids,true);if(!b)return;
   if(!ok){expCtx={A,sc};openText();toast('ارسال شد؛ متن را از اینجا کپی کنید');return}
   toast('متن کپی شد و '+fmt(P.reduce((a,p)=>a+p.ids.length,0))+' واریزی ارسال شد','','برگرداندن',()=>uncommitParts(ids));if(b){const v=$('view'),y=v.scrollTop;render();v.scrollTop=y}}
 ACT.hubSend=d=>hubSendParts(parts().filter(p=>p.src.name===d.k));

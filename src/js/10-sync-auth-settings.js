@@ -74,7 +74,7 @@ const HIDE_OF={inv:['invSet','invSetDoc','pvAdj','#pva','prnPick'],rep:['#dock .
 function applyPerms(){document.body.classList.toggle('staff',!!ME&&!isAdmin());let css='';
   for(const p in HIDE_OF)if(ME&&!can(p))css+=HIDE_OF[p].map(x=>/^[.#\[]/.test(x)?x:`[data-act="${x}"]`).join(',')+'{display:none!important}';
   let st=document.getElementById('permcss');if(!st){st=document.createElement('style');st.id='permcss';document.head.appendChild(st)}st.textContent=css}
-const rawSet=(k,v)=>{let j;try{j=JSON.stringify(v)}catch(e){return}stoSet(k,j)};
+
 /* JSON پایدار (ترتیب کلیدها مهم نیست) برای مقایسه */
 function sj(v){if(v===undefined||v===null||typeof v!=='object')return v===undefined?'null':JSON.stringify(v);if(Array.isArray(v))return '['+v.map(x=>x===undefined?'null':sj(x)).join(',')+']';return '{'+Object.keys(v).sort().filter(k=>v[k]!==undefined&&typeof v[k]!=='function').map(k=>JSON.stringify(k)+':'+sj(v[k])).join(',')+'}'}
 const isPO=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
@@ -123,13 +123,34 @@ function markDirty(c,J){const S=SYNC[c],B=SY.base[c]||(SY.base[c]=new Map()),see
     if(!baseEq(B,id,r,j)){if(!(pk in SY.pend))SY.pend[pk]=B.has(id)?B.get(id):null}else delete SY.pend[pk]}
   for(const id of [...L.keys()])if(!seen.has(id))L.delete(id);
   if(!S.noDel)for(const [id,bj] of B){if(!seen.has(id)){const pk=c+'|'+id;if(!(pk in SY.pend))SY.pend[pk]=bj}}
-  rawSet('m_pend',SY.pend)}
+  bookSet('m_pend',SY.pend)}
 function SYNCKEY_ARR(c){try{return SYNC[c].get()}catch(e){return null}}
-{const _set=ls.set;ls.set=(k,v)=>{const c=SYNCKEY.get(k);
-  /* v118.1: آرایه یک مجموعه همگام → متن هر رکورد یک بار ساخته می‌شود و هم برای ذخیره (به هم چسبیده = همان JSON.stringify آرایه) و هم برای مقایسه‌ها به کار می‌رود */
-  if(c&&Array.isArray(v)&&v===SYNCKEY_ARR(c)){memoClear();DVN[k]=(DVN[k]||0)+1;const J=new Map(),L=new Array(v.length);for(let i=0;i<v.length;i++){const r=v[i],j=r===undefined||typeof r==='function'?'null':JSON.stringify(r);L[i]=j;if(r&&r.id!=null)J.set(String(r.id),j)}
-    stoSet(k,'['+L.join(',')+']');if(typeof audNote==='function'){const a=AUDC;if(window.__audbg)AUDC=null;try{audNote(c,J)}catch(e){}AUDC=a}if(TOKEN&&SY.boot){markDirty(c,J);syncSoon()}return}
-  _set(k,v);/* v79.8: تور ایمنی تاریخچه (15zl) */if(!c)return;const J=rjAll(c);if(typeof audNote==='function'){const a=AUDC;if(window.__audbg)AUDC=null;try{audNote(c,J)}catch(e){}AUDC=a}if(TOKEN&&SY.boot){markDirty(c,J);syncSoon()}}}
+// v137.1 خواسته صاحب اپ، سند و اطلاعات حساب فقط وارد صف ذخیرهٔ رمزدار شوند.
+ls.ledger=(k,v)=>{
+  const c=SYNCKEY.get(k);
+  if(!DRAFT_KEYS.has(k))memoClear();
+  DVN[k]=(DVN[k]||0)+1;
+  let J;
+  if(c&&Array.isArray(v)&&v===SYNCKEY_ARR(c)){
+    J=new Map();
+    const L=Array.from(v,r=>{
+      const j=JSON.stringify(r)??'null';
+      if(r&&r.id!=null)J.set(String(r.id),j);
+      return j
+    });
+    kvPut(k,'['+L.join(',')+']')
+  }else{
+    kvPut(k,JSON.stringify(v));
+    if(!c)return;
+    J=rjAll(c)
+  }
+  if(typeof audNote==='function'){
+    const a=AUDC;
+    if(window.__audbg)AUDC=null;
+    try{audNote(c,J)}catch(e){}finally{AUDC=a}
+  }
+  if(TOKEN&&SY.boot){markDirty(c,J);syncSoon()}
+}
 function syncSoon(ms){clearTimeout(SY.t);SY.t=setTimeout(syncNow,ms==null?300:ms)}
 const pendN=()=>Object.keys(SY.pend).length;
 function setSync(s,err){SY.state=s;if(err!==undefined)SY.err=err;const L=syncLabel();document.querySelectorAll('.sdot').forEach(d=>{d.className='sdot '+s;d.title=L});document.querySelectorAll('.slbl').forEach(e=>{e.textContent=L});try{offPaint()}catch(e){}}
@@ -185,7 +206,7 @@ function applyRemote(res,sent){
   /* v128.6 خواسته صاحب اپ: عبور از کدهای رزرو شده */printHigh=Math.max(printHigh,+res.printMax||0);const touched=new Set(),byColl={},NEWAUD=[];
   for(const ch of res.changes||[]){if(!SYNC[ch.coll])continue;(byColl[ch.coll]=byColl[ch.coll]||[]).push(ch)}
   /* v108.2: نسخه سروری هر رکورد */{let vc=0;for(const c in byColl){if(c==='audit')continue;if(res.full){VV[c]={};vc=1}const M=VV[c]||(VV[c]={});for(const ch of byColl[c]){const id=String(ch.id);if(ch.deleted)delete M[id];else if(ch.ver!=null)M[id]=+ch.ver;vc=1}}
-    if(res.full)for(const c in SYNC)if(c!=='audit'&&!byColl[c]){VV[c]={};vc=1}if(vc){VVN++;rawSet('m_vv',VV)}}
+    if(res.full)for(const c in SYNC)if(c!=='audit'&&!byColl[c]){VV[c]={};vc=1}if(vc){VVN++;bookSet('m_vv',VV)}}
   for(const c in SYNC){const S=SYNC[c],B=SY.base[c]||(SY.base[c]=new Map()),list=byColl[c]||[];
     if(!res.full&&!list.length)continue;
     let arr=S.get().slice(),idx=findIdx(arr);
@@ -206,18 +227,18 @@ function applyRemote(res,sent){
         if(isNew&&!mine&&c==='audit')NEWAUD.push(ch.data);/* v76.5: اعلان فعالیت تازه همکاران */
         if(!mine&&FRESH_C.includes(c)){FLASH.add(id);SY.newN=(SY.newN||0)+1;if(isNew)SY.addN=(SY.addN||0)+1}}
       delete SY.pend[pk];touched.add(c)}
-    if(touched.has(c)){if(S.cmp)arr.sort(S.cmp);S.set(arr);rawSet(S.key,S.cache?S.cache():S.get());DVN[S.key]=(DVN[S.key]||0)+1}}
+    if(touched.has(c)){if(S.cmp)arr.sort(S.cmp);S.set(arr);bookSet(S.key,S.cache?S.cache():S.get());DVN[S.key]=(DVN[S.key]||0)+1}}
   for(const pk in sent){if(!(pk in SY.pend))continue;const i=pk.indexOf('|'),c=pk.slice(0,i),id=pk.slice(i+1),r=SYNC[c].get().find(x=>x&&String(x.id)===id),cj=r?sj(r):null;
     if(cj===sent[pk]){delete SY.pend[pk];const B=SY.base[c];if(cj===null)B.delete(id);else B.set(id,cj)}}
   if(typeof res.peerScope==='string'&&res.peerScope!==SY.peerScope){
     SY.peerScope=res.peerScope;rawSet('m_peerScope',SY.peerScope);GACM=null;
     const c=cur==='cust'?custId:cur==='inv'?invV?.cu:cur==='sell'?sv?.cuId:null;
     if(c!=null&&!cuSeen(custs.find(x=>String(x.id)===String(c)))){
-      if(cur==='sell'){sv=null;ls.set('m_svd',null)}
+      if(cur==='sell'){sv=null;draftLS.set('m_svd',null)}
       closeSheet();go('custs',true);toast('دسترسی این حساب بسته شد',true)
     }else if(cur==='custs'&&res.peerScope)closeSheet()
   }
-  SY.since=res.ver;rawSet('m_since',SY.since);rawSet('m_pend',SY.pend);
+  SY.since=res.ver;bookSet('m_pend',SY.pend);rawSet('m_since',SY.since);
   /* v118.1: آخرین متن رکوردها برای تاریخچه فقط برای همان رکوردهای رسیده تازه می‌شود (نه کل مجموعه) */
   if(touched.size){alloc=null;try{if(typeof audPrimeIds==='function')for(const c of touched){if(c==='audit')continue;if(res.full)audPrime([c]);else audPrimeIds(c,(byColl[c]||[]).map(ch=>String(ch.id)))}}catch(e){}remoteRefresh()}
   if(NEWAUD.length&&!res.full&&SY.scanned&&typeof tlNotify==='function')try{tlNotify(NEWAUD)}catch(e){}
@@ -291,9 +312,9 @@ function loggedIn(r){BK=null;bkErr='';TOKEN=r.token;try{LS.setItem('m_token',TOK
   const hasLocal=entries.length||batches.length||creds.length||Object.values(drafts).some(v=>v&&v.length);
   if(hasLocal&&!ls.get('m_srv',0)&&isAdmin()){render(true);sheet(`<div class="sh-h"><b>انتقال اطلاعات این گوشی به سرور</b></div><div class="muted" style="font-size:13.5px;line-height:1.9;margin:-4px 2px 12px">این گوشی ${fmt(entries.length)} واریزی، ${fmt(batches.length)} لیست پیگیری و ${fmt(creds.length)} حساب بدهی دارد که قبل از اتصال به سرور ثبت شده‌اند. منتقل شوند تا همه همکاران ببینند؟</div><div class="row"><button class="btn sec" data-act="migNo">نه، فقط اطلاعات سرور</button><button class="btn gold" data-act="migYes">انتقال به سرور</button></div>`);return}
   startFresh(false);setTimeout(()=>{try{heldOffer()}catch(e){}},1800)}
-function startFresh(upload){SY.pend={};SY.since=0;if(upload){for(const c in SYNC)for(const r of SYNC[c].get())if(r&&r.id!=null)SY.pend[c+'|'+r.id]=null}rawSet('m_pend',SY.pend);syncInit();if(upload)for(const k in SY.pend){const c=k.slice(0,k.indexOf('|'));SY.base[c].delete(k.slice(k.indexOf('|')+1))}
+function startFresh(upload){SY.pend={};SY.since=0;if(upload){for(const c in SYNC)for(const r of SYNC[c].get())if(r&&r.id!=null)SY.pend[c+'|'+r.id]=null}bookSet('m_pend',SY.pend);syncInit();if(upload)for(const k in SY.pend){const c=k.slice(0,k.indexOf('|'));SY.base[c].delete(k.slice(k.indexOf('|')+1))}
   render(true);toast(upload?'در حال انتقال اطلاعات به سرور…':'خوش آمدید '+ME.name);syncNow().then(()=>{if(upload&&!pendN())toast('اطلاعات این گوشی به سرور منتقل شد ✓')})}
-function clearLocal(){KV.hold={};VV={};entries=[];sources=[];batches=[];creds=[];trash=[];audit=[];drafts={};for(const c in SYNC){const S=SYNC[c];rawSet(S.key,S.cache?S.cache():S.get())}SY.pend={};SY.since=0;SY.base={};['m_pend','m_since','m_srv','m_imgq','m_vv'].forEach(k=>{try{LS.removeItem(k)}catch(e){}})}
+function clearLocal(){KV.hold={};VV={};entries=[];sources=[];batches=[];creds=[];trash=[];audit=[];drafts={};for(const c in SYNC){const S=SYNC[c];bookSet(S.key,S.cache?S.cache():S.get())}SY.pend={};SY.since=0;SY.base={};bookSet('m_pend',{});bookSet('m_vv',{});['m_pend','m_since','m_srv','m_imgq','m_vv'].forEach(k=>{try{LS.removeItem(k)}catch(e){}})}
 // v133.9 خواسته صاحب اپ، لغو اعلان هنگام خروج از حساب
 function forceLogout(msg){pnLogout();/* v79.2: تغییرهای ارسال‌نشده پیش از پاک شدن نگه داشته می‌شوند (15zj) */try{heldSave()}catch(e){}TOKEN='';ME=null;try{LS.removeItem('m_token');LS.removeItem('m_me')}catch(e){}clearLocal();closeSheet();cur='home';render();showAuth(msg)}
 /* ---------- حساب کاربری ---------- */
@@ -318,7 +339,20 @@ const aUsers=()=>'';/* v80.9: «همکار تازه» در سرتیتر (hdGo) *
 function bindUsers(){if(!USERS&&!usersErr)loadUsers()}
 async function loadUsers(){usersErr='';try{const j=await api('/api/users');USERS=j.users;managerRole=!!j.managerRole}catch(e){if(e.status!==401)usersErr=e.message}if(cur==='users')render()}
 /* v122.5: رمز ساختگی خواناتر «k7mp-2xqa» (۸ حرف و عدد بی‌حروف هم‌شکل، خط تیره وسط) */
-const genPass=()=>{const a='abcdefghjkmnpqrstuvwxyz23456789';let s='';const r=crypto.getRandomValues(new Uint32Array(8));r.forEach((x,i)=>{s+=(i===4?'-':'')+a[x%a.length]});return s};
+// v137.1 خواسته صاحب اپ، انتخاب یکنواخت حروف رمز پیشنهادی با حفظ قالب قبلی
+function genPass(){
+  const alphabet='abcdefghjkmnpqrstuvwxyz23456789', bytes=new Uint8Array(16);
+  let text='';
+  while(text.length<8){
+    crypto.getRandomValues(bytes);
+    for(const byte of bytes){
+      const index=byte & 31;
+      if(index<alphabet.length)text+=alphabet[index];
+      if(text.length===8)break
+    }
+  }
+  return text.slice(0,4)+'-'+text.slice(4)
+}
 /* v115.0 (صاحب اپ: «قسمت کاربران درست شود؛ هر اجازه از این‌جا صادر یا لغو شود؛ نام کاربری، رمز و ویرایش یک‌جا؛ فضا و ظاهر درست»):
    پنجره کاربر = کارت «ورود به برنامه» (نام، نام کاربری، رمز با ساخت تصادفی، فعال بودن)، نقش، و دسترسی‌ها گروه‌به‌گروه (PGRP) با شمارنده و «همه» در هر گروه */
 const usPC=a=>a.filter(k=>PERMS.some(p=>p[0]===k)).length;
@@ -383,7 +417,7 @@ function userEdit(id){const u=(USERS||[]).find(x=>x.id==id);if(!u)return;uTmp={i
 function credCard(u,p,ed){const D=`data-u="${esc(u.username)}" data-p="${esc(p)}" data-n="${esc(u.name)}"`;
   sheet(`<div class="us2 us2cr"><div class="sh-h"><div><b>${ed?'رمز تازه ذخیره شد':'حساب ساخته شد'}</b><small class="shsub">ارسال مشخصات با لینک نصب اندروید و آیفون</small></div><button class="x" data-act="close" aria-label="بستن">×</button></div>
   <div class="us2cd"><div class="us2cdh"><span class="us2av">${esc(userInit(u.name))}</span><span class="tx"><b>${esc(u.name)}</b><small>ورود به بده بستون مطلا</small></span><span class="us2ok">${ic('check')}</span></div>
-    ${[['نام کاربری',u.username],['رمز عبور',p],['نصب اندروید',APK_URL],['نصب آیفون',WEB_URL]].map(([l,v],i)=>`<div class="us2cr-r kc${i===1?' pw':''}" data-cp="${esc(v)}"><small>${l}</small><b><bdi dir="ltr">${esc(v)}</bdi></b><span class="kcp">${ic('copy')}</span></div>`).join('')}</div>
+    ${[['نام کاربری',u.username],['رمز عبور',p],['نصب اندروید',APK_URL],['نصب آیفون',WEB_URL]].map(([l,v],i)=>`<div class="us2cr-r kc${i===1?' pw':''}" data-cp="${esc(v)}"><small>${esc(l)}</small><b><bdi dir="ltr">${esc(v)}</bdi></b><span class="kcp">${ic('copy')}</span></div>`).join('')}</div>
   <div class="us2pn">${ic('info')}<span>این رمز فقط همین حالا دیده می‌شود. اگر گم شد، در پنجره همین همکار «رمز تازه» بزنید. بعد از ورود، خودش هم می‌تواند رمزش را عوض کند.</span></div>
   <div class="us2pb"><button type="button" class="us2b s" data-act="credShare" ${D}>${ic('send')}<span>ارسال برای همکار</span></button></div>
   <button class="xgo" data-act="credCopyU" ${D}>${ic('copy')} کپی همه</button></div>`)}
@@ -397,11 +431,14 @@ if(window.AndroidBridge){
     toast(ok||'ذخیره شد')};
   /* چاپ در اپ اندروید: منابع بیرونی حذف می‌شوند تا صفحه چاپ بدون معطلی آماده شود */
   printReport=function(){if(!window.AndroidBridge.version){askConfirm('برای چاپ و ذخیره PDF، نسخه جدید اپ اندروید لازم است. الان دانلود شود؟ (اطلاعات روی سرور است و چیزی پاک نمی‌شود)','دانلود نسخه جدید',()=>ACT.getApk());return}
-    let html=(window.__pv||withCtx(reportHTML)).replace(/<button class="pb"[^>]*>.*?<\/button>/,'').replace(/<link[^>]+(googleapis|gstatic)[^>]*>/g,'').replace(/<script[\s\S]*?<\/script>/g,'');
+    // v137.1 خواسته صاحب اپ، عنوان و محتوای چاپ از همان سند خوانده شود
+    const doc=printDocument(window.__pv||withCtx(reportHTML));
+    const title=doc.title||'Motalla';
+    let html='<!doctype html>'+doc.documentElement.outerHTML;
     /* v99.5 (صاحب اپ: «در اپ اندروید اصلاً تنظیم نمی‌شود»): این راه وقتی می‌آید که PDF هنوز آماده نیست؛ برگه آماده هم باید جای چاپ اندروید را بگیرد */
     if(/<section class="sht"/.test(html)){const X=prShtCSS(html,'a');if(X)html=html.replace('</head>',X+'</head>')}
     /* v116.2 تعداد نسخه */if(PVCP>1&&window.__pv&&/<section class="sht"/.test(html)){try{const d=new DOMParser().parseFromString(html,'text/html'),K=[...d.body.querySelectorAll(':scope > section.sht')];for(let i=1;i<Math.min(PVCPM,PVCP);i++)K.forEach(k=>d.body.appendChild(k.cloneNode(true)));html='<!doctype html>'+d.documentElement.outerHTML}catch(_){}}
-    toast('در حال آماده‌سازی چاپ…');try{window.AndroidBridge.printHtml(html,((html.match(/<title>([^<]*)<\/title>/)||[])[1]||'Motalla').replace(/&amp;/g,'&').replace(/&quot;/g,'"').replace(/&#39;/g,"'").replace(/&lt;/g,'<').replace(/&gt;/g,'>'))}catch(e){toast('چاپ در این گوشی ممکن نشد',true)}};
+    toast('در حال آماده‌سازی چاپ…');try{window.AndroidBridge.printHtml(html,title)}catch(e){toast('چاپ در این گوشی ممکن نشد',true)}};
 }
 /* ---------- خانه: فهرست عمودی وضعیت واریزی‌ها ---------- */
 let homeSt=ls.get('m_homest','pend');
@@ -507,4 +544,4 @@ let quietT=0;function quietRefresh(){if(!TOKEN||Date.now()-quietT<2500)return;qu
   document.addEventListener('touchend',end,{passive:true});document.addEventListener('touchcancel',end,{passive:true});})();
 /* v108.4: ردیف‌های تکراری «پرداخت خودکار از واریزی» که رفت‌وبرگشت قبلی ساخته و هنوز به سرور نرفته‌اند پاک می‌شوند (هرگز به سرور نرسیده‌اند) */
 function audSpamPurge(){const K='پرداخت خودکار از واریزی',D=audit.filter(a=>a&&a.summary===K&&('audit|'+a.id) in SY.pend);if(D.length<5)return;const KP=new Map();for(const a of D){const k=String(a.note||'').split('|').slice(0,2).join('|'),o=KP.get(k);if(!o||String(a.ts||'')>String(o.ts||''))KP.set(k,a)}const S=new Set(D.filter(a=>!new Set(KP.values()).has(a)).map(a=>String(a.id)));if(!S.size)return;
-  audit=audit.filter(a=>!(a&&S.has(String(a.id))));for(const id of S)delete SY.pend['audit|'+id];rawSet('m_audit',audit);rawSet('m_pend',SY.pend);try{console.warn('removed '+S.size+' queued duplicate history rows')}catch(e){}}
+  audit=audit.filter(a=>!(a&&S.has(String(a.id))));for(const id of S)delete SY.pend['audit|'+id];bookSet('m_audit',audit);bookSet('m_pend',SY.pend);try{console.warn('removed '+S.size+' queued duplicate history rows')}catch(e){}}

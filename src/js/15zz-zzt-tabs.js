@@ -9,12 +9,12 @@
      «N سند باز» در همه صفحه‌ها برمی‌گرداند (svtFloat). بی سند باز دیگر، رفتار قبلی (ثبت خودکار هنگام خروج) همان است.
    - شماره سند فقط هنگام ثبت گرفته می‌شود، پس سندهای باز شماره هم را نمی‌گیرند. */
 const SVT_MAX=8;
-const svtL=()=>{const L=ls.get('m_svp',[]);return Array.isArray(L)?L.filter(o=>o&&o.tk&&(o.v===1||o.v===2)):[]};
-const svtSet=L=>ls.set('m_svp',L);
+const svtL=()=>{const L=draftLS.get('m_svp',[]);return Array.isArray(L)?L.filter(o=>o&&o.tk&&(o.v===1||o.v===2)):[]};
+const svtSet=L=>draftLS.set('m_svp',L);
 const svtRows=o=>o?(o.items||[]).length+(o.xr||[]).length+(o.pays||[]).length:0;
 const svtCuOf=o=>o&&o.cuId?custs.find(c=>!c.del&&String(c.id)===String(o.cuId))||null:null;
 const svtNm=o=>{const c=svtCuOf(o);return c?clean(String(c.name||'').replace(/\s*\([^)]*\)\s*/g,' '))||'حساب شماره '+toFa(c.cno||''):'مشتری انتخاب نشده'};
-const svtKey=()=>'t'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const svtKey=()=>'t'+Date.now().toString(36)+localKeySuffix();
 // v134.9 خواسته صاحب اپ، ثبت و حذف فقط نسخه‌های محلی همان سند را می‌بندند.
 // در نسخه‌های قدیمی شناسهٔ پیش‌نویس روی فاکتور نبود. مبلغ و نام مشتری برای تشخیص کافی نیست.
 function svDraftLinked(o,t){
@@ -39,8 +39,8 @@ function svDraftLinked(o,t){
 }
 function svDropCopies(matches,keepEditor=false){
   if(!keepEditor&&sv&&matches(sv))sv=null;
-  const active=ls.get('m_svd',null);
-  if(active&&matches(active))ls.set('m_svd',null);
+  const active=draftLS.get('m_svd',null);
+  if(active&&matches(active))draftLS.set('m_svd',null);
   const parked=svtL(),left=parked.filter(o=>!matches(o));
   if(left.length!==parked.length)svtSet(left);
   for(const frame of cuTrail)if(frame.old&&matches(frame.old))frame.old=null
@@ -62,7 +62,7 @@ function svtPark(){if(!sv)return false;try{if(cur==='sell'&&$('qa')&&typeof qaRe
 function svtKeepOld(o){if(!o||!svtRows(o))return;if(!o.tk)o.tk=svtKey();o.pk=Date.now();const L=svtL().filter(x=>x.tk!==o.tk);L.push(o);svtSet(L)}
 function svtTake(f){const L=svtL(),i=L.findIndex(f);if(i<0)return null;const o=L.splice(i,1)[0];svtSet(L);return o}
 function svtReset(){try{svQO=0;svCuLim=40;svAdd=-1;dkOpen=false}catch(e){}try{if(typeof qaPinned==='function'&&qaPinned())qaUnpin()}catch(e){}}
-const svtCount=()=>{const d=sv||ls.get('m_svd',null);return svtL().length+(d&&(svtRows(d)||(cur==='sell'&&d.cuId))?1:0)};
+const svtCount=()=>{const d=sv||draftLS.get('m_svd',null);return svtL().length+(d&&(svtRows(d)||(cur==='sell'&&d.cuId))?1:0)};
 /* مانده سند کنار گذاشته (برای نوار) */
 function svtRest(o){const keep=sv;try{sv=JSON.parse(JSON.stringify(o));svFix();return svTot().rest||0}catch(e){return 0}finally{sv=keep}}
 /* ---- نوار سندهای باز بالای صفحه سند ---- */
@@ -90,7 +90,7 @@ ACT.svtOpenK=d=>{if(!can('debt')){toast('دسترسی این بخش برای ح�
   const o=svtTake(x=>x.tk===d.k);if(!o)return;if(sv&&(sv.cuId||svtRows(sv)))svtPark();sv=o;svFix();svKeep();svtReset();PARENT.sell=['cust','custs','banks','home','bank'].includes(cur)?cur:'custs';go('sell')};
 /* دکمه شناور: آخرین سند باز */
 ACT.svtOpen=()=>{if(!can('debt')){toast('دسترسی این بخش برای حساب شما فعال نیست',true);return}
-  if(!sv){const d=ls.get('m_svd',null);if(d&&(d.v===1||d.v===2)&&(svtRows(d)||d.cuId))sv=d;else{const L=svtL().sort((a,b)=>(a.pk||0)-(b.pk||0)),o=L.pop();if(!o)return;svtTake(x=>x.tk===o.tk);sv=o}}
+  if(!sv){const d=draftLS.get('m_svd',null);if(d&&(d.v===1||d.v===2)&&(svtRows(d)||d.cuId))sv=d;else{const L=svtL().sort((a,b)=>(a.pk||0)-(b.pk||0)),o=L.pop();if(!o)return;svtTake(x=>x.tk===o.tk);sv=o}}
   svFix();svKeep();svtReset();PARENT.sell=['cust','custs','banks','home','bank'].includes(cur)?cur:'custs';go('sell')};
 /* ثبت یک سند کنار گذاشته بی آنکه باز شود */
 // v135.1 خواسته صاحب اپ، ردیف باز از زبانهٔ دیگر با اطلاعات فرم روی صفحه ثبت نشود.
@@ -103,7 +103,7 @@ ACT.svtX=d=>{const o=svtL().find(x=>x.tk===d.k);if(!o)return;const n=svtRows(o),
   if(!n){askConfirm('سند خالی «'+svtNm(o)+'» بسته شود؟','بستن',done);return}
   askConfirm('سند «'+svtNm(o)+'» با '+toFa(n)+' ردیف ثبت و بسته شود؟ (مثل «پایان و ثبت سند»، بدون تسویه)','ثبت و بستن',()=>{if(svtCommit(o))done()})};
 /* خروج از صفحه سند (go در 01-core): با سند باز دیگر، سند جاری هم باز می‌ماند؛ وگرنه ثبت خودکار قبلی */
-function svLeave(){if(!sv)return;if(sv.edit&&sv.sig0===svSig()&&!sv.qa?.k&&!sv.qa?.p&&!sv.qa?.x&&!sv.qa?.pv){sv=null;ls.set('m_svd',null);return}if(svtL().length){const p=svtPark();sv=null;ls.set('m_svd',null);if(p)toast(toFa(svtL().length)+' سند باز ماند · از دکمه «سند باز» برگردید');return}svAuto('leave')}
+function svLeave(){if(!sv)return;if(sv.edit&&sv.sig0===svSig()&&!sv.qa?.k&&!sv.qa?.p&&!sv.qa?.x&&!sv.qa?.pv){sv=null;draftLS.set('m_svd',null);return}if(svtL().length){const p=svtPark();sv=null;draftLS.set('m_svd',null);if(p)toast(toFa(svtL().length)+' سند باز ماند · از دکمه «سند باز» برگردید');return}svAuto('leave')}
 /* «پایان و ثبت سند» (15i): ثبت سند جاری؛ اگر سند باز دیگری هست همان باز می‌شود */
 /* v112.2 (صاحب اپ: «ثبت سند باید وارد پنجره حساب مشتری شود که بتوانیم چاپ بگیریم، نه جای دیگر یا فهرست مشتری‌ها»): بعد از «پایان و ثبت سند»
    صفحه حساب همان مشتری باز می‌شود (سند تازه بالای گردش) و پیام «… ثبت شد» دکمه «چاپ فاکتور» دارد. ویرایش سندی که از صفحه خود سند باز شده بود به همان سند برمی‌گردد */
@@ -138,6 +138,6 @@ function svtPos(){const b=document.getElementById('svtf'),V=$('view');if(V)V.sty
 function svtFloat(){let b=document.getElementById('svtf');const n=cur==='sell'||!TOKEN?0:svtCount();
   if(!n){if(b)b.classList.add('hide');const V=$('view');if(V)V.style.removeProperty('padding-bottom');return}
   if(!b){b=document.createElement('button');b.id='svtf';b.type='button';b.setAttribute('data-act','svtOpen');document.body.appendChild(b);window.addEventListener('resize',()=>svtPos())}
-  const L=svtL().sort((a,c)=>(c.pk||0)-(a.pk||0)),d=sv||ls.get('m_svd',null),A=(d&&(svtRows(d)||d.cuId)?[d]:[]).concat(L),nm=[...new Set(A.map(svtNm2))];
+  const L=svtL().sort((a,c)=>(c.pk||0)-(a.pk||0)),d=sv||draftLS.get('m_svd',null),A=(d&&(svtRows(d)||d.cuId)?[d]:[]).concat(L),nm=[...new Set(A.map(svtNm2))];
   b.innerHTML=`<span class="svtfi">${ic('edit')}</span><span><b>${toFa(n)} سند باز</b><small>${esc(nm.join('، '))}</small></span>`;b.classList.remove('hide');
   requestAnimationFrame(()=>requestAnimationFrame(svtPos));clearTimeout(svtFloat.t);svtFloat.t=setTimeout(svtPos,450)}

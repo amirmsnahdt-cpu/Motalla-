@@ -2,7 +2,7 @@
 /* کلید عکس‌ها روی خود ردیف ذخیره می‌شود (imgs)؛ ردیف‌های قدیمی که فقط img دارند همان کلید قبلی را نگه می‌دارند */
 const itImgs=(b,x)=>Array.isArray(x.imgs)?x.imgs.slice():x.img?[ikey(b,x)]:[];
 const stImgs=z=>Array.isArray(z.imgs)?z.imgs.slice():z.img&&typeof z.img==='string'?[z.img]:[];
-const newImgKey=p=>p+':'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const newImgKey=p=>p+':'+Date.now().toString(36)+localKeySuffix();
 let GAL=null;
 /* v59.6: اپ اندرویدِ قدیمی نتیجه «چند عکس با هم» گالری را به صفحه نمی‌داد (عکس انتخاب می‌شد ولی اضافه نمی‌شد)؛
    در آن نسخه‌ها انتخاب تک‌عکسی است تا همیشه کار کند. اپ جدید (multiPick) و آیفون/مرورگر چند عکس با هم. */

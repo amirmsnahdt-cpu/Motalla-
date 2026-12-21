@@ -282,7 +282,11 @@ function invDoc(c,t,o){o=o||{};const PF=o.prof||invProf(t),S=o.S?invClean({...IN
   let UC=INVCOL.map(x=>x[0]).filter(f=>f==='qlRate'?has(f):S['c'+f]==='y'||(S['c'+f]==='a'&&has(f))),fz=1+S.fs*.08;
   // فقط در صورت فعال بودن، وزن معادل تحویل‌های بدون قیمت را کنار مبلغ تراز کن.
   const show750=UC.includes('w7'),G7=show750&&ALLR.some(r=>r.gq);if(G7){UC=UC.filter(f=>f!=='w7');UC.push('w7');const i=KD.findIndex(K=>K.k==='g');if(i>=0&&i<KD.length-2)KD.splice(KD.length-2,0,KD.splice(i,1)[0])}
-  const tw=s=>{let w=0;for(const ch of String(s||'').replace(/<[^>]+>/g,''))w+=/[۰-۹0-9]/.test(ch)?1.95:/[,٬٫.·\s]/.test(ch)?.95:/[٪+]/.test(ch)?2.5:1.35;return w};
+  // v137.1 خواسته صاحب اپ، تنها متن قابل چاپ در عرض ستون اثر دارد
+  const tw=s=>{
+    let w=0,txt=String(s||'');
+    if(txt.includes('<'))txt=new DOMParser().parseFromString(txt,'text/html').body.textContent;
+    for(const ch of txt)w+=/[۰-۹0-9]/.test(ch)?1.95:/[,٬٫.·\s]/.test(ch)?.95:/[٪+]/.test(ch)?2.5:1.35;return w};
   const nW=(s,pt)=>{let w=0;for(const ch of String(s))w+=/[۰-۹]/.test(ch)?2.05:1.05;return w*pt/8.9},KR=KD[KD.length-1],fT=KR.F(KR.v[2]);
   const HN=Object.fromEntries(INVCOL);
   if(!gramColumn&&colPrices.length)HN.qlRate=new Set(colPrices.map(p=>p.unit)).size===1?esc(colPrices[0].label):'فی تمام‌شده';

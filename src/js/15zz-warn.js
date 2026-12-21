@@ -112,7 +112,7 @@ function quotePaint(S){
   input.closest('.st3')?.classList.toggle('quoteBad',!!active);
   if(active){input.setAttribute('aria-invalid','true');input.setAttribute('aria-describedby','quoteAlert')}
   else{input.removeAttribute('aria-invalid');input.removeAttribute('aria-describedby')}
-  const msg=b?`${ic('alert')}<span><b>${b.title}</b><small>${b.text}</small></span>`:'';
+  const msg=b?`${ic('alert')}<span><b>${esc(b.title)}</b><small>${esc(b.text)}</small></span>`:'';
   if(box._message!==msg){box._message=msg;box.innerHTML=msg}
 }
 function xrWarn(x){return docIssuePick(xrIssues(x))}

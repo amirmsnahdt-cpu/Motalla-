@@ -1,12 +1,13 @@
 /* ---------- جزئیات یک لیست (بر اساس تاریخ واریز) ---------- */
 let ldKey=todayISO(),ldX=null,ldOpen=new Set(),ldQ='';
-function ldData(key){AM=AM||allocMap();const rows=validated().filter(r=>PD(r)===key),BI=new Map();batches.forEach(b=>b.items.forEach(x=>{if(!BI.has(x.id))BI.set(x.id,{...x,bid:b.id})}));
+function ldData(key){AM=AM||allocMap();const rv=wdReviewIndex(),rows=validated().filter(r=>PD(r)===key&&!rv.has(String(r.id))),BI=new Map();batches.forEach(b=>b.items.forEach(x=>{if(!BI.has(x.id))BI.set(x.id,{...x,bid:b.id})}));
   const G=[],FS=[];rows.forEach(r=>{if(r.full){FS.push(r);return}const bi=BI.get(r.id),al=AM.get(r.id);const x=bi?{...bi,name:bi.name||r.name}:{id:r.id,name:r.name,code:r.code||'',amount:r.amount,total:r.total,settled:r.settled,settles:r.settles,iban:r.iban,bank:r.bankShow||'',st:'none'};const k=(bi&&bi.src)||(al&&al.src)||'تخصیص نیافته';let g=G.find(z=>z.name===k);if(!g)G.push(g={name:k,rows:[]});g.rows.push(x)});
   const it=G.flatMap(g=>g.rows),c=bStat({items:it}),eds=[...new Set(rows.map(r=>r.entryDate))].sort();return{rows,G,FS,it,c,eds}}
 const ldSt=x=>x.st==='ok'?['تسویه شده','g']:x.st==='fail'?['ناموفق','r']:x.st==='pending'?['در انتظار','w']:['ارسال نشده','n'];
 /* ---------- لیست واحد هر تاریخ واریز: تخصیص، ارسال، پیگیری و رسید در یک صفحه ---------- */
 /* واریزی‌های این لیست به گروه‌ها: خطادار، تخصیص‌نیافته، هر منبع (آماده ارسال یا ارسال‌شده با وضعیت)، تسویه با مشتری */
-function hubData(k){AM=allocMap();const M=vMap(),rows=validated().filter(r=>PD(r)===k),P=parts(k),BI=new Map(),PID=new Map();
+function hubData(k){AM=allocMap();const M=vMap(),rv=wdReviewIndex(),day=validated().filter(r=>PD(r)===k);
+  const review=day.filter(r=>rv.has(String(r.id))&&!r.sentBid&&!r.full),rows=day.filter(r=>!review.includes(r)),P=parts(k),BI=new Map(),PID=new Map();
   batches.forEach(b=>b.items.forEach((x,i)=>{if(!BI.has(x.id))BI.set(x.id,{b,i,x})}));
   P.forEach(p=>(p.ids||[]).forEach(id=>{if(!PID.has(id))PID.set(id,p)}));
   const G=new Map(),un=[],bad=[],FS=[],dr=new Set();
@@ -18,7 +19,7 @@ function hubData(k){AM=allocMap();const M=vMap(),rows=validated().filter(r=>PD(r
   const GL=[...G.values()],it=GL.flatMap(g=>g.rows),cnt=k2=>it.filter(z=>z.st===k2).length;
   const fsT=FS.reduce((a,r)=>a+(r.total||0),0),tot=sum(rows.filter(r=>!r.full))+fsT,okS=it.filter(z=>z.st==='ok').reduce((a,z)=>a+z.r.amount,0)+fsT;
   const sent=it.filter(z=>z.bi),closed=sent.length>0&&sent.every(z=>z.bi.b.closed)&&!un.length&&!dr.size&&!bad.length;
-  return{k,rows,G:GL,un,bad,FS,dr:[...dr],tot,okS,ok:cnt('ok')+FS.length,pend:cnt('pending'),fail:cnt('fail'),none:cnt('none'),sent:sent.length,closed,eds:[...new Set(rows.map(r=>r.entryDate))].sort()}}
+  return{k,rows,review,rv,G:GL,un,bad,FS,dr:[...dr],tot,okS,ok:cnt('ok')+FS.length,pend:cnt('pending'),fail:cnt('fail'),none:cnt('none'),sent:sent.length,closed,eds:[...new Set(rows.map(r=>r.entryDate))].sort()}}
 const hubOpen=new Map();
 /* منبع‌ها بسته باز می‌شوند (حتی اگر هنوز تسویه نشده باشند)؛ با زدن روی منبع باز و بسته می‌شود */
 const hubIsOpen=g=>hubOpen.has(g.name)?hubOpen.get(g.name):false;
@@ -27,14 +28,18 @@ const hubIsOpen=g=>hubOpen.has(g.name)?hubOpen.get(g.name):false;
 function ldHdr(){const d=hubData(ldKey);if(!d.rows.length)return '';const al=d.un.length&&can('split');
   return `<span class="ldhb">${can('export')?`<button class="ldb0" data-act="ldExp" aria-label="خروجی" title="خروجی">${ic('open')}</button>`:''}${al?`<button class="ldb0 v" data-act="aaOpen" aria-label="تخصیص خودکار" title="تخصیص خودکار">${ic('split')}</button><button class="ldb1" data-act="allocNew" aria-label="تخصیص به منبع">${ic('plus')}<span>تخصیص</span></button>`:''}</span>`}
 function vLday(){const d=hubData(ldKey);ldX=null;
-  if(!d.rows.length)return `<div class="spempty"><div class="spill">${ic('list')}</div><b>این لیست خالی است</b><span>برای ${esc(pdHead(ldKey))} واریزی‌ای ثبت نشده.</span></div>`;
-  const all=d.rows.length,pc=d.tot?d.okS/d.tot*100:0,done=d.ok===all;
+  const closedHere=wdArchiveH(ldKey);
+  if(!d.rows.length&&!d.review.length&&!closedHere)return `<div class="spempty"><div class="spill">${ic('list')}</div><b>این لیست خالی است</b><span>برای ${esc(pdHead(ldKey))} واریزی‌ای ثبت نشده.</span></div>`;
+  const all=d.rows.length,pc=d.tot?d.okS/d.tot*100:0,done=all>0&&!d.review.length&&d.ok===all;
   let h=`<div class="ldtop"><span class="ldic">${ic('cal')}</span><div><b>${esc(pdHead(ldKey))}</b><small>${d.eds.length&&!(d.eds.length===1&&d.eds[0]===ldKey)?'ثبت '+d.eds.map(e=>esc(relDay(e))).join('، ')+' · ':''}${fmt(all)} واریزی${d.closed?' · بایگانی شده':''}</small></div></div>
   <div class="ldhero${done?' ok':''}"><small>${done?'لیست کامل تسویه شد ✓':'تسویه شده تا الان'}</small><b>${fmt(d.okS)}<i>تومان</i></b><em>از کل ${fmt(d.tot)} تومان</em><span class="ldbar"><i style="width:${pc}%"></i></span>
   <div class="ldst">${[['hold','تخصیص‌نیافته',d.un.length+d.bad.length],['send','آماده ارسال',d.none],['clock','در انتظار',d.pend],['check','تسویه شده',d.ok]].map(([k,t,v])=>`<div><i class="ldsi">${ic(k)}</i><small>${t}</small><b>${fmt(v)}</b></div>`).join('')}</div></div>
   <div class="fsearch ldq">${ic('search')}<input id="ldq" type="search" value="${esc(ldQ)}" placeholder="جستجو: نام، فاکتور، مبلغ، پیگیری" autocomplete="off" enterkeyhint="search">${ldQ?'<button class="x" data-act="ldQClr" aria-label="پاک کردن">×</button>':''}</div>`;
   const lq=toEn(ldQ.trim()).toLowerCase(),lqd=lq.replace(/\D/g,''),hit=(r,z)=>!lq||[fullName(r),toEn(r.code||''),z&&z.bi?z.bi.x.src:''].join(' ').toLowerCase().includes(lq)||(lqd.length>=2&&/^[\d\s,.\-\/+]+$/.test(lq)&&[String(r.amount),z&&z.bi?z.bi.x.tn:'',r.iban].some(v=>v&&String(v).includes(lqd)));let hits=0;
   const rowsHTML=L=>{ROWDATE=false;ROWSRC=false;ROWTRK=true;ROWMOVE=can('split');try{return wdDisplayGroups(L).map(g=>wdGroupRow(g,homeRow)).join('')}finally{ROWSRC=true;ROWTRK=false;ROWMOVE=false}};
+  const checking=d.review.filter(r=>hit(r));hits+=checking.length;
+  if(checking.length)h+=`<section class="rvList"><div class="rvTit">${ic('alert')} نیازمند بررسی · ${fmt(checking.length)} ردیف</div>
+    <p>این مبلغ در جمع واریزی‌های قابل ارسال حساب نشده است.</p>${checking.map(x=>wdReviewRow(x,d.rv.get(String(x.id)))).join('')}</section>`;
   const B=d.bad.filter(r=>hit(r));hits+=B.length;
   if(B.length)h+=`<div class="spsec bad"><div><b>${fmt(B.length)} واریزی خطادار</b><small>تا اصلاح نشوند تخصیص داده نمی‌شوند؛ برای اصلاح بزنید</small></div></div><div class="blist fcard">${rowsHTML(B)}</div>`;
   const U=d.un.filter(r=>hit(r));hits+=U.length;
@@ -63,7 +68,7 @@ function vLday(){const d=hubData(ldKey);ldX=null;
     grpS(CS.filter(o=>!isB(o)),CF.filter(o=>!isB(o)),'__cu','مشتری به مشتری',0)}
   if(lq&&!hits)h+='<div class="spempty" style="padding:20px 8px"><b>در این لیست پیدا نشد</b></div>';
   if(d.closed&&can('close'))h+=`<div class="row"><button class="link" data-act="hubReopen">بازگشایی لیست برای تغییر وضعیت‌ها</button></div>`;
-  return h}
+  return h+(ldQ?'':closedHere)}
 function bindLday(){const q=$('ldq');if(!q)return;q.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();clearTimeout(q._t);ldQ=q.value;q.blur();const v=$('view'),y=v.scrollTop;render();v.scrollTop=y}};q.oninput=()=>{clearTimeout(q._t);q._t=setTimeout(()=>{ldQ=q.value;if(!ldSwapKeep(q))return;const x=q.parentNode.querySelector('.x');if(ldQ&&!x)q.insertAdjacentHTML('afterend','<button class="x" data-act="ldQClr" aria-label="پاک کردن">×</button>');else if(!ldQ&&x)x.remove()},220)}}
 /* v68.6: هنگام تایپ فقط بقیه صفحه عوض می‌شود و کادر جستجو دست نمی‌خورد (ساختن دوباره کادر، کیبورد عددی آیفون را به حروف برمی‌گرداند) */
 function ldSwapKeep(inp){const V=$('view'),box=inp&&inp.closest('#view>*');if(!V||!box){render();return false}const y=V.scrollTop,T=document.createElement('div');T.innerHTML=vLday();
@@ -179,7 +184,7 @@ function renderPrev(fx){const P=aPool(),q=aSt.q.trim(),sel=P.filter(x=>aSt.sel.h
   if(m)m.innerHTML=(sel.length||tgt)?`<div class="meter"><div class="mt"><span>${tgt?'از هدف '+fmt(tgt):'از کل مانده '+fmt(sum(P))}</span><b>${toFa(String(Math.round(pc)))}٪</b></div><div class="bar"><i style="width:${pc}%"></i></div>${tgt?`<div class="mn">${s===tgt?'<span class="okc">✓ دقیقاً برابر هدف</span>':s<tgt?'کمتر از هدف: <b>'+fmt(tgt-s)+'</b>':'بیشتر از هدف: <b>'+fmt(s-tgt)+'</b>'}</div>`:''}${G?`<button type="button" class="agap" data-act="aGap" data-id="${G.id}" data-v="${G.v}">${ic('split')}<span><b>${G.add?'تکمیل هدف با بخشی از یک واریزی':'فقط به اندازه هدف برداشته شود'}</b><small>${fmt(G.v)} از «${esc(G.x.name)}» (${fmt(G.x.amount)}) · بقیه‌اش برای بانک دیگر می‌ماند</small></span></button>`:''}${aSt.count&&aSt.method!=='manual'?`<div class="mn">تعداد: <b>${fmt(sel.length)}</b> از ${fmt(aSt.count)} ${sel.length===aSt.count?'<span class="okc">✓</span>':sel.length<aSt.count?'— ترکیبی با این تعداد زیر هدف پیدا نشد':''}</div>`:''}</div>`:'';
   const tt=$('atot');if(tt)tt.textContent=fmt(s);{const ab=$('abal'),so=sources.find(x=>x.id==aSt.srcId),f=so?acFree(so,aSt.editPid):null;if(ab)ab.innerHTML=so?aSrcBig(so,f,s):''}
   const b=$('asv');if(b){b.disabled=!sel.length;b.textContent=sel.length?(aSt.editPid?'ذخیره — ':'ثبت ')+fmt(sel.length)+' واریزی':'ثبت تخصیص'}const rm=$('arem');if(rm){const r=sum(P)-s;rm.innerHTML=r?'مانده بعد: '+fmt(r):'<span style="color:var(--ok)">بدون مانده ✓</span>'}}
-function allocSave(){const s=sources.find(x=>x.id==aSt.srcId);if(!s){toast('منبع را انتخاب کنید',true);return}const SEL=aPool().filter(x=>aSt.sel.has(x.id)),ids=SEL.map(x=>x.id);if(!ids.length)return;
+function allocSave(){if(wdBlock([...aSt.sel]))return;const s=sources.find(x=>x.id==aSt.srcId);if(!s){toast('منبع را انتخاب کنید',true);return}const SEL=aPool().filter(x=>aSt.sel.has(x.id)),ids=SEL.map(x=>x.id);if(!ids.length)return;
   /* v98.0: واریزی‌هایی که فقط بخشی‌شان به این منبع می‌رود همین‌جا دو بخش می‌شوند (بقیه تخصیص‌نخورده می‌ماند) */
   const PT=SEL.map(x=>[x,aPartOf(x)]).filter(z=>z[1]>0),nsp=PT.filter(z=>aPartSplit(z[0],z[1])).length,spTx=nsp?' | '+PT.map(z=>z[0].name+' '+fmt(z[1])+' از '+fmt(z[0].amount)).join('، '):'';if(nsp){saveE();alloc=null;if(typeof memoClear==='function')memoClear()}
   if(aSt.editPid){const p=parts().find(z=>z.id===aSt.editPid);if(p){Object.assign(p,{src:{id:s.id,name:s.name,bank:s.bank||''},method:aSt.method,param:{amount:aSt.amount,min:aSt.min,max:aSt.max,cap:aSt.cap,bank:aSt.bank,count:aSt.count||0},ids,at:new Date().toISOString()});saveD();logA('alloc','ویرایش تخصیص '+s.name,methLabel(p)+' | '+fmt(ids.length)+' واریزی | '+fmt(sum(partRows(p)))+' تومان'+spTx);aSt=null;closeSheet();render();toast('تخصیص «'+s.name+'» ویرایش شد');return}}
@@ -195,7 +200,7 @@ const partSel=()=>{const p=curPart();if(!p)return[];const SB=partSibs(p);return 
 const partSelAlloc=()=>{const P=partSel(),p=curPart();return P.length>1?{res:[{src:{...p.src,limit:0},items:P.flatMap(partRows)}],left:[],excl:[],D:dates(ldKey)}:partsAlloc(P)};
 const partsAlloc=P=>({res:P.map(p=>({src:{...p.src,limit:0},items:partRows(p)})),left:[],excl:[],D:dates(ldKey)});
 /* ---------- ارسال تخصیص‌ها به پیگیری ---------- */
-function commitParts(ids,quiet){const P=parts().filter(p=>ids.includes(p.id)&&!p.sent);if(!P.length)return null;
+function commitParts(ids,quiet){const P=parts().filter(p=>ids.includes(p.id)&&!p.sent);if(!P.length||wdBlock(P.flatMap(p=>p.ids)))return null;
   /* ارسال: پیگیری هم مثل تخصیص به تاریخ واریز بسته است؛ هر واریزی تاریخ واریز خودش را با خود می‌برد */
   let b=batches.find(x=>x.date===ldKey&&!x.closed);if(!b){b={id:nid++,date:ldKey,pay:ldKey,createdAt:new Date().toISOString(),by:who(),items:[]};batches.unshift(b)}
   // v133.8 خواسته صاحب اپ، ارسال‌کنندهٔ خود ردیف در لیست بانکی.
@@ -210,7 +215,7 @@ function srcSettings(id){const s=id==='new'?{}:sources.find(x=>x.id==id);if(!s)r
 
 /* ============ تسویه بدهی: دفترچه حساب‌های طلبکار ============ */
 let custs=ls.get('m_custs',[]);let creds=ls.get('m_creds',[]),credId=null,dTab='open',dQ='',dTmp=null;
-const saveC=()=>ls.set('m_creds',creds);
+const saveC=()=>ls.ledger('m_creds',creds);
 const cPaid=c=>(c.pays||[]).filter(p=>p.st!=='wait').reduce((s,p)=>s+(+p.amount||0),0);
 const cWait=c=>(c.pays||[]).filter(p=>p.st==='wait').reduce((s,p)=>s+(+p.amount||0),0);
 const cRem=c=>Math.max(0,(+c.debt||0)-cPaid(c));

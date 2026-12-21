@@ -1854,3 +1854,122 @@ test('اصلاح موجودی کهنه رد شود، سابقهٔ دو کالا�
   const end=await get();assert.equal(end.gstk[k].w,0);
   assert.deepEqual(end.gstkL.filter(x=>x.k===k).map(x=>x.w),[0,9,8])
 });
+
+test('پرداخت دستی و دو گوشی با اطلاعات متفاوت',async()=>{
+ const A=83200000;
+ const call=async(changes,token=admin)=>{let r=await api('/api/sync',{method:'POST',token,body:{since:0,changes}});assert.equal(r.status,200);return r.j};
+ const change=(coll,data,base=null)=>({coll,id:String(data.id),base,data});
+ const id=9201692;
+ const c={id,name:'آزمایش دو گوشی',grp:'مشتری',txs:[{id:72164,type:'inv',no:4004656,total:-A,date:'2026-12-21',at:'2026-12-21T11:55:00Z',pays:[]}]};
+ const e={id:9204656,name:c.name,amount:A,wd:{cu:id,no:c.txs[0].no,amt:A},entryDate:'2026-12-21',payDate:'2026-12-21',settles:[]};
+ const paid=(c,amount)=>({...c,txs:[{...c.txs[0],pays:[{m:'nm',dir:'out',cuName:'طرف آزمایشی',amount:-amount,pat:'2026-12-21T12:38:00Z',rv:{t:'checked'}}]}]});
+ const saved=(s,k,id)=>s.changes.find(r=>r.coll===k&&String(r.id)===String(id))?.data;
+ let s=await call([change('custs',c),change('entries',e)]);
+ assert.deepEqual(s.rejected,[]);
+ const old=saved(s,'custs',id),done=paid(old,A);
+ const batch={id:880991,date:e.entryDate,items:[{id:e.id,st:'pending',amount:A,src:'بانک آزمایشی'}]};
+ const submit=[change('entries',{...e,sentBid:batch.id},e),change('batches',batch)];
+ s=await call([change('custs',done,old)]);
+ assert.deepEqual(s.rejected,[]);
+ for(let i=0;i<2;i++){
+   s=await call(submit);
+   assert.deepEqual(s.rejected.map(r=>r.coll).sort(),['batches','entries']);
+   assert.equal(saved(s,'entries',e.id).sentBid,undefined);
+   assert.equal(saved(s,'batches',batch.id),undefined);
+   const live=saved(s,'custs',id);
+   assert.equal(live.txs.length,1);assert.equal(live.txs[0].pays.length,1);
+   assert.equal(live.txs[0].pays[0].amount,-A);
+   assert.equal(live.txs[0].total,-A)
+ }
+ const prev=saved(s,'custs',id);
+ const partial=paid(prev,20000000);
+ s=await call([change('custs',partial,prev),change('entries',{...e,amount:A-20000000,wd:{...e.wd,amt:A-20000000}},e)]);
+ assert.deepEqual(s.rejected,[]);
+ const smaller={...batch,items:[{...batch.items[0],amount:A-20000000}]};
+ const ent=saved(s,'entries',e.id);
+ s=await call([change('entries',{...ent,sentBid:batch.id},ent),change('batches',smaller)]);
+ assert.deepEqual(s.rejected,[]);
+ assert.equal(saved(s,'batches',batch.id).items[0].amount,63200000);
+
+ // تکرار همان درخواست مجاز است و مبلغ دوم ایجاد نمی‌کند.
+ s=await call([change('batches',smaller,smaller)]);
+ assert.deepEqual(s.rejected,[]);
+ const duplicate={...smaller,id:880992};
+ s=await call([change('batches',duplicate)]);
+ assert.equal(s.rejected.length,1,'ارسال همان واریزی در فهرست دوم رد شود');
+ assert.equal(saved(s,'batches',duplicate.id),undefined);
+ assert.equal(saved(s,'batches',smaller.id).items.length,1);
+ // برای سندی که با پرداخت دستی و واریزی اول پوشش داده شده است، شمارهٔ تازه مجوز پرداخت نمی‌شود.
+ const extra={...ent,id:9204657,amount:20000000,wd:{...ent.wd,amt:20000000}};
+ const other={...smaller,id:880993,items:[{...smaller.items[0],id:extra.id,amount:extra.amount}]};
+ s=await call([change('entries',extra),change('batches',other)]);
+ assert.equal(s.rejected.length,1);
+ assert.equal(saved(s,'batches',other.id),undefined);
+ assert.equal(saved(s,'entries',extra.id).amount,20000000);
+ assert.equal(saved(s,'custs',id).txs[0].pays.length,1);
+});
+
+// v137.1 خواسته صاحب اپ، ترتیب ثبت و تلاش دوبارهٔ دو دستگاه
+for(const [i,kind] of ['reverse','cash','partial','resend','missing','concurrent'].entries())test(kind, async()=>{
+ const A=83200000;
+ const call=async(changes,token=admin)=>{let r=await api('/api/sync',{method:'POST',token,body:{since:0,changes}});assert.equal(r.status,200);return r.j};
+ const change=(coll,data,base=null)=>({coll,id:String(data.id),base,data});
+ const id=9301692+i;
+ const c={id,name:'آزمایش دو گوشی',grp:'مشتری',txs:[{id:73164+i,type:'inv',no:4104656+i,total:-A,date:'2026-12-21',at:'2026-12-21T11:55:00Z',pays:[]}]};
+ const e={id:9304656+i,name:c.name,amount:A,wd:{cu:id,no:c.txs[0].no,amt:A},entryDate:'2026-12-21',payDate:'2026-12-21',settles:[]};
+ const paid=(c,amount)=>({...c,txs:[{...c.txs[0],pays:[{m:'nm',dir:'out',cuName:'طرف آزمایشی',amount:-amount,pat:'2026-12-21T12:38:00Z',rv:{t:'checked'}}]}]});
+ const saved=(s,k,id)=>s.changes.find(r=>r.coll===k&&String(r.id)===String(id))?.data;
+ let s=await call([change('custs',c),change('entries',e)]);
+ assert.deepEqual(s.rejected,[]);
+ const old=saved(s,'custs',id),done=paid(old,A);
+ const batch={id:890991+i,date:e.entryDate,items:[{id:e.id,st:'pending',amount:A,src:'بانک آزمایشی'}]};
+ const submit=[change('entries',{...e,sentBid:batch.id},e),change('batches',batch)];
+ if(kind==='reverse'){
+   s=await call(submit);assert.deepEqual(s.rejected,[]);
+   s=await call([change('custs',done,old)]);
+   assert.ok(s.rejected.length,'manual after reserved transfer should stop');
+   assert.equal(saved(s,'custs',id).txs[0].pays.length,0);
+   assert.equal(saved(s,'batches',batch.id).items[0].amount,A);
+ }else if(kind==='cash'){
+   done.txs[0].pays[0]={m:'cash',amount:-A};
+   s=await call([change('custs',done,old)]);assert.deepEqual(s.rejected,[]);
+   s=await call(submit);assert.ok(s.rejected.length,'paid in cash must not resend');
+   assert.equal(saved(s,'entries',e.id).sentBid,undefined);
+   assert.equal(saved(s,'batches',batch.id),undefined);
+ }else if(kind==='partial'){
+   const part=paid(old,20000000);part.txs[0].wdMatch={entry:e.id,left:A-20000000};
+   s=await call([change('custs',part,old)]);assert.deepEqual(s.rejected,[]);
+   s=await call(submit);assert.ok(s.rejected.length);
+   assert.equal(saved(s,'batches',batch.id),undefined);
+   assert.equal(saved(s,'entries',e.id).sentBid,undefined,'row should not be marked sent when batch is denied');
+   const smaller={...batch,items:[{...batch.items[0],amount:A-20000000}]};
+   s=await call([submit[0],change('batches',smaller)]);
+   assert.deepEqual(s.rejected,[]);assert.equal(saved(s,'entries',e.id).sentBid,batch.id);
+   assert.equal(saved(s,'batches',batch.id).items[0].amount,63200000);
+ }else if(kind==='resend'){
+   s=await call([change('custs',done,old)]);assert.deepEqual(s.rejected,[]);
+   s=await call([change('custs',done,old)]);assert.equal(saved(s,'custs',id).txs[0].pays.length,1);
+   s=await call([change('batches',{...batch,items:[{...batch.items[0],st:'ok'}]})]);assert.ok(s.rejected.length,'new confirmed duplicate');assert.equal(saved(s,'batches',batch.id),undefined)
+ }else if(kind==='missing'){
+   const missing={...e,id:945822,wd:{...e.wd,no:85255}};
+   const b={...batch,items:[{...batch.items[0],id:missing.id}]};
+   s=await call([change('entries',{...missing,sentBid:b.id}),change('batches',b)]);
+   assert.ok(s.rejected.length);assert.equal(saved(s,'batches',batch.id),undefined);
+ }else if(kind==='concurrent'){
+   const [one,two]=await Promise.all([call(submit),call([change('custs',done,old)])]);
+   assert.equal(+!!one.rejected.length+ +!!two.rejected.length,1);
+   const get=await call([]);const money=saved(get,'custs',id).txs[0].pays.length?A:0;
+   assert.equal(money+(saved(get,'batches',batch.id)?.items[0].amount||0),A)
+ }
+})
+
+test('خواندن فهرست آزمایشگاه یک بار متن را برمی‌گرداند و توضیحات را کنار می‌گذارد',()=>{
+  const header='<h2>یزد</h2>';
+  const main='<p>نام &amp;lt; &#x627;لف &#160;: ۰۳۵-۰۰۰۰۰۰۰۱</p>';
+  const other='<p>نمونه نامرتبط ۰۳۵-۰۰۰۰۰۰۰۲</p>';
+  const rows=labParse(header+'<StYle media="all">'+other+'</style ><!--'+other+'-->'+main+'<script>'+other);
+  assert.equal(rows.length,1);
+  assert.equal(rows[0].n,'نام &lt; الف');
+  assert.equal(rows[0].c,'یزد');
+  assert.doesNotThrow(()=>labParse('<p>نمونه &#99999999; ۰۳۵-۰۰۰۰۰۰۰۱</p>'));
+});

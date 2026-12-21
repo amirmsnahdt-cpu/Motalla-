@@ -24,10 +24,21 @@ function idb(){
    پایگاه قدیمی پیش‌نمایش فقط برای خواندن عکس‌های هنوز‌آپلودنشده می‌ماند و وقتی صف خالی شد پاک می‌شود */
 const IMEM=new Map();
 if(PVW){let n=0;const t=setInterval(()=>{n++;let q=[];try{q=JSON.parse(LS.getItem('m_imgq')||'[]')}catch(e){}if(!q.length){clearInterval(t);const d=_db;_db=null;Promise.resolve(d).then(x=>{try{x&&x.close()}catch(e){}}).catch(()=>{}).finally(()=>{try{indexedDB.deleteDatabase('motalla')}catch(e){}})}else if(n>120)clearInterval(t)},30e3)}
-async function imgPut(k,v){if(PVW){try{LS.setItem('m_img_'+k,v)}catch(e){IMEM.set(k,v)}return true}try{const db=await idb();await new Promise((res,rej)=>{const t=db.transaction('img','readwrite');t.objectStore('img').put(v,k);
+async function imgPut(k,v){if(PVW){IMEM.set(k,v);return true}
+  // v137.1 خواسته صاحب اپ، عکس رسید فقط در حافظهٔ رمزدار ذخیره می‌شود.
+  try{
+    const key=await kvKey(await kvDb(),true),iv=crypto.getRandomValues(new Uint8Array(12));
+    const data=await crypto.subtle.encrypt(kvParams('img:'+k,iv),key,new TextEncoder().encode(v));
+    const db=await idb();await new Promise((res,rej)=>{const t=db.transaction('img','readwrite');t.objectStore('img').put({v:1,iv,data},k);
     const timer=setTimeout(()=>{try{t.abort()}catch(_){}rej(new Error('image write timeout'))},8000);
-    t.oncomplete=()=>{clearTimeout(timer);res()};t.onerror=t.onabort=()=>{clearTimeout(timer);rej(t.error)}});return true}catch(e){try{LS.setItem('m_img_'+k,v);return true}catch(x){return false}}}
-async function imgGet(k){let v=null;if(PVW){v=IMEM.get(k)||null;if(!v){try{v=LS.getItem('m_img_'+k)}catch(e){}}if(v)return v}try{const db=await idb();v=await new Promise(res=>{const r=db.transaction('img').objectStore('img').get(k);r.onsuccess=()=>res(r.result||null);r.onerror=()=>res(null)})}catch(e){}if(!v){try{v=LS.getItem('m_img_'+k)}catch(e){}}return v}
+    t.oncomplete=()=>{clearTimeout(timer);res()};t.onerror=t.onabort=()=>{clearTimeout(timer);rej(t.error)}});try{LS.removeItem('m_img_'+k)}catch(_){}return true}catch(e){return false}}
+async function imgGet(k){let v=null;if(PVW){v=IMEM.get(k)||null;if(!v){try{v=LS.getItem('m_img_'+k)}catch(e){}}if(v)return v}try{const db=await idb();v=await new Promise(res=>{const r=db.transaction('img').objectStore('img').get(k);r.onsuccess=()=>res(r.result||null);r.onerror=()=>res(null)})}catch(e){}if(!v){try{v=LS.getItem('m_img_'+k)}catch(e){}}
+  if(!v||typeof v==='string')return v;
+  try{
+    const key=await kvKey(await kvDb(),false);
+    return new TextDecoder().decode(await crypto.subtle.decrypt(kvParams('img:'+k,v.iv),key,v.data))
+  }catch(e){return null}
+}
 async function imgDel(k){IMEM.delete(k);try{const db=await idb();db.transaction('img','readwrite').objectStore('img').delete(k)}catch(e){}try{LS.removeItem('m_img_'+k)}catch(e){}}
 const ikey=(b,x)=>b.id+':'+x.id;
 // v134.8 خواسته صاحب اپ، تصویر اصلی در حافظه به رشتهٔ بزرگ تبدیل نمی‌شود و خطای بوم بی‌پاسخ نمی‌ماند.
@@ -52,7 +63,7 @@ function shrink(file){
   })
 }
 /* ---------- ارسال: واریزی‌ها از تقسیم خارج و وارد پیگیری می‌شوند ---------- */
-function commitAlloc(A,quiet){if(!A||!A.res)return null;let b=A.bid&&batches.find(x=>x.id===A.bid);if(b)return b;
+function commitAlloc(A,quiet){if(!A||!A.res||wdBlock(A.res.flatMap(r=>r.items.map(x=>x.id))))return null;let b=A.bid&&batches.find(x=>x.id===A.bid);if(b)return b;
   const items=[],used={};A.res.forEach(R=>{if(R.src.id!=null)used[R.src.id]=sum(R.items);R.items.forEach(r=>items.push({id:r.id,name:r.name,code:r.code||'',amount:r.amount,iban:r.iban,bank:r.bankShow||'',src:R.src.name,st:'pending'}))});
   if(!items.length)return null;
   b={id:nid++,date:A.D.iso,createdAt:new Date().toISOString(),by:who(),items,limSnap:sources.map(s=>({id:s.id,limit:+s.limit||0}))};batches.unshift(b);batches=batches.slice(0,200);A.bid=b.id;
@@ -149,7 +160,7 @@ function tkReportText(b){const c=bStat(b),f=b.items.filter(x=>x.st==='fail'),p=b
 
 /* ============ تخصیص منبع‌به‌منبع ============ */
 let drafts=ls.get('m_drafts',{}),partId=null,aSt=null;
-const saveD=()=>ls.set('m_drafts',drafts);
+const saveD=()=>ls.ledger('m_drafts',drafts);
 /* هر لیست = یک تاریخ واریز (ldKey)، حتی اگر واریزی‌ها در روزهای مختلف ثبت شده باشند.
    تخصیص‌های قدیمی در drafts زیر تاریخ ثبت مانده‌اند؛ عضویت هر تخصیص از تاریخ واریز ردیف‌هایش خوانده می‌شود، پس داده جابه‌جا نمی‌شود. */
 const vMap=()=>{const V=validated();if(vMap.V!==V){vMap.V=V;vMap.M=new Map(V.map(r=>[r.id,r]))}return vMap.M};

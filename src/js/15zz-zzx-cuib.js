@@ -69,7 +69,7 @@ function cuIbsHTML(c){const L=cibHistory(c),R=Math.max(0,Math.round(cuBal(c).R))
 ACT.cibPay=d=>{const c=CU().find(x=>String(x.id)===String(d.id));if(!cibAllowed(c))return;
   if(d.i&&!cibHistory(c).some(o=>o.d===d.i&&cibValid(o)))return toast('شبای انتخاب‌شده معتبر نیست',true);
   // v133.2 خواسته صاحب اپ، سند واسط در برگشت از شبا نباید جای فهرست مقصد یا پیش‌نویس قبلی بماند.
-  const source=cibPosition(),old=ls.get('m_svd',null);
+  const source=cibPosition(),old=draftLS.get('m_svd',null);
   closeSheet();CK=null;ACT.svNew({cu:c.id,fresh:1});
   if(cur!=='sell'||!sv||String(sv.cuId)!==String(c.id))return;
   const draft=sv,frame=cuTop();

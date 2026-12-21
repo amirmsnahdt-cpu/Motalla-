@@ -17,11 +17,11 @@ function ghvOpts(q,x){
   (sv.xr||[]).forEach((z,i)=>{
     if(z?.hv&&!z.hm&&z!==x&&String(x.i)!==String(i))add(z.cuId,-xrCalc(z,sv.rate).e)
   });
-  return CU().filter(c=>String(c.id)!==String(sv.cuId)&&c.grp!=='بانک'&&cuSeen(c)&&(!name||cuHit(c,name,digits)))
+  return CU().filter(c=>String(c.id)!==String(sv.cuId)&&c.grp!=='بانک'&&cuSeen(c)&&(!name||cuHit(c,name,digits)||String(c.cno??'')===name))
     .map(c=>[c,Math.round((cuBal(c).G+(delta.get(String(c.id))||0))*1000)/1000])
     .filter(([,g])=>incoming?g>0:g<0)
     .sort((a,b)=>Math.abs(b[1])-Math.abs(a[1]))
-    .map(([c,g])=>({v:c.id,t:cuName(c),sub:[c.grp||'',c.phone?toFa(c.phone):''].filter(Boolean).join('، ')||'حساب مشتری',ico:'user',...balPv(c,'g',g)}))
+    .map(([c,g])=>({v:c.id,t:cuName(c),sub:[c.grp||'',c.cno?'کد '+toFa(c.cno):'',c.phone?toFa(c.phone):''].filter(Boolean).join('، ')||'حساب مشتری',ico:'user',...balPv(c,'g',g)}))
 }
 function ghvSteps(x){return [stS('cuId',x.t==='in'?'حواله به':'حواله از','','pick',()=>x.cuId,v=>{
     const row=ghvOpts('',x).find(o=>String(o.v)===String(v));

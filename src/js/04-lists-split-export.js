@@ -46,7 +46,7 @@ function listBody(){const V=validated(),q=listQ.trim(),base=listMode==='day'?V.f
   /* همه لیست‌ها: گروه‌بندی بر اساس تاریخ */
   const by={};L.forEach(r=>(by[r.entryDate]=by[r.entryDate]||[]).push(r));const ks=Object.keys(by).sort().reverse();
   if(!q)h+=`<div class="ingot"><div class="lb">جمع همه لیست‌ها</div><div class="v">${fmt(sum(L))}<small>تومان</small></div><div class="rule"></div><div class="row3"><div><small>لیست‌ها</small><b>${fmt(ks.length)}</b></div><div><small>تسویه کامل</small><b>${fmt(ks.filter(k=>dayDone(k,V)).length)}</b></div><div><small>کل واریزی‌ها</small><b>${fmt(L.length)}</b></div></div></div>`;
-  ks.forEach(k=>{const g=by[k],D=dates(k),gb=g.filter(r=>r.level===2).length,op=q||openGroups.has(k),dn=dayDone(k,V),dc=doneCnt(V.filter(r=>r.entryDate===k));
+  ks.forEach(k=>{const g=by[k],D=dates(k),gb=g.filter(r=>r.level===2).length,op=!!q||openGroups.has(k),dn=dayDone(k,V),dc=doneCnt(V.filter(r=>r.entryDate===k));
     h+=`<div class="dgrp${op?' open':''}${dn?' done':''}" data-g="${k}"><button class="h" data-act="tgl" data-g="${k}" aria-expanded="${op}"><span class="cal"><b>${toFa(D.jd)}</b><small>${JM[D.jm-1]}</small></span><span class="mid"><b>${relDay(k)}، ${D.fa}</b><small>${fmt(g.length)} واریزی${gb?`، <span style="color:var(--red)">${fmt(gb)} خطادار</span>`:''}</small><span class="tags">${dn?'<span class="pill okp">✓ تسویه کامل</span>':dc?`<span class="pill gd">${fmt(dc)} از ${fmt(V.filter(r=>r.entryDate===k).length)} تسویه</span>`:'<span class="pill g">در جریان</span>'}</span></span><span class="sum">${fmt(sum(g))}</span>${ic('chev').replace('class="i"','class="i chev"')}</button>
     <div class="in">${wdDisplayGroups(g).map(z=>wdGroupRow(z,r=>slipHTML(r,q,H.get(r.id),false))).join('')}</div></div>`});
   return h}
@@ -197,11 +197,11 @@ function blockedHelp(){sheet(`<div class="sh-h"><b>این برنامه اجاز�
 /* ============ پیگیری واریز و لیست‌های روزانه ============ */
 let batches=ls.get('m_batches',[]).map(b=>({...b,items:(b.items||[]).map(x=>({...x,name:stripName(x.name)}))})),batchId=null,tkFilter='all',tkQ='',trTab='open',dayIso=null,itemIdx=null,txtGen=null,txtName=null,tmpSt=null,tmpImg;
 let BKDIRTY=0;/* v88.5: هر تغییر لیست‌های ارسالی (ارسال، برگشت، تأیید، ناموفق) → سند «لیست واریز» حساب بانک در همان رسم بعدی به‌روز می‌شود (render) */
-const saveB=()=>{BKDIRTY=1;ls.set('m_batches',batches)};
+const saveB=()=>{BKDIRTY=1;ls.ledger('m_batches',batches)};
 /* ورژن‌های قبلی: واریزی‌های داخل لیست پیگیری را «ارسال‌شده» علامت بزن */
 (()=>{let ch=0;batches.forEach(b=>b.items.forEach(x=>{const e=entries.find(z=>z.id===x.id);if(e&&!e.sentBid){e.sentBid=b.id;ch=1}}));if(ch)saveE()})();
 /* مانده برای تخصیص در لیست جاری (همه واریزی‌های این تاریخ واریز، از هر روز ثبت) */
-const splitList=()=>validated().filter(r=>PD(r)===ldKey&&!r.sentBid&&!r.full);
+const splitList=()=>{const ix=wdReviewIndex();return validated().filter(r=>PD(r)===ldKey&&!r.sentBid&&!r.full&&!ix.has(String(r.id)))};
 const pVis=()=>true;
 function stOf(id){if(!_stm||_stmB!==batches||_stmN!==batches.length||_stmV!==(DVN.m_batches||0)){_stm=new Map();for(const b of batches)for(const x of b.items)if(!_stm.has(x.id))_stm.set(x.id,x.st);_stmB=batches;_stmN=batches.length;_stmV=DVN.m_batches||0}return _stm.has(id)?_stm.get(id):null}
 /* v77.9: وضعیت یک واریزی چندبانکی = وضعیت همه بخش‌ها با هم */
