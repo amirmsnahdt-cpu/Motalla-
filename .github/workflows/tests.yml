@@ -23,7 +23,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with: { ref: '${{ github.sha }}', persist-credentials: false }
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with: { node-version: '22' }
       - name: تطبیق نسخهٔ ساخته‌شده با کد و نصب ابزارهای آزمون
         run: |
@@ -49,7 +49,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with: { ref: '${{ github.sha }}', persist-credentials: false }
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with: { node-version: '22' }
       - name: مرورگر آزمایشی
         run: |
@@ -70,7 +70,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with: { ref: '${{ github.sha }}', persist-credentials: false }
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with: { node-version: '22' }
       - name: دریافت ابزارها و تطبیق اثر انگشت SHA-256
         run: bash tests/ci/install-tools.sh
@@ -93,7 +93,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with: { ref: '${{ github.sha }}', persist-credentials: false }
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with: { node-version: '22' }
       - uses: github/codeql-action/init@v4
         with:
