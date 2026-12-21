@@ -295,7 +295,25 @@ function rpCpL(c,t){if(!t||t.type!=='inv')return '';const nm=id=>{const x=custs.
     const a=pAmt(p),k=p.m==='lnk'?(p.lm==='pos'?'کارتخوان':'حواله'):p.m==='pos'?'کارتخوان':p.m==='dep'?'حواله به واریزی':'حواله';L.push(`${a>0?'دریافت':'پرداخت'} · ${k} · طرف مقابل «${esc(o)}» · ${fmt(Math.abs(a))} تومان`)});
   return L.map(l=>`<div class="rpmp cp">${ic('swap')}<span>${l}</span></div>`).join('')}
 /* موجودی اجناس: هر کالا با موجودی و آخرین حرکت (مدت خواب) */
-function rpLastMove(cut){const M=new Map(),set=(k,d)=>{if(k&&d&&(!M.has(k)||M.get(k)<d))M.set(k,d)};for(const c of custs){if(!c||c.del||c.sys)continue;for(const t of c.txs||[]){if(!t||t.del||t.type!=='inv'||!t.date||(cut&&t.date>cut))continue;(t.items||[]).forEach(it=>set(it.ab?'آبشده':it.k,t.date));(t.xr||[]).forEach(x=>{if(!x||x.pul||x.cat==='مانده قبلی')return;if(x.a==='gold'){set(x.pz?'سکه پارسیان':!x.cat||x.cat==='تعویض'||x.cat==='مرجوعی'?'متفرقه':x.cat==='آبشده'&&x.sh===1?STK_SH:x.cat,t.date)}else set(x.a,t.date)})}}return M}
+// v137.0 خواسته صاحب اپ، تاریخ آخرین حرکت از همان دو سمت گردش فیزیکی
+function rpLastMove(cut){
+  const M=new Map();
+  gdStockAll('',(k,w,n,at,dt)=>{
+    const d=dt||stockDay(at);
+    if((w||n)&&d&&(!cut||d<=cut)&&(!M.has(k)||M.get(k)<d))M.set(k,d)
+  });
+  return M
+}
+function skHistoryNotice(cut,keys){
+  if(!cut)return '';
+  const missing=[];stockBasesAt(gdC(),cut,missing);
+  const names=missing.filter(k=>!keys||keys.includes(k)).map(k=>XA[k]?.t||k);
+  return names.length?`سابقهٔ اصلاح ${names.join('، ')} کامل نیست. ماندهٔ این تاریخ و جمع‌های وابسته برآوردی است.`:''
+}
+function skHistoryWarning(cut,keys){
+  const t=skHistoryNotice(cut,keys);
+  return t?`<div class="rpnote skUncertain">${ic('alert')} ${esc(t)}</div>`:''
+}
 /* v122.0 «نمایش فی دریافتی» (کیمیا: میانگین / آخرین مقدار): از ردیف‌های خرید/دریافت هر کالا تا آن روز —
    کالای فی‌دار (فی خرید fb: تا ۱۰۰ = درصد، بیشتر = تومان هر گرم)؛ بقیه قیمت خرید هر گرم (وزن خام) یا هر عدد (سکه، ارز، غیر طلا) = مبلغ ÷ مقدار */
 function rpFeeIn(cut){const M=new Map(),put=(k,o)=>{if(!k)return;let z=M.get(k);if(!z)M.set(k,z={f:[],p:[]});(o.f?z.f:z.p).push(o)};
@@ -308,23 +326,23 @@ function rpFeeIn(cut){const M=new Map(),put=(k,o)=>{if(!k)return;let z=M.get(k);
 const rpFeeTx=(o,v)=>o.f?(v<=100?toFa(String(Math.round(v*100)/100))+'٪':fmt(Math.round(v))+' تومان هر گرم'):(o.w?'هر گرم ':'هر عدد ')+fmt(Math.round(v));
 RPF.stk=function(){const C=RPC.stk,pr=C.pr,cu=pr==='c',at=C.at||'',LM=rpLastMove(at),GN={g:'طلای خام',m:'طلای ساخته',o:'غیر طلا',c:'سکه',f:'ارز'},ref=at||todayISO(),dd=iso=>Math.max(0,Math.round((new Date(ref+'T12:00:00')-new Date(iso+'T12:00:00'))/864e5));
   const tol=cu&&C.tol,fm=cu?C.fee:'',FI=fm?rpFeeIn(at):null;
-  let A=stkAll(at).map(o=>{const k=o.k,lm=LM.get(k)||'',u=o.isX?((XA[k]||{}).u||'عدد'):'گرم';let v=+o.v||0;if(tol&&Math.abs(v)<(u==='گرم'?0.01:1))v=0;return {k,l:o.t,g:o.g,v,u,lm,d:lm?dd(lm):null,fi:FI?FI.get(k):null}});
-  if(cu&&C.tab==='k'){if(C.gk.length)A=A.filter(a=>C.gk.includes(a.k))}else if(cu&&C.grp.length)A=A.filter(a=>C.grp.includes(a.g));if(!(cu&&C.z))A=A.filter(a=>Math.abs(a.v)>(a.u==='گرم'?0.0004:0));
+  let A=stkAll(at).map(o=>{const k=o.k,lm=LM.get(k)||'',u=o.isX?((XA[k]||{}).u||'عدد'):'گرم';let v=+o.v||0;if(tol&&Math.abs(v)<(u==='گرم'?0.01:1))v=0;return {k,l:o.t,g:o.g,v,u,n:o.isX?0:o.n,lm,d:lm?dd(lm):null,fi:FI?FI.get(k):null}});
+  if(cu&&C.tab==='k'){if(C.gk.length)A=A.filter(a=>C.gk.includes(a.k))}else if(cu&&C.grp.length)A=A.filter(a=>C.grp.includes(a.g));if(!(cu&&C.z))A=A.filter(a=>a.n||Math.abs(a.v)>(a.u==='گرم'?0.0004:0));
   if(pr==='slp'){A=A.filter(a=>a.v>0).sort((x,y)=>(y.d==null?1e9:y.d)-(x.d==null?1e9:x.d))}
   const fv=a=>{if(!a.fi||a.fi.f)return null;const p=fm==='l'?a.fi.l:a.fi.a;return a.v>0?Math.round(a.v*p):0},TV=A.reduce((s,a)=>s+(fv(a)||0),0);
-  const tg=A.filter(a=>a.u==='گرم'&&(a.g==='g'||a.g==='m')).reduce((s,a)=>s+a.v,0),neg=A.filter(a=>a.v<0).length;
-  return rpBar2({cl:'انتخاب خودم',at:1})+rpPre([['all','هر چی هست'],['slp','مدت خواب اجناس'],['c','به انتخاب خودم']])+`<div class="rpnote">${ic(at?'cal':'info')} ${at?'موجودی در پایان '+esc(dates(at).fa):'موجودی امروز'} · برای اصلاح موجودی روی ردیف بزنید</div>`
+  const tg=A.filter(a=>a.u==='گرم'&&(a.g==='g'||a.g==='m')).reduce((s,a)=>s+a.v,0),neg=A.filter(a=>a.v<0||a.n<0).length;
+  return rpBar2({cl:'انتخاب خودم',at:1})+rpPre([['all','هر چی هست'],['slp','مدت خواب اجناس'],['c','به انتخاب خودم']])+`<div class="rpnote">${ic(at?'cal':'info')} ${at?'موجودی در پایان '+esc(dates(at).fa):'موجودی امروز'} · برای اصلاح موجودی روی ردیف بزنید</div>`+skHistoryWarning(at)
    +(A.length?rpSum([['طلای مغازه',wFmt(tg)+' گرم','a'],['قلم',rpN(A.length),''],...(neg?[['منفی (کسری)',rpN(neg)+' قلم','r']]:[]),...(fm&&TV?[['ارزش به فی دریافتی',fmt(TV),'g',fm==='l'?'آخرین مقدار':'میانگین']]:[])])
      +`<div class="rpls">${A.map(a=>{const fx=fm?(a.fi?'فی دریافتی '+(fm==='l'?'(آخرین) ':'(میانگین) ')+rpFeeTx(a.fi,fm==='l'?a.fi.l:a.fi.a)+(fv(a)?' · ارزش '+fmt(fv(a)):''):'فی دریافتی ندارد'):'';
-       return rpRow({av:`<i class="rpav g">${ic(a.u==='گرم'?'ring':'coin')}</i>`,t:esc(a.l),s:esc(GN[a.g]||'')+(a.lm?' · آخرین حرکت '+dates(a.lm).fa+(pr==='slp'?' · <b class="'+(a.d>60?'old':'')+'">'+rpN(a.d)+' روز خواب</b>':''):' · بدون حرکت')+(fx?'<br>'+fx:''),v:`<em class="${a.v<0?'r':'a'}"><b>${a.v<0?'−':''}${a.u==='گرم'?wFmt(Math.abs(a.v)):qFmt(Math.abs(a.v))}</b><small>${esc(a.u)}${a.v<0?' · کسری':''}</small></em>`,at:' data-act="rpGo" data-k="stkp"'})}).join('')}</div>`:rpNone(['کالایی با این تنظیم موجودی ندارد','از «به انتخاب خودم» «کالاهای با موجودی صفر هم بیاید» را روشن کنید']))};
+       return rpRow({av:`<i class="rpav g">${ic(a.u==='گرم'?'ring':'coin')}</i>`,t:esc(a.l),s:esc(GN[a.g]||'')+(a.n?' · '+qFmt(Math.abs(a.n))+(a.n<0?' عدد کسری':' عدد'):'')+(a.lm?' · آخرین حرکت '+dates(a.lm).fa+(pr==='slp'?' · <b class="'+(a.d>60?'old':'')+'">'+rpN(a.d)+' روز خواب</b>':''):' · بدون حرکت')+(fx?'<br>'+fx:''),v:`<em class="${a.v<0?'r':'a'}"><b>${a.v<0?'−':''}${a.u==='گرم'?wFmt(Math.abs(a.v)):qFmt(Math.abs(a.v))}</b><small>${esc(a.u)}${a.v<0||a.n<0?' · کسری':''}</small></em>`,at:' data-act="rpGo" data-k="stkp"'})}).join('')}</div>`:rpNone(['کالایی با این تنظیم موجودی ندارد','از «به انتخاب خودم» «کالاهای با موجودی صفر هم بیاید» را روشن کنید']))};
 /* موجودی آبشده و متفرقه: هر تکه آبشده موجود (abBase) + آبشده شرطی + متفرقه */
 RPF.abs=function(){const C=RPC.abs,at=C.at||'',kd=C.pr==='c'?C.kd:['a','s','m'],P=abBase('',at).filter(p=>p.av>0.0004),M=gdStockAll(at),ab=(M.get('آبشده')||{}).w||0,sh=(M.get(STK_SH)||{}).w||0,mt=(M.get('متفرقه')||{}).w||0;
-  const pa=kd.includes('a')?P.filter(p=>!p.sh):[],ps=kd.includes('s')?P.filter(p=>p.sh):[],aw=P.filter(p=>!p.sh).reduce((s,p)=>s+p.av,0),sw=P.filter(p=>p.sh).reduce((s,p)=>s+p.av,0),sg=v=>(v<0?'−':'')+wFmt(Math.abs(v))+' گرم',df=(a,b)=>Math.abs(a-b)>0.0011,dA=kd.includes('a')&&df(aw,ab),dS=kd.includes('s')&&df(sw,sh);
+  const pa=kd.includes('a')?P.filter(p=>!p.sh):[],ps=kd.includes('s')?P.filter(p=>p.sh):[],aw=P.filter(p=>!p.sh).reduce((s,p)=>s+p.av,0),sw=P.filter(p=>p.sh).reduce((s,p)=>s+p.av,0),sg=v=>(v<0?'−':'')+wFmt(Math.abs(v))+' گرم',df=(a,b)=>Math.abs(a-b)>0.0004,dA=kd.includes('a')&&df(aw,ab),dS=kd.includes('s')&&df(sw,sh);
   let h='';const pr=p=>rpRow({av:`<i class="rpav g">${ic('coin')}</i>`,t:(p.base?'موجودی قبلی':esc(p.cu||''))+(p.ang?' · انگ '+esc(toFa(p.ang)):''),s:[p.estimated?'مانده تخمینی':'',p.sh?'عیار ثبت نشده':'عیار '+toFa(p.ay),p.lab?'آزمایشگاه '+esc(p.lab):'',p.date?dates(p.date).fa:'',p.no?'سند '+toFa(p.no):'',p.ds?esc(p.ds):''].filter(Boolean).join(' · '),v:`<em class="a"><b>${wFmt(p.av)}</b><small>گرم${p.av<p.w-0.0004?' از '+wFmt(p.w):''}</small></em>`,at:p.cid?` data-act="rpTx" data-cu="${p.cid}" data-tx="${p.tx}"`:''});
   if(pa.length)h+=`<div class="rpgh2">آبشده · ${rpN(pa.length)} تکه</div><div class="rpls">${pa.map(pr).join('')}</div>`;
   if(ps.length)h+=`<div class="rpgh2">آبشده شرطی · ${rpN(ps.length)} تکه</div><div class="rpls">${ps.map(pr).join('')}</div>`;
   if(kd.includes('m')&&Math.abs(mt)>0.0004)h+=`<div class="rpgh2">متفرقه</div><div class="rpls">${rpRow({av:`<i class="rpav g">${ic('ring')}</i>`,t:'طلای متفرقه',s:'جمع موجودی (تکه به تکه ثبت نمی‌شود)',v:`<em class="${mt<0?'r':'a'}"><b>${mt<0?'−':''}${wFmt(Math.abs(mt))}</b><small>گرم</small></em>`,at:' data-act="rpGo" data-k="stkp"'})}</div>`;
-  return rpBar2({cl:'انتخاب خودم',at:1})+rpPre([['all','هر چی هست'],['c','به انتخاب خودم']])+(at?`<div class="rpnote">${ic('cal')} موجودی در پایان ${esc(dates(at).fa)}</div>`:'')+rpSum([['آبشده',sg(ab),ab<0?'r':'a'],['شرطی',sg(sh),sh<0?'r':'a'],['متفرقه',sg(mt),mt<0?'r':'a']])
+  return rpBar2({cl:'انتخاب خودم',at:1})+rpPre([['all','هر چی هست'],['c','به انتخاب خودم']])+(at?`<div class="rpnote">${ic('cal')} موجودی در پایان ${esc(dates(at).fa)}</div>`:'')+skHistoryWarning(at,['آبشده',STK_SH,'متفرقه'])+rpSum([['آبشده',sg(ab),ab<0?'r':'a'],['شرطی',sg(sh),sh<0?'r':'a'],['متفرقه',sg(mt),mt<0?'r':'a']])
    /* بازبینی گزارش‌ها: سه عدد بالا همان موجودی صفحه «موجودی کالاها» است (قبلاً «آبشده» جمع تکه‌ها بود و با آن صفحه نمی‌خواند)؛ اگر جمع تکه‌های فهرست فرق دارد همین‌جا گفته می‌شود */
    +(dA||dS?`<div class="rpnote">${ic('info')} عددهای بالا موجودی صفحه «موجودی کالاها» است. جمع تکه‌های این فهرست:${dA?' آبشده '+wFmt(aw)+' گرم':''}${dA&&dS?' ·':''}${dS?' شرطی '+wFmt(sw)+' گرم':''} — خروج بدون تکه مشخص، اضافه‌برداشت یا اصلاح دستی را در گردش موجودی بررسی کنید</div>`:'')
    +(h||rpNone(['آبشده یا متفرقه‌ای در مغازه ثبت نشده','شاید تنظیم‌هایی که در «به انتخاب خودم» داده‌اید نتیجه‌ای ندارد']))};
@@ -340,8 +358,8 @@ function rpExData(){const v=$('view'),W=v&&v.querySelector('.rpp');if(!W)return 
   /* بازبینی گزارش‌ها: (۱) ردیفی که جستجو پنهانش کرده — خودش یا قابِ دورش hidden است (ردیف سند داخل fcard) — در خروجی نمی‌آید؛ (۲) هر مقدارِ ردیف جدا (e: تومان، طلا، سکه…) تا در Excel هر کدام عدد خودش باشد؛
      (۳) دفتر معین: سرِ حساب + مانده ابتدا و پایان بازه (قبلاً نمی‌آمد) و عنوان ردیف سند تکرار نمی‌شود؛ (۴) پیام کوتاه‌شدن فهرست (rptr)؛ qn = [ردیف‌های مانده با جستجو، همه ردیف‌ها] */
   const R=[],vals=e=>e?[...e.querySelectorAll('em')].map(rpTxt).filter(Boolean):[];let all=0,shown=0;
-  W.querySelectorAll('.rpgh2,.fday,.rprw,.txr,.rpmb>span,.rptr,.rpmp').forEach(e=>{if(e.closest('.rpex'))return;const row=e.matches('.rprw:not(.rpmhc),.txr');if(row)all++;if(e.closest('[hidden]')||getComputedStyle(e).display==='none')return;if(row)shown++;
-    if(e.matches('.rpgh2,.fday,.rptr')){R.push({h:rpTxt(e)});return}
+  W.querySelectorAll('.rpgh2,.fday,.rprw,.txr,.rpmb>span,.rptr,.rpmp,.skUncertain').forEach(e=>{if(e.closest('.rpex'))return;const row=e.matches('.rprw:not(.rpmhc),.txr');if(row)all++;if(e.closest('[hidden]')||getComputedStyle(e).display==='none')return;if(row)shown++;
+    if(e.matches('.rpgh2,.fday,.rptr,.skUncertain')){R.push({h:rpTxt(e)});return}
     if(e.matches('.rpmp')){R.push({t:'↳ '+rpTxt(e),s:'',v:''});return}
     if(e.matches('.rpmhc')){R.push({h:[rpTxt(e.querySelector('.rpt>b')),rpTxt(e.querySelector('.rpt>small'))].filter(Boolean).join(' · ')});return}
     if(e.matches('.rpmb>span')){const E=vals(e);R.push({t:rpTxt(e.querySelector(':scope>small')),s:'',v:E.join(' · '),e:E});return}

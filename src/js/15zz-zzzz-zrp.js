@@ -62,7 +62,7 @@ ACT.capShrEq=()=>{const L=capPL();CAPS=new Map(L.map(c=>[c.id,Math.round(10000/L
 ACT.capShrOk=()=>{if(!isAdmin()){toast('فقط مدیر می‌تواند درصدها را عوض کند',true);return}const L=capPL(),s=[...CAPS.values()].reduce((a,x)=>a+(+x||0),0);if(Math.abs(s-100)>=0.01){toast('جمع درصدها باید ۱۰۰٪ باشد',true);return}
   const r=cfgRec(1);r.shr={};L.forEach(c=>{r.shr[c.id]=Math.round((+CAPS.get(c.id)||0)*100)/100});r.updatedAt=new Date().toISOString();saveCu();logA('cust','تقسیم سهم شرکا',L.map(c=>cuName(c)+' '+r.shr[c.id]+'٪').join(' | '));CAPS=null;closeSheet();render();toast('تقسیم سهم ثبت شد')};
 /* ---------- گردش موجودی (کیمیا: «نقدی» یا هر جنس) ---------- */
-const movCnt=k=>k!=='cash'&&!!(XA[k]||gCat(k)==='سایر'||k==='سکه');
+const movCnt=k=>k!=='cash'&&!!(XA[k]||gCat(k)==='سایر'&&k!=='سکه');
 // v132.6 خواسته صاحب اپ، انتقال داخلی در گردش هر دو کالا دیده می‌شود
 function movRows(k){const R=[];
   if(k==='cash'){const s=cashSrc();if(!s)return null;if(s.bal!=null)R.push({date:s.balAt?rpIso(new Date(s.balAt)):'',at:String(s.balAt||''),d:+s.bal||0,lb:'موجودی اولیه صندوق',base:1});
@@ -70,10 +70,30 @@ function movRows(k){const R=[];
       R.push({date:t.date||'',at:String(t.at0||t.at||''),d:a,cu:cuName(c),cuId:c.id,tx:t.id,no:t.no,cn:cnOf(c,t),lb:p.m==='pos'?'کارتخوان':ca?(a<0?'پرداخت نقدی':'دریافت نقدی'):(a<0?'حواله به':'حواله از')})})}}
     try{pyMoves(s).forEach(m=>R.push({date:m.date||'',at:String(m.at||''),d:+m.a||0,cu:rp2Nm(m.cu),cuId:m.cu,tx:m.tx,lb:m.t}))}catch(e){}
     acLed(s).forEach(x=>{const sg=(LT[x.type]||{}).sg||0;if(!sg)return;R.push({date:x.date||String(x.at||'').slice(0,10),at:String(x.at||''),d:sg*(+x.amount||0),no:x.no,lb:(LT[x.type]||{}).t+(x.note?' · '+clean(x.note):'')})})}
-  else{const U=movCnt(k),b=(gdC().gstk||{})[k];
-    gdStockAll('',(k2,w,n,at,dt,cx)=>{if(k2!==k)return;const v=U?n:w;if(!v)return;const o=cx&&cx.o,tr=!dt;
-      R.push({date:dt||(at?rpIso(new Date(at)):''),at,d:v,cu:cx?.move&&!cx.t.no?cx.move.by:cx?cuName(cx.c):'',cuId:cx&&!cx.c.sys?cx.c.id:null,tx:cx&&!cx.c.sys?cx.t.id:null,no:cx&&cx.t.no,cn:cx?cnOf(cx.c,cx.t):null,lb:cx?.move?stockCaption(cx.move,v>0):tr?(v>0?'ثبت عیار · ورود':'ثبت عیار · خروج'):o&&o.a?xrLab(o):'فروش · '+(o&&o.ab?'آبشده':(o&&o.k)||'کالا'),ds:o?dsOf(o):''})});
-    if(b&&b.at){const bv=U?+b.n||0:+b.w||0,before=R.filter(r=>r.at<=String(b.at)).reduce((s,r)=>s+r.d,0);R.push({date:rpIso(new Date(b.at)),at:String(b.at),d:bv-before,lb:'اصلاح موجودی · موجودی دستی '+(U?qFmt(bv):wFmt(bv)),base:1})}}
+  else{
+    // v137.0 خواسته صاحب اپ، هر اصلاح یک بار در گردش با اختلاف نسبت به ماندهٔ همان لحظه
+    const U=movCnt(k);
+    gdStockAll('',(key,w,n,at,dt,cx)=>{
+      if(key!==k||!w&&!n)return;
+      const {o,c,t,move}=cx,v=U?n:w;
+      R.push({date:dt||stockDay(at),at,d:v,n,cu:move&&!t.no?move.by:cuName(c),cuId:c.sys?null:c.id,tx:c.sys?null:t.id,no:t.no,cn:c.sys?null:cnOf(c,t),
+        lb:move?stockCaption(move,(v||n)>0):!dt&&o?.sht?(v>0?'ثبت عیار · ورود':'ثبت عیار · خروج'):o?.a?xrLab(o):'فروش · '+(o?.ab?'آبشده':o?.k||'کالا'),ds:o?dsOf(o):'',ph:xrPh(o),i:cx.i})
+    });
+    for(const z of stockTrail(gdC(),k)){
+      R.push({at:z.at||'',date:stockDay(z.at),base:1,fix:z,cu:z.by||'',lb:'اصلاح موجودی · موجودی دستی '+(U?qFmt(z.n):skGram(z.w))})
+    }
+    R.sort((a,b)=>a.at.localeCompare(b.at)||(+!!a.base)-(+!!b.base));
+    let balance=0,count=0;
+    for(const r of R){
+      if(r.base){
+        r.d=abR3((+(U?r.fix.n:r.fix.w)||0)-balance);
+        r.n=abR3((+r.fix.n||0)-count)
+      }
+      r.run=balance=abR3(balance+r.d);
+      r.count=count=abR3(count+r.n)
+    }
+  }
+
   return R.sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:a.at<b.at?-1:a.at>b.at?1:0)}
 RPF.mov=function(){const C=RPC.mov,k=C.k||'cash',R=movRows(k),U=movCnt(k),u=k==='cash'?'تومان':U?((XA[k]||{}).u||'عدد'):'گرم',f3=v=>k==='cash'?fmt(Math.round(v)):U?qFmt(v):wFmt(Math.round(v*1000)/1000),nm=k==='cash'?'نقدی (صندوق)':(stkAll().find(o=>o.k===k)||{t:k}).t;
   const segs=`<div class="seg rpseg2 rpkx"><button class="${k==='cash'?'on':''}" data-act="rp2Set" data-f="k" data-v="cash">نقدی</button>${k!=='cash'?`<button class="on" data-act="rpCus">${esc(nm)}</button>`:''}<button data-act="rpCus">${ic('filter')} انتخاب جنس</button></div>`;
@@ -81,8 +101,8 @@ RPF.mov=function(){const C=RPC.mov,k=C.k||'cash',R=movRows(k),U=movCnt(k),u=k===
   const [f,t]=rpRange(),op=R.filter(r=>f&&r.date<f).reduce((s,r)=>s+r.d,0),I=R.filter(r=>(!f||r.date>=f)&&r.date<=t);let run=op;I.forEach(r=>{run+=r.d;r.run=run});
   const inn=I.filter(r=>r.d>0).reduce((s,r)=>s+r.d,0),out=-I.filter(r=>r.d<0).reduce((s,r)=>s+r.d,0),L=C.asc?I:I.slice().reverse(),sg=v=>v<0?'<bdi dir="ltr">−'+f3(Math.abs(v))+'</bdi>':f3(v);
   let h='',last='';L.forEach(r=>{if(r.date!==last){last=r.date;h+=`<div class="fday">${r.date?esc(dates(r.date).fa):'بدون تاریخ'}</div>`}
-    h+=rpRow({av:r.cuId!=null?rpAv({name:r.cu}):`<i class="rpav g">${ic(r.base?'check':'swap')}</i>`,t:esc(r.cu||r.lb),s:[r.cu?esc(r.lb):'',r.ds?esc(r.ds):'',r.no?'کد سند '+toFa(String(r.no)):'',r.cn?'سند '+toFa(String(r.cn)):''].filter(Boolean).join(' · '),v:`<em class="${r.d<0?'r':'g'}"><b><bdi dir="ltr">${r.d<0?'−':'+'}${f3(Math.abs(r.d))}</bdi></b><small>مانده ${sg(r.run)}</small></em>`,at:r.tx!=null&&r.cuId!=null?` data-act="rpTx" data-cu="${r.cuId}" data-tx="${r.tx}"`:''})});
-  return rpBar2({per:1,cl:'انتخاب خودم'})+segs+rpSum([['مانده ابتدای بازه',sg(op),op<0?'r':'a',u],['ورود · '+rpN(I.filter(r=>r.d>0).length),f3(inn),'g',u],['خروج · '+rpN(I.filter(r=>r.d<0).length),f3(out),'r',u],['مانده پایان بازه',sg(run),run<0?'r':'a',u]])
+    h+=rpRow({av:r.cuId!=null?rpAv({name:r.cu}):`<i class="rpav g">${ic(r.base?'check':'swap')}</i>`,t:esc(r.cu||r.lb),s:[r.cu?esc(r.lb):'',r.ds?esc(r.ds):'',!U&&r.n?gdSg2(r.n,qFmt)+' عدد · مانده '+gdSgn(r.count,qFmt)+' عدد':'',r.no?'کد سند '+toFa(String(r.no)):'',r.cn?'سند '+toFa(String(r.cn)):''].filter(Boolean).join(' · '),v:`<em class="${r.d<0?'r':'g'}"><b><bdi dir="ltr">${r.d<0?'−':'+'}${f3(Math.abs(r.d))}</bdi></b><small>مانده ${sg(r.run)}</small></em>`,at:r.tx!=null&&r.cuId!=null?` data-act="rpTx" data-cu="${r.cuId}" data-tx="${r.tx}"`:''})});
+  return rpBar2({per:1,cl:'انتخاب خودم'})+segs+(k==='cash'?'':skHistoryWarning(f||t,[k]))+rpSum([['مانده ابتدای بازه',sg(op),op<0?'r':'a',u],['ورود · '+rpN(I.filter(r=>r.d>0).length),f3(inn),'g',u],['خروج · '+rpN(I.filter(r=>r.d<0).length),f3(out),'r',u],['مانده پایان بازه',sg(run),run<0?'r':'a',u]])
    +(I.length?`<div class="rpls">${h}</div>`:rpNone(['در این بازه ورود و خروجی برای «'+esc(nm)+'» نیست','بازه را بزرگ‌تر کنید یا جنس دیگری انتخاب کنید']))};
 /* ---------- سود خرید و فروش (کیمیا: هر روز — گران‌ترین فروش، ارزان‌ترین خرید، جمع و فی خرید و فروش، سود و زیان به قیمت روز) ----------
    سود و زیان = (جمع فروش − جمع خرید) + (مقدار خرید − مقدار فروش) × قیمت روز  — یعنی هر خرید و فروش به قیمت امروز سنجیده می‌شود.

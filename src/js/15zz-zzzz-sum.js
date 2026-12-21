@@ -42,13 +42,14 @@ const smSig=()=>Object.values(DVN).join()+'|'+custs.length+'|'+(typeof sources!=
 function smData(cut){cut=cut&&cut<todayISO()?cut:'';const sig=smSig()+'|'+cut;if(SMDC.has(sig))return SMDC.get(sig);
   const R=[],ref=cut||todayISO();
   /* (۱) موجودی */
-  let M=new Map(),S=[];try{M=gdStockAll(cut);S=stkAll()}catch(e){console.error(e)}const st=k=>M.get(k)||{w:0,n:0},grp={};S.forEach(z=>grp[z.k]=z.g);
+  // v137.0 خواسته صاحب اپ، مبنا و گروه‌های همان روز و احتساب سکهٔ وزنی در وزن خام
+  const M=gdStockAll(cut),S=stkAll(cut,M),st=k=>M.get(k)||{w:0,n:0},grp={};S.forEach(z=>grp[z.k]=z.g);
   for(const k of M.keys())if(!grp[k])grp[k]=XA[k]?(XA[k].k==='f'?'f':'c'):gCat(k)==='سایر'?'o':['آبشده',STK_SH,'متفرقه','سکه پارسیان'].includes(k)?'g':'m';
   const keys=g=>Object.keys(grp).filter(k=>grp[k]===g);
   {const W=+st('آبشده').w||0,{ay,n,estimated}=smAbAy(Math.max(0,W),cut),o={...smZ(),id:'s:ab',sec:'s',t:'آبشده',ico:'coin',stk:'g',w:W,ay};smAdd(o,W*ay/750,'g');
     o.sub=(estimated?'عیار تخمینی · ':'')+(n?toFa(n)+' تکه · ':'')+'وزن خام '+(W<0?'منفی ':'')+wFmt(Math.abs(W))+' گرم'+(Math.abs(ay-750)>0.5?' · عیار میانگین '+toFa(Math.round(ay)):'');R.push(o)}
-  [[STK_SH,'s:sh','وزن خام؛ عیارش هنوز ثبت نشده'],['متفرقه','s:mx','وزن خام (به‌عنوان ۷۵۰)'],['سکه پارسیان','s:pz','وزن خام']].forEach(([k,id,sb])=>{const x=st(k),o={...smZ(),id,sec:'s',t:k,ico:k==='سکه پارسیان'?'coin':'ring',stk:'g',w:+x.w||0};smAdd(o,+x.w||0,'g');
-    o.sub=(+x.w<0?'منفی · ':'')+sb+(k==='سکه پارسیان'&&x.n?' · '+qFmt(x.n)+' عدد':'');if(Math.abs(o.w)>0.0004||k==='متفرقه')R.push(o)});
+  [[STK_SH,'s:sh','وزن خام؛ عیارش هنوز ثبت نشده'],['متفرقه','s:mx','وزن خام (به‌عنوان ۷۵۰)'],['سکه پارسیان','s:pz','وزن خام'],['سکه','s:coinWeight','وزن خام']].forEach(([k,id,sb])=>{const x=st(k),o={...smZ(),id,sec:'s',t:k,ico:k.startsWith('سکه')?'coin':'ring',stk:'g',w:+x.w||0};smAdd(o,+x.w||0,'g');
+    o.sub=(+x.w<0?'منفی · ':'')+sb+(k.startsWith('سکه')&&x.n?' · '+qFmt(x.n)+' عدد':'');if(Math.abs(o.w)>0.0004||x.n||k==='متفرقه')R.push(o)});
   {const o={...smZ(),id:'s:mk',sec:'s',t:'طلای ساخته',ico:'ring',stk:'m',K:[]};let w=0,neg=0;
     keys('m').forEach(k=>{const v=+st(k).w||0;if(Math.abs(v)<=0.0004)return;w+=v;if(v<0)neg++;const c={...smZ(),id:'s:m:'+k,pid:'s:mk',sec:'s',t:k,ico:'ring',stk:'m',w:v};smAdd(c,v,'g');c.sub=(v<0?'منفی · ':'')+'وزن خام'+(st(k).n?' · '+qFmt(st(k).n)+' عدد':'');o.K.push(c)});
     o.K.sort((a,b)=>Math.abs(b.w)-Math.abs(a.w));smAdd(o,w,'g');o.w=w;o.sub=toFa(o.K.length)+' قلم کالا · وزن خام'+(neg?' · '+toFa(neg)+' قلم منفی':'');R.push(o)}
@@ -139,7 +140,7 @@ RPF.sum=function(){const C=RPC.sum;if(C.at&&C.at>=todayISO())C.at='';if(SMSM!==C
   const pc=K.pbt==null?'':K.pbt<0?'b':'g',bd=(v,f,u)=>v==null?'—':`<bdi dir="ltr">${v<0?'−':''}${f(Math.abs(v))}</bdi>${u||''}`,when=D.cut?'پایان '+esc(dates(D.cut).fa):'همین حالا';
   const hero=K.cap?[['کل وضعیت بر حسب طلا',bd(K.bt,wFmt,' گرم'),K.bt!=null&&K.bt<0?'b':'a',when],['مانده سود',bd(K.pbt,wFmt,' گرم'),pc,K.K?'سرمایه خالص '+(K.cbt==null?'—':bd(K.cbt,wFmt,' گرم')):'حساب سرمایه تعریف نشده'],['کل وضعیت به تومان',K.bt==null?'—':bd(K.tm,fmt),'','هر گرم ۱۸ عیار '+(K.P?fmt(K.P):'—')+' · مانده سود '+(K.pbt==null?'—':bd(K.ptm,fmt))]]
     :[['کل وضعیت بر حسب طلا',bd(K.bt,wFmt,' گرم'),K.bt!=null&&K.bt<0?'b':'a',when],['کل وضعیت به تومان',K.bt==null?'—':bd(K.tm,fmt),'','هر گرم ۱۸ عیار '+(K.P?fmt(K.P):'—')]];
-  return rpSum(hero)+smBar()+smPCard(K,D)
+  return skHistoryWarning(D.cut)+rpSum(hero)+smBar()+smPCard(K,D)
    +`<div class="ss9w">${smSec('موجودی مغازه','',S)}${smSec('صندوق و چک','',Kk)}${smSec('بدهکار و بستانکار حساب‌ها',toFa(A.reduce((s,o)=>s+o.n,0))+' حساب',A)}${K.cap?smSec('سرمایه و برداشت',Cp.length?toFa(Cp[0].n)+' حساب':'',Cp):''}${smFoot(K)}</div>`
    +(S.some(o=>!o.info&&o.gm>0.0004)||S.some(o=>Object.keys(o.xm).length)?`<div class="rpnote ss9wn">${ic('alert')} موجودی منفی یعنی بیشتر از آنچه در سندها وارد شده فروخته یا تحویل شده — معمولاً موجودی اولیه ثبت نشده. از «موجودی کالاها» اصلاح کنید تا کل وضعیت درست شود.</div>`:'')
    +`<div class="rpnote">${ic('info')} طلا = گرم ۷۵۰؛ آبشده با عیار تکه‌هایش، بقیه طلای مغازه با وزن خام. سکه و ارز با قیمت ${D.cut?'آخرین سند تا همان روز':'بازار یا آخرین سند'}${K.T.np?' (قیمت بعضی پیدا نشد و صفر حساب شد)':''}. ${smOffL().includes('a:هزینه')?'هزینه‌ها پولِ خرج‌شده است و در جمع نیست. ':''}چک سررسیدگذشته از بانک رد شده فرض می‌شود.${D.cut?' «تا تاریخ»: سندهای بعد از آن روز حساب نمی‌شود.':''}</div>`};
@@ -179,6 +180,8 @@ function smHubHTML(){let v='…';if(SMDC.has(smSig()+'|'))try{v=smHubV()}catch(e
 function smRowsX(){const D=smData(RPC.sum.at),K=smCalc(D),secT={s:'موجودی مغازه',k:'صندوق و چک',a:'بدهکار و بستانکار حساب‌ها',cap:'سرمایه و برداشت'},R=[];let last='';
   const xT=(o,m)=>Object.keys(o[m]).map(k=>qFmt(o[m][k])+' '+((XA[k]||{}).s||k)).join('، ');
   for(const o of smRows(D.R.filter(o=>o.sec!=='cap'||K.cap))){const s=o.sec;if(s!==last){last=s;R.push({h:secT[s]})}const v=o.V||{};R.push({t:o.t+(o.off?' (در جمع نیست)':'')+(o.info?' (در جمع نیست)':''),s:clean(String(o.sub||'').replace(/<[^>]+>/g,'')),gp:o.gp,gm:o.gm,rp:o.rp,rm:o.rm,x:[xT(o,'xp'),xT(o,'xm')].filter(Boolean).join(' / '),xv:v.xv||0,bt:o.info?null:v.bt,cap:o.sec==='cap',st:o.sec==='s'})}
+  const warning=skHistoryNotice(D.cut);
+  if(warning)R.unshift({h:warning});
   return {D,K,R}}
 function smPdfHTML(){const {K,R}=smRowsX(),f3=v=>Math.abs(v)>=0.0005?wFmt(v):'',f0=v=>Math.abs(v)>=1?fmt(Math.round(v)):'',sg=(v,f)=>v==null?'—':Math.abs(v)<0.0005?'۰':'<bdi dir="ltr">'+(v<0?'−':'')+f(Math.abs(v))+'</bdi>';let i=0;
   const body=R.map(r=>r.h?`<tr class="gh"><td colspan="9">${esc(r.h)}</td></tr>`:`<tr><td class="n">${fmt(++i)}</td><td class="ds"><b>${esc(r.t)}</b>${r.s?`<small>${esc(r.s)}</small>`:''}</td><td>${f3(r.gp)}</td><td>${f3(r.gm)}</td><td>${f0(r.rp)}</td><td>${f0(r.rm)}</td><td class="x">${esc(r.x)}${r.xv?`<small>${sg(r.xv,v=>fmt(Math.round(v)))} تومان</small>`:''}</td><td class="bt">${r.bt==null?'—':sg(r.bt,wFmt)}</td></tr>`).join('');

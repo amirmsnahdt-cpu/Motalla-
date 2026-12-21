@@ -618,7 +618,43 @@ const book=require('./stock-book');
 const stockDocs=db.prepare("SELECT data FROM docs WHERE coll='custs' AND deleted=0 AND id<>?");
 const stockView={cuName:c=>c.name,xrPh:()=>[],toEn:s=>String(s).replace(/[۰-۹٠-٩]/g,d=>String(d.charCodeAt(0)%16)),
   nzName:s=>String(s).trim().replace(/ي/g,'ی').replace(/ك/g,'ک').replace(/\u200c/g,' ').toLowerCase()};
+// v137.0 خواسته صاحب اپ، دو گوشی نمی‌توانند اصلاح کهنه را روی ماندهٔ تازه بنویسند
+function guardStockCorrection(user,id,before,after){
+  const B=before?.gstk||{},A=after.gstk||{},prior=before?.gstkL||[],L=after.gstkL||[];
+  if(eq(A,B)&&eq(L,prior))return '';
+  const stale='موجودی هم‌زمان تغییر کرد. ماندهٔ سرور حفظ شد. اصلاح را دوباره بررسی کنید';
+  if(!hasPerm(user,'stock')&&!hasPerm(user,'goods'))return 'دسترسی اصلاح موجودی ندارید';
+  if(!isObj(A)||!Array.isArray(L)||!Array.isArray(prior)||Object.keys(B).some(k=>!Object.hasOwn(A,k)))return stale;
+  const changed=Object.keys(A).filter(k=>!eq(A[k],B[k]));
+  const saved=prior.slice(),added=[];
+  if(changed.length){
+    const accounts=stockDocs.all(id).map(r=>JSON.parse(r.data));
+    const moves=new Map(changed.map(k=>[k,[]]));
+    book.stockWalk(accounts,before||{},'',(k,w,n,at)=>moves.get(k)?.push({at,w,n}),true);
+    for(const k of changed){
+      let prev=B[k]||null,w=+prev?.w||0,n=+prev?.n||0;
+      const fresh=L.filter(z=>z?.k===k&&typeof z.at==='string'&&z.at>(prev?.at||'')).sort((a,b)=>a.at.localeCompare(b.at));
+      const rows=moves.get(k).sort((a,b)=>a.at.localeCompare(b.at));
+      let i=0;
+      if(!fresh.length)return stale;
+      const currency=['USD','EUR','AED'].includes(k)||Array.isArray(after.xa)&&after.xa.some(x=>x?.k===k&&x.c==='f');
+      for(const z of fresh){
+        if(!Number.isFinite(Date.parse(z.at))||z.at<=(prev?.at||'')||!eq(z.prev,prev))return stale;
+        while(i<rows.length&&rows[i].at<=z.at){w+=rows[i].w;n+=rows[i].n;i++}
+        if(book.abR3(w)!==z.w0||book.abR3(n)!==z.n0)return stale;
+        const valid=(v,p)=>v>=0&&Number.isSafeInteger(Math.round(v*p))&&Math.round(v*p)/p===v;
+        if(z.w!==z.w0&&!valid(z.w,1000)||z.n!==z.n0&&!valid(z.n,currency?100:1))return 'وزن یا تعداد اصلاح معتبر نیست';
+        prev={w:z.w,n:z.n,at:z.at};w=z.w;n=z.n;added.push(z)
+      }
+      if(!eq(prev,A[k]))return stale
+    }
+  }
+  // سابقهٔ همکار دیگر در ادغام سه‌طرفهٔ دو کالای متفاوت باقی می‌ماند.
+  after.gstkL=added.concat(saved).sort((a,b)=>String(b.at).localeCompare(String(a.at)));
+  return ''
+}
 function guardScrap(user,id,before,after){
+  if(after?.sys==='cfg'&&(!before||before.sys==='cfg'))return guardStockCorrection(user,id,before,after);
   if(before?.sys==='stockMove')return 'انتقال ثبت‌شده قابل بازنویسی نیست';
   const single=after?.sys==='stockMove';
   if(single&&(before||!hasPerm(user,'stock')||!isObj(after.move)||after.del||after.move.by!==user.name||

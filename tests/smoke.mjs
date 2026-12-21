@@ -848,6 +848,35 @@ try {
       if(r[0].h!=='one'||r[1].h!=='two')throw Error('printer response order');
     } finally {window.AndroidBridge=old}
   });
+  // v137.0 خواسته صاحب اپ، کسری تعداد، سکهٔ وزنی، کنترل ورودی و تغییر بین بررسی و ثبت
+  if(!STYLES)await page.evaluate(()=>{
+    const saved=custs,old=SKX;
+    const cfg={sys:'cfg',id:'cfg137',gstk:{},gstkL:[]},day='2026-03-05',at=day+'T10:00:00.000Z';
+    const invoice={type:'inv',id:9001,no:9001,date:day,at,items:[],xr:[
+      {a:'gold',t:'buy',cat:'سکه',w:1.35,cnt:2},
+      {a:'gold',t:'buy',cat:'سکه پارسیان',pz:1,w:1.5,cnt:2},
+      {a:'gold',t:'sell',cat:'سکه پارسیان',pz:1,w:.5,cnt:3},
+      {a:'gold',t:'in',cat:'النگو',w:2}
+    ]},c={id:'a137',name:'نمونه',txs:[invoice]};
+    const ok=(v,m)=>{if(!v)throw Error('موجودی ۱۳۷ · '+m)};
+    try{
+      custs=[cfg,c,{sys:'stockMove',id:'mv137',move:{from:'النگو',w:1,n:0,at,date:day}}];memoClear();SMDC.clear();
+      ok(stkAll().find(z=>z.k==='سکه')?.w===1.35&&movRows('سکه')[0].d===1.35,'سکهٔ وزنی');
+      ok(smData().R.some(r=>r.t==='سکه'&&r.w===1.35),'وزن در خلاصه');
+      const p=stkAll().find(z=>z.k==='سکه پارسیان');
+      ok(p.w===1&&p.n===-1&&skMatch(p,'neg')&&!skMatch(p,'pos')&&!skMatch(p,'zero'),'کسری تعداد');
+      ok(rpLastMove().get('متفرقه')===day,'تاریخ مقصد');
+      for(const s of ['-۲٫۵','۱,۲۵','۱٫۲۳۴۵','۲..۳'])ok(skParse(s,3).error,s);
+      ok(skParse('۱٫۵',0).error&&skParse('۲٫۳۵',2).value===2.35,'دقت سکه و ارز');
+      ok(skParse('۱٬۲۳۴٫۵۶۷',3).value===1234.567&&skParse('۱،۲۵',3).value===1.25,'ارقام فارسی');
+      ACT.stkFix({k:'متفرقه'});ACT.skZero();ok(!cfg.gstkL.length,'صفر بدون ثبت');
+      $('skW').value='۰٫۶';ACT.skSave();ok(SKX.review&&!cfg.gstkL.length,'تأیید جدا');
+      invoice.xr.push({a:'gold',t:'buy',cat:'متفرقه',w:3});
+      ACT.skConfirm();ok(SKX.conflict&&!cfg.gstkL.length,'تداخل');
+      ACT.docRules();$('drSearch').value='وزن';drFilter();
+      ok(!$('docRules').querySelector('[data-key="weight"]').hidden&&$('docRules').querySelector('[data-key="buy"]').hidden,'جست‌وجوی تنظیمات')
+    }finally{closeSheet();custs=saved;SKX=old;memoClear();SMDC.clear()}
+  });
   // v128.9 تکه، گردش و مانده خالص آبشده
   if (!STYLES) await page.evaluate(() => {
     const c={id:nid++,name:'آزمایش آبشده',txs:[]};

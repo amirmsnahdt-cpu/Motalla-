@@ -1806,3 +1806,51 @@ test('تسویهٔ بانکی همکار، بدون مانده و گردش، ت�
     assert.ok(doc(await sync(admin),c.id).txs[0].del)
   }finally{await sync(admin,[put(base,doc(await sync(admin),base.id))])}
 });
+// v137.0 خواسته صاحب اپ، کنترل ماندهٔ تاریخ‌دار و هم‌زمانی دو گوشی
+test('موجودی تاریخی و آبشده با دو اصلاح و مرز نیمه‌شب تهران',()=>{
+  const {stockWalk,stockBars,stockBasesAt}=require('../server/stock-book');
+  const k='آبشده',at=d=>`2026-03-0${d}T12:00:00.000Z`;
+  const c={txs:[1,3,5].map((d,i)=>({id:i,type:'inv',at:at(d),date:at(d).slice(0,10),xr:[{a:'gold',cat:k,t:i===2?'out':'in',w:[10,2,3][i]}]}))};
+  const b={at:at(2),w:8,n:0},last={at:at(4),w:14,n:0};
+  const cfg={gstk:{[k]:last},gstkL:[{...last,k,w0:10,n0:0,prev:b},{...b,k,w0:10,n0:0,prev:null}]};
+  const view={cuName:()=>'',xrPh:()=>[],toEn:x=>x,nzName:x=>x};
+  for(const [d,w] of [[0,0],[1,10],[2,8],[3,10],[4,14],[5,11]]){
+    const cut=d?at(d).slice(0,10):'2026-02-28';
+    assert.equal(stockWalk([c],cfg,cut).get(k)?.w||0,w);
+    assert.equal(stockBars([c],cfg,'',cut,view).net[0],w)
+  }
+  const missing=[];
+  stockBasesAt({gstk:cfg.gstk},'2026-03-02',missing);
+  assert.deepEqual(missing,[k]);
+  const night={at:'2026-03-01T20:30:00.000Z',w:1,n:0};
+  assert.equal(stockWalk([c],{gstk:{[k]:night}},'2026-03-01').get(k).w,10)
+});
+test('اصلاح موجودی کهنه رد شود، سابقهٔ دو کالای مستقل و اصلاح‌های آفلاین بماند',async()=>{
+  const sync=async(...changes)=>{
+    const res=await api('/api/sync',{method:'POST',token:admin,body:{changes}});
+    assert.equal(res.status,200);return res.j
+  };
+  const get=async()=> (await sync()).changes.find(x=>x.data?.sys==='cfg')?.data;
+  const put=(data,base)=>({coll:'custs',id:data.id,data,base});
+  const initial=await get()||{id:'cfg137',sys:'cfg'},k='طلای آزمایش ۱۳۷',other='قطعه آزمایش ۱۳۷';
+  const at=d=>`2026-04-${d}T09:00:00.000Z`;
+  const fix=(cfg,key,d,w0,w,n=0)=>{
+    const b={at:at(d),w,n};
+    return {...cfg,gstk:{...cfg.gstk,[key]:b},gstkL:[{...b,k:key,by:'مدیر',w0,n0:0,prev:cfg.gstk?.[key]||null},...(cfg.gstkL||[])]}
+  };
+  const inv={id:'in137',name:'آزمون',txs:[{id:'buy137',type:'inv',at:at(10),date:'2026-04-10',items:[],xr:[{a:'gold',t:'buy',cat:k,w:10}],pays:[]}]};
+  assert.deepEqual((await sync(put(inv))).rejected,[]);
+  for(const data of [fix(initial,k,11,0,9),fix(initial,k,11,10,-1),fix(initial,k,11,10,1.2345),fix(initial,k,11,10,8,1.5)])
+    assert.equal((await sync(put(data,initial))).rejected.length,1);
+  const a=fix(initial,k,11,10,8),b=fix(initial,other,12,0,4);
+  assert.deepEqual((await sync(put(a,initial))).rejected,[]);
+  assert.equal((await sync(put(fix(initial,k,13,10,7),initial))).rejected.length,1);
+  assert.deepEqual((await sync(put(b,initial))).rejected,[]);
+  const merged=await get();
+  assert.equal(merged.gstk[k].w,8);assert.equal(merged.gstk[other].w,4);
+  assert.equal(merged.gstkL.filter(x=>[k,other].includes(x.k)).length,2);
+  const pending=fix(fix(merged,k,14,8,9),k,15,9,0);
+  assert.deepEqual((await sync(put(pending,merged))).rejected,[]);
+  const end=await get();assert.equal(end.gstk[k].w,0);
+  assert.deepEqual(end.gstkL.filter(x=>x.k===k).map(x=>x.w),[0,9,8])
+});

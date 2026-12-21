@@ -55,11 +55,31 @@ function ruleRow([key,title,label,base,unit,max],cfg){
   return `<details class="drRow" data-key="${key}"><summary>${ic('chev')}<span>${title}</span><b data-mode="${mode}">${docModes[mode]}</b></summary>
     <div class="drOpts" role="group" aria-label="${title}">${Object.entries(docModes).map(([m,t])=>`<button type="button" data-act="drMode" data-m="${m}" aria-pressed="${m===mode}">${ic(m==='stop'?'drStop':m==='warn'?'alert':'x')}${t}</button>`).join('')}</div>
     ${label?`<label class="drLimit">${label}<input type="text" inputmode="${unit==='روز'?'numeric':'decimal'}" autocomplete="off" dir="ltr" value="${ruleLimit(key,cfg)}">${unit}</label>`:''}
-    </details>`
+    <small class="drMeaning">${drDescription[mode]}</small></details>`
+}
+// v137.0 خواسته صاحب اپ، جست‌وجو بدون بازسازی فیلدهای ویرایش‌شده
+const drDescription={stop:'ثبت عادی مجاز نیست.',warn:'با تأیید می‌توان ادامه داد.',off:'پیام این قانون نمایش داده نمی‌شود.'};
+const drTemporaryText=on=>on?'پس از تأیید، حساب و در صورت تحویل، موجودی تغییر می‌کند.':'تا رفع خطاهای مسدودکننده، ثبت انجام نمی‌شود.';
+function drFilter(){
+  const root=$('docRules'),q=srQ($('drSearch').value);
+  let count=0;
+  for(const group of root.querySelectorAll('section')){
+    const rows=group.querySelectorAll('.drRow'),title=group.querySelector('h3').textContent;
+    let hits=0;
+    for(const row of rows){
+      const def=docRuleDefs[row.dataset.key];
+      row.hidden=!!q&&!srHit([title,def[1],def[2],row.querySelector('summary b').textContent].join(' '),q);
+      if(!row.hidden)hits++
+    }
+    group.hidden=!!q&&!hits;count+=hits
+  }
+  root.querySelector('.drReset').hidden=!!q;$('drEmpty').hidden=!!count
 }
 function drHTML(c){
-  return `<button type="button" class="drTemp" role="switch" aria-checked="${c.temporary!==false}" data-act="drTemp">${ic('clock')}<span><b>ثبت موقت با تأیید مدیر</b><small>حساب و موجودی تغییر می‌کند و سند تا زمان اصلاح علامت می‌خورد.</small></span><i>${ic('check')}</i></button>
-    <div class="drHelp">${ic('info')}<span>«توقف» جلوی ثبت عادی را می‌گیرد. «هشدار» با تأیید قابل ادامه است. برای تنظیم هر مورد روی آن بزنید.</span></div>
+  return `<button type="button" class="drTemp" role="switch" aria-checked="${c.temporary!==false}" data-act="drTemp">${ic('clock')}<span><b>ثبت موقت با تأیید مدیر</b><small>${drTemporaryText(c.temporary!==false)}</small></span><i aria-hidden="true"></i></button>
+    <div class="drLegend">${Object.entries(drDescription).map(([m,t])=>`<div><b data-mode="${m}">${docModes[m]}</b>${t}</div>`).join('')}</div>
+    <label class="drFind">${ic('search')}<input type="search" id="drSearch" autocomplete="off" placeholder="جست‌وجو در ${fmt(Object.keys(docRuleDefs).length)} قانون، مثلاً وزن" aria-label="جست‌وجوی قانون"></label>
+    <p id="drEmpty" hidden>قانونی پیدا نشد.</p>
     ${DOC_RULES.map(([group,icon,rows])=>`<section><h3>${ic(icon)}${group}</h3>${rows.map(r=>ruleRow(r,c)).join('')}</section>`).join('')}
     <section><h3>${ic('gear')}نمایش و اعتبار نرخ</h3>
       <label class="drLimit">اعتبار نرخ بازار<input id="drMinutes" inputmode="numeric" dir="ltr" value="${ruleMinutes(c)}">دقیقه</label>
@@ -73,18 +93,19 @@ ACT.docRules=()=>{
   if(!isAdmin())return;
   const cfg=ruleConfig();
   sheet(`<div class="sh-h"><b>تنظیم خطاهای سند</b><button class="xgo xtop" data-act="drSave" aria-label="ذخیره تنظیمات خطا">${ic('check')} ذخیره</button><button class="x" data-act="close" aria-label="انصراف">${ic('x')}</button></div><div id="docRules">${drHTML(cfg)}</div>`);
-  $('docRules').base=JSON.stringify(cfg)
+  $('docRules').base=JSON.stringify(cfg);$('drSearch').oninput=drFilter
 };
-ACT.drTemp=()=>{const b=$('docRules')?.querySelector('.drTemp');if(b)b.setAttribute('aria-checked',String(b.getAttribute('aria-checked')!=='true'))};
+ACT.drTemp=()=>{const b=$('docRules')?.querySelector('.drTemp');if(b){const on=b.getAttribute('aria-checked')!=='true';b.setAttribute('aria-checked',String(on));b.querySelector('small').textContent=drTemporaryText(on)}};
 ACT.drMode=(d,e)=>{
   const row=e.target.closest('.drRow');if(!row||!Object.hasOwn(docModes,d.m))return;
-  const b=row.querySelector('summary b');b.dataset.mode=d.m;b.textContent=docModes[d.m];
+  const b=row.querySelector('summary b');b.dataset.mode=d.m;b.textContent=docModes[d.m];row.querySelector('.drMeaning').textContent=drDescription[d.m];
   row.querySelectorAll('.drOpts button').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.m===d.m)))
 };
-ACT.drReset=()=>{const root=$('docRules');if(!root)return;root.innerHTML=drHTML({});root.scrollTop=0;toast('برای اعمال پیش‌فرض‌ها، ذخیره را بزنید')};
+ACT.drReset=()=>{const root=$('docRules');if(!root)return;root.innerHTML=drHTML({});$('drSearch').oninput=drFilter;root.scrollTop=0;toast('برای اعمال پیش‌فرض‌ها، ذخیره را بزنید')};
 function drRead(input,min,max,whole){
   const str=toEn(input.value.trim()).replace(/[٫,]/g,'.'),v=Number(str);
   if(!/^(?:\d+|\d*\.\d+)$/.test(str)||v<min||v>max||whole&&!Number.isInteger(v)){
+    if($('drSearch')){$('drSearch').value='';drFilter()}
     input.focus();input.setAttribute('aria-invalid','true');throw Error('عدد '+(whole?'صحیح ':'')+'بین '+fmt(min)+' و '+fmt(max)+' وارد کنید')
   }
   input.removeAttribute('aria-invalid');return v

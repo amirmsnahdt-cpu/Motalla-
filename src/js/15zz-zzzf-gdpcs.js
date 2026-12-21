@@ -5,7 +5,7 @@
       (مثل abBase)؛ تکه‌های باقی‌مانده با «از مشتری · روز · سند» و وزن/تعداد. اگر بیش از ورودی فروخته شده، کارت قرمز «بیش از ورودی فروخته شده».
    ۲) «گردش این کالا»: آخرین حرکت‌ها (+ ورود / − خروج) با مشتری، روز و شماره سند؛ زدن ردیف = دیدن همان سند.
    فقط نمایش؛ حساب موجودی همان gdStockAll است (همان کلید هر ردیف، همان مبنای cfg.gstk). */
-const GPU=k=>XA[k]||gCat(k)==='سایر';/* کالای شمارشی (بدون وزن) */
+const GPU=k=>XA[k]||k!=='سکه'&&gCat(k)==='سایر';
 // v132.6 خواسته صاحب اپ، اتصال گردش متفرقه به سند مبدأ
 function gdMoves(k,draft){if(!k||k==='آبشده'||(typeof STK_SH!=='undefined'&&k===STK_SH))return [];const L=[];
   // v134.8 خواسته صاحب اپ، سند در حال ویرایش فقط یک بار در ماندهٔ هر ورودی اثر دارد.
@@ -24,7 +24,7 @@ function gdPieces(k,draft){
   const U=GPU(k),M=gdMoves(k,draft),b=(gdC().gstk||{})[k],P=[],lots=new Map();
   let over=0,first=0;
   if(b&&(+b.w||+b.n)){
-    const base={base:1,lotKey:'base:'+String(b.at||''),at:String(b.at||''),date:b.at?String(b.at).slice(0,10):'',w:+b.w||0,n:+b.n||0,av:U?+b.n||0:+b.w||0};
+    const base={base:1,lotKey:'base:'+String(b.at||''),at:String(b.at||''),date:stockDay(b.at),w:+b.w||0,n:+b.n||0,av:U?+b.n||0:+b.w||0};
     P.push(base);lots.set(base.lotKey,base)
   }
   for(const m of M){
@@ -61,36 +61,55 @@ function skHistory(k){
   });
   return rows.sort((a,b)=>b.at.localeCompare(a.at))
 }
+// v137.0 خواسته صاحب اپ، جمع ورود و خروج و ماندهٔ پس از هر گردش، همراه با سابقهٔ اصلاح‌ها
+function skMovementPanel(k,r,M){
+  const rows=movRows(k).sort((a,b)=>a.at.localeCompare(b.at)||(+!!a.base)-(+!!b.base));
+  const unit=skUnit(r),qty=(v,s)=>skAmt(v,unit,s);
+  const sum=sg=>abR3(rows.reduce((a,z)=>a+(sg*z.d>0?Math.abs(z.d):0),0));
+  const flags=new Map(M.filter(m=>m.over||m.unknown||m.estimated).map(m=>[m.tx+'|'+m.i,m.over?'بیش از وزن تکه':m.unknown?'خروج بدون تکهٔ مشخص':'تخمینی']));
+  const html=rows.reverse().map(z=>{
+    const incoming=(z.d||z.n)>0,link=z.tx!=null&&z.cuId!=null;
+    const info=[z.date?payLab(z.date):'',z.cu].filter(Boolean).join(' · ');
+    const title=(z.base?'اصلاح دستی':z.lb|| (incoming?'ورود':'خروج'))+(z.no?' · سند '+toFa(String(z.no)):'');
+    const note=z.base&&z.fix.gap?'سابقهٔ قبل از این اصلاح کامل نیست':!z.base&&(z.run<0||z.count<0)?'ماندهٔ منفی':!incoming&&flags.get(z.tx+'|'+z.i);
+    return `<${link?`button type="button" data-act="gdMvGo" data-cu="${esc(z.cuId)}" data-tx="${esc(z.tx)}"`:'div'} class="sqitem ${incoming?'in':'out'}">
+      ${z.ph?.length?skPhH(z.ph,z.cu):`<span class="sqicon">${ic(z.base?'edit':incoming?'dIn':'dOut')}</span>`}
+      <span class="sqmid"><b>${esc(title)}</b><small>${esc(info)}</small>${z.ds?`<small>${esc(z.ds)}</small>`:''}${note?`<em>${note}</em>`:''}</span>
+      <span class="sqqty"><strong>${qty(z.d,true)}</strong><small>مانده ${qty(z.run)}</small>${!r.isX&&r.cn?`<small>${skAmt(z.n,'عدد',true)} · مانده ${gdSgn(z.count,qFmt)}</small>`:''}</span>
+      ${link?ic('chev'):''}</${link?'button':'div'}>`
+  }).join('');
+  return skHeadline(r)+`<div class="sqlist">${skCell(ic('dIn')+' ورودی‌ها',qty(sum(1)),'skGreen')}${skCell(ic('dOut')+' خروجی‌ها',qty(sum(-1)),'skRed')}</div>
+    <div class="sqcaption"><b>گردش به ترتیب ثبت</b><small>${fmt(rows.length)} حرکت</small></div>
+    <div class="sqlist">${html||'<p class="sqhint">گردشی ثبت نشده است</p>'}</div>
+    <p class="sqhint">آخرین حرکت بالاست. ${rows.some(z=>z.base)?'اختلاف اصلاح‌ها هم در جمع آمده است. ':''}برای دیدن سند روی ردیف آن بزنید.</p>`
+}
 function skPanel(k,tab,P,M,ab){
-  const U=!ab&&GPU(k),unit=U?esc(XA[k]?.u||'عدد'):'گرم',fmtV=U?qFmt:wFmt,stock=gdStockAll().get(k);
+  const r=stkAll().find(z=>z.k===k);
+  if(!r)return '';
+  if(tab==='moves')return skMovementPanel(k,r,M);
+  const U=!ab&&GPU(k),unit=U?esc(XA[k]?.u||'عدد'):'گرم',fmtV=U?qFmt:skGram,stock=gdStockAll().get(k);
   const net=abR3((U?stock?.n:stock?.w)||0),sum=abR3(P.reduce((s,p)=>s+p.av,0)),diff=abR3(sum-net);
   const amt=(v,signed=false)=>`<bdi dir="ltr">${signed?gdSg2(v,fmtV):gdSgn(v,fmtV)}</bdi> <small>${unit}</small>`;
-  const delta=p=>ab?p.delta:p.s*(U?p.n:p.w);
-  const bad=new Set();
-  let balance=+(gdC().gstk?.[k]?.[U?'n':'w']||0);
-  for(const p of M){
-    const d=delta(p);balance=abR3(balance+d);
-    if(p.unknown||p.over||!ab&&d<0&&balance<0){bad.add(p)}
-  }
-  const moving=tab==='moves',rows=moving?M.slice().reverse():P.slice().reverse();
-  const head=`<div class="sqbalance"><div><span>${ic('skScale')} موجودی خالص</span><strong>${amt(net)}</strong></div><div><span>${ic('skBox')} جمع ${fmt(P.length)} ${U?'ردیف':'تکه'}</span><strong>${amt(sum)}</strong></div></div>`;
-  const warning=diff?`<div class="sqalert">${ic('info')}<div><b>${amt(Math.abs(diff))} اختلاف</b><p>${diff>0?'بخشی از خروج به ورودی مشخصی وصل نیست.':'جمع تکه‌ها کمتر از خالص انبار است.'} سندهای گردش را بررسی کنید.</p>${moving?'':`<button data-act="skTab" data-tab="moves">بررسی گردش ${ic('chev')}</button>`}</div></div>`:'';
-  const hint=ab&&M.some(p=>p.estimated)?'<p class="sqhint">خروج‌های بدون تکهٔ مشخص به‌صورت تخمینی از قدیمی‌ترین ورودی‌ها کم شده‌اند.</p>':'';
+  const rows=P.slice().reverse();
+  const head=skHeadline(r)+`<div class="sqlist">${skCell('جمع ردیف‌های باقی‌مانده',amt(sum))}${skCell('اختلاف با مانده',amt(diff,true),diff?'skRed':'skGreen')}</div>`;
+  const warning=diff?`<div class="sqalert">${ic('info')}<div><b>${amt(Math.abs(diff))} اختلاف</b><p>${diff>0?'بخشی از خروج به ورودی مشخصی وصل نیست.':'جمع تکه‌ها کمتر از خالص انبار است.'} سندهای گردش را بررسی کنید.</p></div></div>`:'';
+  const hint=(ab?M.some(p=>p.estimated):M.some(p=>p.s<0&&!p.lot))&&P.length?'<p class="sqhint">خروج‌های بدون تکهٔ مشخص به‌صورت تخمینی از قدیمی‌ترین ورودی‌ها کم شده‌اند.</p>':'';
   const item=p=>{
-    const d=moving?delta(p):p.av,cls=moving?d>0?'in':'out':'piece',full=U?p.n:p.w;
-    const desc=[p.old,p.move?.n?qFmt(p.move.n)+' عدد · '+wFmt(p.move.w)+' گرم':p.move?.by,moving?(d>0?'ورود':'خروج'):p.base?'اصلاح دستی':'',p.sh?'شرطی':!U&&p.ay?'عیار '+toFa(String(p.ay))+(ab&&!ayValid(p.ay)?' · نیاز به بررسی':''):'',p.lab,p.ang?'انگ '+toFa(String(p.ang)):'',p.ds].filter(Boolean).join(' · ');
+    const d=p.av,cls='piece',full=U?p.n:p.w;
+    const desc=[p.old,p.move?.n?qFmt(p.move.n)+' عدد · '+wFmt(p.move.w)+' گرم':p.move?.by,p.base?'اصلاح دستی':'',p.sh?'شرطی':!U&&p.ay?'عیار '+toFa(String(p.ay))+(ab&&!ayValid(p.ay)?' · نیاز به بررسی':''):'',p.lab,p.ang?'انگ '+toFa(String(p.ang)):'',p.ds].filter(Boolean).join(' · ');
     const info=[p.date?payLab(p.date):'',p.no?'سند '+toFa(String(p.no)):''].filter(Boolean).join(' · ');
-    const note=p.unknown?'خروج بدون تکه مشخص':p.over?'بیش از وزن تکه':bad.has(p)?'مانده منفی پس از خروج':p.estimated?'تخمینی':'';
+    const note=p.unknown?'خروج بدون تکه مشخص':p.over?'بیش از وزن تکه':p.estimated?'تخمینی':'';
     const name=p.base?'موجودی اولیه':p.cu||'سند انبار';
     const local=p.base||p.move&&!p.no;
     return `<${local?'div':`button type="button" data-act="gdMvGo" data-cu="${esc(String(p.cid??p.cuId))}" data-tx="${esc(String(p.tx))}"`} class="sqitem ${p.old?'sqold':cls}">
-    ${!moving&&p.ph?.length?skPhH(p.ph,name):`<span class="sqicon">${ic(moving?d>0?'dIn':'dOut':p.base?'edit':'skBox')}</span>`}
+    ${p.ph?.length?skPhH(p.ph,name):`<span class="sqicon">${ic(p.base?'edit':'skBox')}</span>`}
     <span class="sqmid"><b>${esc(name)}</b><small>${esc(info)}</small><span>${esc(desc)}</span>${note?`<em>${note}</em>`:''}</span>
-    <span class="sqqty"><strong>${amt(d,moving)}</strong>${!moving&&p.av<full-.0004?`<small>از ${fmtV(full)}</small>`:''}</span>${local?'':ic('chev')}</${local?'div':'button'}>`
+    <span class="sqqty"><strong>${amt(d)}</strong>${p.av<full-.0004?`<small>از ${fmtV(full)}</small>`:''}</span>${local?'':ic('chev')}</${local?'div':'button'}>`
   };
-  const past=moving?[]:skHistory(k);
-  return head+warning+hint+`<div class="sqcaption"><b>${moving?'گردش':U?'ردیف‌های موجود':'تکه‌های موجود'} ${esc(XA[k]?.t||k)}</b><small>${moving?fmt(rows.length)+' حرکت':P.some(p=>!p.base&&(!p.move||p.no))?'لمس ردیف برای دیدن سند':''}</small></div>
-  <div class="sqlist">${rows.map(item).join('')||`<p class="sqhint">${moving?'گردشی ثبت نشده است':'موردی در انبار باقی نمانده است'}</p>`}</div>`+(past.length?`
+  const past=skHistory(k);
+  return head+warning+hint+(r.n<0&&!U?`<p class="skError">${qFmt(-r.n)} عدد کسری تعداد</p>`:'')+`<div class="sqcaption"><b>ردیف‌های موجود</b><small>${fmt(rows.length)} ردیف</small></div>
+  <div class="sqlist">${rows.map(item).join('')||'<p class="sqhint">موردی در انبار باقی نمانده است</p>'}</div>
+  <button class="skBack" data-act="skTab" data-tab="moves">${ic('sort')} مشاهدهٔ گردش</button>`+(past.length?`
   <div class="sqoldhead">${ic('sort')} سوابق خرید و دریافت · ${fmt(past.length)} ردیف</div>
   <div class="sqlist sqarchive"><p>مقدار اولیه پیش از آخرین اصلاح · خارج از موجودی فعلی</p>${past.map(item).join('')}</div>`:'')
 }
