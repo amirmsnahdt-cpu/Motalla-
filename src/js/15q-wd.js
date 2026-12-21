@@ -59,8 +59,9 @@ function wdItIx(){const v=DVN.m_batches||0;if(WDIM&&WDIMB===batches&&WDIMV===v)r
 function wdBkPh(id){const L=wdItIx().get(String(id));if(!L)return [];const K=[];L.forEach(({b,it})=>K.push(...itImgs(b,it)));return [...new Set(K.filter(Boolean))]}
 function wdStPh(z){if(!z)return [];const K=stImgs(z);if(z.byInv){const c=custs.find(q=>String(q.id)===String(z.byInv.cu)),t=c&&(c.txs||[]).find(x=>String(x.id)===String(z.byInv.tx)&&!x.del);
   if(t)(t.pays||[]).forEach(p=>{if(p&&p.m==='dep'&&z.id!=null&&String(p.stlId)===String(z.id))K.push(...xrPh(p))})}return [...new Set(K.filter(Boolean))]}
-function wdStOf(eid,sk){const e=entries.find(x=>String(x.id)===String(eid)),S=(e&&e.settles)||[];return S.find(q=>q&&q.id!=null&&String(q.id)===String(sk))||S[+sk]||null}
-function wdPh(p){if(!p||p.m!=='wd')return [];const k=String(p.wk||'');let m=/^wds(.+)\.([^.]+)$/.exec(k);if(m)return wdStPh(wdStOf(m[1],m[2]));
+// v137.2 خواسته صاحب اپ، شماره ردیف فقط برای تسویه قدیمی بدون شناسه است. عکس ثبت‌شده در سند هنگام نبودن رسید مبنا محفوظ است.
+function wdStOf(eid,sk){const e=entries.find(x=>String(x.id)===String(eid)),S=(e&&e.settles)||[];return S.find(q=>q&&q.id!=null&&String(q.id)===String(sk))||(S[+sk]?.id==null?S[+sk]:null)||null}
+function wdPh(p){if(!p||p.m!=='wd')return [];const k=String(p.wk||'');let m=/^wds(.+)\.([^.]+)$/.exec(k);if(m){const keys=wdStPh(wdStOf(m[1],m[2]));return keys.length?keys:xrPh(p)}
   m=/^wd(.+)$/.exec(k);return m?wdBkPh(m[1]):[]}
 /* عکس‌های یک ردیف پرداخت سند (ردیف واریز = رسیدهای واریزی) */
 const pyPhs=p=>p&&p.m==='wd'?wdPh(p):xrPh(p);

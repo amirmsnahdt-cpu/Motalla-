@@ -368,7 +368,9 @@ function entPay(x){const F=famOf(x),e=entries.find(z=>z.id===x.id)||x,S=e.settle
     const amount=`<b>${fmt(z.amount)}<i>تومان</i></b>`;
     const state=`<small>${w?'در انتظار تأیید':'تأیید شد'}</small>`;
     const customer=`${avatar}<span class="tx"><b>${esc(z.name||'—')}</b><small>${sub}</small></span><span class="py7v">${tag}${amount}${state}</span>`;
-    const gallery=receipt?`<button class="py7c${n?' on':''}" data-act="galSt" data-i="${i}" aria-label="${n?fmt(n)+' رسید تسویه':'ثبت رسید تسویه'}">${ic(n?'cam':'plus')}${n>1?`<em>${toFa(n)}</em>`:''}</button>`:'';
+    // v137.2 خواسته صاحب اپ، اگر عکس فقط در سند پرداخت‌کننده مانده، همان رسید را به‌جای دکمه خالی نشان بده.
+    const linked=!n?depInvoiceKeys(e,z,t):[];
+    const gallery=linked.length?`<button type="button" class="py7c on" data-act="rowPhS" data-ks="${esc(linked.join(','))}" data-n="${esc(z.name||'رسید')}" aria-label="دیدن رسید سند">${ic('cam')}${linked.length>1?`<em>${toFa(linked.length)}</em>`:''}</button>`:receipt?`<button class="py7c${n?' on':''}" data-act="galSt" data-i="${i}" aria-label="${n?fmt(n)+' رسید تسویه':'ثبت رسید تسویه'}">${ic(n?'cam':'plus')}${n>1?`<em>${toFa(n)}</em>`:''}</button>`:'';
     // «حساب دیگر» با کشیدن به چپ و فقط برای ماندهٔ واقعی همین تخصیص در دسترس است.
     const next=part?.amount>0&&pyCanNext(t),data={i,k:'c',e:x.id};
     const r=ed?[w?['stlOk','تأیید','check','#178049']:['stlUnok','لغو تأیید','undo','#6b7385']]:[];
@@ -416,8 +418,8 @@ function entPay(x){const F=famOf(x),e=entries.find(z=>z.id===x.id)||x,S=e.settle
   const bkS=bk.filter(o=>bk.length<2||o.r.sentBid||o.s||(+o.r.amount||0)>0).sort((p,q)=>(p.r.id===rootId)-(q.r.id===rootId)||p.r.id-q.r.id);
   const bFree=bk.some(o=>o.r.sentBid||o.s)?bk.filter(o=>!o.r.sentBid&&!o.s).reduce((a,o)=>a+(+o.r.amount||0),0):0,bBank=Math.max(0,bAll-bFree);
   const head=x.full?'<em class="py7st ok">تسویه کامل</em>':cW?`<em class="py7st w">${toFa(S.filter(z=>z.st==='wait').length)} در انتظار</em>`:'';
-  const xr=validated().find(z=>z.id===rootId)||x,addOk=pyAddOk(x),rc=rcOfEnt(x);
-  return `<div class="esec py7" id="py7"><div class="py7h"><b class="py7t">پرداخت این واریزی</b>${head||rc.length?`<span class="py7hc">${head}${rc.length?`<button class="stladd sh" data-act="rcEntAll" data-id="${x.id}">${ic('open')} رسیدها <i>${toFa(rc.length)}</i></button>`:''}</span>`:''}</div>
+  const xr=validated().find(z=>z.id===rootId)||x,addOk=pyAddOk(x),rc=depReceipts(x,DP);
+  return `<div class="esec py7" id="py7"><div class="py7h"><b class="py7t">پرداخت این واریزی</b>${head||rc.length?`<span class="py7hc">${head}${rc.length?`<button class="stladd sh" data-act="rcEntAll" data-pay="1" data-id="${x.id}">${ic('open')} رسیدها <i>${toFa(rc.length)}</i></button>`:''}</span>`:''}</div>
   <small class="py7sb">${DP?'خرید سند '+fmt(T2)+' تومان، '+toFa(DP.L.length)+' پرداخت در سند':'جمع '+fmt(tot)+' تومان'}${SC.length?'، '+toFa(SC.length)+' تسویه از مشتری':''}${S.length>SC.length?'، '+toFa(S.length-SC.length)+' تسویه از حساب بانکی':''}</small>
   <div class="py7bar" role="img" aria-label="${esc((dp?'در سند '+fmt(dp)+' تومان، ':'')+'از مشتری '+fmt(shownConfirmed+shownWait)+' تومان، '+(bOk===bBank?'از بانک ':'برای بانک ')+fmt(bBank)+' تومان'+(bFree?'، مانده '+fmt(bFree)+' تومان':''))}">${dp>0?`<i class="d" style="--w:${pc(dp)}"></i>`:''}<i class="k" style="--w:${pc(shownConfirmed)}"></i><i class="w" style="--w:${pc(shownWait)}"></i><i class="b${bOk>=bBank&&bBank?' ok':''}" style="--w:${pc(bBank)}"></i>${bFree?`<i class="r" style="--w:${pc(bFree)}"></i>`:''}</div>
   ${prior.length&&dp>0&&bBank>0&&!bFree?`<div class="py7k priorBreakdown">
@@ -621,17 +623,15 @@ function pxBalanceList(){
  const max=liteCap(n,PX.lim||40,8);
  PXM=[];
  if(n){
-   out.push(`<div class="nvhead"><b>${ic('cash')} طلب پولی ما</b><span>${fmt(n)} حساب</span></div><div class="nvclaims">`);
-   for(const o of L.slice(0,max)){
+   // v137.2 خواسته صاحب اپ، کارت اصلی حساب با مانده‌ها کنار هم، فقط برای مشتریان دارای طلب پولی
+   const PW=pendMap();
+   const cards=L.slice(0,max).map((o,i)=>{
      const ok=o.available>0;
-     const c=o.c;
-     out.push(`<button type="button" class="nvclaim${ok?'':' frozen'}" data-act="${ok?'pxPick':'pxViewOnly'}" data-k="cu" data-id="${esc(String(c.id))}" aria-disabled="${!ok}">
-       <span class="nvavatar">${ic(c.grp==='همکار'?'users':c.grp==='قلک'?'qlk':'user')}</span>
-       <span class="nvname"><b>${esc(cuName(c))}</b><small>${esc(c.grp||'مشتری')} · کد ${toFa(c.cno||'—')}</small></span>
-       <span class="nvmoney"><b>${fmt(-o.R)}</b><small>تومان</small></span>${ic(ok?'chev':'clock')}
-       ${o.available< -o.R?`<small class="nvlock">${ok?'قابل تسویه '+fmt(o.available)+' تومان':'در انتظار تأیید · غیرقابل انتخاب'}</small>`:''}</button>`)
-   }
-   out.push('</div>');
+     const note=o.available< -o.R?(ok?'قابل تسویه '+fmt(o.available)+' تومان':'در انتظار تأیید · غیرقابل انتخاب'):'';
+     return cuRowH(o.c,o.raw,i,PW,{act:ok?'pxPick':'pxViewOnly',k:'cu',sw:false,cls:ok?'px7o':'pxReadOnly',at:ok?'':' aria-disabled="true"',note})
+   });
+   out.push(`<div class="pxbalhead r"><b>طلب پولی ما <i>${fmt(n)}</i></b><small>تسویه از مشتری</small></div>
+     <div class="cuLs"><div class="c6l c6lb cuL">${cards.join('')}</div></div>`);
    if(n>max)out.push(`<button type="button" class="cumore" data-act="pxMoreAccounts">${ic('chev')}<span>${fmt(n-max)} حساب دیگر</span></button>`)
  }else out.push(`<div class="px7e px9e">${ic('search')}<b>${T.length||filters?'طلب پولی با این مشخصات پیدا نشد':'طلب پولی برای نمایش نیست'}</b><small>گروه، تاریخ و دسترسی حساب را بررسی کنید</small></div>`);
  if(gacMe().size)out.push(`<div class="pxperm">${ic('padlock')}فقط حساب‌های مجاز شما نمایش داده می‌شوند</div>`);

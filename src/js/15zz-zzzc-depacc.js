@@ -38,5 +38,54 @@ function depDocPay(x){try{const e0=entries.find(z=>z.id===famRoot(x))||x;if(!e0|
   const W=entries.filter(z=>!z.del&&z.splitOf==null&&z.wd&&String(z.wd.cu)===String(c.id)&&String(z.wd.no)===String(t.no));if(W.length!==1||W[0].id!==e0.id)return null;
   const base={...t,pays:[]},G=Math.round(txD(base).r||0);const L=depVisiblePayments(e0,t).map(p=>({p,v:Math.round((txD({...base,pays:[p]}).r||0)-G)})).filter(o=>o.v);
   if(!L.length)return null;return {c,t,G,L,paid:-L.reduce((s,o)=>s+o.v,0)}}catch(err){console.warn('depDocPay',err);return null}}
-function depDocPayRows(DP){return DP.L.map(({p,v})=>{const M=PM[p.m]||PM.cash,pd=v<0,cross=p.m==='wd'&&!!p.nm,lb=cross?'تسویه از «'+esc(p.nm)+'»':esc(String(pyLab(p,1)).replace(/ · (طلبکاریم|بدهکاریم)$/,''));
-  return `<div class="py7r dd${cross?' fromCustomer':''}${pd?'':' up'}"><button class="py7b" data-act="xfInv" data-cu="${esc(DP.c.id)}" data-tx="${esc(DP.t.id)}"><span class="py7a dd">${ic(cross?'users':M.i)}</span><span class="tx"><b>${lb}</b><small>در سند ${esc(toFa(String(DP.t.no)))}${p.pat?' · '+esc(pyAtD(p).replace(/\s\S+$/,''))+' '+hm(p.pat):''}${p.tn?' · پیگیری '+esc(toFa(p.tn)):''}</small></span><span class="py7v"><em class="py9t d">${cross?'از مشتری':'در سند'}</em><b>${pd?'':'+ '}${fmt(Math.abs(v))}<i>تومان</i></b><small>${p.m==='wd'&&p.w?'در انتظار تأیید':pd?'پرداخت شد':'به بدهی اضافه شد'}</small></span></button></div>`}).join('')}
+// v137.2 خواسته صاحب اپ، رسید و پرداخت سند با همان کارت واریزی، بدون ایجاد تسویهٔ جدید
+function depRowPhotos(D,p){
+  if(!D?.c||!can('debt')||!cuSeen(D.c))return [];
+  if(p.m==='wd'){
+    const m=/^wds(.+)\.([^.]+)$/.exec(String(p.wk||''));
+    if(m){
+      const e=entries.find(x=>String(x.id)===m[1]&&!x.del),z=e?.settles?.find((x,i)=>String(x.id||i)===m[2]);
+      if(!z||String(e.wd?.cu)!==String(D.c.id)||String(e.wd?.no)!==String(D.t.no))return xrPh(p);
+      const keys=z.byInv&&!pyInvoice(z)?stImgs(z):wdStPh(z);return keys.length?keys:xrPh(p)
+    }
+  }
+  return [...new Set(pyPhs(p).filter(Boolean))]
+}
+function depInvoiceKeys(e,z,t){
+  if(!t||!can('debt')||z.id==null)return [];
+  const keys=(t.pays||[]).filter(p=>p?.m==='dep'&&String(p.entId)===String(e.id)&&String(p.stlId)===String(z.id)).flatMap(xrPh);
+  return [...new Set(keys.filter(Boolean))]
+}
+function depReceipts(x,D){
+  const out=rcOfEnt(x),seen=new Set(out.map(r=>r.key));
+  const e=entries.find(r=>r.id===x.id)||x;
+  for(const z of e.settles||[]){
+    const t=pyInvoice(z);
+    for(const key of depInvoiceKeys(e,z,t)){
+      if(seen.has(key))continue;
+      seen.add(key);
+      out.push({key,name:z.name+' · '+invTitle(t),amount:z.amount,tn:z.tn||'',date:z.date,kind:'cust',docOnly:true})
+    }
+  }
+  for(const {p,v} of D?.L||[]){
+    for(const key of depRowPhotos(D,p)){
+      if(seen.has(key))continue;
+      seen.add(key);
+      out.push({key,name:pyLab(p)+' · سند '+toFa(D.t.no),amount:Math.abs(v),tn:p.tn||'',date:D.t.date,kind:'doc',docOnly:true})
+    }
+  }
+  return out
+}
+function depDocPayRows(D){
+  return D.L.map(({p,v})=>{
+    const M=PM[p.m]||PM.cash,pd=v<0,cross=p.m==='wd'&&!!p.nm,wait=p.m==='wd'&&p.w;
+    const label=cross?'تسویه از «'+p.nm+'»':String(pyLab(p,1)).replace(/ · (طلبکاریم|بدهکاریم)$/,'');
+    const sub=['سند '+toFa(String(D.t.no)),p.pat?pyAtD(p).replace(/\s\S+$/,'')+' '+hm(p.pat):'',p.tn?'پیگیری '+toFa(p.tn):''].filter(Boolean).join(' · ');
+    const status=wait?'در انتظار تأیید':!pd?'به بدهی اضافه شد':cross||p.rv?.t==='ok'?'تأیید شد':'پرداخت شد';
+    const keys=depRowPhotos(D,p);
+    const photo=keys.length?`<button type="button" class="py7c on" data-act="rowPhS" data-ks="${esc(keys.join(','))}" data-n="${esc(label)}" aria-label="دیدن رسید ${esc(label)}">${ic('cam')}${keys.length>1?`<em>${toFa(keys.length)}</em>`:''}</button>`:'';
+    const body=`<span class="py7a">${cross?esc(userInit(p.nm)):ic(M.i)}</span><span class="tx"><b>${esc(label)}</b><small>${esc(sub)}</small></span><span class="py7v"><em class="py9t ${cross?'c':'d'}">${cross?'مشتری':'در سند'}</em><b>${pd?'':'+ '}${fmt(Math.abs(v))}<i>تومان</i></b><small>${status}</small></span>`;
+    const link=can('debt')&&cuSeen(D.c);
+    return `<div class="py7r dd ${wait?'w':pd?'k':'up'}">${link?`<button type="button" class="py7b" data-act="xfInv" data-cu="${esc(D.c.id)}" data-tx="${esc(D.t.id)}">${body}</button>`:`<div class="py7b">${body}</div>`}${photo}</div>`
+  }).join('')
+}
