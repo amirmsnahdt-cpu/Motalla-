@@ -13,12 +13,33 @@ const wdRoots=()=>entries.filter(e=>e&&e.wd&&!e.del);
    تسویه از مشتری در سند فروشنده حساب می‌شود اگر تأیید شده باشد (هر چیزی جز st:'wait' — تسویه‌های قدیمی st ندارند و در صفحه واریزی
    «تأیید شد» دیده می‌شدند ولی اینجا شمرده نمی‌شدند)، یا اگر هنوز در انتظار است ولی سند دریافتش در حساب پرداخت‌کننده ثبت شده
    (پول از حساب او کم شده؛ پس حساب فروشنده هم باید همان لحظه تسویه شود — دوطرفه). فقط آن ردیف «در انتظار تأیید» برچسب می‌خورد (w). */
-const stlBooked=z=>{if(!z||!z.byInv)return false;const c=custs.find(q=>String(q.id)===String(z.byInv.cu));return !!(c&&(c.txs||[]).some(t=>String(t.id)===String(z.byInv.tx)&&!t.del))};
-const stlCounts=z=>!!(+(z&&z.amount))&&(z.st!=='wait'||stlBooked(z));
+// v137.3 خواسته صاحب اپ، سند پنهان یا هنوز دریافت‌نشده با سند حذف‌شده فرق دارد.
+// فقط ردیفی که در همان سند مقصد، برای همان واریزی و همان مبلغ موجود است در جمع می‌ماند.
+// با دسترسی ناقص هیچ تسویه‌ای ایجاد، حذف یا بازنویسی نمی‌شود.
+function wdSettleState(e,z,i){
+  if(!z||!+z.amount)return null;
+  const k='wds'+e.id+'.'+(z.id||i);
+  if(z.st!=='wait')return {k,booked:true};
+  if(!z.byInv)return {k,booked:false};
+  const source=custs.find(c=>String(c.id)===String(z.byInv.cu));
+  if(source&&source.sys!=='gacHidden'){
+    const booked=(source.txs||[]).some(t=>String(t.id)===String(z.byInv.tx)&&!t.del);
+    return {k,booked}
+  }
+  const target=e.wd&&custs.find(c=>!c.del&&!c.sys&&String(c.id)===String(e.wd.cu));
+  const docs=(target?.txs||[]).filter(t=>t.type==='inv'&&!t.del&&!t.draft&&String(t.no)===String(e.wd.no));
+  const booked=docs.length===1&&(docs[0].pays||[]).some(p=>p.m==='wd'&&!p.del&&p.wk===k&&
+    String(p.entId)===String(e.id)&&pAmt(p)===-Number(z.amount));
+  return {k,booked,hidden:true}
+}
 // v133.8 خواسته صاحب اپ، اصل ثبت تسویه یا ارسال به بانک، جدا از زمان تغییر رسید.
-function wdState(e,F,BI){const ok=[],bi=BI||entBI;if(!F){try{F=famOf(e)}catch(_){F=[e]}}if(!F.length)F=[e];
+function wdState(e,F,BI,held){const ok=[],bi=BI||entBI;if(!F){try{F=famOf(e)}catch(_){F=[e]}}if(!F.length)F=[e];
   F.forEach(p=>{const b=bi(p);if(b&&b.it.st==='ok')ok.push({k:'wd'+p.id,a:+b.it.amount||+p.amount||0,src:b.it.src||'',tn:b.it.tn||'',at:b.it.at||'',pat:b.it.sAt,pby:b.it.sBy})});
-  (e.settles||[]).forEach((z,i)=>{if(stlCounts(z))ok.push({k:'wds'+e.id+'.'+(z.id||i),a:+z.amount,nm:z.name||'',tn:z.tn||'',at:z.okAt||z.at||'',pat:z.at,pby:z.by,w:z.st==='wait'?1:0})});
+  (e.settles||[]).forEach((z,i)=>{
+    const state=wdSettleState(e,z,i);
+    if(!state)return;
+    if(state.hidden)held?.add(state.k);
+    if(state.booked)ok.push({k:state.k,a:+z.amount,nm:z.name||'',tn:z.tn||'',at:z.okAt||z.at||'',pat:z.at,pby:z.by,w:z.st==='wait'?1:0})});
   const done=ok.reduce((s,o)=>s+o.a,0),amt=wdFamAmt(e);return {ok,done,amt,pend:Math.max(0,Math.round(amt-done))}}
 /* v102.5 رفع باگ از ریشه (صاحب اپ: «واریزی واریز شده ولی در سند هنوز «در لیست واریز · تخصیص نخورده» می‌خورد؛ چک کن چرا»):
    مبلغی که واریزی به مشتری می‌پردازد = جمع واقعی خانواده واریزی (خود واریزی + بخش‌های زنده‌اش، مبلغ کامل با تسویه‌های مشتری)، نه نسخه ذخیره‌شده e.wd.amt.
@@ -35,7 +56,9 @@ function wdFamAmt(e){const matched=wdCoverageOf(e);if(matched)return matched.lef
 // v136.7 خواسته صاحب اپ، هنگام برگشت از حساب، همان ردیف اصلی را یک بار با شناسه پیدا کن.
 function depNet(p,byId){const e=(p&&(byId?byId.get(p.id):entries.find(z=>z.id===p.id)))||p;if(!e)return 0;const covered=wdCoverageOf(e);if(covered)return covered.left;return Math.max(0,Math.round((+e.amount||0)-(e.settles||[]).reduce((s,z)=>s+(+z.amount||0),0)))}
 function wdParts(e,S,A,index){S=S||wdState(e);if(!S.pend)return [];A=A||allocMap();let F;try{F=famOf(e)}catch(_){F=[e]}if(!F.length)F=[e];const P=[];
-  (e.settles||[]).forEach((z,i)=>{if(stlCounts(z)||!(+z.amount))return;const c=z.byInv&&custs.find(q=>String(q.id)===String(z.byInv.cu)),t=c&&(c.txs||[]).find(q=>String(q.id)===String(z.byInv.tx)&&!q.del);
+  // v137.3 خواسته صاحب اپ، تسویهٔ موجود در جمع، دوباره در انتظار یا آزاد دیده نشود.
+  const counted=new Set(S.ok.map(o=>o.k));
+  (e.settles||[]).forEach((z,i)=>{if(!+z?.amount||counted.has('wds'+e.id+'.'+(z.id||i)))return;const c=z.byInv&&custs.find(q=>String(q.id)===String(z.byInv.cu)),t=c&&(c.txs||[]).find(q=>String(q.id)===String(z.byInv.tx)&&!q.del);
     P.push({k:'s'+(z.id||i),t:'s',a:+z.amount,nm:z.name||'مشتری',doc:t?invTitle(t):'',cu:t?c.id:null,tx:t?t.id:null,tn:z.tn||''})});
   /* v84.8 رفع باگ از ریشه (خواسته صاحب اپ: «واریزی برای سپه ارسال شده ولی در حساب مشتری «تخصیص نخورده» است»):
      famOf ردیف‌های validated() را می‌دهد که amount آن‌ها خالص است (کل − تسویه از مشتری). اینجا تسویه دوباره کم می‌شد → بخش بانکیِ
@@ -93,7 +116,7 @@ function wdSched(c,t){if(!c||!t)return [];const K=x=>String(x.date||'')+'|'+Stri
     wdParts(e,S,A).forEach(p=>{const x=(p.t==='b'&&p.ent!=null&&entries.find(z=>z.id===p.ent))||e,dt=PD(x)||PD(e)||'';/* v109.0: صاحب حساب مقصد (اسم صاحب حساب، وگرنه اسم مشتری روی واریزی); v109.1: هر حساب در هر روز جدا (مبلغ هر حساب دیده شود) */const hn=holdOf(x)||holdOf(e)||clean(x.name||e.name||''),mk=dt+'|'+e.id;/* v109.9: نام بانک مقصد (از شبا، وگرنه بانک ثبت‌شده واریزی) */const bk=String(ibanBank(x.iban||e.iban||'')||x.bank||e.bank||'').replace(/^بانک\s*/,'').trim();/* v125.5: شبای مقصد هم (صاحب اپ: «شماره شبا هم در این قسمت باشد») */const ib=String(x.iban||e.iban||'');const o=M.get(mk)||M.set(mk,{d:dt,a:0,n:0,h:hn?[hn]:[],b:bk,i:ib}).get(mk);if(!o.b&&bk)o.b=bk;if(!o.i&&ib)o.i=ib;o.a+=p.a;o.n++})});
   return [...M.values()].filter(o=>o.a>0).sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:b.a-a.a)}
 /* همگام‌سازی: ردیف‌های پرداخت سند با بخش‌های تأییدشده واریزی‌ها (دو طرفه؛ تکراری‌ها یکی می‌شوند) */
-let wdBusy=false;const WDLOG=new Map();
+let wdBusy=false;
 /* v102.5: داده‌هایی که پیش از این رفع خراب شده‌اند (wd.amt بزرگ‌تر یا کوچک‌تر از واریزی واقعی) — فقط برای واریزی‌های «واریز به مشتری» از سند معمولی؛
    سند خودکار «خرید دستی» دست نمی‌خورد (ترمیم آن با depDocHeal است) */
 function wdAmtHeal(R){
@@ -103,17 +126,20 @@ function wdAmtHeal(R){
 function wdSync(){if(wdBusy)return;const R=wdRoots();try{wdAmtHeal(R)}catch(_){}let any=R.length;if(!any){for(const c of custs){if(c.sys||c.del)continue;for(const t of c.txs||[])if(!t.del&&t.type==='inv'&&(t.pays||[]).some(p=>p.m==='wd')){any=1;break}if(any)break}}if(!any)return;
   wdBusy=true;try{const W=new Map(),live=new Set(entries.filter(e=>!e.del).map(e=>String(e.id)));
     const bi=R.length&&wdListBack()?wdBankLookup():null;
-    R.forEach(e=>{const k=e.wd.cu+'|'+e.wd.no;W.set(k,(W.get(k)||[]).concat(wdState(e,null,bi).ok.map(o=>({...o,ent:e.id}))))});
+    // v137.3 خواسته صاحب اپ، مشاهده از گوشی محدود نباید ردیف پنهان را از سند بردارد.
+    const held=new Set();
+    R.forEach(e=>{const k=e.wd.cu+'|'+e.wd.no;W.set(k,(W.get(k)||[]).concat(wdState(e,null,bi,held).ok.map(o=>({...o,ent:e.id}))))});
     let ch=false;const now=new Date().toISOString();
     for(const c of custs){if(c.sys||c.del)continue;for(const t of c.txs||[]){if(t.del||t.type!=='inv')continue;const L=W.get(c.id+'|'+t.no)||[],has=(t.pays||[]).some(p=>p.m==='wd');if(!L.length&&!has)continue;
       const want=new Map(L.map(o=>[o.k,o])),seen=new Set(),P=[];let tc=false;
-      for(const p of t.pays||[]){if(p.m!=='wd'){P.push(p);continue}
+      for(const p of t.pays||[]){if(p.m!=='wd'||held.has(p.wk)){P.push(p);continue}
         /* ردیف تکراری، یا ردیفی که واریزی‌اش هنوز هست ولی دیگر تأیید ندارد → برداشته می‌شود؛ واریزی پاک‌شده → ردیف می‌ماند */
         if(seen.has(p.wk)){tc=true;continue}const o=want.get(p.wk);if(!o&&live.has(String(p.entId))){tc=true;continue}seen.add(p.wk);
         if(o&&(Math.abs(pAmt(p))!==o.a||(p.src||'')!==(o.src||'')||(p.tn||'')!==(o.tn||'')||!!p.w!==!!o.w)){p.amount=-o.a;p.src=o.src||'';p.tn=o.tn||'';if(o.w)p.w=1;else delete p.w;tc=true}P.push(p)}
-      L.forEach(o=>{if(seen.has(o.k))return;seen.add(o.k);P.push({m:'wd',dir:'out',amount:-o.a,wk:o.k,entId:o.ent,src:o.src||'',nm:o.nm||'',tn:o.tn||'',q:'',at:o.at||now,pat:o.pat,pby:o.pby,...(o.w?{w:1}:{})});tc=true});
-      if(tc){t.pays=P;c.lastAt=now;ch=true;/* v108.4: هر وضعیت یک سند فقط یک بار در تاریخچه */const sg=P.filter(p=>p.m==='wd').map(p=>p.wk+':'+pAmt(p)).sort().join(','),lk=String(t.id);if(WDLOG.get(lk)!==sg){WDLOG.set(lk,sg);if(WDLOG.size>3000)WDLOG.clear();logA('cust','پرداخت خودکار از واریزی',cuName(c)+' | '+invTitle(t)+' | '+fmt(L.reduce((s,o)=>s+o.a,0))+' تومان تأییدشده')}}}}
-    if(ch){saveCu();if(sv&&sv.edit){const c=svCu(),t=c&&(c.txs||[]).find(x=>!x.del&&x.type==='inv'&&String(x.no)===String(sv.edit.no));if(t){const keep=sv.pays.filter(p=>p.m!=='wd');sv.pays=keep.concat((t.pays||[]).filter(p=>p.m==='wd').map(p=>({...p})));svKeep()}}}}
+      L.forEach(o=>{if(held.has(o.k)||seen.has(o.k))return;seen.add(o.k);P.push({m:'wd',dir:'out',amount:-o.a,wk:o.k,entId:o.ent,src:o.src||'',nm:o.nm||'',tn:o.tn||'',q:'',at:o.at||now,pat:o.pat,pby:o.pby,...(o.w?{w:1}:{})});tc=true});
+      // v137.3 خواسته صاحب اپ، بازسازی ردیف‌های سند در زمان نمایش، فعالیت تازهٔ کاربر نیست.
+      if(tc){t.pays=P;c.lastAt=now;ch=true}}}
+    if(ch){audBg(()=>saveCu());if(sv&&sv.edit){const c=svCu(),t=c&&(c.txs||[]).find(x=>!x.del&&x.type==='inv'&&String(x.no)===String(sv.edit.no));if(t){const keep=sv.pays.filter(p=>p.m!=='wd');sv.pays=keep.concat((t.pays||[]).filter(p=>p.m==='wd').map(p=>({...p})));svKeep()}}}}
   finally{wdBusy=false}}
 /* ردیف «رفته برای واریز» (در انتظار تأیید) در فهرست ردیف‌های سند — در جمع حساب نمی‌آید */
 // v133.8 خواسته صاحب اپ، ابزار و ثبت زیر ردیف‌های در انتظار.

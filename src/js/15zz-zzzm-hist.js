@@ -109,7 +109,8 @@ function hsInit(){if(HS.init)return;HS.init=1;HS.f=HS.t=todayISO()}
 const hsKey=()=>[ME?.id,SY.peerScope,secOk('x:hAll'),HS.f,HS.t].join('|');
 const hsUtc=(iso,end)=>iso?new Date(iso+'T00:00:00').getTime()+(end?864e5:0):null;
 /* ردیف‌های قدیمی (بدون ch): رویداد و نوع از نوع ردیف و متنش */
-function hsEv0(x){const t=x.type,s=String(x.summary||'');
+// v137.3 خواسته صاحب اپ، تطبیق فنی در شمار ثبت، ویرایش یا تأیید حسابداری قرار نمی‌گیرد.
+function hsEv0(x){if(tlWdSync(x))return 'o';const t=x.type,s=String(x.summary||'');
   if(['add','bulk','restore','batch'].includes(t))return 'n';if(['del','clear','purge'].includes(t))return 'd';
   if(['edit','merge','split','undo','uncommit','track','stl','close','alloc','requeue','debt'].includes(t))return /حذف/.test(s)?'d':'e';
   if(t==='cust'||t==='src'||t==='bc'){if(/حذف/.test(s))return 'd';if(/ویرایش|اصلاح|تغییر|تنظیمات/.test(s))return 'e';return 'n'}return 'o'}
@@ -124,21 +125,29 @@ function hsMeta(x){let m=HSMC.get(x);if(m)return m;let L=Array.isArray(x.ch)?x.c
   const core=L.filter(z=>z[4]!=='ردیف'&&!/^مانده/.test(z[4])),evs=new Set((core.length?core:L).map(z=>z[0])),ev=x.bill?(x.bill.edit?'e':'n'):L.length?(evs.size===1?[...evs][0]:'e'):hsEv0(x),k=x.bill?'doc':L.length?L[0][1]:hsK0(x);
   const parts=String(x.detail||'').split(' | ').filter(p=>p&&p!=='txs');let s=L.length?L[0][2]:'',r=L.length?L.find(z=>z[3])?.[3]||'':'';
   if(x.bill){r=toFa(String(x.bill.no||''));s=parts[0]||s}
+  if(tlWdSync(x))r=toFa(hsWdParts(x).no);
   if(!s){const c=x.cu!=null&&custs.find(z=>String(z.id)===String(x.cu));s=c?cuName(c):(parts[0]||'')}if(!r){const n=tlNum(x);r=n?toFa(n):''}
   // v136.4 خواسته صاحب اپ، شرح ردیف‌های فعلی هم قابل جستجو باشد، بدون تغییر متن رخداد.
-  const mkTxt=()=>toFa([x.summary,x.detail,x.user,s,r,x._goods,HSK[k],HSEV[ev][0],...L.flat().filter(z=>typeof z==='string')].join(' ')).replace(/ي/g,'ی').replace(/ك/g,'ک');
+  const mkTxt=()=>toFa([tlWdSync(x)?'همگام‌سازی واریزی با سند '+x.summary:x.summary,x.detail,x.user,s,r,x._goods,HSK[k],HSEV[ev][0],...L.flat().filter(z=>typeof z==='string')].join(' ')).replace(/ي/g,'ی').replace(/ك/g,'ک');
   /* v118.0: ردیف‌های قدیمی (بدون «قبلی ← جدید») = بخش‌های شرح همان کار، هر کدام یک خط («برچسب: مقدار» جدا می‌شود) */
   const D=L.length?[]:parts.slice(parts[0]&&parts[0]===s?1:0).slice(0,4).map(p=>{const q=p.match(/^([^:：]{2,22})[:：]\s*(.+)$/);return q?[q[1],toFa(q[2])]:['',toFa(p)]});
   const au=/خودکار/.test(String(x.summary||''))||x.type==='sync';
   m={ev,k,s,r,L,D,au,get txt(){const v=mkTxt();Object.defineProperty(m,'txt',{value:v});return v}};m.tags=hsFlags(x,m);HSMC.set(x,m);return m}
 // v134.7 خواسته صاحب اپ، پیوند قطعی سند با حساب و شناسهٔ تراکنش است.
 // سابقهٔ قدیمی فقط در صورت تطبیق یکتای شماره و حساب قابل پیگیری است.
+// v137.3 خواسته صاحب اپ، شماره فقط از عنوان کامل سند در شرح قدیمی، هرگز از مبلغ یا تاریخ.
+function hsWdParts(x){
+  const [name,title,amount,...rest]=String(x.detail||'').split(' | ');
+  const code=!rest.length&&toEn((title||'').trim()).match(/^(?:سند(?: خرید| دریافت)?|فاکتور فروش)\s+([1-9]\d{0,11})$/);
+  return {name:(name||'').trim(),title:code?toFa(title.trim()):'',no:code?code[1]:'',
+    amount:!rest.length&&/^[۰-۹٠-٩0-9٬,]+ تومان(?: تأییدشده)?$/.test(amount||'')?toFa(amount.split(' تومان')[0])+' تومان':''}
+}
 function hsDocMatch(x,index){
   if(!can('hist')||!can('debt'))return null;
   const allowed=c=>c&&!c.del&&!c.sys&&cuSeen(c);
   const account=id=>index?index.get(String(id)):custs.find(c=>String(c.id)===String(id));
   let cu=x.cu,tx=x.tx;
-  if(tx==null){
+  if(tx==null&&!tlWdSync(x)){
     const links=(Array.isArray(x.ch)?x.ch:[]).filter(z=>z?.[1]==='doc'&&z[7]?.[0]==='c'&&z[7][2]!=null).map(z=>z[7]);
     if(links.length){
       const [,id,tid]=links[0];
@@ -150,9 +159,9 @@ function hsDocMatch(x,index){
     const c=account(cu);
     if(!allowed(c))return null;
     const t=c.txs?.find(z=>String(z.id)===String(tx)&&!z.draft);
-    return t?{c,t}:null
+    return t&&(!tlWdSync(x)||t.type==='inv'&&rpPrim(t))?{c,t}:null
   }
-  const no=x.bill?.no||tlNum(x),nm=String(x.detail||'').split(' | ')[0].trim();
+  const no=tlWdSync(x)?hsWdParts(x).no:x.bill?.no||tlNum(x),nm=String(x.detail||'').split(' | ')[0].trim();
   if(!no||x.type!=='cust'||cu==null&&!nm)return null;
   let match=null;
   for(const c of cu==null?custs:[account(cu)]){
@@ -205,6 +214,11 @@ const hsMine=x=>x.actorId!=null?String(x.actorId)===String(ME?.id):x.user===who(
 // تطبیق نام سند نباید دسترسی به جزئیات فعالیت همکار دیگری بدهد.
 function hsVisibleActivity(raw,index,own=!secOk('x:hAll')){
   if(!raw||own&&!hsMine(raw))return null;
+  // v137.3 خواسته صاحب اپ، نسخهٔ نمایشی است. زمان و شناسهٔ ذخیره‌شده برای پیگیری محفوظ‌اند.
+  if(tlWdSync(raw)){
+    if(own||!can('hist')||!can('debt'))return null;
+    return {...raw,user:'سیستم',actorId:null,ch:[]}
+  }
   const x=hsActivity(raw,index);
   return own&&!hsMine(x)?null:x
 }
@@ -353,7 +367,7 @@ function hsCanExport(){
 }
 const hsQn=q=>toFa(clean(q||'')).replace(/ي/g,'ی').replace(/ك/g,'ک');
 function hsFilt(L,skipEv,skipKind,skipUser){const q=hsQn(HS.q),U=new Set(HS.us),K=new Set(HS.ks);return (skipKind?L:hsViewRows(L)).filter(x=>{const m=hsMeta(x);if(!skipKind&&!m.tags[HS.kind])return false;if(!skipUser&&U.size&&!U.has(x.user||'—'))return false;if(K.size&&!K.has(m.k))return false;
-  if(!skipEv){if(HS.ev==='todo'){if(x._s||x.undone||tlDone(x))return false}else if(HS.ev!=='all'&&m.ev!==HS.ev)return false}
+  if(!skipEv){if(HS.ev==='todo'){if(x._s||tlWdSync(x)||x.undone||tlDone(x))return false}else if(HS.ev!=='all'&&m.ev!==HS.ev)return false}
   if(q&&!q.split(/\s+/).every(w=>m.txt.includes(w))&&!srHit(m.txt,q))return false;return true})}
 const hsPer=()=>{const q=stmQk().find(o=>o[2]===HS.f&&o[3]===HS.t);if(q)return q[1]==='همه تاریخ‌ها'?'همه روزها':q[1];return HS.f&&HS.t?(HS.f===HS.t?dates(HS.f).fa:'از '+dates(HS.f).fa+' تا '+dates(HS.t).fa):HS.f?'از '+dates(HS.f).fa:HS.t?'تا '+dates(HS.t).fa:'همه روزها'};
 const hsFN=()=>(HS.us.length?1:0)+(HS.ks.length?1:0);
@@ -404,7 +418,16 @@ function hsDocPanel(x,m){
   }
   return out.concat(hsDetailLines(changes)).join('')
 }
-function hsRowH(x,no){const m=hsMeta(x),E=HSEV[m.ev],id=String(x.id),dn=!x._s&&tlDone(x),pend=typeof SY!=='undefined'&&SY.pend&&(('audit|'+x.id) in SY.pend);
+// v137.3 خواسته صاحب اپ، هر دو محل لمس به خود سند می‌روند. زمان این ردیف فقط زمان تطبیق است.
+function hsWdRow(x,no){
+  const {name,title,amount}=hsWdParts(x),id=esc(x.id);
+  const inner=`<div class="hs9r hfrow e-o" data-no="${no}" style="--ec:var(--mut)">
+    <button class="hfmain" data-act="hsGo" data-ev="${id}"><span class="hficon">${ic('inv')}</span><span><b>همگام‌سازی واریزی با سند</b><small>${esc([name,title].filter(Boolean).join(' · '))}</small></span><time>سیستم</time></button>
+    <button class="hffocus" data-act="hsGo" data-ev="${id}"><span>${esc(amount||'واریزی مرتبط')}</span><em>مشاهدهٔ سند</em>${ic('chev')}</button>
+    <div class="hffoot"><span>پرداخت جدیدی نیست</span><small>زمان همگام‌سازی · ${hsTime(x)}</small></div></div>`;
+  return swW(inner,{r:[],l:[['hsGo','سند','inv','#3b6fd6']],data:{ev:x.id}})
+}
+function hsRowH(x,no){if(tlWdSync(x))return hsWdRow(x,no);const m=hsMeta(x),E=HSEV[m.ev],id=String(x.id),dn=!x._s&&tlDone(x),pend=typeof SY!=='undefined'&&SY.pend&&(('audit|'+x.id) in SY.pend);
   const lab=m.ev==='o'?((EVT[x.type]||[])[0]||'سایر'):E[0],nw=hsNewMs(x),what=hsWhat(x,m,lab),op=HS.op.has(id);
   const doc=hsIsDoc(x,m),count=m.L.length||m.D.length;
   const sub=m.s&&m.s!==x.summary&&!what.includes(m.s)?m.s:'';
@@ -444,7 +467,7 @@ function hsPage(){hsInit();
   // v136.3 خواسته صاحب اپ، فقط نمای تاریخ واریزِ خرید از روزهای مختلف جمع می‌شود.
   if(HS.kind==='buyPay')return hsPayPage();
   const all=hsRange(),base=hsFilt(all,1),C={all:base.length,n:0,e:0,d:0,todo:0};
-  for(const x of base){C[hsMeta(x).ev]=(C[hsMeta(x).ev]||0)+1;if(!x._s&&!x.undone&&!tlDone(x))C.todo++}
+  for(const x of base){C[hsMeta(x).ev]=(C[hsMeta(x).ev]||0)+1;if(!x._s&&!tlWdSync(x)&&!x.undone&&!tlDone(x))C.todo++}
   const L=hsFilt(all),k=hsKey(),failed=HS.erKey===k,need=hsPending()&&HS.srv?.k!==k&&!failed;
   if(need&&HS.ld!==k)setTimeout(()=>{if(hsKey()===k&&HS.erKey!==k)hsFetch()},0);
   const cell=(k,l,cl)=>`<button type="button" class="${cl||''}${HS.ev===k?' on':''}" data-act="hsEv" data-v="${k}" aria-pressed="${HS.ev===k?'true':'false'}"><small>${l}</small><b>${fmt(C[k]||0)}</b></button>`;
@@ -519,6 +542,7 @@ ACT.hsMore=()=>{const b=$('hsMoreB'),C=HS.cur;if(!b||!C||cur!=='audit'){HS.lim+=
   if(C.O.length>HS.lim){const n=b.querySelector('span');if(n)n.textContent=fmt(C.O.length-HS.lim)+(C.pay?' سند دیگر':' کار دیگر');hsMoreObs()}else{moreObsOff();b.remove()}};
 /* زدن ردیف = خود سند / واریزی / حساب (مثل کیمیا)؛ پیدا نشد = جزئیات کار */
 ACT.hsGo=d=>{const x=hsX(d.ev);if(!x)return;
+  if(tlWdSync(x))return tlWdOpen(x);
   // v134.7 خواسته صاحب اپ، ردیف تاریخچه و جزئیات به یک سند اشاره کنند.
   const m=hsMeta(x);
   if(x.bill||x.cu!=null&&x.tx!=null||x.type==='cust'&&hsIsDoc(x,m)){
@@ -560,6 +584,8 @@ ACT.hsFK=d=>{HS.ks=hsTg(HS.ks,d.v);HS.lim=40;render();sheetKeep(hsFiltHTML())};
 ACT.hsFClr=()=>{HS.us=[];HS.ks=[];render();sheetKeep(hsFiltHTML())};
 /* ---- خروجی: همان ستون‌های کیمیا، هر تغییر یک سطر ---- */
 function hsExRows(){const L=hsFilt(hsRange()),R=[];L.forEach((x,i)=>{const m=hsMeta(x),D=hsDay(x),lab=m.ev==='o'?((EVT[x.type]||[])[0]||'سایر'):HSEV[m.ev][0],b=[toFa(i+1),dates(D).fa,hsTime(x),x.user||'',x._derived?'از روی سند':lab,HSK[m.k]||'',m.s||'',m.r||'',x.summary||''];
+  // v137.3 خواسته صاحب اپ، خروجی هم زمان تطبیق را پرداخت یک کاربر معرفی نکند.
+  if(tlWdSync(x)){const v=hsWdParts(x);R.push([...b.slice(0,4),'همگام‌سازی','سند',v.name,toFa(v.no),'زمان همگام‌سازی واریزی با سند، بدون پرداخت جدید','مبلغ تطبیق','',v.amount]);return}
   if(!m.L.length)R.push([...b,x._deal?'معامله':'','',x._deal||'']);else m.L.forEach((z,j)=>R.push(j?['','','','',HSEV[z[0]][0],HSK[z[1]]||'',z[2]!==m.s?z[2]:'',z[3]!==m.r?z[3]:'','',z[4],z[5],z[6]]:[...b,z[4],z[5],z[6]]))});return R}
 const HSCOL=['#','تاریخ','ساعت','کاربر','رویداد','نوع','تراکنش','شناسه','شرح','فیلد','مقدار قبلی','مقدار جدید'];
 const hsFile=()=>('تاریخچه کارها '+hsPer()).replace(/[\\/:*?"<>|]/g,'-');

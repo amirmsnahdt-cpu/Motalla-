@@ -5,6 +5,8 @@
      ثبت شده تیک سبز می‌خورد؛ بعدی‌ها «وارد نشده» می‌مانند و تعدادشان روی دکمه تاریخچه پایین صفحه نشان داده می‌شود.
    - اعلان: فعالیت تازه همکاران که با همگام‌سازی می‌رسد، بالای صفحه بنر می‌زند (و اگر اجازه داده شده، اعلان گوشی). */
 Object.assign(IC,{bell:'<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15L6 16z"/><path d="M10 20a2 2 0 0 0 4 0"/>'});
+// v137.3 خواسته صاحب اپ، فقط عنوان دقیق تطبیق قدیمی. تأیید واقعی رسید و تسویه جدا می‌ماند.
+const tlWdSync=x=>x?.type==='cust'&&x.summary==='پرداخت خودکار از واریزی';
 const TLK=x=>{const s=String(x.summary||''),t=x.type;
   if(t==='cust'){if(/فروش/.test(s))return ['sell','فروش','tag','var(--red)'];if(/خرید/.test(s))return ['buy','خرید','dBuy','var(--blu)'];if(/دریافت/.test(s))return ['in','دریافت','down','var(--blu)'];if(/پرداخت|واریز به حساب مشتری/.test(s))return ['out','پرداخت','share','var(--red)'];if(/حواله|انتقال/.test(s))return ['hav','حواله','swap','#7a4fd6'];if(/حذف/.test(s))return ['del','حذف','trash','var(--red)'];if(/حساب/.test(s))return ['acc','حساب مشتری','user','var(--ok)'];return ['doc','سند','inv','var(--blu)']}
   if(t==='src')return ['bank','بانک','bank','#0f8a8a'];
@@ -12,7 +14,7 @@ const TLK=x=>{const s=String(x.summary||''),t=x.type;
   if(t==='del'||t==='clear'||t==='purge')return ['del','حذف','trash','var(--red)'];
   if(t==='edit')return ['edit','ویرایش','edit','var(--gold)'];
   const E=EVT[t];return ['other',E?E[0]:'فعالیت',EVI[t]||'clock',E?E[1]:'var(--mut)']};
-const TLF={all:['همه',()=>1],doc:['اسناد',x=>x.type==='cust'],dep:['واریزی‌ها',x=>['add','bulk','edit','del','clear','purge','merge','restore'].includes(x.type)],bank:['بانک',x=>x.type==='src'],todo:['وارد نشده',x=>!tlDone(x)&&!x.undone]};
+const TLF={all:['همه',()=>1],doc:['اسناد',x=>x.type==='cust'],dep:['واریزی‌ها',x=>['add','bulk','edit','del','clear','purge','merge','restore'].includes(x.type)],bank:['بانک',x=>x.type==='src'],todo:['وارد نشده',x=>!tlWdSync(x)&&!tlDone(x)&&!x.undone]};
 let tlF='all';
 /* v76.6 (خواسته صاحب اپ: «تأیید نمی‌شود و همه با هم تأیید می‌خورد»): تأیید هر فعالیت جدا (نه «تا اینجا»)،
    و به‌جای رکورد تنظیمات (که کاربر بدون دسترسی حساب مشتریان را سرور رد می‌کرد) یک ردیف تاریخچه نوع acc با فهرست شناسه‌ها
@@ -25,14 +27,14 @@ function tlSet0(){const k=audit.length+'|'+(audit[0]&&audit[0].id);if(TLM.k===k&
 const tlChk=()=>{const r=cfgRec();return (r&&r.accChk)||null};
 const tlDone=x=>tlSet0().has(String(x.id));
 // v134.7 خواسته صاحب اپ، نشان تاریخچه و فهرست شخصی از همان ثبت‌کننده استفاده کنند.
-const tlTodo=()=>{const own=!secOk('x:hAll'),index=own?new Map(custs.map(c=>[String(c.id),c])):null;return audit.filter(x=>x.ts&&x.type!=='acc'&&!x.undone&&!tlDone(x)&&(!own||hsVisibleActivity(x,index,own))).length};
+const tlTodo=()=>{const own=!secOk('x:hAll'),index=own?new Map(custs.map(c=>[String(c.id),c])):null;return audit.filter(x=>x.ts&&x.type!=='acc'&&!tlWdSync(x)&&!x.undone&&!tlDone(x)&&(!own||hsVisibleActivity(x,index,own))).length};
 function tlHead(){const c=tlChk(),n=tlTodo();
   return `<div class="tlhd ${n?'w':'ok'}"><span class="tlhi">${ic(n?'clock':'check')}</span><span class="tx"><b>${n?fmt(n)+' فعالیت هنوز وارد سیستم حسابداری نشده':'همه فعالیت‌ها وارد سیستم حسابداری شده'}</b><small>${(()=>{const a=audit.find(z=>z.type==='acc'&&(z.of||[]).length);return a?'آخرین تأیید: '+esc(relDay(isoOfTs(a.ts)))+' ساعت '+hm(a.ts)+' · '+esc(a.user||''):c?'آخرین تأیید: '+esc(c.by||''):'روی دایره کنار هر فعالیت بزنید تا تأیید شود'})()}</small></span>${n?`<button class="tlall" data-act="tlChkAll">${ic('check')}<span>تأیید همه</span></button>`:''}</div>
   <div class="tlnt">${tlNtBtn()}</div>`}
 /* v76.7 (خواسته صاحب اپ): ردیف‌ها مثل فهرست واریزی‌ها (.brw با قاب وضعیت: زرد = وارد نشده، سبز = وارد شد)،
    کشیدن ردیف = «وارد شد» / «لغو تأیید» و «سند»؛ زدن = خود سند (یا واریزی / سند بانکی)، وگرنه برگه‌ای به شکل سند با همه جزئیات */
 const tlNum=x=>{const m=toEn(String(x.summary||'')).match(/(\d{3,7})/);return m?+m[1]:null};
-function tlFind(x){if(x.bill||x.cu!=null&&x.tx!=null)return hsLiveDoc(x);
+function tlFind(x){if(tlWdSync(x)||x.bill||x.cu!=null&&x.tx!=null)return hsLiveDoc(x);
   const id=(x.ids||[])[0];if(id!=null&&entries.some(z=>z.id===id))return {k:'ent',id};
   /* فعالیت‌های قدیمی «افزودن رسید» بدون شناسه: واریزی هم‌نام که رسید دارد (تازه‌ترین) */
   if(/رسید/.test(String(x.summary||''))){const nm=String(x.detail||'').split(' | ')[0].replace(/\s*\(از .*\)$/,'').trim();if(nm){const E=validated().filter(e=>fullName(e)===nm&&famOf(e).some(r=>rcOfEnt(r).length)).sort((a,b)=>String(b.createdAt||'').localeCompare(String(a.createdAt||'')));if(E.length)return {k:'ent',id:famRoot(E[0])}}}
@@ -74,16 +76,22 @@ function tlFull(f){if(!f)return '';const kv=(l,v)=>v?`<div class="kv"><small>${l
     return `<div class="kvh">واریزی</div><div class="kvs">${kv('مشتری',esc(fullName(e)||'—'))}${kv('صاحب حساب',e.holder&&e.holder!==e.name?esc(e.holder):'')}${kv('مبلغ واریز',fmt(e.amount)+' تومان')}${e.total&&+e.total!==+e.amount?kv('کل خرید',fmt(e.total)+' تومان'):''}${kv('بانک',esc(ibanBank(e.iban)||e.bank||''))}${kv('شبا',e.iban?'<bdi dir="ltr">'+esc(e.iban)+'</bdi>':'')}${kv('تاریخ واریز',e.payDate?esc(payLab(e.payDate)+'، '+dates(e.payDate).fa):'')}${kv('فاکتور',e.code?esc(toEn(e.code)):'')}${kv('وضعیت',t?esc(t[0]):'ثبت شده')}${kv('ثبت‌کننده',esc(e.createdBy||''))}</div>${TLTOP?'':tlPhH(K,fullName(e)||'رسید')}`}
   return ''}
 ACT.tlPrn=d=>{invV={cu:d.cu,tx:+d.tx||d.tx,fresh:false};custId=d.cu;ACT.invPrint()};
-ACT.tlOpen=d=>{const x=hsX(d.ev);if(!x)return;const f=tlFind(x);if(f&&f.k==='bank'){tlGoF(f);return}sheet(tlDocHTML(x));phPaint($('sheet'))};
+// v137.3 خواسته صاحب اپ، در صورت ابهام در سند، تأیید حسابداری یا انتخاب حدسی نشان نده.
+function tlWdOpen(x){
+  const f=hsLiveDoc(x);
+  if(f)return tlGoF(f);
+  toast('سند مرتبط پیدا نشد یا امکان نمایش آن نیست',true)
+}
+ACT.tlOpen=d=>{const x=hsX(d.ev);if(!x)return;if(tlWdSync(x))return tlWdOpen(x);const f=tlFind(x);if(f&&f.k==='bank'){tlGoF(f);return}sheet(tlDocHTML(x));phPaint($('sheet'))};
 function tlGoF(f){closeSheet();if(f.k==='inv'){invOpen(f.cu,f.tx);PARENT.inv='audit'}else if(f.k==='ent'){ACT.openEnt({id:f.id});PARENT.ent='audit'}else if(f.k==='bank'){const s=sources.find(z=>String(z.id)===String(f.sid)),l=s&&(s.led||[]).find(z=>String(z.id)===String(f.l));if(s&&l)sheet(bdViewHTML(s,l))}}
 ACT.tlGo=d=>{const x=hsX(d.ev),f=x&&tlFind(x);if(f)tlGoF(f)};
 function tlAcc(of,un){const n=(of||[]).length+(un||[]).length;if(!n)return;logA('acc',of&&of.length?'تأیید ورود به سیستم حسابداری':'برداشتن تأیید ورود',toFa(n)+' فعالیت',of&&of.length?{of}:{un});TLM.k='';
   if(!$('ov').classList.contains('hide')&&$('sheet').querySelector('.tldoc2')){const x=audit.find(a=>String(a.id)===String((of||un)[0]));if(x&&(of||un).length===1)sheetKeep(tlDocHTML(x));else closeSheet()}
   const v=$('view'),y=v?v.scrollTop:0;render();if(v)v.scrollTop=y;
   if(!RM()&&of)of.slice(0,20).forEach(id=>{const b=document.querySelector(`.swr [data-ev="${id}"] .bri`)||document.querySelector(`[data-act=tlOpen][data-ev="${id}"] .bri`);if(b&&b.animate)b.animate([{transform:'scale(.4)'},{transform:'scale(1.2)'},{transform:'none'}],{duration:360,easing:'cubic-bezier(.3,1.4,.5,1)'})})}
-ACT.tlChk=d=>{const x=audit.find(a=>String(a.id)===String(d.ev));if(!x||tlDone(x))return;tlAcc([x.id]);/* v118.6: «وارد نشده» حالا با یک لمس تأیید می‌شود → همان‌جا «لغو» هم دارد */toast('«'+(x.summary||'فعالیت')+'» وارد سیستم شد ✓',false,'لغو',()=>ACT.tlUn({ev:x.id}))};
-ACT.tlUn=d=>{const x=audit.find(a=>String(a.id)===String(d.ev));if(!x||!tlDone(x))return;tlAcc(null,[x.id]);toast('تأیید برداشته شد')};
-ACT.tlChkAll=()=>{const L=(cur==='audit'&&histTab==='ev'?hsFilt(hsRange()).filter(x=>!x._s):audit).filter(x=>x.ts&&x.type!=='acc'&&!x.undone&&!tlDone(x));if(!L.length)return;askConfirm(toFa(L.length)+' فعالیتِ واردنشده همه «وارد سیستم حسابداری شد» علامت بخورند؟','تأیید همه',()=>{tlAcc(L.map(x=>x.id));toast(toFa(L.length)+' فعالیت تأیید شد ✓')})};
+ACT.tlChk=d=>{const x=audit.find(a=>String(a.id)===String(d.ev));if(!x||tlWdSync(x)||tlDone(x))return;tlAcc([x.id]);/* v118.6: «وارد نشده» حالا با یک لمس تأیید می‌شود → همان‌جا «لغو» هم دارد */toast('«'+(x.summary||'فعالیت')+'» وارد سیستم شد ✓',false,'لغو',()=>ACT.tlUn({ev:x.id}))};
+ACT.tlUn=d=>{const x=audit.find(a=>String(a.id)===String(d.ev));if(!x||tlWdSync(x)||!tlDone(x))return;tlAcc(null,[x.id]);toast('تأیید برداشته شد')};
+ACT.tlChkAll=()=>{const L=(cur==='audit'&&histTab==='ev'?hsFilt(hsRange()).filter(x=>!x._s):audit).filter(x=>x.ts&&x.type!=='acc'&&!tlWdSync(x)&&!x.undone&&!tlDone(x));if(!L.length)return;askConfirm(toFa(L.length)+' فعالیتِ واردنشده همه «وارد سیستم حسابداری شد» علامت بخورند؟','تأیید همه',()=>{tlAcc(L.map(x=>x.id));toast(toFa(L.length)+' فعالیت تأیید شد ✓')})};
 ACT.tlF=d=>{tlF=d.f;histOpen=new Set();const v=$('view');render();if(v)v.scrollTop=0};
 /* ---- اعلان فعالیت تازه همکاران ---- */
 const tlNtOk=()=>typeof Notification!=='undefined'&&Notification.permission==='granted';
@@ -104,7 +112,7 @@ function ntPill(o){let B=$('ntp');if(B)B.remove();B=document.createElement('div'
 /* لمس روی جای قرص: اگر زیرش دکمه/ورودی است همان کار خودش را می‌کند؛ اگر جای خالی است کار اعلان انجام می‌شود */
 document.addEventListener('click',e=>{const B=$('ntp');if(!B||!B._tap)return;const r=B.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)return;
   if(e.target&&e.target.closest&&e.target.closest('button,a,input,select,textarea,label,[data-act],[role="button"]'))return;const f=B._tap;ntHide(B,1);try{f()}catch(x){}},true);
-function tlNotify(L){if(typeof secOk==='function'&&!secOk('x:hAll'))return;L=L.filter(x=>x&&x.ts&&x.type!=='acc'&&x.user!==who());if(!L.length)return;const x=L[0],[,lab,ico,col]=TLK(x);
+function tlNotify(L){if(typeof secOk==='function'&&!secOk('x:hAll'))return;L=L.filter(x=>x&&x.ts&&x.type!=='acc'&&!tlWdSync(x)&&x.user!==who());if(!L.length)return;const x=L[0],[,lab,ico,col]=TLK(x);
   /* اعلان سیستم وقتی برنامه جلوی چشم نیست (مثل قبل) */
   if(!isAdmin()&&tlNtOk()&&document.visibilityState!=='visible'){const title=L.length>1?toFa(L.length)+' فعالیت تازه':(x.summary||lab),body=L.length>1?L.slice(0,3).map(z=>z.summary).join('، '):(x.user||'')+(x.detail?' · '+String(x.detail).split(' | ')[0]:''),o={body,tag:'motalla-'+x.id,icon:'icon-192.png'};(navigator.serviceWorker&&navigator.serviceWorker.ready?navigator.serviceWorker.ready.then(r=>r.showNotification(title,o)):Promise.reject()).catch(()=>{try{new Notification(title,o)}catch(e){}})}
   if(!tlBnOn()||cur==='audit')return;
