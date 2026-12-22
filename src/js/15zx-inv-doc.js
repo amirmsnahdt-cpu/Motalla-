@@ -21,6 +21,8 @@ const INVD={pickMsg:'',paper:'b14',bg:'c',ink:'c',frame:'g',copy:0,
   ph:1,cno:0,nid:0,mz:1,g18:1,
   cw:'a',cay:'a',cw7:'n',clab:'n',cang:'n',crt:'a',cgv:'n',caj:'a',cpp:'a',cppT:'a',ctx:'a',
   aj:'p',pp:'p',rt:'m',qlRate:1,buyRate:1,
+  // v137.4 خواسته صاحب اپ، تا انتخاب مبنای مستقل، فاکتورهای قبلی همان تنظیم خرید را دارند.
+  swapRate:'buy',
   // v135.5 خواسته صاحب اپ، نمایش ردیف خرید در حالت خودکار از تنظیمات فاکتور می‌آید
   // v135.7 خواسته صاحب اپ، نمایش اطلاعات فروش برای همکاران مستقل از خرید
   sellWeight:1,sellRaw:1,sellFees:1,sellFinal:1,
@@ -60,7 +62,7 @@ function invOxCSS(S){const T='color:transparent!important',B='border-color:trans
   return R.join('')}
 /* پیش‌فرض ویژه هر قالب: آبشده اجرت و مالیات ندارد و آزمایشگاه و انگش ستون جدا می‌گیرد */
 const INVT={ab:{clab:'a',cang:'a',caj:'n',ctx:'n'}};
-const INVE={buyAy:['coins','diff','off'],rowWeight:['a','y','n'],rowFinal:['a','y','n'],rowRaw:['a','y','n'],paper:['a5','b14','a4','a42'],bg:['c','w'],ink:['c','m'],frame:['g','l','n'],lp:['c','r','n'],aj:['p','o','t','b'],pp:['p','o','t','b'],rt:['m','g'],cap:['a','y','n'],fill:['b','l','r'],ag:['y','a','n'],ax:['a','n'],wr:['w','c']},INVN={rh:[4.6,9],fs:[-1,2],pska:[85,115],psxa:[-25,25],psya:[-25,25],pski:[85,115],psxi:[-25,25],psyi:[-25,25],pskw:[85,115],psxw:[-25,25],psyw:[-25,25],pswa:[-12,12],psha:[-12,12],pswi:[-12,12],pshi:[-12,12],psww:[-12,12],pshw:[-12,12],psra:[-3,3],psri:[-3,3],psrw:[-3,3],pskd:[85,115],psxd:[-25,25],psyd:[-25,25],pswd:[-12,12],pshd:[-12,12],psrd:[-3,3]};
+const INVE={swapRate:['buy','750','off'],buyAy:['coins','diff','off'],rowWeight:['a','y','n'],rowFinal:['a','y','n'],rowRaw:['a','y','n'],paper:['a5','b14','a4','a42'],bg:['c','w'],ink:['c','m'],frame:['g','l','n'],lp:['c','r','n'],aj:['p','o','t','b'],pp:['p','o','t','b'],rt:['m','g'],cap:['a','y','n'],fill:['b','l','r'],ag:['y','a','n'],ax:['a','n'],wr:['w','c']},INVN={rh:[4.6,9],fs:[-1,2],pska:[85,115],psxa:[-25,25],psya:[-25,25],pski:[85,115],psxi:[-25,25],psyi:[-25,25],pskw:[85,115],psxw:[-25,25],psyw:[-25,25],pswa:[-12,12],psha:[-12,12],pswi:[-12,12],pshi:[-12,12],psww:[-12,12],pshw:[-12,12],psra:[-3,3],psri:[-3,3],psrw:[-3,3],pskd:[85,115],psxd:[-25,25],psyd:[-25,25],pswd:[-12,12],pshd:[-12,12],psrd:[-3,3]};
 const INVCOL=[['w','وزن / تعداد'],['ay','عیار'],['w7','وزن ۷۵۰'],['lab','آزمایشگاه'],['ang','انگ'],['rt','نرخ'],['gv','مبلغ طلا'],['aj','اجرت'],['pp','سود درصدی'],['ppT','سود تومانی'],['qlRate','فی تمام‌شده هر گرم'],['tx','مالیات']];
 const WDTX='جهت پیگیری واریزی‌های انجام‌شده و دریافت رسید';
 function invClean(o){const r={};for(const k in INVD){const d=INVD[k],v=o?o[k]:undefined;
@@ -154,6 +156,19 @@ function prLocSet(o){if(!can('inv'))return;try{if(Object.keys(o).length)LS.setIt
 const prShV=(S,pl)=>PRK.map(k=>{const v=+S[k+pl];return isFinite(v)&&S[k+pl]!=null?v:prK0(k)}).join(',');
 function prEff(S,pl){if(!can('inv'))return S;const L=prLoc()[pl];if(!S||!L||!Array.isArray(L.v)||L.b!==prShV(S,pl))return S;const o={...S};PRK.forEach((k,i)=>{const v=+L.v[i];o[k+pl]=isFinite(v)?v:prK0(k)});return o}
 function prCal(mmW,mmH,pl){let S;try{S=invCfg('sale')}catch(e){return null}pl=pl||prPlat();return prCalS(prEff(S,pl),mmW,mmH,pl)}
+// v137.4 خواسته صاحب اپ، فی تعویض طلای وزنی فقط برای نمایش در فاکتور و بدون تغییر مبلغ و ماندهٔ سند.
+const invSwapGold=x=>x.t==='buy'&&dkOfX(x)==='swap'&&x.a==='gold'&&!x.pv&&!x.ga&&!x.pul;
+function invSwapPrice(x,S){
+  if(!invSwapGold(x)||S.swapRate==='off')return null;
+  if(S.swapRate!=='750'){
+    const p=S.buyRate&&buyUnitPrice(x,x,S);return p&&p.view!=='off'?p:null
+  }
+  const w=+(x.n??x.w),sum=+x.amount;
+  if(x.sh===1||!(w>0&&sum>0)||!Number.isFinite(w)||!Number.isFinite(sum)||!ayValid(+x.ay))return null;
+  const basis=x.q750!=null?+x.q750:costWeight750(w,x.ay);
+  if(!(basis>0&&Number.isFinite(basis)))return null;
+  return {mode:'750',view:'col',swap750:true,unit:'گرم ۷۵۰',basis,final:Math.round(sum/basis)}
+}
 function invDoc(c,t,o){o=o||{};const PF=o.prof||invProf(t),S=o.S?invClean({...INVD,...(INVT[PF]||{}),...o.S}):invCfg(PF);
   // v135.5 خواسته صاحب اپ، اندازهٔ کاغذ و شکل نرخ فقط از تنظیمات فاکتور می‌آیند، روی همهٔ دستگاه‌ها.
   const nl=v=>String(v).replace(/ · (طلبکاریم|بدهکاریم)$/,''),D=dates(t.date),its=t.items||[],xs=t.xr||[],pays=t.pays||[],hMz=+t.mz||(t.rate?Math.round(t.rate*MZK):0),mzOf2=x=>+x.mz||hMz;
@@ -168,6 +183,8 @@ function invDoc(c,t,o){o=o||{};const PF=o.prof||invProf(t),S=o.S?invClean({...IN
   // v135.6 خواسته صاحب اپ، فی هر ردیف با تنظیمات همان کالا حتی در فاکتور ترکیبی
   const gramRates=xs.map(x=>xrGramRates(x,x,t.rate,S));
   const prices=xs.map((x,i)=>{
+    // v137.4 خواسته صاحب اپ، ردیف تعویض حتی در فاکتور فروش ترکیبی از خرید و قلک جداست.
+    if(invSwapGold(x))return invSwapPrice(x,S);
     const pool=x.cat==='قلک'&&x.pul;
     if(pool?!S.qlRate:!S.buyRate)return null;
     const price=gramRates[i]||(!g0(x)&&!x.pul&&buyUnitPrice(x,x,S));
@@ -177,9 +194,11 @@ function invDoc(c,t,o){o=o||{};const PF=o.prof||invProf(t),S=o.S?invClean({...IN
   // واحد سکهٔ بانکی و ارز مستقل است تا فی یک عدد با فی هر گرم اشتباه نشود.
   const colPrices=prices.filter(p=>p&&p.view!=='note');
   const gramColumn=colPrices.some(p=>p.mode!=='unit');
+  // v137.4 خواسته صاحب اپ، مبنا در عنوان ستون یا کنار فی همان ردیف تعویض نوشته می‌شود.
+  const swapColumn=colPrices.length&&colPrices.every(p=>p.swap750);
   const printPrice=(price,x)=>{
     if(!price||price.view==='note')return [''];
-    const unit=price.mode==='unit'?price.unit:goodsTrade(x)&&S.buyGramUnit?'گرم':'';
+    const unit=price.swap750?(swapColumn?'':'گرم ۷۵۰'):price.mode==='unit'?price.unit:goodsTrade(x)&&S.buyGramUnit?'گرم':'';
     return [nm(price.final)+(unit?' <u class="priceUnit">'+esc(unit)+'</u>':'')]
   };
 
@@ -289,7 +308,8 @@ function invDoc(c,t,o){o=o||{};const PF=o.prof||invProf(t),S=o.S?invClean({...IN
     for(const ch of txt)w+=/[۰-۹0-9]/.test(ch)?1.95:/[,٬٫.·\s]/.test(ch)?.95:/[٪+]/.test(ch)?2.5:1.35;return w};
   const nW=(s,pt)=>{let w=0;for(const ch of String(s))w+=/[۰-۹]/.test(ch)?2.05:1.05;return w*pt/8.9},KR=KD[KD.length-1],fT=KR.F(KR.v[2]);
   const HN=Object.fromEntries(INVCOL);
-  if(!gramColumn&&colPrices.length)HN.qlRate=new Set(colPrices.map(p=>p.unit)).size===1?esc(colPrices[0].label):'فی تمام‌شده';
+  if(swapColumn)HN.qlRate='فی هر گرم ۷۵۰';
+  else if(!gramColumn&&colPrices.length)HN.qlRate=new Set(colPrices.map(p=>p.unit)).size===1?esc(colPrices[0].label):'فی تمام‌شده';
   HN.rt=S.rt==='g'?(gramRates.some(Boolean)?'فی خام هر گرم':'فی هر گرم'):'نرخ';
   let CW,AMW,FPT,NMW,KW;const SDW=S.rsd&&ALLR.some(r=>r.sd&&!r.dl)?+(Math.max(...[WR[1],WR[2]].map(w=>w.length))*1.4*6.2/8.9*Math.max(1,fz)+2).toFixed(1):0;const TBW=185.6,MN={w:19,ay:10.5,w7:15,lab:17,ang:13,rt:21,qlRate:27,gv:22,aj:13,pp:15,ppT:20,tx:16},MX={w:30,ay:13,w7:24,lab:34,ang:26,rt:31,qlRate:36,gv:34,aj:34,pp:24,ppT:34,tx:31};
   const lay=()=>{CW={};UC.forEach(f=>{const m=Math.max(tw(HN[f])*.8,...ALLR.map(r=>{const v=(r.c&&r.c[f])||[];return Math.max(tw(v[0]),v[1]?tw(v[1])*.8:0)}),...(f==='w'&&S.sum?[...'sbiouv'].map(k=>{const w=(GR[k]||[]).reduce((a,r)=>a+(r.wv||0),0);return w?tw(wFmt(Math.round(w*1000)/1000)+' گرم')*1.1:0}):f==='w7'&&S.sum?[...'sbiouv'].map(k=>{const w=(GR[k]||[]).reduce((a,r)=>a+(r.w7v||0),0);return w?tw(wFmt(r3(w)))*1.1:0}):[]));CW[f]=Math.min(MX[f]*fz,Math.max(MN[f]*Math.min(1,fz),Math.ceil((m*fz+4.4)*2)/2))});

@@ -975,12 +975,45 @@ function svBindRest(){phPaint($('svRows'));const G=$('svGc');if(G)G.onchange=()=
 function svBindCu(){const Q=$('svQ');if(!Q)return;if(svCu()||svRows()||clean(Q.value))svQO=0;const cr=()=>{srchSwap('svCr',svCrHTML());phPaint($('svCr'))};if(svQO){const r=$('svCr');if(r){r.innerHTML=svCrHTML();phPaint(r)}}
   kb2(Q,()=>svQO||!!clean(Q.value),()=>{svQO=1;cr();const w=Q.closest('.d6pick');try{(w||Q).scrollIntoView({block:'start',behavior:RM()?'auto':'smooth'})}catch(_){}});
   const out=e=>{if(!Q.isConnected){document.removeEventListener('pointerdown',out,true);return}if(!svQO||clean(Q.value)||document.activeElement===Q)return;const w=Q.closest('.d6pick');if(w&&w.contains(e.target))return;svQO=0;Q.readOnly=true;cr()};document.addEventListener('pointerdown',out,true);Q.oninput=()=>{sv.q=Q.value;/* v99.1: ساخت سبک هنگام تایپ */liteType(Q,()=>{const r=$('svCr');if(!r)return;const y=LITE.on?0:r.scrollTop;r.innerHTML=svCrHTML();if(typeof phPaint==='function')phPaint(r);r.scrollTop=y},90)};Q.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();clearTimeout(Q._t);sv.q=Q.value;const r=$('svCr');if(r)r.innerHTML=svCrHTML();const f=document.querySelector('#svCr [data-act=svCu]');if(f)svPick(f.dataset.id);else if(clean(Q.value))ACT.svCuNew()}};const C=$('svCr');if(C)C.onpointerdown=e=>{if(document.activeElement===Q&&e.target.closest('button'))e.preventDefault()}}
+// v137.4 خواسته صاحب اپ، هنگام همگام‌سازی مانده و شماره سند تازه شوند و کادر ثبت ردیف، مقدار و صفحه‌کلید همان‌جا بمانند.
+function svRemotePaint(){
+  if(!sv||!$('qa')||!$('svFt'))return false;
+  const c=svCu();if(sv.cuId&&!c)return false;
+  xaSync();svUsed=goodsUsed();
+  const put=(el,html,outer=false)=>{
+    if(!el)return false;
+    const box=document.createElement('template');box.innerHTML=html;
+    const b=box.content;
+    if(outer){if(el.isEqualNode(b.firstElementChild))return false;el.replaceWith(b)}
+    else{
+      if(el.childNodes.length===b.childNodes.length&&[...el.childNodes].every((n,i)=>n.isEqualNode(b.childNodes[i])))return false;
+      el.replaceChildren(b)
+    }
+    return true
+  };
+  if(c)put($('bar').querySelector('.cuh9'),cuHead(c,dnSvT()),true);
+  else if($('svCr')&&put($('svCr'),svCrHTML()))phPaint($('svCr'));
+  put($('view').querySelector('.d6no>b'),'<i class="dckl">کد</i>'+esc(toFa(svNumber())));
+  put($('svCn'),svCnHTML(),true);
+  // v137.4 خواسته صاحب اپ، عدد موجودی فهرست باز هم تازه شود، بدون بستن جستجو یا برگشت به اول کالاها.
+  const list=$('qKs');
+  if(list&&docShowsStock(sv.qa.d)){
+    const y=list.firstElementChild?.scrollTop||0;
+    if(put(list,dkList())&&list.firstElementChild){list.firstElementChild.classList.add('noan');list.firstElementChild.scrollTop=y}
+  }
+  put($('drPending'),docReviewPending());
+  if(put($('svRows'),svRowsHTML()))svBindRest();
+  put($('svFt'),svFtIn());svCuBSync();
+  return true
+}
 function bindSell(){if(!sv)return;svBindCu();svCuBSync();phPaint($('svCu'));svBindRest();qaBind();if(typeof qaPin==='function')qaPin();const M=$('svM');TITLES.sell=sv.edit?'ویرایش سند '+toFa(sv.edit.no):'سند جدید';
   const setRate=(r,m)=>{sv.rate=r;sv.mz=m;if(r)ls.set('m_rate',r);if(m)ls.set('m_mz',m);const x=$('svRx'),w=$('svRate');if(x)x.innerHTML=rateX();if(w)w.classList.toggle('need',!r);svKeep();glPaint();clearTimeout(bindSell._t);bindSell._t=setTimeout(()=>{if(cur!=='sell')return;svRe();if(sv.qa.x){xrHint();if($('stI'))stPaint()}},140)};
   const ref=+sv.rate||+ls.get('m_rate',0)||0;
   if(M){selOnFocus(M);M.oninput=()=>{const v=num(M.value);if(!GLset&&sv.live){sv.live=0;glPaint()}M.value=v?v.toLocaleString('en-US'):'';const k=rtDetect(v,ref);sv.rk=k;const l=$('svRl');if(l)l.textContent=v?(k==='mz'?'مظنه':'هر گرم ۱۸'):'مظنه یا هر گرم';if(k==='mz')setRate(rOfMz(v),v);else setRate(v,mzOf(v))}}
   [M].forEach(el=>{if(el)el.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();const f=!svCu()?$('svQ'):$('qW')||$('xrW')||$('pyA');if(f)f.focus()}}});
-  setTimeout(()=>{if(cur!=='sell'||!sv||!$('ov').classList.contains('hide'))return;const q=sv.qa||{},f=!svCu()?$('svQ'):q.p||q.x||q.pv?null:!sv.rate?M:null;if(f)f.focus()},380)}
+  // v137.4 خواسته صاحب اپ، تمرکز اولیه پس از باز شدن پرداخت یا انتخاب کادر دیگر جابه‌جا نشود.
+  const doc=sv,form=$('qa'),bound=performance.now();
+  setTimeout(()=>{if(cur!=='sell'||!sv||sv!==doc||$('qa')!==form||qaPinned()||rrEditing()||window.__scrT>bound||!$('ov').classList.contains('hide'))return;const q=sv.qa||{},f=!svCu()?$('svQ'):q.p||q.x||q.pv?null:!sv.rate?M:null;if(f)f.focus()},380)}
 /* ----- ثبت سند ----- */
 /* v61.32: سند خودکار ثبت می‌شود (خواسته صاحب اپ): دکمه پایین «تسویه» است و پنجره تسویه را باز می‌کند؛
    هر دریافت (کارتخوان، حواله…) که در تسویه اضافه شود به همان سند برمی‌گردد. با بیرون رفتن از صفحه سند

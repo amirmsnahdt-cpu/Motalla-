@@ -185,8 +185,8 @@ async function syncNow(){if(!TOKEN||!SY.boot)return;if(typeof whHeld==='function
   }catch(e){if(e.status!==401&&e.status!==423)setSync(e.net?'off':'err',e.message)}
   finally{SY.busy=false;if(SY.bankRefresh===2){SY.bankRefresh=0;ckRefreshBanks()}if(SY.again){SY.again=false;syncSoon(50)}}}
 /* نقش یا دسترسی‌های این کاربر روی سرور عوض شد → فوراً در برنامه اعمال کن */
-function meUpdate(u){if(!ME||!u||u.id!==ME.id)return;const k=x=>JSON.stringify([x.role,(x.perms||[]).slice().sort()]);if(k(ME)===k(u)){if(ME.name!==u.name||(ME.av||'')!==(u.av||'')){ME={...ME,...u};rawSet('m_me',ME);user=ME.name;try{remoteRefresh()}catch(e){}}return}
-  const was=ME.role,hadAtt=can('att'),hadPrintSettings=can('inv');ME={...ME,...u};rawSet('m_me',ME);user=ME.name;applyPerms();try{remoteRefresh()}catch(e){}
+function meUpdate(u){if(!ME||!u||u.id!==ME.id)return;const k=x=>JSON.stringify([x.role,(x.perms||[]).slice().sort()]);if(k(ME)===k(u)){if(ME.name!==u.name||(ME.av||'')!==(u.av||'')){ME={...ME,...u};rawSet('m_me',ME);user=ME.name;try{remoteRefresh(null,true)}catch(e){}}return}
+  const was=ME.role,hadAtt=can('att'),hadPrintSettings=can('inv');ME={...ME,...u};rawSet('m_me',ME);user=ME.name;applyPerms();try{remoteRefresh(null,true)}catch(e){}
   if(!myTradeAllowed()&&$('sheet')?.querySelector('.myTrade'))closeSheet();
   if(hadPrintSettings!==can('inv')){
     if(!can('inv')){
@@ -240,7 +240,7 @@ function applyRemote(res,sent){
   }
   SY.since=res.ver;bookSet('m_pend',SY.pend);rawSet('m_since',SY.since);
   /* v118.1: آخرین متن رکوردها برای تاریخچه فقط برای همان رکوردهای رسیده تازه می‌شود (نه کل مجموعه) */
-  if(touched.size){alloc=null;try{if(typeof audPrimeIds==='function')for(const c of touched){if(c==='audit')continue;if(res.full)audPrime([c]);else audPrimeIds(c,(byColl[c]||[]).map(ch=>String(ch.id)))}}catch(e){}remoteRefresh()}
+  if(touched.size){alloc=null;try{if(typeof audPrimeIds==='function')for(const c of touched){if(c==='audit')continue;if(res.full)audPrime([c]);else audPrimeIds(c,(byColl[c]||[]).map(ch=>String(ch.id)))}}catch(e){}remoteRefresh(touched)}
   if(NEWAUD.length&&!res.full&&SY.scanned&&typeof tlNotify==='function')try{tlNotify(NEWAUD)}catch(e){}
   if(SY.scanned&&!SY.manual){const k=(SY.newN||0)-(SY.annN||0);if(k>0&&res.changes&&res.changes.length&&!res.full){SY.annN=SY.newN;if(!SY.quiet)toast(toFa(k)+' مورد تازه دریافت شد')}else SY.annN=SY.newN}}
 /* v108.4 (صاحب اپ: «تاریخچه در آیفون الکی به‌روز می‌شود و لگ دارد» — ۴۰۰ ردیف «پرداخت خودکار از واریزی» در یک دقیقه):
@@ -258,13 +258,38 @@ function ckCheck(ck){if(!ck||typeof ck!=='object'){/* سرور قدیمی بی �
   for(const c in SYNC){if(c==='audit')continue;const s=ck[c]||{n:0,x:0},l=ckLocal(c);if(l.n!==(+s.n||0)||l.x!==(+s.x||0))bad.push(c+' '+l.n+'/'+(+s.n||0))}
   SY.ckBad=bad;if(!bad.length){ckOkSet(1);return}ckOkSet(0);const now=Date.now();if(now-(SY.ckAt||0)<10*60e3)return;SY.ckAt=now;
   try{console.warn('sync check: phone data differs from server → full sync',bad)}catch(e){}SY.since=0;SY.quiet=1;syncSoon(30);setTimeout(()=>{SY.quiet=0},8000)}
-/* v71.8: فرم خرید دستی (buy) هم وسط پر کردن با داده همکارها دوباره ساخته نمی‌شود */const canRender=()=>!['entry','bulk','cwiz','pwiz','buy','bdoc','invset','chat'].includes(cur)&&$('ov').classList.contains('hide')&&$('pv').classList.contains('hide')&&!(document.activeElement&&/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName))&&!document.querySelector('.swr.on');
-function remoteRefresh(){window.__audbg=(window.__audbg||0)+1;try{if(autoOk())entItSyncAll()}catch(e){}finally{window.__audbg--}/* v72.0 */rrPaint();ckRefreshBanks()}
-/* v122.7: داده همکارها وسط اسکرول/لمس صفحه را دوباره نمی‌سازد (روی تبلت/گوشی ضعیف صفحه می‌پرید)؛ وقتی انگشت آرام گرفت ساخته می‌شود */function rrPaint(){clearTimeout(rrPaint.t);if(!canRender()){SY.needRender=true;try{dockPaint();dockInd()}catch(e){}return}const q=performance.now()-(window.__scrT||0);if(q<700){SY.needRender=true;rrPaint.t=setTimeout(rrPaint,760-q);return}SY.needRender=false;const v=$('view'),y=v.scrollTop;render();v.scrollTop=y;flashNew()}
-document.addEventListener('focusout',()=>setTimeout(()=>{if(SY.needRender&&canRender())rrPaint()},250));
+// v137.4 خواسته صاحب اپ، تغییر تاریخچه فقط شمارنده را تازه کند. همگام‌سازی و کنترل دسترسی مستقل از رسم ادامه دارند.
+const rrEditing=()=>document.activeElement?.matches('input,textarea,select')||document.activeElement?.isContentEditable;
+const canRender=()=>!document.hidden&&!['entry','bulk','cwiz','pwiz','buy','bdoc','invset','chat'].includes(cur)&&!(cur==='ent'&&entEdit)&&$('ov').classList.contains('hide')&&$('pv').classList.contains('hide')&&!rrEditing()&&!document.querySelector('.swr.on');
+function remoteRefresh(touched,full=false){
+  if(touched?.size===1&&touched.has('audit')&&['custs','sell'].includes(cur)){dockPaint();dockInd();return}
+  window.__audbg=(window.__audbg||0)+1;try{if(autoOk())entItSyncAll()}catch(e){}finally{window.__audbg--}
+  ckRefreshBanks();
+  SY.needRender=true;
+  if(full||!['custs','sell'].includes(cur)){rrPaint.full=true;rrPaint();return}
+  if(!rrPaint.t)rrPaint.t=setTimeout(rrPaint,90)
+}
+// v137.4 خواسته صاحب اپ، هر دسته تغییر یک بار و پس از پایان لمس، تایپ یا پنجرهٔ باز نمایش داده شود.
+let rrTouch=false;
+function rrPaint(){
+  clearTimeout(rrPaint.t);rrPaint.t=0;
+  if(!SY.needRender)return;
+  if(!canRender()||rrTouch){dockPaint();dockInd();return}
+  const q=performance.now()-(window.__scrT||0);
+  if(q<700){rrPaint.t=setTimeout(rrPaint,760-q);return}
+  render(false,!rrPaint.full);flashNew()
+}
+function rrResume(){if(SY.needRender&&!rrPaint.t)rrPaint.t=setTimeout(rrPaint,250)}
+document.addEventListener('focusout',rrResume);
+document.addEventListener('touchstart',()=>{rrTouch=true},{passive:true,capture:true});
+for(const event of ['touchend','touchcancel'])document.addEventListener(event,e=>{rrTouch=!!e.touches.length;if(!rrTouch)rrResume()},{passive:true,capture:true});
+document.addEventListener('click',rrResume,true);
+const rrObserve=new MutationObserver(rrResume);
+for(const id of ['ov','pv'])if($(id))rrObserve.observe($(id),{attributes:true,attributeFilter:['class']});
 setInterval(()=>{if(TOKEN&&document.visibilityState==='visible')syncNow()},4000);
 setInterval(()=>{if(TOKEN&&document.visibilityState!=='visible')syncNow()},60000);
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&TOKEN){syncNow();if(SY.updNote&&cur==='home'&&$('ov').classList.contains('hide'))location.reload()}});
+// v137.4 خواسته صاحب اپ، بازگشت از پس‌زمینه داده را تازه می‌کند. بارگیری نسخهٔ تازه با دکمهٔ به‌روزرسانی است.
+document.addEventListener('visibilitychange',()=>{rrTouch=false;if(document.visibilityState==='visible'){if(TOKEN)syncNow();rrResume()}});
 window.addEventListener('online',()=>syncSoon(100));
 /* ---------- عکس رسیدها روی سرور ---------- */
 /* v124.8: imgL = فقط حافظه خود گوشی (برای عکس کوچک)؛ IMGF = یک دانلود برای هر کلید حتی اگر چند جا هم‌زمان بخواهند */
@@ -510,7 +535,7 @@ const FRESH_C=['entries','batches','creds','sources','custs'];let FLASH=new Set(
 function flashNew(){if(!FLASH.size)return;const ids=FLASH;FLASH=new Set();
   requestAnimationFrame(()=>{const seen=new Set();document.querySelectorAll('#view [data-id],#view [data-b]').forEach(el=>{const k=String(el.dataset.id||el.dataset.b);if(!ids.has(k))return;
     const row=el.closest('.swr,.hsr,.drow,.slip,.lrow,.tg2,.card')||el;if(seen.has(row))return;seen.add(row);row.classList.remove('flash');void row.offsetWidth;row.classList.add('flash');setTimeout(()=>row.classList.remove('flash'),1800)})})}
-let loadN=0;function loading(on){loadN=Math.max(0,loadN+(on?1:-1));document.body.classList.toggle('loading',loadN>0)}
+
 /* همگام‌سازی کامل و صبر تا پایانش؛ تعداد موارد تازه را برمی‌گرداند */
 async function refreshAll(){if(!TOKEN)return {ok:false,n:0,off:true};const n0=SY.newN||0,a0=SY.addN||0;
   for(let i=0;i<60&&SY.busy;i++)await new Promise(r=>setTimeout(r,100));
@@ -520,27 +545,37 @@ async function refreshAll(){if(!TOKEN)return {ok:false,n:0,off:true};const n0=SY
 function refreshMsg(r){if(r.off){toastBg('اتصال به اینترنت یا سرور برقرار نیست؛ اطلاعات همین گوشی نمایش داده می‌شود');return}
   if(r.err){toastBg(r.err);return}
   toast(r.n?('به‌روز شد ✓ · '+toFa(r.n)+' مورد تازه'+(r.add?' ('+toFa(r.add)+' جدید)':'')):'همه اطلاعات به‌روز است ✓')}
-/* صفحه را با نوار بارگذاری از سرور تازه کن (هنگام رفتن به هر صفحه، بدون پیام) */
-let quietT=0;function quietRefresh(){if(!TOKEN||Date.now()-quietT<2500)return;quietT=Date.now();loading(true);refreshAll().finally(()=>loading(false))}
+// v137.4 خواسته صاحب اپ، درخواست پس‌زمینه بدون نوار بارگیری تکراری روی صفحه.
+let quietT=0;function quietRefresh(){if(!TOKEN||Date.now()-quietT<2500)return;quietT=Date.now();syncNow()}
+// v137.4 خواسته صاحب اپ، نشانگر روی صفحه است تا تازه‌سازی جای فهرست را جابه‌جا نکند و فرم تازه را از نو نسازد.
 (()=>{const V=()=>$('view'),P=$('ptr'),TH=70,MAX=120;let st=null,d=0,busy=false;
-  const okStart=()=>!slideDown()&&!busy&&cur!=='chat'&&$('ov').classList.contains('hide')&&$('pv').classList.contains('hide')&&$('auth').classList.contains('hide')&&!document.querySelector('.swr.on');
-  const place=()=>{const b=$('bar');P.style.top=((b?b.getBoundingClientRect().bottom:60)+6)+'px'};
-  const hp=()=>cur==='home'&&V().querySelector('.bpanel');
-  const show=(y,spin)=>{const pn=hp();if(pn){/* v59: عنوان و ردیف‌ها با هم پایین می‌آیند و هنگام تازه‌سازی همان‌جا می‌مانند (بدون اسکلت خاکستری و بدون جابه‌جایی چیدمان) */
-      pn.querySelectorAll(':scope>*:not(.grab)').forEach(l=>{l.style.transform=spin?'translateY(34px)':y?`translateY(${y*0.6}px)`:''});const g=pn.querySelector('.grab');if(g){g.style.setProperty('--pp',Math.min(1,y/TH));g.classList.toggle('ready',y>=TH&&!spin)}pn.classList.toggle('pulling',!!y&&!spin);pn.classList.toggle('ptrspin',!!spin);P.style.opacity=0;return}
-    const v=V();let sp=v.querySelector(':scope>.vspin');if(!sp&&(y||spin)){sp=document.createElement('div');sp.className='vspin';sp.innerHTML='<i class="pspin"></i>';v.prepend(sp)}
-    if(sp){sp.style.height=(spin?54:Math.min(y,70))+'px';sp.style.setProperty('--pp',Math.min(1,y/TH));sp.classList.toggle('spin',!!spin);if(!y&&!spin)sp.remove()}P.style.opacity=0;return;P.style.opacity=Math.min(1,y/TH);P.style.transform=`translate(-50%,${Math.min(y,MAX)*0.55-40}px) rotate(${y*3}deg)`;P.classList.toggle('spin',!!spin);P.classList.toggle('ready',y>=TH&&!spin)};
-  document.addEventListener('touchstart',e=>{const v=V();if(e.touches.length!==1||!v||!v.contains(e.target)||v.scrollTop>0||!okStart()||inScr(e.target,v))return;const t=e.touches[0];if(t.clientX>innerWidth-26)return;st={x:t.clientX,y:t.clientY,lk:null};d=0},{passive:true});
-  tmAdd(e=>{if(!st)return;const t=e.touches[0],dx=t.clientX-st.x,dy=t.clientY-st.y;
-    if(!st.lk){if(Math.abs(dx)<6&&Math.abs(dy)<6)return;st.lk=(dy>0&&Math.abs(dy)>Math.abs(dx)*1.2&&V().scrollTop<=0)?'v':'x';if(st.lk==='v'){place();V().style.transition='none';P.style.transition='none';const pn=hp();if(pn)pn.querySelectorAll(':scope>*:not(.grab)').forEach(l=>l.style.transition='none')}}
-    if(st.lk!=='v')return;e.preventDefault();d=Math.min(MAX,dy*0.5);show(d,false);if(d>=TH&&!st.hp){st.hp=1;try{navigator.vibrate&&navigator.vibrate(12)}catch(_){}}});
-  const end=async()=>{if(!st)return;const lk=st.lk;st=null;if(lk!=='v')return;const v=V();v.style.transition='transform .3s cubic-bezier(.2,.8,.2,1)';P.style.transition='transform .3s,opacity .3s';{const pn=hp();if(pn)pn.querySelectorAll(':scope>*:not(.grab)').forEach(l=>l.style.transition='transform .42s cubic-bezier(.32,.72,0,1)')}
-    if(d<TH){show(0,false);return}
-    busy=true;show(56,true);loading(true);const t0=Date.now();let r;try{r=await refreshAll();if(cur==='backups'&&can('bkp'))await loadBk()}catch(_){r={off:true}}
-    const w=600-(Date.now()-t0);if(w>0)await new Promise(x=>setTimeout(x,w));
-    loading(false);busy=false;show(0,false);
-    /* v59.1: بعد از تازه‌سازی، ردیف‌های خانه از پایین پشت سر هم بالا بیایند (قبلاً فقط ۳۴ پیکسل سر جایشان می‌لغزیدند) */
-    const vv=V(),y=vv.scrollTop,fr=cur==='home';if(fr)render._v='';render();vv.scrollTop=y;if(fr){const pn=hp();if(pn){pn.querySelectorAll(':scope>*:not(.grab)').forEach(l=>{l.style.transition='';l.style.transform=''});riseIn(pn,':scope>.bph,:scope>.fday,.blist>.swr,:scope>.hmore,:scope>.lrow,:scope>.hpast,:scope>.ball')}}flashNew();refreshMsg(r)};
+  const okStart=()=>!slideDown()&&!busy&&!rrEditing()&&!qaPinned()&&!(cur==='ent'&&entEdit)&&cur!=='chat'&&$('ov').classList.contains('hide')&&$('pv').classList.contains('hide')&&$('auth').classList.contains('hide')&&!document.querySelector('.swr.on');
+  const show=(y,spin)=>{P.style.opacity=spin?1:Math.min(1,y/TH);P.style.transform=`translate(-50%,${spin?0:Math.min(y,MAX)*0.55-40}px) rotate(${y*3}deg)`;P.classList.toggle('spin',spin);P.classList.toggle('ready',y>=TH&&!spin)};
+  document.addEventListener('touchstart',e=>{
+    const v=V();if(e.touches.length!==1||!v||!v.contains(e.target)||v.scrollTop>0||!okStart()||inScr(e.target,v)||e.target.closest('input,textarea,select,[contenteditable=true]'))return;
+    const t=e.touches[0];if(t.clientX>innerWidth-26)return;st={x:t.clientX,y:t.clientY,page:cur,root:v.firstElementChild};d=0
+  },{passive:true});
+  tmAdd(e=>{if(!st)return;if(e.touches.length!==1){st=null;show(0,false);return}
+    const t=e.touches[0],dx=t.clientX-st.x,dy=t.clientY-st.y;
+    if(!st.vertical){
+      if(Math.abs(dx)<6&&Math.abs(dy)<6)return;
+      if(dy<=Math.abs(dx)*1.2||V().scrollTop>0){st=null;return}
+      st.vertical=true;P.style.top=(($('bar')?.getBoundingClientRect().bottom||60)+6)+'px';P.style.transition='none'
+    }
+    e.preventDefault();d=Math.max(0,Math.min(MAX,dy*0.5));show(d,false);
+    if(d>=TH&&!st.hp){st.hp=1;try{navigator.vibrate?.(12)}catch(_){}}
+  });
+  const end=async e=>{
+    if(!st||e.touches.length)return;
+    const a=st;st=null;if(!a.vertical)return;
+    P.style.transition='transform .25s,opacity .2s';
+    const same=()=>cur===a.page&&V().firstElementChild===a.root;
+    if(e.type==='touchcancel'||d<TH||!same()||!okStart()){show(0,false);return}
+    busy=true;show(56,true);let r;
+    try{r=await refreshAll();if(same()&&cur==='backups'&&can('bkp'))await loadBk()}catch(_){r={off:true}}
+    finally{busy=false;show(0,false)}
+    if(cur===a.page&&!rrEditing())refreshMsg(r)
+  };
   document.addEventListener('touchend',end,{passive:true});document.addEventListener('touchcancel',end,{passive:true});})();
 /* v108.4: ردیف‌های تکراری «پرداخت خودکار از واریزی» که رفت‌وبرگشت قبلی ساخته و هنوز به سرور نرفته‌اند پاک می‌شوند (هرگز به سرور نرسیده‌اند) */
 function audSpamPurge(){const K='پرداخت خودکار از واریزی',D=audit.filter(a=>a&&a.summary===K&&('audit|'+a.id) in SY.pend);if(D.length<5)return;const KP=new Map();for(const a of D){const k=String(a.note||'').split('|').slice(0,2).join('|'),o=KP.get(k);if(!o||String(a.ts||'')>String(o.ts||''))KP.set(k,a)}const S=new Set(D.filter(a=>!new Set(KP.values()).has(a)).map(a=>String(a.id)));if(!S.size)return;

@@ -100,6 +100,55 @@ function cuCount(sel){if(matchMedia('(prefers-reduced-motion: reduce)').matches|
   const O={},st=n=>{const q=cupEnd(O,n)?1:Math.min(1,(n-t0)/D),e=1-Math.pow(1-q,3);for(const el of E)el.textContent=f(el.dataset.k,+el.dataset.v*e);if(q<1)requestAnimationFrame(st)};requestAnimationFrame(st)}
 const curCu=()=>custs.find(c=>String(c.id)===String(custId))||null;
 /* ---- فهرست حساب‌ها: فقط جستجو و فهرست؛ مشتری تازه از همین جستجو ---- */
+// v137.4 خواسته صاحب اپ، ردیف‌های بدون تغییر و جای مشتری در حال مشاهده هنگام تازه‌سازی حفظ شوند.
+function cuRemotePaint(){
+  const view=$('view'),r=$('cures'),search=$('cuq');
+  if(!r||!search||!view.querySelector('.cusr')||search.value!==cuQ)return false;
+  const box=document.createElement('div');box.innerHTML=vCusts();
+  const next=box.querySelector('#cures');
+  if(!next)return false;
+  const rows=x=>[...x.querySelectorAll(':scope>.cuL>.swr[data-fk]')];
+  const old=rows(r),top=view.querySelector('.cusr').getBoundingClientRect().bottom,y=view.scrollTop;
+  const anchor=y>0&&old.find(el=>el.getBoundingClientRect().bottom>top);
+  const offset=anchor&&anchor.getBoundingClientRect().top;
+  for(const key of ['#cug','#cuf','.shbn','.cusr> :not(.cusrow)']){
+    const a=view.querySelector(key),b=box.querySelector(key);
+    if(a&&b){if(!a.isEqualNode(b)){if(key==='#cug')a.replaceChildren(...b.childNodes);else a.replaceWith(b)}}
+    else if(a)a.remove();
+    else if(b){if(key==='.shbn')view.querySelector('.cugw').before(b);else view.querySelector('.cusr').append(b)}
+  }
+  // فهرست اصلی در همان والد بماند تا مرورگر هنگام برداشتن موقت آن اسکرول را صفر نکند.
+  const children=[...next.children],current=[...r.children];
+  const canPatch=current.length===children.length&&children.every((el,i)=>el.matches('.cuL')===current[i].matches('.cuL'));
+  if(!canPatch)r.replaceChildren(...next.childNodes);
+  else children.forEach((b,i)=>{
+    const a=current[i];
+    if(a.isEqualNode(b))return;
+    if(!a.matches('.cuL')||![...a.children,...b.children].every(el=>el.dataset.fk)){
+      a.replaceWith(b);return
+    }
+    const byId=new Map([...a.children].map(el=>[el.dataset.fk,el]));
+    if(byId.size!==a.childElementCount){a.replaceWith(b);return}
+    a.className=b.className;
+    let pos=0;
+    for(const row of [...b.children]){
+      const prev=byId.get(row.dataset.fk);byId.delete(row.dataset.fk);
+      // رنگ کوتاه دریافت داده دلیل تعویض کارت نیست.
+      if(prev?.classList.contains('flash'))row.classList.add('flash');
+      const keep=prev?.isEqualNode(row)?prev:row;
+      if(keep===row)row.classList.remove('flash');
+      if(prev&&prev!==keep)prev.replaceWith(row);
+      if(a.children[pos]!==keep)a.insertBefore(keep,a.children[pos]||null);
+      pos++
+    }
+    for(const el of byId.values())el.remove()
+  });
+  if(anchor){
+    const el=rows(r).find(el=>el.dataset.fk===anchor.dataset.fk);
+    if(el)view.scrollTop+=el.getBoundingClientRect().top-offset
+  }
+  phPaint(r);cuMoreObs();return true
+}
 function vCusts(){
   // v131.7 کلیدهای حذف‌شدهٔ نسخه‌های قبلی نباید به شکل فیلتر نامرئی بمانند.
   if(!CUFB.some(([k])=>k===cuF.b))cuF.b='';
@@ -138,12 +187,13 @@ const CUFB=[['','همه'],['bal','مانده‌دار'],['rd','بدهکار تو
 /* v67.5: مانده در انتظار واریز (واریزی‌هایی که هنوز تأیید نشده‌اند) برای فهرست و فیلتر؛ یک بار در هر ساخت فهرست */
 /* v78.7 بهینه‌سازی: فهرست حساب‌ها اول ۶۰ ردیف؛ بقیه با رسیدن به پایین (یا زدن دکمه) — ساختن و چیدن صدها ردیف یک‌جا کند بود */
 /* v118.1 (روانی): اول ۳۰ کارت حساب، با رسیدن به ته فهرست ۶۰ تای دیگر خودش (cuMoreObs) — ۶۰ کارت یک‌جا در گوشی کند ~۲۵۰ میلی‌ثانیه چیدمان */
-let cuLim=30;ACT.cuMore=()=>{if(!liteDone())cuLim+=60;const r=$('cures');if(r){r.innerHTML=cuListHTML();if(typeof phPaint==='function')phPaint(r)}cuMoreObs()};
+let cuLim=30;ACT.cuMore=()=>{if(!liteDone())cuLim+=60;/* v137.4 خواسته صاحب اپ، نگهداری ردیف‌های قبلی هنگام رسیدن به انتهای فهرست */if(cur==='custs'&&cuRemotePaint())return;const r=$('cures');if(r){r.innerHTML=cuListHTML();if(typeof phPaint==='function')phPaint(r)}cuMoreObs()};
 /* v118.6 رفع نشتی حافظه: ناظرِ «بیشتر» تا وقتی قطع نشود دکمه و همراهش کل صفحه قبلی را در حافظه نگه می‌دارد (هر بار رفتن به مشتریان ~۱۳۰۰ جزء، تاریخچه ~۲۳۰۰ جزء می‌ماند و برنامه رفته‌رفته سنگین می‌شد) → یک ناظر مشترک که با هر رسم صفحه قطع می‌شود (moreObsOff در render) */
 let MOREIO=null;function moreObsOff(){if(MOREIO){try{MOREIO.disconnect()}catch(e){}MOREIO=null}}
 function moreObs(b,ok,run){moreObsOff();if(!b||typeof IntersectionObserver==='undefined')return;const io=MOREIO=new IntersectionObserver(E=>{if(E.some(e=>e.isIntersecting)){if(MOREIO===io)moreObsOff();else io.disconnect();setTimeout(()=>{if(b.isConnected&&ok())run()},30)}},{root:$('view')||null,rootMargin:'0px 0px 600px 0px'});io.observe(b)}
 function cuMoreObs(){const b=document.querySelector('#cures [data-act="cuMore"]');moreObs(b,()=>cur==='custs'||cur==='banks',()=>ACT.cuMore())}
-document.addEventListener('scroll',()=>{if(cur!=='custs')return;const m=document.querySelector('#cures .cumore');if(m&&!m._b&&m.getBoundingClientRect().top<innerHeight+500){m._b=1;requestAnimationFrame(()=>ACT.cuMore())}},true);
+// v137.4 خواسته صاحب اپ، درخواست بارگذاری تکراری یا معوق هنگام اسکرول اجرا نشود.
+document.addEventListener('scroll',()=>{if(cur!=='custs'||typeof IntersectionObserver!=='undefined')return;const m=document.querySelector('#cures .cumore');if(m&&!m._b&&m.getBoundingClientRect().top<innerHeight+500){m._b=1;requestAnimationFrame(()=>{if(m.isConnected&&cur==='custs')ACT.cuMore()})}},true);
 let cuWP=new Map(),cuWA=new Map(),cuWF=new Map();const cuWPRe=()=>{cuWP=wdMap();cuWA=wdAL;cuWF=wdFR;return cuWP};
 // v131.7 خواسته صاحب اپ، «تسویه» دقیقاً مثل نشان روی کارت. مبلغ واریز فقط از نقشهٔ اصلی ۱۳۱٫۴.
 function cuFOk(k,b,c,PW){

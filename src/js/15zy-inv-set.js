@@ -5,7 +5,7 @@
    در پیش‌نمایش دیده می‌شود. پیش‌نمایش همان invDoc واقعی است (در iframe کوچک‌شده؛ دو iframe که جایشان عوض می‌شود تا چشمک نزند).
    تا «ذخیره» زده نشود چیزی عوض نمی‌شود (IS.W نسخه کاری است)؛ ذخیره فقط فرق با پیش‌فرض را در cfg.inv می‌نویسد و با بقیه گوشی‌ها همگام می‌شود. فقط مدیر. */
 let IS=null;
-const IVSEC=[['entry','هنگام خرید'],['sellEntry','هنگام فروش'],['price','فی خرید'],['cols','ستون‌ها'],
+const IVSEC=[['entry','هنگام خرید'],['sellEntry','هنگام فروش'],['price','فی خرید و تعویض'],['cols','ستون‌ها'],
   ['head','سربرگ'],['cust','مشتری و نرخ'],['rows','چیدمان'],['acc','مانده حساب'],
   ['paper','کاغذ و PDF'],['printer','چاپگر'],['pre','کاغذ آماده'],['foot','پانویس']];
 const IVTTL=['فاکتور فروش','فاکتور خرید','فاکتور آبشده','فاکتور طلا','پیش فاکتور','رسید دریافت','رسید پرداخت','صورت حساب'];
@@ -19,7 +19,7 @@ function ivDoc(){if(IS.p==='stm')return IS.smp.stm||(IS.smp.stm=stmSample());con
 const IVICO={
   paper:'inv',ink:'edit',bg:'eye',frame:'copy',copy:'copy',lp:'gal',cal:'edit',cn:'inv',wd:'cal',ph:'phone',cno:'user',nid:'card',mz:'drTrend',g18:'coin',
   w:'skScale',ay:'ring',w7:'skScale',lab:'skBox',ang:'bcd',rt:'tag',gv:'coin',aj:'calc',pp:'drPercent',ppT:'cash',tx:'list',
-  qlRate:'qlk',buyRate:'tag',buyGramUnit:'skScale',buyAy:'ring',labPhone:'phone',rsd:'swap',ppi:'drPercent',dpf:'tag',fs:'edit',cap:'list',sum:'calc',ex:'info',py:'cash',tn:'bcd',fill:'list',
+  qlRate:'qlk',buyRate:'tag',swapRate:'swap',buyGramUnit:'skScale',buyAy:'ring',labPhone:'phone',rsd:'swap',ppi:'drPercent',dpf:'tag',fs:'edit',cap:'list',sum:'calc',ex:'info',py:'cash',tn:'bcd',fill:'list',
   acc:'user',ap:'clock',ad:'inv',ag:'coin',ax:'cash',an:'list',lg:'info',wr:'swap',bph:'cam',wds:'clock',wdi:'bank',
   sgc:'edit',sgs:'edit',by:'user',th:'chat',shp:'pinL',cdv:'cal',cbl:'calc',csl:'list',cby:'users',cin:'arD',cout:'arU',
   gd:'coin',gdv:'coin',cx:'cash',s1:'skBox',s2:'bank',da:'cal',tot:'calc',fb:'calc',fbs:'info',fr:'list',grp:'users',cnt:'inv',lgd:'info',sg:'edit',
@@ -93,6 +93,34 @@ function ivPriceKey(){
   return x?buyPriceKey(x):IS.p==='ab'?'g:آبشده':'g:متفرقه'
 }
 const ivPriceName=k=>k.startsWith('a:')?XA[k.slice(2)]?.t||k.slice(2):k.slice(2);
+// v137.4 خواسته صاحب اپ، انتخاب مستقل مبنای تعویض با پیش‌نمایش یک ردیف از همان سند یا نمونهٔ وزنی.
+function ivPriceTabs(){
+  return '<div class="ivg">'+[['price','فی خرید'],['swapPrice','فی تعویض']].map(([key,title])=>
+    `<button type="button" class="${IS.sec===key?'on':''}" aria-pressed="${IS.sec===key}" data-act="ivSec" data-s="${key}">${ic(IVTILE[key][0])}${title}</button>`).join('')+'</div>'
+}
+function ivSwapForm(){
+  const mode=IS.W[IS.p].swapRate;
+  const hint=mode==='buy'?'مبنا و محل چاپ تابع تنظیم فی خرید همان کالا است.':mode==='off'?'فی تعویض در چاپ و PDF نمایش داده نمی‌شود.':'فی هر ردیف از تقسیم مبلغ تعویض بر وزن معادل ۷۵۰ به دست می‌آید. این ستون مستقل از فی خرید است.';
+  return ivPriceTabs()+`<div class="ivk ivControls">
+    ${ivPick('swapRate','فی تمام‌شدهٔ تعویض',hint,[['buy','طبق خرید'],['750','گرم ۷۵۰'],['off','پنهان']])}
+    <div id="ivPriceResult" aria-live="polite"></div></div>
+    <div class="ivHelp">${ic('info')}این تنظیم فقط چاپ و PDF تعویض طلا را تغییر می‌دهد. مبلغ و ماندهٔ سند ثابت می‌ماند.</div>`
+}
+function ivSwapDoc(){
+  const X=ivDoc(),actual=X.t.xr?.find(invSwapGold);
+  if(actual)return {...X,row:actual,prof:IS.p};
+  const {c,t}=invSample('buy');
+  const row={a:'gold',t:'buy',cat:'متفرقه',sw:1,w:5.58,n:5.58,ay:740,amount:137500000};
+  row.q750=costWeight750(row.w,row.ay);
+  Object.assign(t,{items:[],xr:[row],total:-row.amount,pays:[]});c.txs=[t];
+  return {c,t,row,prof:IS.p}
+}
+function ivSwapDemo(X){
+  const x=X.row,p=invSwapPrice(x,IS.W[IS.p]);
+  if(!p)return `<div class="ivHelp">${ic('info')}برای این ردیف فی چاپ نمی‌شود.</div>`;
+  const ay=ayValid(+x.ay)?' · عیار '+toFa(+x.ay):'';
+  return `<div class="ivMath"><span>${X.real?'تعویض سند':'تعویض نمونه'} · ${wFmt(+(x.n??x.w))} گرم${ay}</span><b>${fmt(p.final)} تومان</b><small>${fmt(x.amount)} تومان تقسیم بر ${wFmt(p.basis)} ${esc(p.unit)}</small></div>`
+}
 function ivPriceForm(){
   const S=IS.W[IS.p],k=ivPriceKey(),p=buyPriceRule(S,k),gold=k.startsWith('g:'),coin=XA[k.slice(2)]?.k==='c';
   const keys=new Set(['g:آبشده','g:متفرقه','g:سکه پارسیان','g:سکه',...COINS().map(a=>'a:'+a),...goodsList().map(g=>'g:'+g),...Object.keys(XA).filter(a=>XA[a].k!=='c').map(a=>'a:'+a),...Object.keys(S.buyPricing||{}),k]);
@@ -104,7 +132,7 @@ function ivPriceForm(){
   const weighted=gold||weighedCoin(k.slice(2));
   const modes=gold||coin?[['scale','وزن ترازو'],['750','وزن ۷۵۰']]:[];
   if(!weighted)modes.unshift(['unit',coin?'تعداد':'مقدار']);
-  return `<div class="ivk ivControls">
+  return ivPriceTabs()+`<div class="ivk ivControls">
     <label class="ivKind" for="ivPriceKind">${ic('skBox')}<b>نوع کالا</b><span><select id="ivPriceKind" aria-label="نوع کالای خرید">${options}</select>${ic('chev')}</span></label>
     ${modes.length>1?ivRow(ic('skScale')+'مبنای محاسبهٔ فی','',choice('mode','مبنای محاسبه',modes),'col'):''}
     ${!weighted&&coin&&p.mode!=='unit'?ivRow(p.mode==='750'?'وزن معادل ۷۵۰ هر سکه':'وزن هر سکه به گرم','وزن یک عدد را وارد کنید تا در تعداد ضرب شود.',`<input id="ivPriceWeight" class="ivin ltr" aria-label="وزن هر سکه" inputmode="decimal" placeholder="0.000" value="${esc(p.weight||'')}">`,'col'):''}
@@ -129,7 +157,8 @@ function ivPriceChange(f,v){
 }
 ACT.ivPrice=d=>ivPriceChange(d.k,d.v);
 function ivPriceDoc(key=ivPriceKey()){
-  const X=ivDoc(),actual=X.t.xr?.find(x=>x.t==='buy'&&!x.pul&&!x.pv&&!x.ga&&buyPriceKey(x)===key);
+  // v137.4 خواسته صاحب اپ، تعویض به‌جای ردیف خرید در نمونهٔ فی خرید انتخاب نشود.
+  const X=ivDoc(),actual=X.t.xr?.find(x=>x.t==='buy'&&!x.pul&&!x.pv&&!x.ga&&!invSwapGold(x)&&buyPriceKey(x)===key);
   if(actual)return {...X,row:actual,prof:IS.p};
   const gold=key.startsWith('g:'),kind=key.slice(2),ab=key==='g:آبشده',prof=ab?'ab':'buy';
   const {c,t}=invSample('buy'),rate=t.rate;
@@ -142,6 +171,8 @@ function ivPriceDoc(key=ivPriceKey()){
 }
 // v135.7 خواسته صاحب اپ، برگه و بزرگ‌نمایی از یک سند و تنظیماتِ هنوز ذخیره‌نشده ساخته می‌شوند
 function ivPreviewDoc(){
+  // v137.4 خواسته صاحب اپ، قیمت تعویض و پیش‌نمایش چاپ از یک مبنا خوانده شوند.
+  if(IS.sec==='swapPrice')return ivSwapDoc();
   if(IS.sec==='price')return ivPriceDoc();
   const X=ivDoc();
   if(IS.sec==='sellEntry'){
@@ -216,6 +247,7 @@ ACT.ivEntryReset=()=>{
 function ivSecHTML(){
   if(IS.sec==='menu')return ivMenu();
   if(IS.sec==='sellEntry')return ivSaleForm();
+  if(IS.sec==='swapPrice')return ivSwapForm();
   if(IS.sec==='price')return ivPriceForm();
   if(IS.sec==='entry')return ivEntryRows();
   if(IS.p==='stm')return stmSecHTML();
@@ -234,7 +266,7 @@ function ivSecHTML(){
   /* v91.5 (خواسته صاحب اپ: «برای هر قسمت تیک باشد یا نباشد؛ فقط درصد هم باشد»): هر ستون یک کارت با کلید روشن/خاموش؛ روشن = «خودکار/همیشه» و
      برای اجرت و سود شکل نوشتن (فقط درصد، فقط مبلغ، درصد و مبلغ زیرش) همان‌جا زیر خودش */
   else if(k==='cols')h=`<div class="ivnote">ردیف، شرح و مبلغ همیشه هستند. «خودکار» یعنی ستون فقط وقتی می‌آید که در همان فاکتور چیزی برای نشان دادن دارد. اگر عرض جدول کم باشد، اطلاعات ستون روشن زیر نام کالا می‌آید.</div>`+INVCOL.map(([f,l])=>{
-      /* v128.8 خواسته صاحب اپ: مستقل از ستون نرخ خام و مظنه */ if(f==='qlRate')return ivSw(f,'فی تمام‌شده هر گرم قلک','نرخ با سود یا فی نهایی بر اساس مبلغ دستی.')+ivSw('buyRate','فی تمام‌شده هر گرم خرید','مبنا و محل نمایش هر کالا در «فی خرید» تنظیم می‌شود. قلک کلید جدا دارد.');
+      /* v128.8 خواسته صاحب اپ: مستقل از ستون نرخ خام و مظنه */ if(f==='qlRate')return ivSw(f,'فی تمام‌شده هر گرم قلک','نرخ با سود یا فی نهایی بر اساس مبلغ دستی.')+ivSw('buyRate','فی تمام‌شده هر گرم خرید','مبنا و محل نمایش هر کالا در «فی خرید» تنظیم می‌شود. قلک کلید جدا دارد.')+`<button class="ivLink" type="button" data-act="ivSec" data-s="swapPrice">${ic('swap')}فی تمام‌شدهٔ تعویض${ic('chev')}</button>`;
       const on=S['c'+f]!=='n',T=f==='rt'&&S.rt==='g'?'فی هر گرم':l;
       /* v127.7 خواسته صاحب اپ: تنظیم مستقل ستون‌های سود */ const fm=f==='aj'?[['p','مطابق ورود'],['o','فقط درصد'],['t','فقط مبلغ'],['b','درصد + مبلغ زیرش']]:f==='rt'?[['m','مظنه'],['g','فی هر گرم']]:null;
       return `<div class="ivcc${on?' on':''}"><div class="ivr"><span class="tx"><b>${ivLabel(T,f)}</b><small>${IVCH[f]||''}</small></span><button type="button" class="ivsw${on?' on':''}" role="switch" aria-checked="${on}" data-act="ivCol" data-f="${f}" aria-label="${esc(T)}"><i></i></button></div>${on?`<div class="ivcs">${ivSeg('c'+f,[['a','خودکار'],['y','همیشه']])}${fm?`<small class="ivcl">شکل نوشتن</small>${ivSeg(f,fm)}${(f==='aj')&&S[f]==='p'?'<small class="ivcl">درصد و تومان همان‌طور که وارد شده‌اند چاپ می‌شوند.</small>':''}`:''}</div>`:''}</div>`}).join('')
@@ -275,10 +307,10 @@ function ivSecHTML(){
    (IS.W.stm، کلیدهای STMD در 15p)، با بخش‌های خودش (STMSEC) و پیش‌نمایش زنده همان stmtPdfHTML روی یک حساب نمونه */
 const IVTABS=()=>[...INVP,['stm','صورت‌حساب']];
 const STMSEC=[['cols','ستون‌ها'],['rows','ردیف‌ها'],['fin','مانده نهایی'],['head','سربرگ'],['paper','کاغذ'],['foot','پانویس']];
-const ivSecs=()=>IS.p==='stm'?STMSEC:IVSEC,ivCl=S=>IS.p==='stm'?stmClean(S):invClean(S),ivDf=()=>IS.p==='stm'?STMD:INVD;
+const ivSecs=()=>IS.p==='stm'?STMSEC:[...IVSEC,['swapPrice','فی تعویض']],ivCl=S=>IS.p==='stm'?stmClean(S):invClean(S),ivDf=()=>IS.p==='stm'?STMD:INVD;
 // v135.7 خواسته صاحب اپ، کاشی‌های کوچک خود برنامه برای تمام بخش‌های فاکتور و صورت‌حساب
 const IVTILE={
-  entry:['dIn','b'],sellEntry:['dSell','r'],price:['tag','g'],cols:['skBar','v'],
+  entry:['dIn','b'],sellEntry:['dSell','r'],price:['tag','g'],swapPrice:['swap','g'],cols:['skBar','v'],
   head:['inv','b'],cust:['user','t'],rows:['list','v'],acc:['calc','e'],
   paper:['copy','b'],printer:['print','t'],pre:['edit','a'],foot:['clip2','m'],fin:['calc','e']
 };
@@ -327,11 +359,11 @@ function ivPrev(now){
   clearTimeout(ivPrev.t);
   const box=$('ivPw'),demo=$('ivRowPreview'),caption=$('ivPi');
   if(!box||!demo||!IS)return;
-  const X=ivPreviewDoc(),entry=['entry','sellEntry'].includes(IS.sec),price=IS.sec==='price',st=IS.p==='stm';
+  const X=ivPreviewDoc(),entry=['entry','sellEntry'].includes(IS.sec),price=IS.sec==='price'||IS.sec==='swapPrice',st=IS.p==='stm';
   demo.classList.toggle('hide',!entry);
   demo.innerHTML=entry?(X.it?ivSaleDemo(X):ivRowDemo(X)):'';
   const result=$('ivPriceResult');
-  if(price&&result)result.innerHTML=ivPriceDemo(X);
+  if(price&&result)result.innerHTML=IS.sec==='swapPrice'?ivSwapDemo(X):ivPriceDemo(X);
   const sample=$('ivAbSample');
   sample.classList.toggle('hide',IS.p!=='ab'||!!X.real||entry||price);
   sample.textContent=IS.abBuy?'نمونه فروش':'نمونه خرید';
