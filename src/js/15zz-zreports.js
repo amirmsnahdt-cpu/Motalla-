@@ -772,7 +772,8 @@ function pickupTools(f){
       EQT('pickupDismiss','pickListOff','حذف از فهرست','r',' aria-label="حذف از فهرست تحویل"'))
   }
   if(f.draft&&sv===f.draft&&svRows()){
-    buttons.push(EQT('ckDiscard',sv.edit?'undo':'trash',sv.edit?'لغو ویرایش':'حذف پیش‌نویس',sv.edit?'m':'r',' data-pickup="1"'))
+    // v138.0 خواسته صاحب اپ، حذف پیش‌نویس از پنجرهٔ موعد با آیکون خود تسویه
+    buttons.push(docDiscardIcon(true))
   }
   return EQG(buttons,'pickOps')
 }

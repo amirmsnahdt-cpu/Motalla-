@@ -34,9 +34,13 @@ function tkMiscEnter(o){
   // v136.4 خواسته صاحب اپ، هنگام جستجوی نام بعدی تیک‌های انتخاب قبلی در دید بمانند.
   const C=(n,on)=>`<button type="button" class="stlbc${on?' on':''}" aria-pressed="${!!on}" data-act="stTk" data-v="${esc(n)}"><i>${on?ic('check'):''}</i><span>${srHl(n,Q)}</span></button>`;
   return `<div class="stlbs${tkMisc(o)?' tkStable':''}">${tkManageH(o,L)}${T.map(n=>C(n,1)).join('')}${rest.slice(0,60).map(n=>C(n,0)).join('')}${add?`<button type="button" class="stlbc nw" data-act="stTkAdd">${ic('plus')}<span>افزودن «${esc(qc)}»</span></button>`:''}${!L.length&&!T.length&&!Q?'<span class="stlbe">شرح تازه بنویسید و بعدی بزنید</span>':''}</div>`}
+// v138.0 خواسته صاحب اپ، لمس گزینه‌های شرح و دکمه‌های همین پله در سافاری
+function tkNativeTap(e,b){
+  return e.pointerType==='touch'&&(b.matches('.stdel.docTrash')||tkMisc(sv?.qa?.x)&&b.matches('.stnx,.stp,.stlbc,.tkTools'))
+}
 function tkPaint(o,q){const G=$('stTk');if(!G)return;
   if(G._tkPress){G._tkPress.repaint=true;return}
-  G.innerHTML=tkH(o,q);const R=G.querySelector('.stlbs');if(R)R.scrollLeft=0;const I=$('stI');G.querySelectorAll('.stlbc').forEach(b=>{b.onpointerdown=b.onmousedown=e=>{if(I&&document.activeElement===I)e.preventDefault()}})}
+  G.innerHTML=tkH(o,q);const R=G.querySelector('.stlbs');if(R)R.scrollLeft=0;const I=$('stI');G.querySelectorAll('.stlbc').forEach(b=>{b.onpointerdown=b.onmousedown=e=>{if(I&&document.activeElement===I&&!tkNativeTap(e,b))e.preventDefault()}})}
 // v136.4 خواسته صاحب اپ، صفحه‌کلید اندروید گاهی پس از لمس نام کلیک نمی‌فرستد.
 // لمس را روی همان نام تمام کن، حتی اگر پایان تایپ فهرست را دوباره ساخته باشد.
 function tkTouchStart(e){
@@ -48,6 +52,8 @@ function tkTouchStart(e){
   const list=tkMisc(o)?b.closest('#stTk'):null;
   if(list?._tkPress){list._tkPress.multi=true;return}
   const press=list?(list._tkPress={}):null;
+  // v138.0 خواسته صاحب اپ، با شروع لمس تازه، محافظ کلیک تکراری قبلی برداشته شود.
+  list?._tkClear?.();
   let moved=false;
   const far=p=>Math.hypot(p.clientX-start.clientX,p.clientY-start.clientY)>10;
   const move=ev=>{if(ev.touches.length!==1||far(ev.touches[0]))moved=true};
@@ -59,14 +65,25 @@ function tkTouchStart(e){
     const valid=()=>current()&&o&&tkCur()?.tko===o&&input===$('stI');
     let picked=false;
     try{
-      if(ev.type!=='touchend'||!ev.cancelable)return;
-      ev.preventDefault(); // کلیک دوم مرورگر روی گزینهٔ جایگزین اجرا نشود.
+      if(ev.type!=='touchend'||!ev.cancelable&&!list)return;
+      if(ev.cancelable)ev.preventDefault(); // کلیک دوم مرورگر روی گزینهٔ جایگزین اجرا نشود.
       const p=ev.changedTouches[0];
       if(moved||press?.multi||ev.touches.length||!p||p.identifier!==start.identifier||far(p)||!valid()||
          !$('ov').classList.contains('hide'))return;
       const hit=document.elementFromPoint(p.clientX,p.clientY)?.closest('#stTk button');
       if(!hit||hit.dataset.act!==act||hit.dataset.v!==name||hit.getAttribute('aria-pressed')!==pressed)return;
       if(act==='stTkAdd'&&query!==input.value)return;
+      // v138.0 خواسته صاحب اپ، وقتی پایان لمس قابل لغو نیست هم نام زیر انگشت انتخاب شود.
+      // اگر مرورگر پس از بازسازی فهرست کلیک هم فرستاد، همان لمس گزینهٔ دوم را تغییر ندهد.
+      if(list&&!ev.cancelable){
+        const clear=()=>{list.removeEventListener('click',duplicate,true);clearTimeout(timer);delete list._tkClear};
+        const duplicate=event=>{
+          if(!event.isTrusted||!event.detail||far(event))return;
+          event.preventDefault();event.stopImmediatePropagation();clear()
+        };
+        const timer=setTimeout(clear,480);
+        list.addEventListener('click',duplicate,true);list._tkClear=clear
+      }
       hit.click();picked=true
     }finally{
       if(!picked&&press?.repaint&&valid()&&list===$('stTk'))tkPaint(o,input.value)
@@ -118,7 +135,10 @@ function tkPanel(){
 function tkSelection(m){
   const b=$('tkApply'),n=m.ids.size;
   b.disabled=!n||!tkEditOk(m.undo);
-  b.innerHTML=ic(m.undo?'undo':'trash')+(m.undo?'بازگردانی':'حذف')+(n?' '+fmt(n):'');
+  // v138.0 خواسته صاحب اپ، آیکون حذف شرح با تعداد انتخاب‌ها، بازگردانی مثل قبل
+  b.setAttribute('aria-label',(m.undo?'بازگردانی':'حذف')+(n?' '+fmt(n):'')+' شرح');
+  b.title=b.getAttribute('aria-label');
+  b.innerHTML=m.undo?ic('undo')+'بازگردانی'+(n?' '+fmt(n):''):ic('trash')+(n?'<em>'+fmt(n)+'</em>':'');
   b.classList.toggle('restore',m.undo)
 }
 function tkChoices(){

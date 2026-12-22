@@ -56,6 +56,48 @@ try {
         verify();verify();
         if(JSON.stringify([custs,entries])!==before)throw Error('بازخوانی نباید سند را تغییر دهد')
       }
+      // v138.0 خواسته صاحب اپ، سند قدیمی بدون نشان تطبیق باید بعد از تخصیص و تقسیم نیز فقط یک بار محاسبه شود.
+      {
+        const keep=buy.wdMatch;
+        try{
+          delete buy.wdMatch;
+          buy.pays.push({m:'nm',dir:'out',amount:-200000000},{m:'wd',dir:'out',amount:-100000000,wk:'wds920.82',w:1,entId:920});
+          e.settles.push({id:82,manual:true,st:'wait',amount:100000000});
+          drafts={[day]:[{id:77,ids:[e.id],src:{id:1,name:'نمونه'}}]};
+          const stable=()=>{
+            memoClear();
+            const sum=validated().reduce((s,z)=>s+z.amount,0);
+            if(sum!==45330000||wdPend(c)!==sum||cuBal(c).R!==sum||wdSpl(c).al!==sum||wdReviewOf(e))throw Error('مغایرت پس از تخصیص یا تقسیم');
+            if(e.settles[1].st!=='wait'||!buy.pays[3].w)throw Error('تغییر وضعیت بدون تأیید');
+          };
+          stable();
+          if(stlRoom(e)!==45330000)throw Error('سقف تسویه باید همان خالص پرداخت باشد');
+          if(!aPartSplit(validated()[0],25000000))throw Error('تقسیم مبلغ خالص انجام نشد');
+          drafts[day][0].ids=entries.map(r=>r.id);
+          stable();
+          if(depNet(e)!==25000000||stlRoom(e)!==25000000)throw Error('سهم بخش اصلی از خالص واریزی');
+          batches=[{id:64,items:validated().map(r=>({id:r.id,amount:r.amount,st:'pending'}))}];
+          e.sentBid=64;stable();
+          const piece=batches[0].items[1];
+          piece.st='ok';
+          buy.pays.push({m:'wd',dir:'out',amount:-piece.amount,wk:'wd'+piece.id,entId:e.id});
+          memoClear();
+          if(wdPend(c)!==25000000||wdReviewOf(e)||cuBal(c).R!==25000000)throw Error('تأیید بخش دوم نباید حواله را به صف برگرداند');
+          buy.pays.pop();piece.st='pending';stable();
+          batches[0].items[0].amount++;
+          memoClear();
+          if(!wdReviewOf(e))throw Error('مبلغ واقعی بیشتر از مانده باید متوقف شود');
+          batches[0].items[0].amount--;
+          sale.pays[0].stlId=880;
+          memoClear();
+          if(!wdReviewOf(e)||stlRoom(e))throw Error('پیوند نامعتبر نباید تطبیق داده شود');
+          const snapshot=JSON.stringify([entries,batches]);
+          if(stlSync(e)||JSON.stringify([entries,batches])!==snapshot)throw Error('هنگام مغایرت نباید ماندهٔ تازه ایجاد شود')
+        }finally{
+          buy.pays.splice(2);buy.wdMatch=keep;sale.pays[0].stlId=81;e.settles.splice(1);
+          delete e.sentBid;delete e.updatedAt;delete e.updatedBy;e.amount=631230000;entries=[e];drafts={};batches=[];memoClear()
+        }
+      }
       sale.pays[0].stlId=82;memoClear();
       if(!wdReviewOf(e))throw Error('حوالهٔ بدون پیوند باید متوقف شود');
       sale.pays[0].stlId=81;
@@ -362,6 +404,13 @@ try {
       sv.xr=[xrNew('sell','gold',{w:'90.398',am:t.total,ay:750,pul:true})];
       sv.pays=t.pays.slice();CK={tg:'f',m:''};GAL=null;
       sheet(ckHTML());
+      // v138.0 خواسته صاحب اپ، حذف فقط با آیکون، متن راهنما برای صفحه‌خوان
+      for(const edit of [sv.edit,null]){
+        const original=sv.edit;
+        sv.edit=edit;box.innerHTML=ckHTML();sv.edit=original;
+        const del=box.querySelector('.ckw [data-act="ckDiscard"]');
+        ok(del?.querySelector('svg')&&!del.textContent.trim()&&del.getAttribute('aria-label')===(edit?'لغو ویرایش این سند':'دور انداختن پیش‌نویس'),'checkout discard icon')
+      }
       const tiles=[...$('sheet').querySelectorAll('.cko3 .ckti')];
       ok(tiles.length>=8&&ckRest()===110000000,'checkout');
       for(let i=2;i<tiles.length;i++)ok(tiles[i].offsetTop-tiles[i-2].offsetTop-tiles[i-2].offsetHeight>=6,'overlap');
@@ -688,6 +737,22 @@ try {
       if(sv||draftLS.get('m_svd',null)||svtCount()||KV.hold.m_svd)throw Error('pending write restored discarded draft');
       const box=document.createElement('div');
       sv=sameAmount;box.innerHTML=pickupTools({draft:sv,has:true,linked:t.id,dismissed:true});
+      // v138.0 خواسته صاحب اپ، دکمهٔ حذف پیش‌نویس در موعد تسویه
+      const del=box.querySelector('[data-act="ckDiscard"][data-pickup="1"]');
+      if(!del?.getAttribute('aria-label')||del.textContent.trim())throw Error('pickup discard icon');
+      // v138.0 خواسته صاحب اپ، ردیف سند بانکی و کشیدن ردیف سند مشتری
+      const priorBank=BD;
+      try{
+        const r={k:'in',a:400000,n:'واریز نمونه'};
+        BD={sid:-22,rows:[r],e:{...r,i:0}};
+        const editor=document.createElement('div');
+        editor.innerHTML=bdQHTML()+bdRowsHTML()+swW('',{del:'svRowDel',data:{k:'xr',i:0}});
+        for(const sel of ['.stdel[data-act=bdRowDel]','.swb[data-act=bdRowDel]','.swb[data-act=svRowDel]']){
+          const b=editor.querySelector(sel);
+          if(!b?.getAttribute('aria-label')||!b.querySelector('svg')||b.textContent.trim()||b.dataset.i!=='0')
+            throw Error('row discard icon '+sel)
+        }
+      }finally{BD=priorBank}
       for(const action of ['pickupRemove','pickupDismiss','ckDiscard']){
         if(!box.querySelector('[data-act="'+action+'"] svg'))throw Error('missing date action icon '+action)
       }
@@ -2052,7 +2117,24 @@ try {
     if(await page.locator('#qa .tkConfirm').count())throw Error('شرح خرید متفرقه · تیک جدا');
     await input.fill('انگش');
     const ring=page.locator('#stTk [data-v="انگشتر"]').first();
-    await ring.click({timeout:3500});
+    // v138.0 خواسته صاحب اپ، تغییر تایپ در حین لمس مربع اول هم باید یک‌بار انتخاب کند
+    await ring.locator('i').click({timeout:3500});
+    await page.evaluate(()=>{
+      if(sv.qa.x.ds!=='انگشتر')throw Error('اولین تیک شرح');
+      const i=$('stI');
+      if($('view').scrollTop>1||i.closest('.st3').getAnimations().length)throw Error('جابجایی فیلد شرح');
+      const change=value=>{i.value=value;i.dispatchEvent(new InputEvent('input',{bubbles:true,inputType:'insertCompositionText'}))};
+      document.querySelector('#stTk [data-v="انگشتر"]').click();
+      change('انگش');
+      const tick=document.querySelector('#stTk [data-act="stTk"] i'),r=tick.getBoundingClientRect();
+      const point={clientX:r.x+r.width/2,clientY:r.y+r.height/2,identifier:9};
+      const touch=(type,touches)=>{
+        const e=new Event(type,{bubbles:true,cancelable:false});
+        Object.defineProperties(e,{touches:{value:touches},changedTouches:{value:[point]}});
+        tick.dispatchEvent(e)
+      };
+      touch('touchstart',[point]);change('انگشتر');touch('touchend',[])
+    });
     await page.evaluate(()=>{
       if(tkCur()?.tko!==sv.qa.x||sv.qa.x.ds!=='انگشتر'||$('stI').value!==''||sv.qa.dq||document.activeElement!==$('stI'))
         throw Error('شرح خرید متفرقه · انتخاب مستقیم و پاک‌سازی جستجو')

@@ -10042,10 +10042,14 @@ button.hsBuyCols{font:inherit;font-weight:750;font-size:13px;min-height:54px;bac
   #sheet .cibIdentity strong{font-size:13px}
 }
 /* v137.5 خواسته صاحب اپ، دکمهٔ آیکونی لغو ویرایش در پایین تسویهٔ سند. */
-.ckw .ckDiscard.ckEditIcon{width:46px;height:46px;padding:0;margin:8px auto 0;border-radius:15px;cursor:pointer;background:color-mix(in srgb,var(--red) 9%,var(--card));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--red) 16%,transparent)}
-.ckw .ckEditIcon svg{width:21px;height:21px}
-.ckw .ckEditIcon:active{background:color-mix(in srgb,var(--red) 18%,var(--card))}
-.ckw .ckEditIcon:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+/* v138.0 خواسته صاحب اپ، دکمهٔ حذف پیش‌نویس و ردیف، فقط آیکون با سطح لمس کافی. */
+.ckw .ckDiscard.docTrash{margin:8px auto 0}
+#sheet .pickOps .docTrash{margin-top:3px}
+#qa .stft .stdel.docTrash{margin-inline:auto}
+.ckw .ckDiscard.docTrash,#sheet .pickOps .docTrash,#qa .stft .stdel.docTrash{display:flex;align-items:center;justify-content:center;flex:0 0 46px;width:46px;height:46px;min-height:46px;padding:0;color:var(--red);border:0;border-radius:15px;cursor:pointer;background:color-mix(in srgb,var(--red) 9%,var(--card));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--red) 16%,transparent)}
+.docTrash svg{width:21px;height:21px}
+.docTrash:active{background:color-mix(in srgb,var(--red) 18%,var(--card))}
+.docTrash:focus-visible{outline:2px solid var(--red);outline-offset:2px}
 
 /* v137.5 خواسته صاحب اپ، عدد فی زیر انتخاب مبنای تعویض در گوشی هم در دید بماند. */
 @media(min-width:340px){.ivs .ivg:has(>button[data-k="swapRate"]){grid-template-columns:repeat(4,minmax(0,1fr))}}
@@ -10220,3 +10224,13 @@ html[data-theme=dark] .revBalance p{color:#65dfb0}
 .ckRev .revApply{background:#2452cb;color:white;border:0;border-radius:14px;min-height:50px;width:100%;display:flex;align-items:center;justify-content:center;gap:8px;font-size:15px;font-weight:840}
 .revApply .i{width:20px;height:20px}
 .ckRev button:focus-visible,.revGo:focus-visible{outline:2px solid currentColor;outline-offset:-5px}
+
+/* v138.0 خواسته صاحب اپ، آیکون حذف شرح‌های انتخابی و تعدادشان */
+#sheet .sh-h #tkApply:not(.restore){position:relative;min-width:46px;width:46px;min-height:46px;flex:0 0 46px;padding:0;overflow:visible}
+#sheet .sh-h #tkApply:not(.restore) em{position:absolute;inset-inline-end:-5px;top:-5px;min-width:20px;line-height:20px;padding:0 4px;border-radius:12px;background:var(--card);color:var(--red);font-size:12px;font-style:normal;box-shadow:0 0 0 1px currentColor}
+/* v138.0 خواسته صاحب اپ، شرح خرید متفرقه در آیفون. سربرگِ بیرون از دید را در حالت سنجاق‌شده از جریان صفحه بردار تا متن و نشانگر موقع فوکوس از هم جدا نشوند. */
+html.qapn #view .d6:has(> #qa .tkQuery)>:has(~ #qa){display:none!important}
+html.qapn #view .d6:has(> #qa .tkQuery){padding-top:4px}
+#qa.d6q:has(.tkQuery),#qa .st3.tkQuery{animation:none;transition:none;transform:none}
+#qa .tkQuery #stI{height:44px;min-height:44px;line-height:24px;padding-block:8px;caret-color:var(--blu);-webkit-user-select:text;user-select:text}
+#qa #stTk .tkStable .stlbc *{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}

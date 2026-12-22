@@ -352,4 +352,6 @@ document.addEventListener('pointerdown',e=>{if(!dkOpen||cur!=='sell'||!sv||!sv.q
 /* v61.95 (خواسته صاحب اپ): وقتی کیبورد در پنجره ردیف سند باز است، لمس دکمه‌های همان پنجره (بعدی، پله‌ها، برگشت، افزودن، نوع کالا…)
    فوکوس را از فیلد نمی‌گیرد تا کیبورد پایین نرود؛ خود کلیک مثل همیشه اجرا می‌شود */
 ['pointerdown','mousedown'].forEach(ev=>document.addEventListener(ev,e=>{const q=$('qa'),t=e.target;if(!q||!t||!t.closest||!q.contains(t))return;const b=t.closest('button,[role=button],.stp');if(!b||t.closest('input,textarea,label,select'))return;
+  // v138.0 خواسته صاحب اپ، در خرید متفرقه فقط mousedown را برای نگه داشتن فوکوس بگیر تا WebKit کلیک لمسی را حذف نکند.
+  if(tkNativeTap(e,b))return;
   const a=document.activeElement;if(a&&q.contains(a)&&/^(INPUT|TEXTAREA)$/.test(a.tagName)&&!a.readOnly)e.preventDefault()},true));

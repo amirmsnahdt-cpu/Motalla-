@@ -47,7 +47,8 @@ function wdState(e,F,BI,held){const ok=[],bi=BI||entBI;if(!F){try{F=famOf(e)}cat
    علت: ویرایش مبلغ واریزی‌ای که با «واریز به مشتری» از یک سند معمولی ساخته شده بود (و ادغام واریزی‌ها) e.amount را عوض می‌کرد ولی depDocFix
    برای سندهای غیرخودکار زود برمی‌گشت و wd.amt قدیمی می‌ماند (مثلاً ۹۲ میلیون در برابر واریزی ۴۶ میلیونی ارسال‌شده) → wdParts فرق را یک ردیف
    «در لیست واریز · تخصیص نخورده» می‌ساخت که هیچ واریزی پشتش نبود. حالا آن مانده درست «نرفته به لیست» است و depDocFix هم wd.amt را همراه می‌کند */
-function wdFamAmt(e){const matched=wdCoverageOf(e);if(matched)return matched.left;let L=null;try{L=famIdx().get(e.id)}catch(_){}if(!L||!L.length)return Math.max(0,Math.round(+e.amount||0));
+// v138.0 خواسته صاحب اپ، ماندهٔ همهٔ بخش‌ها در حساب و فقط سهم هر ردیف در صف
+function wdFamAmt(e){const matched=wdCoverageOf(e);if(matched)return matched.familyLeft;let L=null;try{L=famIdx().get(e.id)}catch(_){}if(!L||!L.length)return Math.max(0,Math.round(+e.amount||0));
   return Math.max(0,Math.round(L.reduce((s,r)=>s+(r.del?0:(r.total!=null?+r.total:+r.amount)||0),0)))}
 /* v67.5 (خواسته صاحب اپ): مانده در انتظار یک واریزی به تفکیک — هر تسویه از مشتری (با سند دریافت خودش) و هر بخش بانکی جدا،
    تا در سند فروشنده هر بخش ردیف خودش را داشته باشد (نه یک ردیف کلی). جمع بخش‌ها = S.pend (اختلاف احتمالی در ردیف بانک). */
@@ -243,7 +244,8 @@ function wdCuHTML(c){const L=wdPendL(c);if(!L.length)return '';const A=allocMap(
   const V=vMap(),parts=L.map(o=>({...V.get(o.e.id),...o.e,amount:o.S.pend,part:o}));
   const draw=({part:{e,S,fr,al}})=>`<button type="button" class="ppd ${al&&!fr?'a':'l'}" data-act="depGo" data-e="${e.id}"><i></i><b>${fmt(S.pend)}</b><small>سند ${toFa(e.wd.no)} · ${esc(payLab(PD(e))||dates(PD(e)).fa)}</small><em>${al&&fr?'بخشی تخصیص‌شده':al?'تخصیص‌شده':'تخصیص نخورده'}</em>${ic('back').replace('class="i"','class="i flip"')}</button>`;
   const rows=wdDisplayGroups(parts,false,A).map(group=>wdGroupRow(group,draw,true,A)).join('');
-  if(fr+al>Math.max(0,b.R))return '<div class="rvList">'+L.map(o=>wdReviewRow(o.e,{t:{no:o.e.wd.no},net:b.R})).join('')+'</div>';
+  // v138.0 خواسته صاحب اپ، در بررسی حساب مبلغ باز هر سند را نمایش بده.
+  if(fr+al>Math.max(0,b.R))return '<div class="rvList">'+L.map(o=>wdReviewRow({...o.e,amount:o.S.pend},{t:{no:o.e.wd.no},net:b.R})).join('')+'</div>';
   return ppCard(ppParts(b.R,fr+al,al),'مسیر پرداخت بدهی',rows)}
 /* پنجره تسویه: سطر «رفته برای واریز» زیر عدد مانده */
 /* v87.6 (خواسته صاحب اپ): در زمان ارسال به لیست — مانده کل · رفته به لیست · نرفته به لیست */
@@ -532,24 +534,31 @@ function wdReviewRow(x,v){
 }
 
 // v137.1 خواسته صاحب اپ، پرداخت ثبت‌شده فقط یک بار در مانده اثر می‌گذارد.
-// فقط یک واریزی آزاد با پیوند قطعی به همان مشتری و همان سند قابل تطبیق است.
+// v138.0 خواسته صاحب اپ، فقط یک واریزی اصلی با پیوند قطعی به همان مشتری و همان سند قابل تطبیق است.
 function wdCoverage(){
-  const customers=new Map(),groups=new Map(),pieces=new Set(),fixed=new Set(),sent=new Map(),out=new Map();
+  const customers=new Map(),groups=new Map(),pieces=new Map(),sent=new Map(),out=new Map();
   for(const c of custs)if(c&&!c.del&&!c.sys)customers.set(String(c.id),c);
   for(const e of entries){
     if(!e||e.del)continue;
-    if(e.splitOf!=null){pieces.add(String(e.splitOf));continue}
+    if(e.splitOf!=null){
+      const k=String(e.splitOf);
+      if(!pieces.has(k))pieces.set(k,[]);
+      pieces.get(k).push(e);continue
+    }
     if(e.wd&&e.wd.no!=null&&e.wd.cu!=null){
       const k=JSON.stringify([String(e.wd.cu),String(e.wd.no)]);
       groups.set(k,groups.has(k)?null:e)
     }
   }
   if(!groups.size)return out;
-  for(const list of Object.values(drafts||{}))for(const p of list||[])for(const id of p.ids||[])fixed.add(String(id));
-  for(const b of batches)for(const it of b.items||[])sent.set(String(it.id),it);
+  // v138.0 خواسته صاحب اپ، تخصیص موقت فقط شناسه‌های ردیف را دارد. سند پرداخت‌شده را از روی مبلغ واقعی بانک می‌سنجیم.
+  for(const b of batches)for(const it of b.items||[]){
+    const id=String(it.id);
+    sent.set(id,sent.has(id)?null:it)
+  }
   const docs=new Map();
   for(const e of groups.values()){
-    if(!e||e.closed||pieces.has(String(e.id)))continue;
+    if(!e||e.closed)continue;
     const c=customers.get(String(e.wd.cu));if(!c)continue;
     if(!docs.has(c)){
       const byNumber=new Map();
@@ -560,18 +569,15 @@ function wdCoverage(){
     }
     const t=docs.get(c).get(String(e.wd.no));
     if(!t||t.auto==='dep'||t.lk||t.pd||t.bd||t.bl||t.draft||t.review||t.gc||!Array.isArray(t.pays))continue;
-    const manual=t.pays.filter(p=>p?.m==='nm'&&+p.amount<0&&(!p.wt||p.okAt)&&!p.del);
-    if(!manual.length||t.pays.some(p=>!p||p.del||p.wt&&!p.okAt||!Number.isSafeInteger(+p.amount)))continue;
-    const principal=-(+t.total),amount=+e.amount,covered=manual.reduce((s,p)=>s-pAmt(p),0);
-    const pre=principal+t.pays.filter(p=>p.m!=='wd'&&!manual.includes(p)).reduce((s,p)=>s+pAmt(p),0);
-    if(![amount,principal,covered,pre].every(Number.isSafeInteger)||principal<=0||amount<=0||amount!==pre||covered<=0||covered>amount)continue;
-    const left=amount-covered,key=String(e.id),it=sent.get(key);
-    // v137.6 خواسته صاحب اپ، ماندهٔ پس از حواله مبنای سند است و فقط خالص تسویه به بانک می‌رود.
-    const net=e.settles?.length?wdMixed(e,t,id=>customers.get(String(id)),it)?.net:left;
-    if(net==null)continue;
-    if((e.sentBid!=null||it)&&(!it||!net||+it.amount!==net))continue;
-    if(!it&&fixed.has(key)&&!(net>0&&String(t.wdMatch?.entry)===key&&+t.wdMatch?.left===left))continue;
-    out.set(key,{e,t,c,left,net,covered})
+    if(!t.pays.some(p=>p?.m==='nm'&&+p.amount<0&&!p.del))continue;
+    const key=String(e.id),children=pieces.get(key)||[];
+    const invalid=r=>sent.get(String(r.id))===null||r.sentBid!=null&&!sent.has(String(r.id));
+    if(invalid(e)||children.some(p=>invalid(p)||pieces.has(String(p.id))))continue;
+    const parts=children.map(row=>({row,item:sent.get(String(row.id))}));
+    const checked=wdMixed(e,t,id=>customers.get(String(id)),sent.get(key),false,parts);
+    if(!checked)continue;
+    const {left,net}=checked,covered=+e.amount-left;
+    out.set(key,{e,t,c,left,net,covered,familyLeft:left+children.reduce((sum,r)=>sum+Number(r.amount),0)})
   }
   return out
 }

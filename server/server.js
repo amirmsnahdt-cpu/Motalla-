@@ -858,20 +858,46 @@ function keepServerInvoices(blocked,coll,id,base,mine,remote,merged) {
   return true;
 }
 const wdMixed=require('./wd-mixed');
-// v137.6 خواسته صاحب اپ، فقط وقتی مبلغ ردیف هنوز شامل حوالهٔ قبلی است آن را کسر کن.
-// واریزی‌هایی که از ابتدا به مبلغ خالص ساخته شده‌اند و بخش‌های جداشده مسیر قبلی خود را دارند.
-function includesPriorTransfer(e,t){
-  if(e?.splitOf!=null||!e?.settles?.length||!Array.isArray(t?.pays))return false;
-  let pre=-Number(t.total),manual=false;
+// v138.0 خواسته صاحب اپ، محاسبهٔ سهم واریزی اصلی از روی خرید و بخش‌های آن.
+// در هر مرحله بخش‌ها را یک بار می‌خوانیم. کنترل قطعی پس از ادغام و با مقادیر ذخیره‌شده انجام می‌شود.
+function payoutPieces(changes=[]){
+  let index;
+  return id=>{
+    if(!index){
+      const live=new Map();
+      for(const row of db.prepare("SELECT id,data FROM docs WHERE coll='entries' AND deleted=0 AND json_extract(data,'$.splitOf') IS NOT NULL").iterate())
+        live.set(String(row.id),JSON.parse(row.data));
+      for(const ch of changes)if(ch?.coll==='entries'){
+        if(ch.data?.splitOf!=null)live.set(String(ch.id),ch.data);
+        else live.delete(String(ch.id))
+      }
+      index=new Map();
+      for(const row of live.values())if(!row.del){
+        const key=String(row.splitOf);
+        if(!index.has(key))index.set(key,[]);
+        index.get(key).push(row)
+      }
+    }
+    return index.get(String(id))||[]
+  }
+}
+function priorTransfer(e,t,pieces){
+  if(e?.splitOf!=null||!e?.wd||!Array.isArray(t?.pays))return null;
+  let pre=-Number(t.total),manual=0;
   for(const p of t.pays){
-    if(p?.m==='nm'&&+p.amount<0)manual=true;
+    if(p?.m==='nm'&&+p.amount<0)manual-=Number(p.amount);
     else if(p?.m!=='wd')pre+=Number(p?.amount)
   }
-  return manual&&pre===+e.amount
+  if(!manual||pre<=0)return null;
+  const rows=pieces(e.id),split=rows.reduce((s,p)=>s+Number(p.amount),0);
+  // مبلغ خالصِ ذخیره‌شده دوباره کم نشود. ابهام در جمع، اجازهٔ ارسال نیست.
+  if(+e.amount+split<=pre-manual)return null;
+  return {rows,valid:Number.isSafeInteger(pre)&&pre===+e.amount+split,manual}
 }
 const settlementBatch = require('./settlement');
 // v137.1 خواسته صاحب اپ، ثبت هم‌زمان دو گوشی. کنترل هنگام ایجاد ارسال جدید، بدون دستکاری پرداخت‌های قبلی.
 function pendingTransferCheck(changes){
+  const pieces=payoutPieces(changes);
   const read=(coll,id)=>{const r=q.getDoc.get(coll,String(id));return r&&!r.deleted?JSON.parse(r.data):null};
   const proposed=new Map(changes.filter(x=>x?.coll==='custs'&&Array.isArray(x.data?.txs)).map(x=>[String(x.id),x.data]));
   const denied='واریزی با ماندهٔ سند هم‌خوان نیست. ارسال متوقف شد. حساب را به‌روز و رسید را بررسی کنید';
@@ -879,7 +905,7 @@ function pendingTransferCheck(changes){
     if(e?.splitOf!=null)e=read('entries',e.splitOf);
     return e&&!e.del&&e.wd?.cu!=null&&e.wd?.no!=null?e.wd:null
   }
-  function review(wd,amount){
+  function review(wd,amount,reopened){
     if(!wd)return false;
     const c=read('custs',wd.cu),next=proposed.get(String(wd.cu));
     for(const source of [c,next]){
@@ -888,7 +914,16 @@ function pendingTransferCheck(changes){
       if(!t||!Array.isArray(t.pays)||!t.pays.some(p=>p?.m==='nm'&&+p.amount<0))continue;
       const gross=-(+t.total||0)+(+t.gc?.r||0);
       if(gross<=0)continue;
-      const remaining=gross+t.pays.reduce((s,p)=>s+(+p?.amount||0),0);
+      let remaining=gross+t.pays.reduce((s,p)=>s+(+p?.amount||0),0);
+      // v138.0 خواسته صاحب اپ، لغو تأیید هم‌زمان در بانک و همان سند، فقط به اندازهٔ همان پرداخت.
+      if(source===c&&next&&reopened){
+        const after=next.txs.find(z=>z&&!z.del&&z.type==='inv'&&String(z.id)===String(t.id)&&String(z.no)===String(t.no));
+        if(Array.isArray(after?.pays))for(const [wk,piece] of reopened){
+          const paid=t.pays.filter(p=>p?.wk===wk);
+          if(paid.length===1&&paid[0].m==='wd'&&!paid[0].del&&String(paid[0].entId)===piece.root&&
+             +paid[0].amount===-piece.amount&&!after.pays.some(p=>p?.wk===wk))remaining+=piece.amount
+        }
+      }
       if(!Number.isSafeInteger(amount)||amount<=0||amount>Math.max(0,remaining))return true
     }
     return false
@@ -912,7 +947,7 @@ function pendingTransferCheck(changes){
       const wd=linked(read('entries',id)),s=wd&&sums.get(keyOf(wd));
       if(s)s.amount+=amount
     }
-    for(const {wd,amount} of sums.values())if(review(wd,amount))return true;
+    for(const {wd,amount,reopened} of sums.values())if(review(wd,amount,reopened))return true;
     return false
   }
   return (coll,old,data,docId)=>{
@@ -925,10 +960,16 @@ function pendingTransferCheck(changes){
         const carry=matched&&String(matched.entry)===String(docId)&&+matched.left>0&&+matched.left<net&&active.pays?.some(p=>p?.m==='nm'&&+p.amount<0);
         // v137.6 خواسته صاحب اپ، تطبیق هر دو سند پیش از قبول ماندهٔ بانکی
         let amount=carry?+matched.left:net;
-        if(includesPriorTransfer(data,active)){
-          const match=wdMixed(data,active,id=>read('custs',id));
-          if(!match||!match.net)return denied;
-          amount=match.net
+        // v138.0 خواسته صاحب اپ، پیش از کنترل سقف فقط سهم واقعی همین بخش با بانک مقایسه شود.
+        const prior=priorTransfer(data,active,pieces);
+        if(prior){
+          if(!prior.valid)return denied;
+          if(prior.rows.length)amount=net-prior.manual;
+          else{
+            const match=wdMixed(data,active,id=>read('custs',id));
+            if(!match||!match.net)return denied;
+            amount=match.net
+          }
         }
         if(review(wd,amount))return denied
       }
@@ -940,12 +981,16 @@ function pendingTransferCheck(changes){
     for(const item of data.items){
       if(!item||item.st==='ok'||item.st==='fail')continue;
       const id=String(item.id),prev=oldItems.get(id);
-      const wd=linked(read('entries',id));if(!wd)continue;
+      const row=read('entries',id),wd=linked(row);if(!wd)continue;
       if(seen.has(id))return denied;
       seen.add(id);
       const k=keyOf(wd);
       const s=sums.get(k)||{wd,amount:0,changed:false};s.amount+=+item.amount;sums.set(k,s);
       if(prev&&prev.st!=='fail'&&prev.st!=='ok'&&+prev.amount===+item.amount)continue;
+      if(prev?.st==='ok'&&item.st==='pending'&&+prev.amount===+item.amount){
+        s.reopened??=new Map();
+        s.reopened.set('wd'+id,{root:String(row.splitOf??row.id),amount:+item.amount})
+      }
       s.changed=true;ids.add(id)
     }
     for(const [key,s] of sums)if(!s.changed)sums.delete(key);
@@ -956,7 +1001,7 @@ function pendingTransferCheck(changes){
 
 // کنترل قبل از نهایی کردن تراکنش، برای دو ترتیب دریافت پرداخت دستی و فهرست بانکی.
 function checkNewPayouts(changes, rejected) {
-  const sends=new Map(), changedBatches=new Map(),keys=new Set();
+  const sends=new Map(), changedBatches=new Map(),keys=new Set(),removedBankRows=new Set();
   const read=(coll,id)=>{const r=q.getDoc.get(coll,String(id));return r&&!r.deleted?JSON.parse(r.data):null};
   const key=(cu,no)=>JSON.stringify([String(cu),String(no)]);
   const entryMap=new Map();
@@ -979,6 +1024,13 @@ function checkNewPayouts(changes, rejected) {
       for(const t of d.txs){
         if(t?.type!=='inv'||t.del||t.draft)continue;
         const prev=base.get(String(t.no));
+        // v138.0 خواسته صاحب اپ، اگر لغو تأیید بانک رد شد، حذف متناظر از سند هم برگردد.
+        if(Array.isArray(prev?.pays)&&prev.pays.some(p=>p?.m==='wd')&&Array.isArray(t.pays)){
+          const live=new Set(t.pays.filter(p=>p?.m==='wd'&&!p.del).map(p=>p.wk));
+          for(const p of prev.pays)if(p?.m==='wd'&&/^wd[0-9]+$/.test(p.wk)&&!live.has(p.wk)){
+            removedBankRows.add(p.wk);keys.add(key(id,t.no))
+          }
+        }
         if((prev&&signature(t)!==signature(prev))||(!prev&&t.pays?.some(p=>p&&p.m!=='wd'&&p.amount<0))){
           const k=key(id,t.no);keys.add(k)
         }
@@ -996,7 +1048,8 @@ function checkNewPayouts(changes, rejected) {
     }
   }
   if(!keys.size)return true;
-  const sums=new Map(),used=new Map(),byOwner=new Map();
+  // v138.0 خواسته صاحب اپ، مجموع و تک‌تک بخش‌ها پس از ادغام نهایی کنترل شوند.
+  const sums=new Map(),used=new Map(),byOwner=new Map(),byEntry=new Map(),checkRoots=new Map();
   for(const row of db.prepare("SELECT id,data FROM docs WHERE coll='batches' AND deleted=0").iterate()){
     const b=JSON.parse(row.data);if(b.del||!Array.isArray(b.items))continue;
     for(const it of b.items){
@@ -1014,9 +1067,11 @@ function checkNewPayouts(changes, rejected) {
       if(!c||c.del||active?.length!==1)return false;
       const t=active[0];
       // v137.6 خواسته صاحب اپ، کنترل دوباره پس از ادغام تمام تغییرات همین درخواست
-      if(changedBatches.has(row.id+'/'+id)&&includesPriorTransfer(e,t)){
-        const mixed=wdMixed(e,t,cu=>read('custs',cu),it);
-        if(!mixed||amount!==mixed.net)return false
+      if(it.st==='ok'&&removedBankRows.has('wd'+id)&&!t.pays?.some(p=>p?.m==='wd'&&p.wk==='wd'+id&&!p.del))return false;
+      byEntry.set(id,it);
+      if(changedBatches.has(row.id+'/'+id)||sends.has(id)){
+        const root=e.splitOf==null?e:find(e.splitOf);
+        checkRoots.set(String(root.id),{root,t})
       }
       if(!sums.has(k))sums.set(k,{t,amount:0,ok:new Map()});
       const sum=sums.get(k);sum.amount+=amount;
@@ -1024,6 +1079,15 @@ function checkNewPayouts(changes, rejected) {
     }
   }
   for(const [id,bid] of sends)if(used.get(id)!==bid)return false;
+  const pieces=payoutPieces();
+  for(const {root,t} of checkRoots.values()){
+    const prior=priorTransfer(root,t,pieces);
+    if(!prior)continue;
+    if(!prior.valid)return false;
+    const parts=prior.rows.map(row=>({row,item:byEntry.get(String(row.id))}));
+    const checked=wdMixed(root,t,cu=>read('custs',cu),byEntry.get(String(root.id)),false,parts);
+    if(!checked)return false
+  }
   for(const {t,amount,ok} of sums.values()){
     const gross= -Number(t.total)+Number(t.gc?.r??0);
     if(!Number.isSafeInteger(gross)||!Number.isSafeInteger(amount))return false;

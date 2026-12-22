@@ -72,7 +72,7 @@ function bdQHTML(){const e=BD.e;
     <div class="fsearch sm st3">${K0==='cu'?ic('search'):''}<input id="bdI" class="stin${K0==='a'?' ltr':''}" ${K0==='a'?'data-z3 inputmode="numeric"':K0==='cu'?'type="search"':''} value="${val}" placeholder="${cur0.ph}" autocomplete="off" enterkeyhint="${last?'done':'next'}"><button type="button" class="stnx${last?' go':''}" data-act="bdNext">${last?ic('check')+'<span>'+(ed?'ذخیره':'افزودن')+'</span>':'<span>بعدی</span>'+ic('back').replace('class="i"','class="i flip"')}</button></div>
     ${K0==='cu'?`<div id="bdPk">${bdCuList()}</div>`:''}${adj&&K0==='n'?`<div class="bdrs">${bdReasons().map(t=>`<button type="button" class="bdrc${e.n===t?' on':''}" data-act="bdRs" data-v="${esc(t)}">${esc(t)}</button>`).join('')}</div>`:''}
     <div class="stlv" id="bdPv">${bdLive()}</div>
-    ${ed?`<div class="stft"><button type="button" class="stdel" data-act="bdRowDel" data-i="${e.i}" aria-label="حذف ردیف">${ic('trash')}<span>حذف</span></button></div>`:''}
+    ${/* v138.0 خواسته صاحب اپ، آیکون حذف ردیف در ثبت سند بانکی */ed?`<div class="stft"><button type="button" class="stdel docTrash" data-act="bdRowDel" data-i="${e.i}" aria-label="حذف ردیف" title="حذف ردیف">${ic('trash')}</button></div>`:''}
   </div></div>`}
 const bdSteps=e=>{const S=[{k:'a',lab:'مبلغ',ph:'مبلغ (تومان)',v:()=>+e.a?fmt(+e.a):''}];
   /* v80.8 (خواسته صاحب اپ: «همه سندها به هم ارتباط داشته باشند»): طرف حساب ردیف (هزینه، مشتری، همکار…) — سند متقابل خودکار در همان حساب می‌خورد */

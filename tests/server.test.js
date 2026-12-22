@@ -2009,3 +2009,51 @@ test('تطبیق حوالهٔ قبلی و فروش سنددار در یک وار
  s=await call(submit(net));assert.deepEqual(s.rejected,[]);assert.equal(saved(s,'batches',batch.id).items[0].amount,net);
  s=await call([change('batches',{...batch,id:9312322})]);assert.ok(s.rejected.length);assert.equal(saved(s,'batches',9312322),undefined)
 });
+
+// v138.0 خواسته صاحب اپ، درخواست تکراری یا تقسیم بعد از حواله نباید مبلغ اصلی را دوباره قابل پرداخت کند.
+test('تخصیص خالص سند قدیمی بعد از حواله‌های دستی، رزرو و تقسیم',async()=>{
+ const call=async changes=>{const r=await api('/api/sync',{method:'POST',token:admin,body:{since:0,changes}});assert.equal(r.status,200);return r.j};
+ const change=(coll,data,base=null)=>({coll,id:String(data.id),base,data});
+ const day='2026-01-21',id=9344101,buyer=9344102,total=631230000,paid=85900000,net=45330000,part=20330000;
+ const e={id:9344103,name:'نمونهٔ چند پرداخت',amount:total,wd:{cu:id,no:9344104,amt:total},entryDate:day,payDate:day,
+   settles:[{id:241,st:'ok',amount:paid,cuId:buyer,byInv:{cu:buyer,tx:9344105}},{id:242,st:'wait',amount:100000000,manual:true,name:'نمونه'}]};
+ const c={id,name:e.name,grp:'مشتری',txs:[{id:9344106,type:'inv',no:e.wd.no,total:-total,date:day,pays:[
+   {m:'nm',dir:'out',cuName:'یک',amount:-200000000},{m:'nm',dir:'out',cuName:'دو',amount:-200000000},
+   {m:'wd',dir:'out',amount:-paid,entId:e.id,wk:'wds'+e.id+'.241'},{m:'wd',dir:'out',amount:-100000000,entId:e.id,wk:'wds'+e.id+'.242',w:1}]}]};
+ const b={id:buyer,name:'نمونهٔ فروش',grp:'مشتری',txs:[{id:9344105,type:'inv',no:9344107,total:paid,date:day,pays:[{m:'dep',amount:paid,entId:e.id,stlId:241}]}]};
+ const row={...e,amount:total-part},child={id:9344108,name:e.name,amount:part,entryDate:day,payDate:day,splitOf:e.id,settles:[]};
+ const batch={id:9344109,date:day,items:[row,child].map(r=>({id:r.id,amount:r===row?net-part:part,st:'pending',src:'آزمایش'}))};
+ const get=(s,k,id)=>s.changes.find(r=>r.coll===k&&String(r.id)===String(id))?.data;
+ const send=(a,b)=>[change('entries',{...row,sentBid:batch.id},row),change('entries',{...child,sentBid:batch.id},child),
+    change('batches',{...batch,items:batch.items.map((it,i)=>({...it,amount:i?b:a}))})];
+ let s=await call([change('custs',b),change('custs',c),change('entries',row),change('entries',child)]);
+ assert.deepEqual(s.rejected,[]);
+ for(const amounts of [[425000000,part],[net-part+1,part],[net-part-1,part+1]]){
+   s=await call(send(...amounts));assert.ok(s.rejected.length);assert.equal(get(s,'batches',batch.id),undefined);assert.equal(get(s,'entries',e.id).sentBid,undefined)
+ }
+ const request=send(net-part,part);
+ s=await call(request);assert.deepEqual(s.rejected,[]);
+ assert.equal(get(s,'batches',batch.id).items.reduce((sum,z)=>sum+z.amount,0),net);
+ const again=await call(request);
+ assert.equal(get(again,'batches',batch.id).items.length,2);
+ assert.equal(get(again,'custs',c.id).txs[0].pays.length,4);
+ assert.equal(get(again,'entries',e.id).settles[1].st,'wait');
+ // v138.0 خواسته صاحب اپ، تأیید و برگشت بخش دوم نباید حوالهٔ قبلی را زنده کند.
+ const confirm=structuredClone(batch),customer=structuredClone(c);
+ confirm.items[1].st='ok';
+ customer.txs[0].pays.push({m:'wd',dir:'out',entId:e.id,wk:'wd'+child.id,amount:-part});
+ s=await call([change('batches',confirm,batch),change('custs',customer,c)]);
+ assert.deepEqual(s.rejected,[]);
+ assert.equal(get(s,'batches',batch.id).items[1].st,'ok');
+ assert.equal(get(s,'custs',id).txs[0].pays.length,5);
+ const missing=await call([change('batches',batch,confirm)]);
+ assert.ok(missing.rejected.length);assert.equal(get(missing,'batches',batch.id).items[1].st,'ok');
+ const inflated=structuredClone(batch);inflated.items[1].amount++;
+ const extra=await call([change('batches',inflated,confirm),change('custs',c,customer)]);
+ assert.ok(extra.rejected.length);assert.equal(get(extra,'batches',batch.id).items[1].st,'ok');
+ assert.equal(get(extra,'custs',id).txs[0].pays.length,5);
+ s=await call([change('batches',batch,confirm),change('custs',c,customer)]);
+ assert.deepEqual(s.rejected,[]);
+ assert.equal(get(s,'custs',id).txs[0].pays.length,4);
+ assert.equal(get(s,'entries',e.id).settles[1].st,'wait')
+});

@@ -4,7 +4,11 @@ function swW(inner,o){let R=o.r,L=o.l;
   if(!R&&!L){R=[];L=[];if(o.edit)R.push([o.edit,o.el||'ویرایش','edit','#3b6fd6']);if(o.copy)R.push([o.copy,'کپی','copy','#b8862b']);if(o.del)L.push([o.del,o.dl||'حذف','trash','#d23c48'])}
   R=R.filter(a=>canAct(a[0],o.data));L=L.filter(a=>canAct(a[0],o.data));
   const da=Object.entries(o.data||{}).map(([k,v])=>` data-${k}="${esc(v)}"`).join('');
-  const btn=a=>`<button class="swb" data-act="${a[0]}"${da} style="--c:${a[3]}">${ic(a[2])}<span>${a[1]}</span></button>`;
+  // v138.0 خواسته صاحب اپ، فقط حذف ردیف داخل سند بدون عنوان دیداری است.
+  const btn=a=>{
+    const row=a[0]==='svRowDel'||a[0]==='bdRowDel';
+    return `<button class="swb" data-act="${a[0]}"${da}${row?' type="button" aria-label="حذف ردیف" title="حذف ردیف"':''} style="--c:${a[3]}">${ic(a[2])}${row?'':'<span>'+a[1]+'</span>'}</button>`
+  };
   const fk=o.data&&o.data.id!=null?` data-fk="r${esc(o.data.id)}"`:'';
   return `<div class="swr"${fk} data-nr="${R.length}" data-nl="${L.length}">${R.length?`<div class="swa r">${R.map(btn).join('')}</div>`:''}${L.length?`<div class="swa l">${L.map(btn).join('')}</div>`:''}<div class="swc">${inner}</div></div>`}
 let swT=0;

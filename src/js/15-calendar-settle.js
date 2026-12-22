@@ -137,7 +137,12 @@ const depBkFix=e=>{const q=e&&e.sentBid!=null?entBI(e):null;return q&&q.it.amoun
 const depFreeP=e=>{if(!e)return [];const A=depAllocSet();return entries.filter(z=>!z.del&&z.splitOf===e.id&&z.id!==e.id&&z.sentBid==null&&!A.has(String(z.id)))};
 const depFreeSum=e=>depFreeP(e).reduce((a,z)=>a+(+z.amount||0),0);
 /* جای خالی برای بیشتر شدن تسویه‌های مشتری: مانده بانکی خود واریزی (مگر واریز بانکی‌اش تأیید یا بایگانی شده باشد) + مانده آزاد */
-function stlRoom(e){if(!e)return 0;const net=Math.max(0,(+e.amount||0)-stlSum(e)),q=depBkFix(e);return (q&&(q.it.st==='ok'||q.b.closed)?0:net)+depFreeSum(e)}
+// v138.0 خواسته صاحب اپ، سقف تسویه همان سهم باقیماندهٔ ردیف است. حوالهٔ قبلی دوباره قابل خرج نیست.
+function stlRoom(e){
+  if(!e||e.wd&&wdReviewOf(e))return 0;
+  const total=wdCoverageOf(e)?.left??(+e.amount||0),q=depBkFix(e);
+  return (q&&(q.it.st==='ok'||q.b.closed)?0:Math.max(0,total-stlSum(e)))+depFreeSum(e)
+}
 /* ساختن مانده یعنی «واریزی تازه (بخش)» + تغییر مبلغ واریزی؛ سرور همین دو مجوز را می‌خواهد */
 const remCan=()=>isAdmin()||can('edit')||can('split');
 const REMNO='واریز بانکی این واریزی ثبت شده؛ با این تغییر باید «مانده» جدا شود و حساب شما مجوز ویرایش واریزی ندارد';
@@ -146,8 +151,10 @@ function depRemAdd(e,d){const now=new Date().toISOString(),P=depFreeP(e);if(P.le
 function depRemTake(e,need){let got=0;const now=new Date().toISOString(),dead=new Set();for(const p of depFreeP(e).reverse()){if(need<=0)break;const k=Math.min(+p.amount||0,need);if(!(k>0))continue;p.amount=(+p.amount||0)-k;p.updatedAt=now;p.updatedBy=who();need-=k;got+=k;if(!(p.amount>0))dead.add(p.id)}
   if(dead.size)entries=entries.filter(z=>!dead.has(z.id));return got}
 // v137.6 خواسته صاحب اپ، تجدید تسویهٔ سنددار مبلغ حوالهٔ قبلی را به صف برنگرداند.
-function stlSync(e){const st=stlSum(e),base=e.wd&&st>0?wdCoverageOf(e)?.left:null;let tot=base??(+e.amount||0),raw=tot-st,rem=Math.max(0,raw),ch=0;const q=depBkFix(e);
+function stlSync(e){const st=stlSum(e),base=wdCoverageOf(e)?.left;let tot=base??(+e.amount||0),raw=tot-st,rem=Math.max(0,raw),ch=0;const q=depBkFix(e);
   if(q){const sent=+q.it.amount||0;
+    // v138.0 خواسته صاحب اپ، هنگام ناهماهنگی دو طرف، تغییر رسید یا تأیید نباید مابه‌التفاوت ساختگی بسازد.
+    if(e.wd&&base==null&&raw!==sent&&wdReviewOf(e))return 0;
     if(raw>sent){const d=raw-sent;e.amount=tot=tot-d;depRemAdd(e,d);rem=sent;ch=d}
     else if(raw<sent){const k=depRemTake(e,sent-raw);if(k){e.amount=tot=tot+k;rem=Math.max(0,tot-st);ch=-k}}}
   else if(raw<0){const k=depRemTake(e,-raw);if(k){e.amount=tot=tot+k;rem=Math.max(0,tot-st);ch=-k}}/* تسویه‌ها از مبلغ خود واریزی بیشتر شده و مانده آزاد هست */
