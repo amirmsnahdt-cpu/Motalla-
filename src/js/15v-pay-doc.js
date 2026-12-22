@@ -604,10 +604,47 @@ function pxReason(row){
  return ''
 }
 ACT.pxViewOnly=d=>{const c=pxAccount(d.id);toast(pxReason(c&&pxBalance(c))||'مانده تغییر کرده است. فهرست را دوباره بررسی کنید',true)};
+// v137.6 خواسته صاحب اپ، حوالهٔ دستی از همین سند خرید، بدون ایجاد حساب یا انتقال بین دو مشتری
+function pxManualDoc(){
+  if(!PX||PX.step!==1||PX.bz||pxTab()!=='cu'||!can('debt'))return null;
+  const x=entRow(),D=x&&depDoc(x);
+  if(!D||!pyAddOk(x)||!cuSeen(D.c)||D.t.draft||D.t.legacy||!(D.t.total<0))return null;
+  const {c,t}=D,amount=+x.amount;
+  if(!Number.isSafeInteger(amount)||amount<=0||txD(t).r!==amount||!Array.isArray(t.pays))return null;
+  if(t.pays.some(p=>!p||p.del||p.m==='wd'||p.wt&&!p.okAt||!Number.isSafeInteger(+p.amount)))return null;
+  if(wdManualRoot(c,t)?.id!==x.id)return null;
+  return {c,t,amount,id:x.id}
+}
+ACT.pxManual=d=>{
+  if(!PX||cur!=='ent'||wdBlock([entId]))return;
+  pxRead();
+  const n=clean(PX.q||''),D=pxManualDoc();
+  if(!D||String(D.id)!==d.id||String(D.t.id)!==d.tx||D.amount!==+d.amount)return toast('سند یا ماندهٔ واریزی تغییر کرده است. دوباره بررسی کنید',true);
+  if(!n){$('pxQ')?.focus();return toast('نام یا کد طرف حواله را در جستجو بنویسید')}
+  const {c,t,id,amount}=D;
+  const old=draftLS.get('m_svd',null);
+  if([...svtL(),old].some(o=>o?.edit&&String(o.edit.tx)===String(t.id)))return toast('ویرایش قبلی این سند را ابتدا تمام کنید',true);
+  svtKeepOld(old);
+  PX=null;closeSheet();invOpen(c.id,t.id);ACT.invEdit();
+  const current=docFormGuard();
+  requestAnimationFrame(()=>{
+    if(!current()||svCu()!==c||sv.edit?.tx!==t.id)return;
+    if(svTot().rest!==-amount||wdManualRoot(c,t)?.id!==id||wdBlock([id]))return toast('ماندهٔ سند و واریزی را بررسی کنید',true);
+    sv.edit.manualEntry={id,amount};
+    const before=CK;ACT.svBal({k:'r',w:'d'});
+    if(!CK||CK===before||!ckOut()||ckLeft()!==amount)return;
+    ACT.ckM({m:'cust'});ckManual(n)
+  })
+};
 function pxBalanceList(){
  const q=clean(PX.q||''),T=pxTok(q),dOk=pDig(q),me=pxMe(),filters=PX.dt||PX.fg||PX.fk;
  const num=toEn(q).replace(/[\s,،٬]/g,'').replace('٫','.'),value=/^\d+(\.\d+)?$/.test(num)&&+num>0?+num:0;
  const no=/^#?\d{1,7}$/.test(num)?String(+num.replace('#','')):'',groups={r:[]},out=[];
+ // v137.6 خواسته صاحب اپ، گزینهٔ مستقل دستی در جستجوی پرداخت، بدون تغییر فهرست طلب‌های پولی
+ const doc=pxManualDoc();
+ if(doc)out.push(pxRow({cls:'nw',at:` data-act="pxManual" data-id="${esc(String(doc.id))}" data-tx="${esc(String(doc.t.id))}" data-amount="${doc.amount}"`,
+   av:`<span class="pxua">${ic('edit')}</span>`,nm:'حوالهٔ دستی'+(q?' از «'+q+'»':''),
+   sub:'سند '+esc(toFa(doc.t.no))+' · '+(q?'بدون تغییر حساب دیگر':'نام یا کد را در جستجو بنویسید'),v:`<span class="pxuk">${ic('chev')}</span>`}));
  const permits=pxCuAll(),pending=pxPendingAmounts();cuWPRe();
  for(const c of permits){
   if(String(c.id)===me||PX.fg&&gacK(c)!==PX.fg||!pxCuDay(c))continue;
@@ -633,7 +670,8 @@ function pxBalanceList(){
    out.push(`<div class="pxbalhead r"><b>طلب پولی ما <i>${fmt(n)}</i></b><small>تسویه از مشتری</small></div>
      <div class="cuLs"><div class="c6l c6lb cuL">${cards.join('')}</div></div>`);
    if(n>max)out.push(`<button type="button" class="cumore" data-act="pxMoreAccounts">${ic('chev')}<span>${fmt(n-max)} حساب دیگر</span></button>`)
- }else out.push(`<div class="px7e px9e">${ic('search')}<b>${T.length||filters?'طلب پولی با این مشخصات پیدا نشد':'طلب پولی برای نمایش نیست'}</b><small>گروه، تاریخ و دسترسی حساب را بررسی کنید</small></div>`);
+ }else if(doc&&q)out.push(`<div class="pxperm">${ic('info')}حساب دارای طلب پولی با این مشخصات پیدا نشد.</div>`);
+ else out.push(`<div class="px7e px9e">${ic('search')}<b>${T.length||filters?'طلب پولی با این مشخصات پیدا نشد':'طلب پولی برای نمایش نیست'}</b><small>گروه، تاریخ و دسترسی حساب را بررسی کنید</small></div>`);
  if(gacMe().size)out.push(`<div class="pxperm">${ic('padlock')}فقط حساب‌های مجاز شما نمایش داده می‌شوند</div>`);
  return out.join('')
 }

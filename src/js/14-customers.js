@@ -213,7 +213,7 @@ function cuFOk(k,b,c,PW){
 }
 /* v111.9 (صاحب اپ: «فیلترها همه حساب‌های مخصوص را درست انتخاب نمی‌کند» — بدهکار تومانی ۱۸ ولی فهرست ۳): حساب‌های نوع بانک از v84.3 در فهرست مشتری‌ها پنهان‌اند
    ولی شمارش‌های پنجره فیلتر، ستون گروه‌ها و کشو آن‌ها را هم می‌شمرد. حالا همین قاعده یک‌جا: بانک فقط وقتی گروه «بانک» انتخاب شده */
-// v133.3 خواسته صاحب اپ، فقط مشخصات قلک‌های پیدا شده به «همه» راه دارد. فیلترهای مالی مستقل می‌مانند.
+// v133.3 خواسته صاحب اپ، فقط قلک‌های پیدا شده به «همه» راه دارند. فیلترهای مالی مستقل می‌مانند.
 const cuGOk=(g,c,jars)=>cuSeen(c)&&(g?g===gacK(c):c.grp!=='بانک'&&(c.grp!=='قلک'||!cuF.b&&!!jars?.has(c.id)));
 /* v126.4 (صاحب اپ، عکس «نوع حساب تازه» و کشوی گروه‌ها: «دسترسی‌های این قسمت برای پرسنل خودم؛ خودم بدهم کی به کی دسترسی داشته باشد»):
    cfg.gac = {گروه: [شناسه کاربرهایی که این گروه را نمی‌بینند]}؛ «-» = بدون گروه. مدیر همه را می‌بیند. حساب گروه پنهان از فهرست‌ها، جستجوها،
@@ -340,8 +340,9 @@ function cuListHTML(data=cuFilterData()){
   const exact=manual||(!dq&&no&&B.find(([c])=>String(c.cno)===no));
   const list=exact?B.filter(row=>row!==exact):B;
   const SM=q&&!dq&&!exact&&B.length<6?cuSim(A.filter(c=>ids.has(c.id)),q0,8,new Set(B.map(([c])=>String(c.id)))):[];
-  // v133.3 خواسته صاحب اپ، اولویت کد دقیق و ردیف جمع‌وجور بدون نشان مانده یا تسویه
-  const identity=c=>!cuF.g&&data.jars.has(c.id);
+  // v137.6 خواسته صاحب اپ، ماندهٔ قلک فقط هنگام جستجو در فهرست مشتریان، حتی در گروه قلک
+  const hideJar=!bm&&(!q||!!dq);
+  const identity=c=>hideJar&&c.grp==='قلک';
   const rowH=(c,b,i)=>cuRowH(c,b,i,PW,{identity:identity(c)});
   const zOf=([c,b])=>!identity(c)&&cuFOk('z',b,c,PW)?1:0;
   list.sort((a,b)=>(cuJarExact(b[0],q)-cuJarExact(a[0],q))||(zOf(a)-zOf(b))||(q?(nzName(b[0].name).startsWith(q)-nzName(a[0].name).startsWith(q)):0)||String(b[0].lastAt||b[0].createdAt||'').localeCompare(String(a[0].lastAt||a[0].createdAt||'')));
@@ -361,10 +362,10 @@ function cuListHTML(data=cuFilterData()){
 
   if(!B.length)return dch+((dq?txh:smh+ivh+txh+mem+add)||`<div class="bempty">${ic(dq?'cal':'search')}<b>${dq?'در این روز سندی ثبت نشده':cuF.b||cuF.g?'حسابی با این فیلتر نیست':'حسابی پیدا نشد'}</b>${!dq&&(cuF.b||cuF.g)?'<button class="fchip on" data-act="cuFClr">برداشتن فیلتر</button>':''}</div>`);
   const G=q&&groupsList().find(g=>nzName(g)===q),an=cuAnim?' anim':'';cuAnim=0;const LIM=liteCap(list.length,cuLim,10);
-  return `${dch}${nhh}${ivh}${dq?txh:''}${cuSumHTML(B)}${dq?`<div class="c6gh">حساب‌های این روز · ${fmt(B.length)} حساب</div>`:''}${G?`<div class="c6gh">گروه «${esc(G)}» · ${fmt(B.length)} حساب</div>`:''}<div class="c6l c6lb cuL${an}">${list.slice(0,LIM).map(([c,,raw],ri)=>rowH(c,raw,ri)).join('')}</div>${list.length>LIM?`<button class="cumore" data-act="cuMore">${ic('chev')}<span>${fmt(list.length-LIM)} حساب دیگر</span></button>`:''}${smh}${dq?'':txh}${mem}${add}`}
+  return `${dch}${nhh}${ivh}${dq?txh:''}${hideJar&&cuF.g==='قلک'?'':cuSumHTML(B)}${dq?`<div class="c6gh">حساب‌های این روز · ${fmt(B.length)} حساب</div>`:''}${G?`<div class="c6gh">گروه «${esc(G)}» · ${fmt(B.length)} حساب</div>`:''}<div class="c6l c6lb cuL${an}">${list.slice(0,LIM).map(([c,,raw],ri)=>rowH(c,raw,ri)).join('')}</div>${list.length>LIM?`<button class="cumore" data-act="cuMore">${ic('chev')}<span>${fmt(list.length-LIM)} حساب دیگر</span></button>`:''}${smh}${dq?'':txh}${mem}${add}`}
 /* v69.8: ردیف یک حساب در فهرست حساب مشتریان — یک جا تعریف شده تا پنل «پرداخت از کجا؟» دقیقاً همین ردیف را نشان دهد.
    o.act/o.k = کار زدن ردیف (پیش‌فرض باز کردن حساب)، o.sw=false یعنی بدون کشیدن */
-// v133.3 خواسته صاحب اپ، در جستجوی همگانی هیچ مقدار مالی یا وضعیت حساب قلک به ردیف نده.
+// v137.6 خواسته صاحب اپ، ردیف بدون مانده فقط مشخصات را نشان می‌دهد.
 // v81.0 (خواسته صاحب اپ): حذف حساب فقط از داخل خود حساب (مشخصات مشتری)
 function cuRowH(c,b,ri,PW,o){o=o||{};const identity=!!o.identity,rawR=b.R;
   if(!identity){const w=cuWait(c).v;if(w)b={...b,R:Math.round((+b.R||0)-w)}}/* v104.1: حواله‌های در انتظار تأیید (زرد، pendMap) */const pw=PW&&PW.get(String(c.id)),wp=cuWP.get(String(c.id))||0,z=identity||cuZero(b)&&!pw&&!wp,nT=identity?0:(b.G?1:0)+(b.R||pw||wp?1:0)+Object.keys(b.X||{}).filter(k=>b.X[k]).length;cbLst=1;const mismatch=wp>0&&wp>Math.max(0,rawR);
@@ -493,7 +494,7 @@ function cuFormHTML(c){const isNew=!c.id;CUF={av:c.av||'',ids:Array.isArray(c.id
   <div class="c9hero">${cuPhHTML(c)}<div class="c9ht"><b id="cuHn">${esc(clean(c.name||'')||'مشتری تازه')}</b><span id="cuHm">${cuHmTxt(g,c.phone)}</span></div></div>
   ${sec('user','مشتری')}
   <div class="f6g">${fr('cuNo','شماره مشتری',c.cno?toFa(c.cno):'',{ltr:1,im:'numeric',ph:'خودکار',hint:1,cls:'cunof'})}
-  ${fr('cuQlk',ic('qlk')+' کد قلک',toFa(c.qlkCode||''),{ph:'دستی · اختیاری',cls:g==='قلک'?'':'hide'})}
+  ${/* v137.6 خواسته صاحب اپ، صفحه‌کلید عددی و حفظ صفر ابتدای کد قلک */fr('cuQlk',ic('qlk')+' کد قلک',toFa(c.qlkCode||''),{im:'numeric',ltr:1,ph:'دستی · اختیاری',cls:g==='قلک'?'':'hide'})}
   ${fr('cuN','نام',c.name,{ac:1,ph:'نام و نام خانوادگی'})}
   ${fr('cuP','تلفن',c.phone,{ac:1,ltr:1,im:'tel',ph:'09xxxxxxxxx',hint:1,call:!isNew})}
   ${fr('cuM','کد ملی',c.nid,{ac:1,ltr:1,im:'numeric',ph:'۱۰ رقم',hint:1})}

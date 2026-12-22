@@ -33,6 +33,35 @@ try {
   page.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|net::ERR/.test(m.text())) fail.push('console: ' + m.text()); });
   await page.addInitScript(([t, u]) => { if (!localStorage.getItem('m_token')) { localStorage.setItem('m_token', t); localStorage.setItem('m_me', JSON.stringify(u)); } }, [s.token, s.user]);
   await page.goto(BASE + '/index.html'); await page.waitForTimeout(1500);
+  // v137.6 خواسته صاحب اپ، سند ذخیره‌شدهٔ قدیمی با یک حواله و یک تسویه، بدون ویرایش یا ثبت دوباره
+  if (!STYLES) await page.evaluate(() => {
+    const saved={custs,entries,batches,drafts};
+    try {
+      const day='2025-03-22',paid=85900000,net=345330000;
+      const sale={id:202,type:'inv',no:4772,date:day,total:paid,pays:[{m:'dep',stlId:81,entId:920,amount:paid}]};
+      const buy={id:201,type:'inv',no:4750,date:day,total:-631230000,pays:[
+        {m:'nm',dir:'out',amount:-200000000},{m:'wd',dir:'out',wk:'wds920.81',entId:920,amount:-paid}
+      ]};
+      const e={id:920,name:'گیرندهٔ نمونه',entryDate:day,payDate:day,amount:631230000,wd:{cu:101,no:4750,amt:631230000},
+        settles:[{id:81,st:'ok',amount:paid,cuId:102,byInv:{cu:102,tx:202}}]};
+      const c={id:101,name:e.name,grp:'مشتری',txs:[buy]},buyer={id:102,name:'پرداخت‌کنندهٔ نمونه',grp:'مشتری',txs:[sale]};
+      entries=[e];custs=[c,buyer];batches=[];drafts={};
+      const verify=()=>{
+        memoClear();
+        if(validated()[0].amount!==net||wdState(e).pend!==net||depNet(e)!==net||wdReviewOf(e)||cuBal(c).R!==net||cuBal(buyer).R!==0)throw Error('مغایرت محاسبهٔ حوالهٔ قدیمی');
+      };
+      for(const meta of [undefined,{entry:920,left:431230000}]){
+        buy.wdMatch=meta;
+        const before=JSON.stringify([custs,entries]);
+        verify();verify();
+        if(JSON.stringify([custs,entries])!==before)throw Error('بازخوانی نباید سند را تغییر دهد')
+      }
+      sale.pays[0].stlId=82;memoClear();
+      if(!wdReviewOf(e))throw Error('حوالهٔ بدون پیوند باید متوقف شود');
+      sale.pays[0].stlId=81;
+      delete buy.wdMatch;e.amount=431230000;verify();
+    } finally {({custs,entries,batches,drafts}=saved);memoClear()}
+  });
   // داده ساختگی (بدون اطلاعات واقعی مشتری)
   await page.evaluate(() => {
     const t = new Date().toISOString();
@@ -323,7 +352,7 @@ try {
       entries[0].settles[0].st='ok';memoClear();check('rd','',expected.rd.slice(1));check('wp','',expected.wp);
       seller.txs[0].total-=5000000;memoClear();check('rc','',[1333,...expected.rc]);check('wp','',expected.wp);
       eq(cuBal(seller).R,5000000,'only unallocated remainder');
-      // v133.3 خواسته صاحب اپ، مشخصات قلک فقط هنگام جستجو می‌آید و روی مانده و سندهای عمومی اثر نمی‌گذارد.
+      // v137.6 خواسته صاحب اپ، نمایش ماندهٔ قلک فقط در جستجوی مشتریان، بدون اثر روی سندهای عمومی
       const jar=add(2020,'قلک آزمایشی',-15000000,2.4,[],'قلک');
       jar.qlkCode='001792';jar.phone='09000000175';memoClear();
       eq(groupsList().slice(0,3),['مشتری','همکار','قلک'],'group order');
@@ -333,7 +362,7 @@ try {
         const data=cuFilterData(false);box.innerHTML=cuListHTML(data);
         const item=box.querySelector('[data-act=cuOpen][data-id="2020"]');
         if(!item||!item.textContent.includes('۰۰۱۷۹۲')||!item.textContent.includes('۲۰۲۰')||
-            item.querySelector('.c6v,.c6z,.cbn')||box.querySelector('.cusum')||data.ids.has(2020))
+            !item.querySelector('.cbn[data-v="2.4"]')||!item.querySelector('.cbn[data-v="15000000"]')||box.querySelector('.cusum')||data.ids.has(2020))
           throw Error('jar identity or balance '+q)
       }
       box.innerHTML=svCuRows([jar],pendMap());
@@ -343,9 +372,17 @@ try {
       check('','',[],'۰۰۱۷۹۲');ME=saved.me;GACM=null;
       eq(cuJarCode({...jar,grp:'ذوب'}),'','no other group code');
       eq(cuLastDoc()[0].id,2006,'general last invoice');
-      const jars=check('rd','قلک',[2020]);
+      check('rd','قلک',[2020]);
       eq(cuLastDoc()[0].id,2020,'savings last invoice');
-      eq(cuSumHTML(jars).includes('data-v="15000000"'),true,'savings sum');
+      box.innerHTML=cuListHTML();
+      if(!box.querySelector('[data-act=cuOpen][data-id="2020"]')||box.querySelector('.c6v,.c6z,.cusum'))throw Error('jar balance without search');
+      check('','قلک',[2020],'۰۰۱۷۹۲');box.innerHTML=cuListHTML();
+      if(!box.querySelector('[data-id="2020"] .cbn[data-v="2.4"]')||!box.querySelector('.cusum [data-v="15000000"]'))throw Error('jar balance with search');
+      const prev={CUF,cuT,cuEd};
+      try{
+        box.innerHTML=cuFormHTML(jar);
+        if(box.querySelector('#cuQlk')?.inputMode!=='numeric'||toEn(box.querySelector('#cuQlk').value)!=='001792')throw Error('jar keyboard')
+      }finally{({CUF,cuT,cuEd}=prev)}
     }finally{
       custs.splice(0,custs.length,...accounts);entries.splice(0,entries.length,...payments);
       cuF=saved.F;cuQ=saved.q;cuDt=saved.dt;ME=saved.me;GACM=saved.g;memoClear();cuWPRe()
@@ -1901,6 +1938,37 @@ try {
       ACT.qaCancel()
     }
   });
+  // v137.6 خواسته صاحب اپ، شرح خرید متفرقه بدون پرش و بدون ثبت تکهٔ جستجو.
+  if (!STYLES) {
+    await page.evaluate(()=>{
+      SY.boot=false;closeSheet();GL=null;
+      const c={id:50118,name:'نمونهٔ متفرقه',grp:'مشتری',txs:[]};
+      custs.push(c);memoClear();go('custs');ACT.svNew({cu:c.id,fresh:1});
+      sv.live=0;sv.rate=24620000;sv.mz=mzOf(sv.rate);svKeep();render();
+      ACT.dkD({d:'buy'});ACT.dkF({id:'g:misc'});
+      sv.qa.x.w='1.32';sv.qa.st=stSteps().findIndex(s=>s.k==='ds');stRe()
+    });
+    const input=page.locator('#stI');
+    if(await page.locator('#qa .tkConfirm').count())throw Error('شرح خرید متفرقه · تیک جدا');
+    await input.fill('انگش');
+    const ring=page.locator('#stTk [data-v="انگشتر"]').first();
+    await ring.click({timeout:3500});
+    await page.evaluate(()=>{
+      if(tkCur()?.tko!==sv.qa.x||sv.qa.x.ds!=='انگشتر'||$('stI').value!==''||sv.qa.dq||document.activeElement!==$('stI'))
+        throw Error('شرح خرید متفرقه · انتخاب مستقیم و پاک‌سازی جستجو')
+    });
+    await input.fill('گوش');
+    await page.locator('#stTk [data-v="گوشواره"] i').first().click({timeout:3500});
+    await input.fill('پلاک');await input.press('Enter');
+    await page.evaluate(()=>{
+      const x=sv.qa.x;
+      if(tkCur()?.tko!==x||x.ds!=='انگشتر و گوشواره و پلاک'||+x.w!==1.32||+x.ay!==735)
+        throw Error('شرح خرید متفرقه · اشکال در تأیید چند نام');
+      ACT.stNext();
+      if(stSteps()[sv.qa.st]?.k!=='ay'||x.ds.includes('انگش و'))throw Error('شرح خرید متفرقه · بعدی');
+      ACT.qaCancel()
+    })
+  }
   // تسویهٔ باز هنگام همگام‌سازی، انتخاب محدود، حذف مقصد حین ورود مبلغ
   if(!STYLES)await page.evaluate(async()=>{
     SY.boot=false;while(SY.busy)await new Promise(r=>setTimeout(r,40));GL=null;

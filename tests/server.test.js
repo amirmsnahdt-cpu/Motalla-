@@ -1973,3 +1973,30 @@ test('خواندن فهرست آزمایشگاه یک بار متن را برم�
   assert.equal(rows[0].c,'یزد');
   assert.doesNotThrow(()=>labParse('<p>نمونه &#99999999; ۰۳۵-۰۰۰۰۰۰۰۱</p>'));
 });
+
+// v137.6 خواسته صاحب اپ، دو تسویه روی همان خرید به یک واریز خالص منتهی می‌شوند.
+test('تطبیق حوالهٔ قبلی و فروش سنددار در یک واریزی',async()=>{
+ const call=async changes=>{const r=await api('/api/sync',{method:'POST',token:admin,body:{since:0,changes}});assert.equal(r.status,200);return r.j};
+ const change=(coll,data,base=null)=>({coll,id:String(data.id),base,data});
+ const day='2026-12-22',id=9312313,buyer=9312314,amount=631230000,prior=200000000,paid=85900000,net=345330000;
+ const e={id:9312315,name:'نمونه',amount,wd:{cu:id,no:4750001,amt:amount},entryDate:day,payDate:day,
+   settles:[{id:241,st:'ok',amount:paid,cuId:buyer,byInv:{cu:buyer,tx:9312320}}]};
+ const c={id,name:e.name,grp:'مشتری',txs:[{id:9312319,type:'inv',no:e.wd.no,total:-amount,date:day,wdMatch:{entry:e.id,left:amount-prior},
+   pays:[{m:'nm',dir:'out',cuName:'طرف حواله',amount:-prior},{m:'wd',dir:'out',amount:-paid,entId:e.id,wk:'wds'+e.id+'.241'}]}]};
+ const b={id:buyer,name:'مشتری نمونه',grp:'مشتری',txs:[{id:9312320,type:'inv',no:4750002,total:paid,date:day,pays:[{m:'dep',amount:paid,entId:e.id,stlId:241}]}]};
+ const match=require('../server/wd-mixed');
+ const check=()=>match(e,c.txs[0],n=>n===buyer?b:null);
+ assert.deepEqual(check(),{left:431230000,net});
+ b.txs[0].pays[0].stlId=242;assert.equal(check(),null);b.txs[0].pays[0].stlId=241;
+ c.txs[0].pays.push({...c.txs[0].pays[1]});assert.equal(check(),null);c.txs[0].pays.pop();
+ const batch={id:9312321,date:day,items:[{id:e.id,st:'pending',amount:net,src:'بانک آزمایشی'}]};
+ const submit=v=>[change('entries',{...e,sentBid:batch.id},e),change('batches',{...batch,items:[{...batch.items[0],amount:v}]})];
+ const saved=(s,k,id)=>s.changes.find(r=>r.coll===k&&String(r.id)===String(id))?.data;
+ let s=await call([change('custs',b),change('custs',c),change('entries',e)]);
+ assert.deepEqual(s.rejected,[]);
+ for(const v of [545330000,431230000,net+1]){
+   s=await call(submit(v));assert.ok(s.rejected.length);assert.equal(saved(s,'batches',batch.id),undefined);assert.equal(saved(s,'entries',e.id).sentBid,undefined)
+ }
+ s=await call(submit(net));assert.deepEqual(s.rejected,[]);assert.equal(saved(s,'batches',batch.id).items[0].amount,net);
+ s=await call([change('batches',{...batch,id:9312322})]);assert.ok(s.rejected.length);assert.equal(saved(s,'batches',9312322),undefined)
+});

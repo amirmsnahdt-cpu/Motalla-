@@ -22,7 +22,20 @@ function cuListRestore(p){
 function cuTravel(n){
   if(n===cur)return null;
   const last=cuTop();
-  if(navBack&&last?.child===cur&&last.from===n&&last.user===ME?.id)return cuTrail.pop();
+  if(navBack&&last?.child===cur&&last.from===n&&last.user===ME?.id){
+    if(last.day){
+      ldKey=last.day.key;ldQ=last.day.q;
+      hubOpen.clear();for(const [k,v] of last.day.groups)hubOpen.set(k,v)
+    }
+    return cuTrail.pop()
+  }
+  // v137.6 خواسته صاحب اپ، جست‌وجو و گروه‌های روز فقط در حافظهٔ همان کاربر بمانند.
+  if(!navBack&&cur==='lday'&&['inv','cust','ent'].includes(n)){
+    const input=$('ldq');if(input)clearTimeout(input._t);
+    cuTrail.push({key:++cuSerial,user:ME?.id,from:cur,child:n,
+      day:{key:ldKey,q:input?.value??ldQ,groups:new Map(hubOpen)}});
+    return null
+  }
   if(!navBack&&(['custs','banks','cust'].includes(cur)&&['cust','inv','sell','ent'].includes(n)||
      cuTrail.length&&['inv','ent'].includes(cur)&&['inv','ent','sell'].includes(n))){
     cuTrail.push({key:++cuSerial,user:ME?.id,from:cur,child:n,

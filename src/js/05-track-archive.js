@@ -181,7 +181,11 @@ const fwd=()=>ic('back').replace('class="i"','class="i flip"');
 let spTab='split';
 let arcQ='',arcD='';
 /* داده و کارت فشرده هر لیست (بر اساس تاریخ واریز) — مشترک بین «لیست‌ها» و «تاریخچه» */
-function listsData(){const days={},CL=new Set();AM=AM||allocMap();batches.forEach(b=>{if(b.closed)b.items.forEach(i=>CL.add(i.id))});validated().forEach(r=>{const k=PD(r);(days[k]=days[k]||[]).push(r)});
+function listsData(showManual=false){const days={},CL=new Set();AM=AM||allocMap();batches.forEach(b=>{if(b.closed)b.items.forEach(i=>CL.add(i.id))});validated().forEach(r=>{const k=PD(r);(days[k]=days[k]||[]).push(r)});
+  // v137.6 خواسته صاحب اپ، روزی که فقط حوالهٔ دستی دارد هم از فهرست روزها باز شود.
+  if(showManual)for(const {e} of wdClosedList()){
+    const k=PD(e);(days[k]||(days[k]=[])).push({...e,total:+e.amount,amount:0,full:true,level:0})
+  }
   return Object.keys(days).sort().reverse().map(iso=>{const R=days[iso],ok=R.filter(r=>stOf(r.id)==='ok'||r.full),fl=R.filter(r=>stOf(r.id)==='fail'),closed=R.some(r=>CL.has(r.id)),eds=[...new Set(R.map(r=>r.entryDate))].sort(),una=R.filter(r=>!r.full&&r.level<2&&!AM.get(r.id)),sent=R.filter(r=>r.sentBid),bad=R.filter(r=>r.level===2);const done=R.length>0&&ok.length===R.length;return{iso,R,ok,fl,closed,done,eds,una,sent,bad}})}
 const listCard=d=>{const D=dates(d.iso),pc=d.R.length?d.ok.length/d.R.length*100:0,reg=d.eds.length===1&&d.eds[0]===d.iso?'':'ثبت '+d.eds.map(e=>relDay(e)).join('، ')+' · ';return `<button class="arcd${d.done?' ok':''}" data-act="arcDay" data-iso="${d.iso}"><span class="cal2"><b>${toFa(D.jd)}</b><small>${JM[D.jm-1]}</small></span><span class="tx"><b>${esc(pdHead(d.iso))}</b><small>${esc(reg)}${fmt(d.R.length)} واریزی · ${fmt(d.ok.length)} تسویه${d.fl.length?'، '+fmt(d.fl.length)+' ناموفق':''}${d.closed?' · بایگانی شده':''}${!d.done&&d.una.length?' · <em class="lcu">'+fmt(d.una.length)+' تخصیص نیافته</em>':''}${d.bad.length?' · <em class="lcb">'+fmt(d.bad.length)+' خطادار</em>':''}</small><span class="ptbar" style="width:100%;margin-top:6px"><i class="ok" style="width:${pc}%"></i><i class="no" style="width:${d.R.length?d.fl.length/d.R.length*100:0}%"></i></span></span><span class="v">${fmt(sum(d.R))}<small>${d.done?'تسویه کامل ✓':'در جریان'}</small></span></button>`};
 /* v62.6 (خواسته صاحب اپ): جستجوی «لیست‌های واریز» مثل جستجوی صفحه اول — تاریخ لیست‌ها را فیلتر می‌کند،
@@ -207,7 +211,7 @@ function arcMonthsHTML(LF){const cm=arcMK(todayISO()),G=[];LF.forEach(d=>{const 
     const jy=Math.floor(g.k/100),jm=g.k%100,R=g.L.flatMap(d=>d.R),dn=g.L.filter(d=>d.done).length,all=dn===g.L.length,op=arcMo.has(g.k),pc=R.length?R.filter(r=>stOf(r.id)==='ok'||r.full).length/R.length*100:0;
     return `<div class="armo${op?' open':''}${all?' ok':''}" data-mo="${g.k}"><button class="armh" data-act="arcMo" data-mo="${g.k}" aria-expanded="${op}"><span class="cal2"><b>${JM[jm-1]}</b><small>${toFa(jy)}</small></span><span class="tx"><b>واریزهای ${JM[jm-1]} ${toFa(jy)}</b><small>${fmt(g.L.length)} لیست · ${fmt(R.length)} واریزی</small><span class="ptbar" style="width:100%;margin-top:6px"><i class="ok" style="width:${pc}%"></i></span></span><span class="v">${fmt(sum(R))}<small>${all?'تسویه کامل ✓':fmt(g.L.length-dn)+' در جریان'}</small></span><i class="chev">${ic('back')}</i></button><div class="armb"><div class="armi">${op?g.L.map(listRowM).join(''):''}</div></div></div>`}).join('')}
 function arcBody(){const aq=arcD||qDate(arcQ),tq=!aq&&arcQ.trim()?arcQ:'';if(tq)return arcRowsHTML(arcRows(tq));/* v99.1: جستجوی متنی به فهرست لیست‌ها نیازی ندارد (قبلاً هر بار ساخته می‌شد) */
-  const L=listsData(),card=listCard,LF=aq?L.filter(d=>d.iso===aq||d.eds.includes(aq)):L,open=LF.filter(d=>!d.done),done=LF.filter(d=>d.done);
+  const L=listsData(true),card=listCard,LF=aq?L.filter(d=>d.iso===aq||d.eds.includes(aq)):L,open=LF.filter(d=>!d.done),done=LF.filter(d=>d.done);
   const top=`${tq?arcRowsHTML(arcRows(tq)):''}${tq?'':aq?`<div class="fdate">${ic('cal')} لیست‌های ${esc(relDay(aq))}، ${esc(dates(aq).fa)}<button data-act="arcClr" aria-label="حذف">×</button></div>`:''}${aq&&!LF.length?'<div class="spempty" style="padding:20px 8px"><b>برای این تاریخ لیستی نیست</b></div>':''}`;
   if(tq)return top;
   /* همه لیست‌ها به ترتیب تاریخ واریز، جدیدترین بالا؛ هر لیست همه واریزی‌های آن روز واریز است */

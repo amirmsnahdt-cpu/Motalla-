@@ -10144,3 +10144,44 @@ html[data-theme=dark] .ivKinds{--ivKindGold:#f6cb70}
   .ivRates .ivMath{padding:10px}
   .ivRates .ivMath b{font-size:18px}
 }
+
+/* v137.6 خواسته صاحب اپ، همان ردیف مشتری به مشتری و نشان ثبت دستی کنار سند. */
+.ldcul .ldManual{display:flex;align-items:center}
+.ldManual .ldAccount{display:grid;place-items:center;min-height:48px;width:48px;flex:none;border:0;background:transparent;color:var(--ok);cursor:pointer;border-radius:14px}
+.ldManual .ldAccount .i{width:34px;height:34px;padding:7px;background:var(--ok2);border-radius:50%}
+.ldcul .ldManual .ldcu{flex:1;min-width:0;padding-inline-start:4px}
+.ldcul .ldManual .tx small{display:flex;gap:6px;align-items:center;white-space:nowrap;overflow:hidden}
+.ldManual .tx em{display:inline-block;font:inherit;font-weight:800;font-size:11px;color:var(--ok);background:var(--ok2);border-radius:7px;padding:1px 5px}
+.ldManual .tx small .i{width:14px;height:14px;color:var(--mut);flex:none}
+.ldManual :is(.ldAccount,.ldcu):focus-visible{outline:2px solid var(--blu);outline-offset:-3px;border-radius:14px}
+
+.ldcul .ldManual .ldcu .tx b{display:flex;align-items:center;gap:4px;font-size:13px}
+.ldManual .tx b bdi{overflow:hidden;text-overflow:ellipsis;min-width:0}
+@media(max-width:370px){
+  .ldcul .ldManual .ldcu{gap:5px;padding-inline:0 8px}
+  .ldcul .ldManual .ldcu .tx b{gap:2px;font-size:12px}
+  .ldcul .ldManual .tx small{gap:3px;font-size:10px}
+  .ldManual .tx em{padding-inline:3px}
+  .ldManual .ldAccount{width:44px}
+}
+@media(max-width:342px){
+  .ldcul .ldManual .ldcu .tx b{display:block;white-space:normal;line-height:1.55}
+  .ldManual .tx b bdi{display:inline-block;vertical-align:middle;white-space:nowrap;max-width:100%}
+}
+
+/* v137.6 خواسته صاحب اپ، لمس نام یا مربع آن در شرح خرید متفرقه */
+#qa #stTk .tkStable .stlbc{font-weight:750;min-height:44px;animation:none;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#qa #stTk .tkStable .stlbc.on{box-shadow:0 2px 6px color-mix(in srgb,var(--blu) 15%,transparent)}
+
+/* v137.6 خواسته صاحب اپ، ردیف دریافت از کارتخوان در پنل پرداخت به مشتری */
+#sheet .ptm .ptm-rm.ckPosTotal{justify-content:center;gap:6px;padding:5px 8px;cursor:default;background:#165039;box-shadow:none;border-radius:8px;flex-wrap:wrap;row-gap:0}
+#sheet .ptm .ckPosTotal small{display:inline;color:white;font-size:11px}
+#sheet .ptm .ckPosTotal b{font-size:13px}
+#sheet .ptm .ckPosTotal span{white-space:nowrap;line-height:1.35}
+@media (max-width:350px){
+  #sheet .ckPosReceipt .ptm-sig{display:none}
+  #sheet .ckPosReceipt button.ptm-hd{gap:5px}
+  #sheet .ckPosReceipt .ptm-hd .tx b{font-size:12px}
+  #sheet .ckPosReceipt .ptm-rm.ckPosTotal{gap:0 4px;padding:4px}
+  #sheet .ckPosReceipt .ckPosTotal small{font-size:10px}
+}

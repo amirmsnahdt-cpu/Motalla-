@@ -145,7 +145,8 @@ function depRemAdd(e,d){const now=new Date().toISOString(),P=depFreeP(e);if(P.le
   const t=todayISO(),pd=e.payDate||e.entryDate||t,n={id:nid++,splitOf:e.id,name:e.name,title:e.title||'',code:e.code||'',iban:e.iban||'',card:e.card||'',bank:e.bank||'',holder:e.holder||'',phone:e.phone||'',nid:e.nid||'',entryDate:e.entryDate,payDate:pd>t?pd:t,amount:d,settles:[],note:'',rem:1,createdBy:who(),updatedBy:who(),updatedAt:now};entries.push(n);return n}
 function depRemTake(e,need){let got=0;const now=new Date().toISOString(),dead=new Set();for(const p of depFreeP(e).reverse()){if(need<=0)break;const k=Math.min(+p.amount||0,need);if(!(k>0))continue;p.amount=(+p.amount||0)-k;p.updatedAt=now;p.updatedBy=who();need-=k;got+=k;if(!(p.amount>0))dead.add(p.id)}
   if(dead.size)entries=entries.filter(z=>!dead.has(z.id));return got}
-function stlSync(e){const st=stlSum(e);let tot=+e.amount||0,raw=tot-st,rem=Math.max(0,raw),ch=0;const q=depBkFix(e);
+// v137.6 خواسته صاحب اپ، تجدید تسویهٔ سنددار مبلغ حوالهٔ قبلی را به صف برنگرداند.
+function stlSync(e){const st=stlSum(e),base=e.wd&&st>0?wdCoverageOf(e)?.left:null;let tot=base??(+e.amount||0),raw=tot-st,rem=Math.max(0,raw),ch=0;const q=depBkFix(e);
   if(q){const sent=+q.it.amount||0;
     if(raw>sent){const d=raw-sent;e.amount=tot=tot-d;depRemAdd(e,d);rem=sent;ch=d}
     else if(raw<sent){const k=depRemTake(e,sent-raw);if(k){e.amount=tot=tot+k;rem=Math.max(0,tot-st);ch=-k}}}

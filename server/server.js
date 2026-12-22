@@ -857,6 +857,18 @@ function keepServerInvoices(blocked,coll,id,base,mine,remote,merged) {
   }
   return true;
 }
+const wdMixed=require('./wd-mixed');
+// v137.6 خواسته صاحب اپ، فقط وقتی مبلغ ردیف هنوز شامل حوالهٔ قبلی است آن را کسر کن.
+// واریزی‌هایی که از ابتدا به مبلغ خالص ساخته شده‌اند و بخش‌های جداشده مسیر قبلی خود را دارند.
+function includesPriorTransfer(e,t){
+  if(e?.splitOf!=null||!e?.settles?.length||!Array.isArray(t?.pays))return false;
+  let pre=-Number(t.total),manual=false;
+  for(const p of t.pays){
+    if(p?.m==='nm'&&+p.amount<0)manual=true;
+    else if(p?.m!=='wd')pre+=Number(p?.amount)
+  }
+  return manual&&pre===+e.amount
+}
 const settlementBatch = require('./settlement');
 // v137.1 خواسته صاحب اپ، ثبت هم‌زمان دو گوشی. کنترل هنگام ایجاد ارسال جدید، بدون دستکاری پرداخت‌های قبلی.
 function pendingTransferCheck(changes){
@@ -911,7 +923,14 @@ function pendingTransferCheck(changes){
         const active=read('custs',wd.cu)?.txs?.find(t=>t&&!t.del&&t.type==='inv'&&String(t.no)===String(wd.no));
         const matched=active?.wdMatch;
         const carry=matched&&String(matched.entry)===String(docId)&&+matched.left>0&&+matched.left<net&&active.pays?.some(p=>p?.m==='nm'&&+p.amount<0);
-        if(review(wd,carry?+matched.left:net))return denied
+        // v137.6 خواسته صاحب اپ، تطبیق هر دو سند پیش از قبول ماندهٔ بانکی
+        let amount=carry?+matched.left:net;
+        if(includesPriorTransfer(data,active)){
+          const match=wdMixed(data,active,id=>read('custs',id));
+          if(!match||!match.net)return denied;
+          amount=match.net
+        }
+        if(review(wd,amount))return denied
       }
     }
     if(coll!=='batches'||!Array.isArray(data?.items))return null;
@@ -994,6 +1013,11 @@ function checkNewPayouts(changes, rejected) {
       const active=c?.txs?.filter(t=>t&&!t.del&&t.type==='inv'&&!t.draft&&String(t.no)===String(wd.no));
       if(!c||c.del||active?.length!==1)return false;
       const t=active[0];
+      // v137.6 خواسته صاحب اپ، کنترل دوباره پس از ادغام تمام تغییرات همین درخواست
+      if(changedBatches.has(row.id+'/'+id)&&includesPriorTransfer(e,t)){
+        const mixed=wdMixed(e,t,cu=>read('custs',cu),it);
+        if(!mixed||amount!==mixed.net)return false
+      }
       if(!sums.has(k))sums.set(k,{t,amount:0,ok:new Map()});
       const sum=sums.get(k);sum.amount+=amount;
       if(it.st==='ok')sum.ok.set('wd'+id,amount)
