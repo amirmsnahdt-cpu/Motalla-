@@ -64,6 +64,24 @@ try {
         xr:[{t:'buy',a:'gold',w:26.1,ay:750,cat:'متفرقه',amT:631230000,amount:631230000,n:26.1}]});
       cur='ent';entId=e.id;PX={step:1,q:'مشتری کد شماره',tab:'cu',more:{}};memoClear();
       if(pxManualDoc()?.amount!==net||!pxBalanceList().includes('data-act="pxManual"'))throw Error('جستجو باید حوالهٔ دستی را نشان دهد');
+      // v137.8 خواسته صاحب اپ، انتخاب دستی به فرم مبلغ همان واریزی می‌رود و حسابی نمی‌سازد.
+      const sheetBody=$('sheet'),before=JSON.stringify([custs,entries]),prev=PX;
+      try{
+        PX={...prev};
+        ACT.pxManual({id:String(e.id),tx:String(buy.id),amount:String(net)});
+        if(cur!=='ent'||sv!==saved.sv||PX.step!==2||PX.sel?.k!=='manual'||!pxManualMatch(PX.sel)||
+          $('pxA')?.value!=='345,330,000'||!sheetBody.querySelector('[data-act=pxSave]')||
+          !sheetBody.querySelector('[data-act=pxMore][data-f=img]'))throw Error('فرم مبلغ حوالهٔ دستی');
+        ACT.pxAmt({v:'300000000'});
+        if(!$('pxAv').innerText.includes(fmt(45330000)))throw Error('پیش‌نمایش ماندهٔ حوالهٔ دستی');
+        if(before!==JSON.stringify([custs,entries]))throw Error('پیش از ثبت نباید حساب تغییر کند');
+        buy.pays[0].cuName='تغییر هم‌زمان';
+        if(pxManualMatch(PX.sel))throw Error('تغییر سند در زمان ورود مبلغ');
+        delete buy.pays[0].cuName;
+        e.sentBid=5;memoClear();
+        if(pxManualMatch(PX.sel))throw Error('تخصیص هم‌زمان در فرم مبلغ');
+        delete e.sentBid;memoClear();
+      }finally{sheetBody.replaceChildren();PX=prev}
       sv=invSv(c,buy);
       sv.pays.push({m:'nm',dir:'out',cuName:'نمونه',amount:-300000000});
       for(const link of [undefined,{id:e.id,amount:net}]){
