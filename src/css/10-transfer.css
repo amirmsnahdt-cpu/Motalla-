@@ -1,0 +1,29 @@
+/* v137.9 خواسته صاحب اپ، تأیید و رسید حواله در فهرست و جزئیات همان پرداخت */
+.trBalance,.trOk,.trLive summary,.trLiveLine{display:flex;align-items:center;gap:6px;min-width:0}
+.trBalance,.trLiveLine{justify-content:space-between;font-size:13px;font-weight:650;padding:5px 0}
+.trProof{display:block;max-height:23dvh;max-width:100%;margin:8px auto;border-radius:12px}
+.trProof[hidden]{display:none}
+.trOk{min-height:44px;background:var(--blu2);color:var(--blu);border:0;border-radius:12px;font:inherit;font-weight:800;font-size:13px;justify-content:center;cursor:pointer}
+.trOk .i{width:18px;height:18px}
+.py7l>.trOk{width:100%;margin:-2px 0 10px}
+.ldcul .trRow{display:flex;flex-wrap:wrap;align-items:center;gap:0;min-width:0}
+.ldcul .trRow .ldcu{flex:1;min-width:0;padding-inline:5px}
+.ldcul .trRow .ldcu .tx{min-width:0}
+.ldcul .trRow .ldcu .tx b,.trLiveLine span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
+.ldcul .trRow .py7c{width:44px;height:46px;min-width:44px;min-height:44px;flex:none;margin-inline-end:5px;border-radius:12px;position:relative}
+.ldcul .trRow .trOk{flex-basis:100%;margin:0 6px 6px}
+.ldcul .trRow .ldAccount{width:40px}
+.trLive{color:var(--ink);border:1px solid var(--line);border-radius:14px;background:var(--card);padding:0 10px;margin:6px 0;width:100%;text-align:right;font-size:13px}
+.trLive summary{min-height:44px;color:var(--blu);cursor:pointer;list-style:none;font-weight:800}
+.trLive summary::-webkit-details-marker{display:none}
+.trLive summary b{margin-inline-start:auto;direction:ltr}
+.trLive summary .i{width:17px;height:17px;flex:none}
+.trLive[open] summary .i:last-child{transform:rotate(180deg)}
+.trLiveLine{border-top:1px solid var(--line);font-size:12px;min-height:36px}
+.trLiveLine b{white-space:nowrap;flex:none}
+.trLiveLine.wait{color:var(--warn)}
+.trLive .trOk{width:100%;margin:6px 0}
+.trLive .trMini{color:var(--mut);font-weight:650;font-size:11px}
+.trLive .trButtons{display:flex;gap:6px}
+.trLive .trCancel{background:var(--card);color:var(--red);max-width:30%}
+.trLiveBox:empty{display:none}

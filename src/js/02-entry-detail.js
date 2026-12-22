@@ -1,13 +1,14 @@
 /* ---------- صفحه جزئیات واریزی (مثل صفحه تراکنش بلو) ---------- */
 let entId=null,entEdit=false,eD=null;
-const entRow=()=>entId==null?null:validated().find(y=>String(y.id)===String(entId))||null;
+// v137.9 خواسته صاحب اپ، پشتیبانی از واریزی کاملاً دستی بدون افزودن آن به مبلغ بانک.
+const entRow=()=>entId==null?null:validated().find(y=>String(y.id)===String(entId))||trClosed(entId);
 function vEnt(){const x=entRow();if(!x){setTimeout(()=>{if(cur==='ent')go('home',true)},0);return ''}if(entEdit)return vEntEdit(x);
   /* v77.9 (باگ گزارش‌شده): واریزی چندبانکی — مانده و وضعیت از همه بخش‌ها (نه فقط بخش اصلی) */
   const FM=(()=>{const F=famRoot(x)===x.id?famOf(x):[];if(F.length<2)return null;const bank=F.reduce((a,z)=>a+(+z.amount||0),0),okB=F.filter(z=>{const q=entSt(z);return q&&q[1]==='ok'}).reduce((a,z)=>a+(+z.amount||0),0);/* v112.3 (صاحب اپ: «مبلغی که تخصیص داده شده باید از مانده‌ها کم شود»): بخش‌هایی که بانک گرفته‌اند یا ارسال شده‌اند و هنوز تأیید نشده‌اند «در راه بانک» (way) هستند؛ مانده = فقط بخش‌های بی‌بانک (free، ناموفق هم) */
     const A=allocMap(),free=F.filter(z=>{if(entSt(z)&&entSt(z)[1]==='ok')return false;const s=famSrc(z,A);return !s||s.st==='fail'}).reduce((a,z)=>a+(+z.amount||0),0);
     return {F,bank,okB,rem:bank-okB,free,way:Math.max(0,bank-okB-free),set:+x.settled||0,tot:bank+(+x.settled||0)}})();
   // v137.6 خواسته صاحب اپ، در تسویهٔ ترکیبی مبلغ اصلی خرید و سهم هر دو پرداخت دیده شود.
-  const review=wdReviewOf(x),manual=x.settled&&wdCoverageOf(x)?.covered||0,gross=x.total+manual;
+  const review=wdReviewOf(x),manual=wdCoverageOf(x)?.covered||0,gross=x.total+manual;
   const st=rowSt(FM?{...x,_fam:FM.F}:x),t=entSt(FM?{...x,_fam:FM.F}:x),si=x.sentBid?srcInfo(x.id):null,D=dates(x.entryDate),al0=allocMap().get(x.id);
   const kv=(l,shown,cp,act)=>`<div class="kv${cp?' kc':''}${act?' ka':''}${/ibv/.test(shown)?' col':''}"${cp?` data-cp="${esc(String(cp))}"`:''}${act?` data-act="${act}" data-id="${x.id}"`:''}><small>${l}</small><b>${shown}</b>${cp?`<span class="kcp">${ic('copy')}</span>`:act?ic('edit'):'<span class="kvx"></span>'}</div>`;
   const ibd=x.iban?x.iban.slice(2):'';
@@ -39,7 +40,8 @@ function vEnt(){const x=entRow();if(!x){setTimeout(()=>{if(cur==='ent')go('home'
       if(done)return `<div class="erem ok"><small>تسویه شد ✓</small><b><span class="ermv" data-k="h" data-v="${FM.tot}" data-to="0">${fmt(0)}</span><i>تومان</i></b><em class="erok"><s>${fmt(FM.tot)}</s> تومان تسویه شده${FM.set?'، '+fmt(FM.set)+' از مشتری':''} · ${toFa(FM.F.length)} بانک</em></div>`;
       const fr=FM.free>0,v=fr?FM.free:FM.way;
       const DP=depDocPay(x),dp=DP?DP.paid:0;return `<div class="eamw"><span>کل خرید</span><s>${fmt(DP?DP.G:FM.tot)}</s><small>تومان</small></div><div class="erem${fr?'':' wy'}"><small>${fr?'مانده بدون بانک (تخصیص نخورده)':'همه تخصیص خورده · منتظر تأیید بانک'}</small><b><span class="ermv" data-k="h" data-v="${FM.tot}" data-to="${v}">${fmt(v)}</span><i>تومان</i></b><em>${[dp?fmt(dp)+' تومان پرداخت در سند':'',FM.set?fmt(FM.set)+' تومان از مشتری'+(nw?' ('+toFa(nw)+' در انتظار)':''):'',fr&&FM.way?fmt(FM.way)+' تومان در راه بانک (تأیید نشده)':'',FM.okB?fmt(FM.okB)+' تومان واریز تأییدشده':''].filter(Boolean).join('، ')||toFa(FM.F.length)+' بخش بانکی'}</em></div>`}
-    const done=x.full||st==='ok',tot=x.settled?gross:x.amount,pd=x.payDate?'واریز '+esc(payLab(x.payDate))+(['امروز','دیروز','فردا','پس‌فردا'].includes(payLab(x.payDate))?'، '+esc(dates(x.payDate).fa):''):'تاریخ واریز تعیین نشده';
+    const done=x.full||st==='ok',tot=x.settled||manual?gross:x.amount,pd=x.payDate?'واریز '+esc(payLab(x.payDate))+(['امروز','دیروز','فردا','پس‌فردا'].includes(payLab(x.payDate))?'، '+esc(dates(x.payDate).fa):''):'تاریخ واریز تعیین نشده';
+    if(done&&trPending(x))return `<div class="erem wy"><small>در انتظار تأیید حواله</small><b>۰ <i>تومان</i></b><em>مانده برای واریز بانکی</em></div>`;
     if(done)return `<div class="erem ok"><small>${x.full?'تسویه کامل با مشتری ✓':'تسویه شد ✓'}</small><b><span class="ermv" data-k="h" data-v="${tot}" data-to="0">${fmt(0)}</span><i>تومان</i></b><em class="erok"><s>${fmt(tot)}</s> تومان تسویه شده${x.settled&&!x.full?'، '+fmt(x.settled)+' از مشتری':''}</em></div>`;
     const s1=famSrc(x,allocMap()),wy=s1&&s1.st!=='fail'?(s1.sent?'ارسال شده به «'+esc(s1.name)+'» · منتظر تأیید بانک':'تخصیص خورده به «'+esc(s1.name)+'» · منتظر واریز'):'';/* v112.3 */
     if(x.settled)return `<div class="eamw"><span>کل خرید</span><s>${fmt(gross)}</s><small>تومان</small></div><div class="erem${wy?' wy':''}"><small>${wy||'مانده برای واریز بانکی'}</small><b><span class="ermv" data-k="h" data-v="${x.total}" data-to="${x.amount}">${fmt(x.amount)}</span><i>تومان</i></b><em>${manual?'حوالهٔ دستی '+fmt(manual)+' تومان<br>':''}${fmt(x.settled)} تومان از مشتری${(e=>{const w=(e.settles||[]).filter(z=>z.st==='wait').length;return w?'، '+toFa(w)+' مورد در انتظار تأیید':''})(entries.find(z=>z.id===x.id)||x)}</em></div>`;

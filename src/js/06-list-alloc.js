@@ -6,8 +6,8 @@ function ldData(key){AM=AM||allocMap();const rv=wdReviewIndex(),rows=validated()
 const ldSt=x=>x.st==='ok'?['تسویه شده','g']:x.st==='fail'?['ناموفق','r']:x.st==='pending'?['در انتظار','w']:['ارسال نشده','n'];
 /* ---------- لیست واحد هر تاریخ واریز: تخصیص، ارسال، پیگیری و رسید در یک صفحه ---------- */
 /* واریزی‌های این لیست به گروه‌ها: خطادار، تخصیص‌نیافته، هر منبع (آماده ارسال یا ارسال‌شده با وضعیت)، تسویه با مشتری */
-function hubData(k){AM=allocMap();const M=vMap(),rv=wdReviewIndex(),day=validated().filter(r=>PD(r)===k);
-  const review=day.filter(r=>rv.has(String(r.id))&&!r.sentBid&&!r.full),rows=day.filter(r=>!review.includes(r)),P=parts(k),BI=new Map(),PID=new Map();
+function hubData(k,live){AM=allocMap();const M=vMap(),rv=wdReviewIndex(),day=validated().filter(r=>PD(r)===k);
+  const review=day.filter(r=>rv.has(String(r.id))&&!r.sentBid&&!r.full),rows=day.filter(r=>!review.includes(r)).map(r=>live?trProject(r,live):r),P=parts(k),BI=new Map(),PID=new Map();
   batches.forEach(b=>b.items.forEach((x,i)=>{if(!BI.has(x.id))BI.set(x.id,{b,i,x})}));
   P.forEach(p=>(p.ids||[]).forEach(id=>{if(!PID.has(id))PID.set(id,p)}));
   const G=new Map(),un=[],bad=[],FS=[],dr=new Set();
@@ -27,22 +27,28 @@ const hubIsOpen=g=>hubOpen.has(g.name)?hubOpen.get(g.name):false;
    «+ تخصیص» (قرص آبی)؛ هم‌قد و هم‌تراز. «ارسال» (hdGo) جدا کنارش می‌آید */
 function ldHdr(){const d=hubData(ldKey);if(!d.rows.length)return '';const al=d.un.length&&can('split');
   return `<span class="ldhb">${can('export')?`<button class="ldb0" data-act="ldExp" aria-label="خروجی" title="خروجی">${ic('open')}</button>`:''}${al?`<button class="ldb0 v" data-act="aaOpen" aria-label="تخصیص خودکار" title="تخصیص خودکار">${ic('split')}</button><button class="ldb1" data-act="allocNew" aria-label="تخصیص به منبع">${ic('plus')}<span>تخصیص</span></button>`:''}</span>`}
-function vLday(){let d=hubData(ldKey);ldX=null;
+function vLday(){const live=trDraftList();let d=hubData(ldKey,live);ldX=null;
   // v137.6 خواسته صاحب اپ، سند یک بار در خلاصهٔ نمایشی و هر حواله یک ردیف در مشتری به مشتری.
   const closedHere=wdClosedList(ldKey);
-  // v137.7 خواسته صاحب اپ، در تسویهٔ ترکیبی ردیف سیستمی در لیست هست. مبلغ دستی یک بار به جمع اضافه شود.
-  const mixedPaid=d.rows.filter(r=>r.full).map(r=>wdCoverageOf(r)).filter(x=>x?.net===0&&x.left>0&&cuSeen(x.c));
-  const manualHere=closedHere.concat(mixedPaid);
-  if(manualHere.length){
-    const paid=manualHere.reduce((n,x)=>n+x.covered,0);
-    d={...d,ok:d.ok+closedHere.length,tot:d.tot+paid,okS:d.okS+paid}
-  }
+  // v137.9 خواسته صاحب اپ، دستیِ جزئی و کامل کنار سیستمی، بدون دوباره‌شماری مبلغ رزروشده
+  const manualHere=closedHere.concat(d.rows.map(r=>trManualDoc(r)).filter(x=>x&&cuSeen(x.c)));
+  const partial=d.rows.filter(r=>!r.full).reduce((n,r)=>n+r.settled,0);
+  const added=partial+manualHere.reduce((n,x)=>n+x.covered,0);
+  const held=manualHere.reduce((n,x)=>n+x.t.pays.reduce((s,p)=>trManual(p)&&pAmt(p)<0&&!trApproved(p)?s-pAmt(p):s,0),0)+
+    d.rows.reduce((n,r)=>n+r.stlW.reduce((s,z)=>s+Number(z.amount),0),0);
+  const pending=closedHere.filter(o=>trPending(o.e)).length+d.rows.filter(r=>(r.full||stOf(r.id)==='ok')&&trPending(r)).length;
+  d={...d,ok:d.ok+closedHere.length-pending,pend:d.pend+pending,tot:d.tot+added,okS:d.okS+added-held};
   if(!d.rows.length&&!d.review.length&&!closedHere.length)return `<div class="spempty"><div class="spill">${ic('list')}</div><b>این لیست خالی است</b><span>برای ${esc(pdHead(ldKey))} واریزی‌ای ثبت نشده.</span></div>`;
+  // v137.9 خواسته صاحب اپ، پیش‌نویس‌های باز همین دستگاه با ماندهٔ جدید لیست
+  const local=validated().filter(r=>PD(r)===ldKey&&!d.rv.has(String(r.id))).map(r=>{
+    const p=live.get(r.id);
+    return p?trLiveHTML(r,p.amount,r.amount,p.name,p.manual):''
+  }).join('');
   const all=d.rows.length+closedHere.length,pc=d.tot?d.okS/d.tot*100:0,done=all>0&&!d.review.length&&d.ok===all;
   let h=`<div class="ldtop"><span class="ldic">${ic('cal')}</span><div><b>${esc(pdHead(ldKey))}</b><small>${d.eds.length&&!(d.eds.length===1&&d.eds[0]===ldKey)?'ثبت '+d.eds.map(e=>esc(relDay(e))).join('، ')+' · ':''}${fmt(all)} واریزی${d.closed?' · بایگانی شده':''}</small></div></div>
   <div class="ldhero${done?' ok':''}"><small>${done?'لیست کامل تسویه شد ✓':'تسویه شده تا الان'}</small><b>${fmt(d.okS)}<i>تومان</i></b><em>از کل ${fmt(d.tot)} تومان</em><span class="ldbar"><i style="width:${pc}%"></i></span>
   <div class="ldst">${[['hold','تخصیص‌نیافته',d.un.length+d.bad.length],['send','آماده ارسال',d.none],['clock','در انتظار',d.pend],['check','تسویه شده',d.ok]].map(([k,t,v])=>`<div><i class="ldsi">${ic(k)}</i><small>${t}</small><b>${fmt(v)}</b></div>`).join('')}</div></div>
-  <div class="fsearch ldq">${ic('search')}<input id="ldq" type="search" value="${esc(ldQ)}" placeholder="جستجو: نام، فاکتور، مبلغ، پیگیری" autocomplete="off" enterkeyhint="search">${ldQ?'<button class="x" data-act="ldQClr" aria-label="پاک کردن">×</button>':''}</div>`;
+  ${local}<div class="fsearch ldq">${ic('search')}<input id="ldq" type="search" value="${esc(ldQ)}" placeholder="جستجو: نام، فاکتور، مبلغ، پیگیری" autocomplete="off" enterkeyhint="search">${ldQ?'<button class="x" data-act="ldQClr" aria-label="پاک کردن">×</button>':''}</div>`;
   const lq=toEn(ldQ.trim()).toLowerCase(),lqd=lq.replace(/\D/g,''),hit=(r,z)=>!lq||[fullName(r),toEn(r.code||''),z&&z.bi?z.bi.x.src:''].join(' ').toLowerCase().includes(lq)||(lqd.length>=2&&/^[\d\s,.\-\/+]+$/.test(lq)&&[String(r.amount),z&&z.bi?z.bi.x.tn:'',r.iban].some(v=>v&&String(v).includes(lqd)));let hits=0;
   const rowsHTML=L=>{ROWDATE=false;ROWSRC=false;ROWTRK=true;ROWMOVE=can('split');try{return wdDisplayGroups(L).map(g=>wdGroupRow(g,homeRow)).join('')}finally{ROWSRC=true;ROWTRK=false;ROWMOVE=false}};
   const checking=d.review.filter(r=>hit(r));hits+=checking.length;
@@ -67,32 +73,32 @@ function vLday(){let d=hubData(ldKey);ldX=null;
   // ثبت دستی سند را باز می‌کند و رکورد تسویه یا پرداخت‌کنندهٔ جدید نمی‌سازد.
   for(const {e,c,t} of manualHere)for(const p of t.pays){
     if(p.m!=='nm'||p.del||pAmt(p)>=0||p.wt&&!p.okAt)continue;
-    CS.push({r:e,z:{name:p.cuName||'طرف حواله',amount:-pAmt(p),inv:t.no,tn:p.tn},manual:{c,t,p}})
+    CS.push({r:e,z:{name:p.cuName||'طرف حواله',amount:-pAmt(p),inv:t.no,tn:p.tn,st:trApproved(p)?'ok':'wait'},manual:{c,t,p}})
   }
   const CF=CS.filter(({r,z,manual})=>!lq||
     [z.name,fullName(r),r.code,z.inv,manual&&cuName(manual.c),manual&&'ثبت دستی حواله'].filter(Boolean).map(s=>toEn(String(s))).join(' ').toLowerCase().includes(lq)||
     lqd.length>=2&&[z.amount,z.tn].some(v=>v&&String(v).includes(lqd)));
   hits+=CF.length;
   const grpS=(CS,CF,K,T,bk)=>{if(!CF.length)return;const op=hubOpen.get(K)||!!lq,nW=CS.filter(o=>o.z.st==='wait').length,nO=CS.length-nW,sm=CS.reduce((a,o)=>a+(+o.z.amount||0),0),pcO=CS.length?nO/CS.length*100:0;
-    const nM=CS.filter(o=>o.manual).length;
-    const tag=nM?[
-      nO>nM?`<span class="k">${fmt(nO-nM)} تأیید</span>`:'',
-      `<span class="k">${fmt(nM)} دستی</span>`,
-      nW?`<span class="w">${fmt(nW)} در انتظار</span>`:''
-    ].filter(Boolean).join(' · '):nW?[nO?`<span class="k">${fmt(nO)} تأیید</span>`:'',`<span class="w">${fmt(nW)} در انتظار</span>`].filter(Boolean).join(' · '):'<span class="k">همه تأیید ✓</span>';
+    const nM=CS.filter(o=>o.manual||o.z.manual).length;
+    const tag=[nW?(nO?'<span class="k">'+fmt(nO)+' تأیید</span>':''):'<span class="k">همه تأیید ✓</span>',
+      nW?'<span class="w">'+fmt(nW)+' در انتظار</span>':'',nM?fmt(nM)+' دستی':''].filter(Boolean).join(' · ');
     const docOf=z=>{if(!z.byInv)return '';const c=custs.find(q=>String(q.id)===String(z.byInv.cu)),t=c&&(c.txs||[]).find(q=>String(q.id)===String(z.byInv.tx)&&!q.del);return t?invTitle(t):''};
     const row=({r,z,manual})=>{
       const w=z.st==='wait',from=z.name||'مشتری',to=manual?cuName(manual.c):fullName(r);
       const bank=stlBkC(z),avatar=bank&&bkAvH(bank)||esc(userInit(from));
       const title=manual?`<bdi>${esc(from)}</bdi> ← <bdi>${esc(to)}</bdi>`:`${esc(from)} ← ${esc(to)}`;
+      if(z.local)return `<div class="fcard trRow"><div class="txr bxtx ldcu way"><span class="tx"><b>${title}</b><small>پیش‌نویس · در انتظار ثبت سند</small></span><b class="w">${fmt(z.amount)} تومان</b></div></div>`;
       const sub=manual
         ?`<em>ثبت دستی</em> سند ${esc(toFa(manual.t.no))}${xrPh(manual.p).length?ic('gal'):''}`
-        :esc([docOf(z)||(z.cuId?'حساب مشتری':'بدون حساب'),r.full?'تسویه کامل واریزی':'بخشی از واریزی',z.tn?'پیگیری '+toFa(z.tn):''].filter(Boolean).join(' · '));
+        :esc([docOf(z)||(z.manual?'ثبت دستی':z.cuId?'حساب مشتری':'بدون حساب'),r.full?'تسویه کامل واریزی':'بخشی از واریزی',z.tn?'پیگیری '+toFa(z.tn):''].filter(Boolean).join(' · '));
       const account=manual?`<button type="button" class="ldAccount" data-act="cuOpen" data-id="${esc(manual.c.id)}" aria-label="حساب مشتری ${esc(to)}">${ic('user')}</button>`:'';
-      return `<div class="fcard${manual?' ldManual':''}">${account}<button type="button" class="txr bxtx ldcu${w?' way':''}" ${manual?`aria-label="سند و رسید ${esc(toFa(manual.t.no))} از ${esc(from)} به ${esc(to)}، ثبت دستی ${fmt(z.amount)} تومان" `:''}data-act="${manual?'depDocGo':'openEnt'}" data-id="${esc(r.id)}">
+      const attrs=manual?trAttr(manual.c,manual.t,manual.p):trLink(r,z);
+      const photo=!bank&&(manual?can('debt'):can('edit')&&z.id!=null)?trPhotoButton(attrs,manual?xrPh(manual.p):stImgs(z),from):'';
+      return `<div class="fcard trRow${manual?' ldManual':''}">${account}<button type="button" class="txr bxtx ldcu${w?' way':''}" ${manual?`aria-label="سند و رسید ${esc(toFa(manual.t.no))} از ${esc(from)} به ${esc(to)}، ثبت دستی ${fmt(z.amount)} تومان" `:''}data-act="${manual?'depDocGo':'openEnt'}" data-id="${esc(r.id)}">
         ${manual?'':`<span class="bri bxbi ${w?'t-pend':'t-pin'}">${avatar}</span>`}
         <span class="tx"><b>${title}</b><small>${sub}</small></span>
-        <span class="txv txv2"><b class="${w?'w':'b'}"><span><bdi dir="ltr">${fmt(+z.amount||0)}</bdi> <i>تومان</i></span><small>${w?'در انتظار تأیید':manual?'تسویه شد':'تأیید شد'}</small></b></span></button></div>`
+        <span class="txv txv2"><b class="${w?'w':'b'}"><span><bdi dir="ltr">${fmt(+z.amount||0)}</bdi> <i>تومان</i></span><small>${w?'در انتظار تأیید':'تأیید شد'}</small></b></span></button>${photo}${!bank&&(manual||z.id!=null)?trOkButton(attrs,w):''}</div>`
     };
     h+=`<div class="ldg hubg ${nW?'gpe':'gok'}${op?' open':''}" data-fk="g:${K}"><div class="ldh"><button class="ldm" data-act="hubTog" data-k="${K}" aria-expanded="${op}">${bk?(bkAvH(bk)||`<span class="bkb lg" style="--bc:#2563eb">${ic('bank')}</span>`):'<span class="bkb lg" style="--bc:#15803d">م</span>'}<span class="tx"><b>${T}</b><small>${fmt(CS.length)} پرداخت${bk?' با سند بانک':''} · ${tag}</small><span class="pb2"><i class="ok" style="width:${pcO}%"></i></span></span><span class="v"><b>${fmt(sm)}</b><small>تومان</small></span>${chevI()}</button></div><div class="ldb"><div class="ldbi"><div class="ldcul">${CF.slice().sort((a,b)=>(b.z.st==='wait')-(a.z.st==='wait')).map(row).join('')}</div></div></div></div>`};
   /* v93.3 (خواسته صاحب اپ: «واریز از بانک‌های دیگر مغازه منبع خودش باشد، نه اینکه همه در یک منبع لیست شود»): هر حساب بانکیِ پرداخت‌کننده گروه (منبع) خودش را دارد، با نام و لوگوی همان بانک */

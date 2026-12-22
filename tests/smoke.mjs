@@ -74,6 +74,9 @@ try {
           !sheetBody.querySelector('[data-act=pxMore][data-f=img]'))throw Error('فرم مبلغ حوالهٔ دستی');
         ACT.pxAmt({v:'300000000'});
         if(!$('pxAv').innerText.includes(fmt(45330000)))throw Error('پیش‌نمایش ماندهٔ حوالهٔ دستی');
+        // v137.9 خواسته صاحب اپ، نمایش لیست و مبلغ در فرم قبل از ثبت، بدون تأیید یا پرداخت واقعی.
+        if(!$('trForm')?.textContent.includes(fmt(45330000))||!$('trForm').querySelector('[data-act=trApproveForm]')||
+          !$('trForm').textContent.includes(fmt(paid)))throw Error('پیش‌نمایش پرداخت‌های واریزی');
         if(before!==JSON.stringify([custs,entries]))throw Error('پیش از ثبت نباید حساب تغییر کند');
         buy.pays[0].cuName='تغییر هم‌زمان';
         if(pxManualMatch(PX.sel))throw Error('تغییر سند در زمان ورود مبلغ');
@@ -84,6 +87,20 @@ try {
       }finally{sheetBody.replaceChildren();PX=prev}
       sv=invSv(c,buy);
       sv.pays.push({m:'nm',dir:'out',cuName:'نمونه',amount:-300000000});
+      // v137.9 خواسته صاحب اپ، پیش‌نویس از روی ماندهٔ آزاد کم شود، تغییر مبلغ تأیید پیشین را منتقل نکند.
+      const draft=sv.pays.at(-1),q=trDraftList(),row=hubData(PD(e),q).rows.find(r=>r.id===e.id);
+      if(q.get(e.id)?.amount!==300000000||row?.amount!==45330000||!row.stlW.at(-1)?.local||
+        depNet(e)!==net||trApproved(draft)||e.settles.length!==1)throw Error('ماندهٔ پیش‌نویس در لیست واریز');
+      trStamp(draft,ns(),who());
+      if(!trApproved(draft))throw Error('حواله پس از تأیید صریح');
+      draft.amount--;
+      if(trApproved(draft))throw Error('انتقال تأیید قبلی به مبلغ جدید');
+      draft.amount++;trStamp(draft,null);
+      const oldPay={m:'cust',cuId:buyer.id,amount:paid,pat:ns(),okAt:ns()},oldDoc={pays:[oldPay]};
+      for(const next of [{...oldPay,amount:paid+1},{...oldPay,pat:ns()+'x'}]){
+        delete next.okAt;cwMark(c,{pays:[next]},oldDoc);
+        if(next.okAt||!next.wt||rsSt(next,buyer)!=='wait')throw Error('تأیید خودکار یک حوالهٔ دیگر')
+      }
       for(const link of [undefined,{id:e.id,amount:net}]){
         sv.edit.manualEntry=link;
         const match=wdManualCandidate(c,buy);
@@ -104,6 +121,20 @@ try {
       if(wdCheckProject(local,changes))throw Error('پیوند نامعتبر در بازبینی');
       sale.pays[0].stlId=81;custs=[c,buyer];
       delete buy.wdMatch;e.amount=431230000;verify();
+      if(trManualDoc(e)?.covered!==200000000)throw Error('حوالهٔ سند قدیمی با ماندهٔ خالص');
+      // v137.9 خواسته صاحب اپ، گزینهٔ دستی برای سند خودکار و عادی، با جستجو و بدون جستجو.
+      cur='ent';sv=null;
+      for(const [a,auto] of [[24900000,'dep'],[100000000,'']]){
+        const t={...buy,pays:[],auto,total:-a,xr:[{...buy.xr[0],amount:a,amT:a}]};
+        const entry={...e,settles:[],amount:a,wd:{...e.wd,amt:a}};
+        entries=[entry];custs=[{...c,txs:[t]},buyer];memoClear();
+        for(const str of ['','مشتری']){
+          PX={step:1,q:str,tab:'cu',more:{}};
+          if(pxManualTarget()?.amount!==a||!pxBalanceList().includes('data-act="pxManual"'))throw Error('نبود حواله دستی '+a)
+        }
+        entry.sentBid=5;memoClear();
+        if(pxManualTarget())throw Error('حواله دستی برای مبلغ ارسال شده')
+      }
     } finally {({custs,entries,batches,drafts,cur,custId,entId,PX,sv}=saved);memoClear()}
   });
   // v137.7 خواسته صاحب اپ، بارگذاری اول، جابه‌جایی عکس و پاسخ دیرهنگام

@@ -13,6 +13,8 @@ const picMulti=()=>!/MotallaAndroid/.test(navigator.userAgent)||!!(window.Androi
 function galCtx(){if(!GAL)return null;/* v126.8 عکس‌های امانت نزد مغازه (15zz-zzzz-zsg) */if(GAL.k==='amn')return amnGalCtx();/* v127.0 عکس فاکتور طرف حساب (15zz-zzzz-zsh) */if(GAL.k==='fv')return fvGalCtx();/* v61.47: عکس ردیف کالای سند (در حال ویرایش) و دیدن عکس ردیف ثبت‌شده */
   // v132.8 خواسته صاحب اپ، رسید مستقل سند مقصد
   if(GAL.k==='dest')return pyDestGalCtx();
+  // v137.9 خواسته صاحب اپ، رسید مستقل حوالهٔ دستی روی همان ردیف خرید
+  if(GAL.k==='manual')return trGallery();
   if(GAL.k==='row'){const x=typeof phT==='function'&&phT();if(!x)return null;return{keys:xrPh(x),ed:true,pre:'xr',set:K=>{x.imgs=K;x.img=K[0]||'';if(!GAL.ck)svKeep()},meta:{name:phName(x),holder:phName(x),amount:phAmt(x),tn:x.tn||'',src:'',date:sv.date,kind:phRc(x)?'rc':'row'}}}
   if(GAL.k==='view')return{keys:(GAL.keys||[]).slice(),ed:false,pre:'xr',set:()=>{},meta:{name:GAL.name||'عکس کالا',holder:GAL.name||'',amount:0,tn:'',src:'',date:'',kind:'row'}};const e=entries.find(z=>String(z.id)===String(GAL.eid));if(!e)return null;const now=()=>new Date().toISOString();
   if(GAL.k==='it'){const q=entBI(e);if(!q)return null;/* رسید حتی بعد از تأیید و بایگانی لیست هم اضافه می‌شود؛ وضعیت واریز در لیست بسته تغییر نمی‌کند */
@@ -21,7 +23,9 @@ function galCtx(){if(!GAL)return null;/* v126.8 عکس‌های امانت نز�
     meta:{name:fullName(e),holder:e.holder||fullName(e),amount:q.it.amount,tn:q.it.tn||'',src:q.it.src||'',date:PD(e),kind:'bank'}}}
   const z=(e.settles||[]).find(s=>String(s.id)===String(GAL.sid));if(!z)return null;
   // v131.8 خواسته صاحب اپ، همان ماندهٔ ردیف تسویه هنگام افزودن رسید هم دیده شود.
-  return{keys:stImgs(z),rest:pyInvoiceRest(e,z),ed:can('edit'),pre:'stl:'+z.id,
+  // v137.9 خواسته صاحب اپ، عکس قبلی در سند فروش هم هنگام افزودن رسید حفظ شود.
+  const keys=[...new Set([...stImgs(z),...depInvoiceKeys(e,z,pyInvoice(z))])];
+  return{keys,rest:pyInvoiceRest(e,z),ed:can('edit'),pre:'stl:'+z.id,
     set:K=>{z.imgs=K;z.img=K[0]||'';e.updatedAt=now();e.updatedBy=who();saveE();stlSync(e);depImgSync(z,K)},
     meta:{name:fullName(e)+' (از '+z.name+')',holder:e.holder||fullName(e),payer:z.name,amount:z.amount,tn:z.tn||'',date:z.date,kind:'cust'}}}
 /* v63.6 (خواسته صاحب اپ): بخش عکس جمع‌وجور — فقط خود عکس‌ها (کاشی مربع کوچک) و یک «+» هم‌اندازه آن‌ها؛
@@ -48,7 +52,7 @@ function galHTML(){const c=galCtx();if(!c)return `<div class="sh-h"><b>رسید<
   ${!K.length?(c.ed?'':`<div class="galnote">برای این واریز عکسی ثبت نشده است.</div>`):''}`}
 function openGal(ref){GAL=ref;sheet(galHTML());galThumbs();/* v111.8: موتور خواندن رسید از همین حالا آماده شود تا بررسی عکس بعد از افزودن زودتر جواب بدهد */if(ref&&ref.k==='it'&&typeof ocrWorker==='function'&&typeof can==='function'&&can('track'))setTimeout(()=>{try{ocrWorker().catch(()=>0)}catch(e){}},700)}
 function galThumbs(){const c=galCtx();if(!c)return;c.keys.forEach(async(k,i)=>{const d=await imgThumb(k),el=$('gal'+i);if(el&&d)el.style.backgroundImage=`url(${d})`;else if(el)el.classList.add('miss')})}
-function galRefresh(){if(GAL&&GAL.ck){if($('sheet').querySelector('.ckw'))ckRe();else if($('sheet').querySelector('.galg'))$('sheet').innerHTML=galHTML(),galThumbs();return}if(GAL&&GAL.k==='row'&&cur==='sell'&&typeof qaRe==='function')qaRe();const ig=$('itgal');if(!$('ov').classList.contains('hide')&&GAL&&ig){ig.innerHTML=itGalHTML();galThumbs()}else if(!$('ov').classList.contains('hide')&&GAL&&$('sheet').querySelector('.galg'))$('sheet').innerHTML=galHTML(),galThumbs();if(['ent','lday','part','batch','day'].includes(cur)){const v=$('view'),y=v.scrollTop;render();v.scrollTop=y}}
+function galRefresh(){if(GAL&&GAL.ck){if($('sheet').querySelector('.ckw'))ckRe();else if($('sheet').querySelector('.galg'))$('sheet').innerHTML=galHTML(),galThumbs();return}if(GAL&&GAL.k==='row'&&cur==='sell'&&typeof qaRe==='function')qaRe();const ig=$('itgal');if(!$('ov').classList.contains('hide')&&GAL&&ig){ig.innerHTML=itGalHTML();galThumbs()}else if(!$('ov').classList.contains('hide')&&GAL&&$('sheet').querySelector('.galg'))$('sheet').innerHTML=galHTML(),galThumbs();if(['ent','lday','part','batch','day'].includes(cur)||['manual','st'].includes(GAL?.k)&&['inv','sell'].includes(cur)){const v=$('view'),y=v.scrollTop;render();v.scrollTop=y}}
 const galFiles=c=>c.keys.map(k=>({key:k,...c.meta}));
 // v134.8 خواسته صاحب اپ، درخواست عکس فقط با همان فرم و همان ردیف تمام می‌شود.
 let rowPhotoBusy=null;
@@ -65,7 +69,8 @@ document.addEventListener('change',async ev=>{const t=ev.target;if(!t||!t.datase
   const D=await picPrep(F,c.meta);if(!D)return;const c2=galCtx();if(!same()||!c2||!c2.ed){toast('ردیف این عکس دیگر باز نیست؛ ردیف را دوباره باز کنید و عکس را اضافه کنید',true);return}
   if(row)toast('در حال ذخیرهٔ عکس…');
   const K=c2.keys,NK=[];let n=0;for(const d of D){const k=newImgKey(c2.pre);if(await imgPut(k,d)){K.push(k);NK.push(k);n++}else{toast('حافظه پر است؛ عکس ذخیره نشد',true);break}}
-  if(!same()){toast('ردیف عوض شد. عکس به سند پیوست نشد',true);return}
+  // v137.9 خواسته صاحب اپ، پس از انتخاب عکس پیوند ردیف دوباره بررسی شود.
+  if(!same()||!galCtx()?.ed||JSON.stringify(galCtx().keys)!==JSON.stringify(K.slice(0,K.length-n))){toast('ردیف عوض شد. عکس به سند پیوست نشد',true);return}
   if(n&&n===D.length&&prvFor(row)){
     if(n===1)setTimeout(()=>prvRun(row,D[0],NK[0]),400);
     else toast('عکس‌ها پیوست شدند. جمع مبالغ چند عکس را با ردیف بررسی کنید')
@@ -94,7 +99,7 @@ document.addEventListener('change',async ev=>{const t=ev.target;if(!t||!t.datase
   const e=entries.find(q=>String(q.id)===String(e0.id)),z=e&&(e.settles||[]).find(q=>String(q.id)===String(sid));if(!z){toast('این تسویه دیگر پیدا نشد؛ عکس اضافه نشد',true);return}const K=stImgs(z);let n=0;
   for(const d of D){const k=newImgKey('stl:'+z.id);if(await imgPut(k,d)){K.push(k);n++}else{toast('حافظه پر است؛ عکس ذخیره نشد',true);break}}
   if(n){z.imgs=K;z.img=K[0]||'';e.updatedAt=new Date().toISOString();e.updatedBy=who();saveE();stlSync(e);logA('edit','افزودن رسید تسویه',fullName(e)+' ← '+z.name+' | '+fmt(n)+' عکس');if($('sheet').querySelector('.fss')){$('sheet').innerHTML=fsHTML();fsThumbs()}if(['lday','ent'].includes(cur)){const v=$('view'),y=v.scrollTop;render();v.scrollTop=y}toast(n>1?fmt(n)+' عکس اضافه شد':'عکس اضافه شد')}});
-ACT.galSt=d=>{const e=stlE(),z=e&&(e.settles||[])[+d.i];if(!z)return;openGal({k:'st',eid:e.id,sid:z.id})};
+ACT.galSt=d=>{if(d.sid!=null)return ACT.trPhoto(d);const e=stlE(),z=e&&(e.settles||[])[+d.i];if(!z)return;openGal({k:'st',eid:e.id,sid:z.id})};
 ACT.galView=d=>zvOpen(+d.i);ACT.rcOldSave=()=>{const f=RCOLD;RCOLD=null;closeSheet();if(f)rcDown(f)};ACT.rcOldApk=()=>{RCOLD=null;closeSheet();ACT.getApk()}; /* اپ اندروید قدیمی: پنجره «نسخه تازه لازم است» در rcShare */
 ACT.galShare=async()=>{const c=galCtx();if(c)rcShare(await rcFiles(galFiles(c)),'رسید '+c.meta.name)};
 ACT.galSave=async()=>{const c=galCtx();if(c)rcDown(await rcFiles(galFiles(c)))};

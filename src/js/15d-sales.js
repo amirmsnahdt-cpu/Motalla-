@@ -781,7 +781,14 @@ ACT.pySave=()=>{pyRead();const p=sv.qa.p;if(!p||!docRowOK('py',p))return;const a
   const pk=xrPh(p);if(pk.length&&!PHNO.includes(p.m)){o.imgs=pk;o.img=pk[0]}if(typeof prvKeep==='function')prvKeep(o,p);
   if(p.m==='cust')Object.assign(o,{cuId:p.cuId,cuName:p.cuName||''});if(p.m==='bkx'){o.k=p.k;if(clean(p.why||''))o.why=clean(p.why);if((BKX[p.k]||[])[2]&&!bdReasons().includes(o.why)){const c=cfgRec(1);c.adj=[...(c.adj||[]),o.why];saveCu()}}if(p.m==='adj'){o.why=clean(p.why);if(!bdReasons().includes(o.why)){const c=cfgRec(1);c.adj=[...(c.adj||[]),o.why];saveCu()}}if(p.m==='nm')o.cuName=clean(p.cuName||'');
   /* v61.75: ویرایش ردیف «حواله به فروشنده واریزی» پیوند واریزی را نگه می‌دارد (قبلاً entId پاک می‌شد → سند ثبت نمی‌شد و موقت می‌ماند) */if(p.m==='dep'){if(!p.entId){toast('واریزی این حواله پیدا نشد؛ ردیف را حذف و دوباره اضافه کنید',true);return}Object.assign(o,{entId:p.entId,entName:p.entName||depName(p),...(p.stlId?{stlId:p.stlId}:{})})}
-  if(p.i!=null){const q=sv.pays[p.i]||{};['pat','pby','_ld','allocBase','allocFrom'].forEach(k=>{if(q[k]!=null&&o[k]==null)o[k]=q[k]});sv.pays[p.i]=o}else sv.pays.push(pyStamp(o));qaDone()};
+  if(p.i!=null){const q=sv.pays[p.i]||{};
+    // v137.9 خواسته صاحب اپ، ویرایش فقط عکس، تأیید همان مبلغ و طرف را حفظ می‌کند.
+    if(q.m===o.m&&pAmt(q)===pAmt(o)&&q.cuName===o.cuName&&q.entId===o.entId&&['nm','dep'].includes(o.m)){
+      if(q.okAt)trStamp(o,q.okAt,q.okBy);
+      if(q.confirmDraft)o.confirmDraft=true
+    }
+    if(o.m==='nm'&&q.m==='nm'){o.tn=q.tn;o.note=q.note}
+    ['pat','pby','_ld','allocBase','allocFrom'].forEach(k=>{if(q[k]!=null&&o[k]==null)o[k]=q[k]});sv.pays[p.i]=o}else sv.pays.push(pyStamp(o));qaDone()};
 ACT.pyDel=()=>docRowRemove('py',sv.qa.p);
 ACT.svPayEdit=d=>{const o=sv.pays[+d.i];if(!o)return;qaRead();if(o.m==='adj')sv.qa.d=pAmt(o)<0?'out':'in';if(o.m==='bkx')sv.qa.d=(BKX[o.k]||[])[1]?o.k:pAmt(o)<0?'out':'in';const p={...o,i:+d.i,dir:o.m==='chk'?(chkOut(o)?'out':'in'):pAmt(o)<0?'out':'in',amount:o.m==='chk'?chkV(o):Math.abs(pAmt(o)),q:''};pyStart(p);const q=$('qa');if(q)q.scrollIntoView({behavior:'smooth',block:'center'})};
 ACT.svDisc=()=>{qaRead();pyStart(pyNew('disc'));const q=$('qa');if(q)q.scrollIntoView({behavior:'smooth',block:'center'})};

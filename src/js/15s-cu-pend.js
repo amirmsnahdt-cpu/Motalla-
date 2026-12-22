@@ -18,8 +18,15 @@ function cuWaitM(){if(window.__cwm)return window.__cwm;const W=new Set();for(con
   return window.__cwm=M}
 const cuWait=c=>c?(cuWaitM().get(String(c.id))||{v:0,L:[]}):{v:0,L:[]};
 /* علامت‌گذاری در svCommit: حواله مشتری به مشتری (نه حساب بانکی) تازه = در انتظار تأیید؛ ردیف همان شخص در نسخه قبلی سند وضعش را نگه می‌دارد */
+// v137.9 خواسته صاحب اپ، تأیید قبلی فقط برای همان ردیف با همان مبلغ است.
+function cwPrior(t,p){
+  if(!t||!p.pat&&!p._ld)return null;
+  const list=(t.pays||[]).filter(q=>!q.del&&q.m==='cust'&&String(q.cuId)===String(p.cuId)&&
+    pAmt(p)===pAmt(q)&&(p.pat?p.pat===q.pat:!q.pat));
+  return list.length===1?list[0]:null
+}
 function cwMark(c,t,OLD){for(const p of (t.pays||[])){if(p.m!=='cust'||p.bk||p.wt!=null||p.okAt)continue;const Y=custs.find(z=>String(z.id)===String(p.cuId));if(!Y||Y.grp==='بانک'||c.grp==='بانک')continue;
-    const o=OLD&&(OLD.pays||[]).find(q=>q.m==='cust'&&String(q.cuId)===String(p.cuId));if(o){if(o.wt)p.wt=1;if(o.okAt){p.okAt=o.okAt;p.okBy=o.okBy}continue}p.wt=1}}
+    const o=cwPrior(OLD,p);if(o){if(o.wt)p.wt=1;if(o.okAt){p.okAt=o.okAt;p.okBy=o.okBy}continue}p.wt=1}}
 function cwOriginal(src,mirror,id){
   const L=(src.pays||[]).filter(p=>p.m==='cust'&&p.wt&&String(p.cuId)===String(id));
   return L.find(p=>String(p.xfId)===String(mirror.id))||(L.length===1&&L[0].xfId==null?L[0]:null)

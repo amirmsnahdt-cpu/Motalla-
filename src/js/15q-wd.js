@@ -20,7 +20,8 @@ function wdSettleState(e,z,i){
   if(!z||!+z.amount)return null;
   const k='wds'+e.id+'.'+(z.id||i);
   if(z.st!=='wait')return {k,booked:true};
-  if(!z.byInv)return {k,booked:false};
+  // v137.9 خواسته صاحب اپ، رزرو دستی با برچسب انتظار روی همان سند مقصد نمایش داده می‌شود.
+  if(!z.byInv)return {k,booked:z.manual===true&&!z.cuId};
   const source=custs.find(c=>String(c.id)===String(z.byInv.cu));
   if(source&&source.sys!=='gacHidden'){
     const booked=(source.txs||[]).some(t=>String(t.id)===String(z.byInv.tx)&&!t.del);
@@ -150,7 +151,9 @@ function wdManualPreview(c){
   if(!sv?.edit||!c||svCu()!==c||!sv.pays?.some(p=>p.m==='nm'&&pAmt(p)<0))return '';
   const old=c.txs?.find(t=>!t.del&&t.id===sv.edit.tx),match=wdManualCandidate(c,old);
   if(!match||link&&match.entry!==link.id||wdManualNet(match)>=(link?.amount??wdPend(c,old.no))||wdSaveConflict(c))return '';
-  return `<span class="wdStatus">${ic('clock')} ماندهٔ بانکی پس از ثبت سند <b>${fmt(wdManualNet(match))} تومان</b></span>`
+  // v137.9 خواسته صاحب اپ، فهرست به جای مبلغ قبلی در سند در حال ویرایش
+  const e=entries.find(x=>x.id===match.entry),r=trDraftAmounts(sv).get(match.entry);
+  return r&&e?trLiveHTML(e,r.amount,wdManualNet(match)+r.amount,r.name,true):''
 }
 function wdRowsHTML(c,no,txId){if(no==null||!c)return [];const A=allocMap(),view=txId!=null,R=[];
   const preview=!view&&wdManualPreview(c);if(preview)return [preview];
@@ -489,6 +492,11 @@ function wdReviewIndex(){
 function wdReviewOf(x){return x&&wdReviewIndex().get(String(x.id))}
 function wdBlock(ids){
   if(!ids.length)return false;
+  // v137.9 خواسته صاحب اپ، رزرو پیش‌نویس به بانک ارسال نشود.
+  const reserved=trDraftList();
+  if(ids.some(id=>reserved.has(id)||reserved.has(+id))){
+    toast('برای این واریزی حوالهٔ باز دارید. ابتدا آن را ثبت یا لغو کنید',true);return true
+  }
   validated();
   if(ids.some(id=>_wdCovered.get(String(id))?.net===0)){
     toast('این واریزی قبلاً با حواله تسویه شده است',true);return true
@@ -583,6 +591,12 @@ function wdManualNet(match){
   const e=entries.find(x=>x.id===match.entry);
   return match.left-(e?.settles||[]).reduce((s,z)=>s+Number(z.amount),0)
 }
+// v137.9 خواسته صاحب اپ، حوالهٔ رزروشده فقط با تطابق دو سند و وضعیت انتظار در هر دو طرف پذیرفته شود.
+function wdLinkedMixed(e,t){
+  if(!e.settles.some(z=>z?.st==='wait'))return wdConfirmedMixed(e,t);
+  if(e.settles.some(z=>!z?.byInv||!t.pays.some(p=>p.m==='wd'&&p.wk==='wds'+e.id+'.'+z.id&&!!p.w===(z.st==='wait'))))return null;
+  return wdMixed(e,t,id=>custs.find(c=>String(c.id)===String(id)&&cuSeen(c)),null,true)
+}
 // v137.6 خواسته صاحب اپ، ورود دستی از واریزی و ثبت سند باید یک پیوند آزاد و یکتا را بررسی کنند.
 function wdManualRoot(c,old){
   if(!c||!old||old.auto==='dep'||old.gc||old.review||old.lk||old.bd||old.bl||old.pd)return null;
@@ -591,7 +605,7 @@ function wdManualRoot(c,old){
   const e=roots[0];
   if(e.closed||e.sentBid!=null||wdFam(e).length!==1||entBI(e)||allocMap().has(e.id))return null;
   if(e.settles?.length){
-    const checked=wdConfirmedMixed(e,old);
+    const checked=wdLinkedMixed(e,old);
     if(!checked||!checked.net||checked.net!==txD(old).r||wdReviewOf(e))return null
   }else if(old.pays?.some(p=>p?.m==='wd'))return null;
   return e
@@ -611,7 +625,7 @@ function wdManualCandidate(c,old){
   if(pre!==amount||covered<=0||left<0)return null;
   // v137.7 در سند، ماندهٔ قبل از تسویهٔ سیستمی نگهداری می‌شود و در فرم فقط ماندهٔ خالص می‌آید.
   const match={entry:e.id,left};
-  const net=e.settles?.length?wdConfirmedMixed(e,{...old,pays:sv.pays,wdMatch:match})?.net:left;
+  const net=e.settles?.length?wdLinkedMixed(e,{...old,pays:sv.pays,wdMatch:match})?.net:left;
   if(net==null||svRBal()<net+wdPend(c)-wdPend(c,old.no))return null;
   return match
 }

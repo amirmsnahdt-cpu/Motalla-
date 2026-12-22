@@ -5,10 +5,20 @@
    در سند بازِ ثبت‌نشده، حواله مشتری به مشتری همان‌جا okAt می‌گیرد و با ثبت سند تأییدشده می‌نشیند) یا سبز «تأیید شد». */
 /* حواله مشتری به مشتریِ سند باز: با ثبت سند «در انتظار تأیید» می‌شود؟ (همان شرط cwMark) */
 function cwWill(p,c){if(!c||p.m!=='cust'||p.bk||p.okAt)return false;const Y=custs.find(z=>String(z.id)===String(p.cuId));if(!Y||Y.grp==='بانک'||c.grp==='بانک')return false;
-  if(sv&&sv.edit){const O=(c.txs||[]).find(t=>String(t.id)===String(sv.edit.tx)),o=O&&(O.pays||[]).find(q=>q.m==='cust'&&String(q.cuId)===String(p.cuId));if(o)return !!o.wt}return true}
+  if(sv&&sv.edit){const O=(c.txs||[]).find(t=>String(t.id)===String(sv.edit.tx)),o=cwPrior(O,p);if(o)return !!o.wt}return true}
 /* k = 's'+i (سند باز) | 'v'+txId+'.'+pi (سند ثبت‌شده) */
 function pyOkP(p,k,c){if(!p)return '';const s=String(k||'')[0]==='s';let st='',by=p.okBy;
-  if(p.m==='dep'){const tx=s?(sv&&sv.edit&&sv.edit.tx):String(k).slice(1).split('.')[0],{e,z}=dpStl(p,tx);if(!e)return '';if(z)by=z.okAt&&(z.okBy||z.by);st=z?(z.st==='wait'?'w':'k'):(p.okAt?'k':'w')}
+  // v137.9 خواسته صاحب اپ، وضعیت مشترک در سند مبدأ، سند مقصد و فهرست
+  const pair=trSettlement(p);
+  if(pair||trManual(p)){
+    const {e,z}=pair||{},wait=z?z.st==='wait':!trApproved(p);
+    const attr=z?trLink(e,z):' data-k="'+esc(k)+'" data-cu="'+esc(c.id)+'" data-amount="'+pAmt(p)+'"';
+    const name=z?z.okBy:p.okBy;
+    return `<div class="drState ${wait?'wait':'done'}">${ic(wait?'clock':'check')}${wait?'در انتظار تأیید':'تأیید شد'+(name?' · '+esc(name):'')}
+      ${wait&&dpOkCan()?rowTool('trOk','check','تأیید رسیدن حواله',attr,'primary'):''}
+      ${!s&&can('debt')?rowTool('trPhoto','cam','رسید حواله',attr):''}</div>`
+  }
+  if(p.m==='dep'){const tx=s?(sv&&sv.edit&&sv.edit.tx):String(k).slice(1).split('.')[0],{e,z}=dpStl(p,tx);if(!e)return '';if(z)by=z.okAt&&(z.okBy||z.by);if(s&&p.confirmDraft)by=p.okBy;st=z&&s&&(p.confirmDraft||pAmt(p)!==+z.amount)?(p.okAt?'k':'w'):z?(z.st==='wait'?'w':'k'):(p.okAt?'k':'w')}
   else if(cwRole(p,c)){const Y=custs.find(z=>String(z.id)===String(p.cuId));if(!Y||Y.grp==='بانک'||c.grp==='بانک')return '';st=p.wt?'w':p.okAt?'k':s&&cwWill(p,c)?'w':''}
   // v133.8 خواسته صاحب اپ، یک وضعیت برای حالت باز و بسته، نام تأییدکننده جدا از ثبت‌کننده.
   if(!st)return '';

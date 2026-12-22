@@ -26,7 +26,9 @@ function ckTransferSize(){
     const v=A.value;A.style.setProperty('--ckUnits',Math.max(1,(v.replace(/,/g,'').length*.61+(v.match(/,/g)||[]).length*.31)).toFixed(2))
   }
 }
-function ckToneP(){ckTransferSize();
+function ckToneP(){ckTransferSize();trCheckoutLive();
+  // v137.9 خواسته صاحب اپ، تغییر مبلغ نباید تأیید قبلی را به حوالهٔ جدید منتقل کند.
+  if(CK?.okr&&CK.okrAmount!==CK.amount)ACT.ckOkr();
   const total=$('ckPosTotal');
   if(total&&CK?.m==='pos'){
     const {label,amount}=ckPosBalance();
@@ -121,7 +123,7 @@ function ckManual(name){
   if(!CK||CK.next||!['cust','dep'].includes(CK.m))return;
   const n=clean(name||'');
   if(!n){toast('نام طرف حواله را در جستجو بنویسید',true);$('ckQ')?.focus();return}
-  CK.q=n;CK.sel={k:'nm',n};ckRe('ckA')
+  CK.okr=false;CK.q=n;CK.sel={k:'nm',n};ckRe('ckA')
 }
 ACT.ckNm=()=>{ckRead();ckManual(CK.q)};
 /* v100.4 (خواسته صاحب اپ: «لیست مشتری‌ها و حواله به بانک مثل کارتخوان؛ اسم و مبلغ کامل دیده شود»): ردیف‌ها همان ردیف فهرست بانک‌های دستگاه کارتخوان (ptm-br):
@@ -317,7 +319,7 @@ function ckDev(lf){const m=CK.m,pos=m==='pos',bk=pos||m==='hav',pp=m==='dep'||m=
   <div class="ptm-top"><span class="ptm-slot"></span><span class="ptm-led"></span></div>
   <div class="ptm-body">${pp&&CK.sel?.k==='nm'?`<div class="nvcustomer">${ic('user')} <span>ثبت در حساب <b>${esc(cuName(svCu()))}</b></span><i>${K.length?fmt(K.length)+' عکس':'پیوست رسید'}</i></div>`:''}${bk&&z?shopBankLine(z,hd,true):hd}${pp&&CK.sel&&!ibf?ckSelIbH():''}
     ${ibf?ckIbFull():lst?list:`<div class="ptm-lcd" id="posS" data-act="ckAmF"><div class="ptm-st"><span>${st}</span><span class="dt">${esc(dates(sv.date||todayISO()).fa)}</span><span class="sz">${ic('check')}${xq?'مانده صفر می‌شود':'تسویه می‌شود'}</span></div><div class="ptm-v"><small>${xq?'تعداد · '+esc(XU):(pos?'مبلغ تراکنش':'مبلغ')+' · تومان'}</small>${ckAIn('posin')}</div>${pos&&out?ckPosSummary():''}${cap?`<button type="button" class="ptm-rm" data-act="ckAmt" data-v="${cap}"><small>${xq?'کل مانده':sc&&sc<lf?(s0k()==='dep'?'مانده واریزی':'بدهی ما به او'):'مانده سند'}</small><b>${fmt(cap)}</b><em>بزنید</em></button>`:''}<div class="ptm-msg" id="posM"></div></div>
-    ${ckKeys(pos?'':'lt')}`}
+    ${pp&&CK.sel?'<div class="trLiveBox" id="trCheckout"></div>':''}${ckKeys(pos?'':'lt')}`}
     ${pos?'<div class="ptm-bot"><span class="ptm-brand">MOTALLA<b>POS</b></span><span class="ptm-cs"></span></div>':''}
   </div>
   ${pos?`<div class="ptm-card" aria-hidden="true"><span>${z?(bkAvH(z)||''):''}</span><i></i></div>`:''}</div>`}
@@ -509,7 +511,7 @@ function ckRead(){const g=id=>{const e=$(id);return e?e.value:undefined};if($('c
 document.addEventListener('keydown',e=>{if(!CK||!CK.m)return;const A=$('ckA');if(!A||!A.readOnly||!A.isConnected||$('ov').classList.contains('hide'))return;const t=e.target;if(t&&t.tagName==='INPUT'&&t!==A)return;const d=toEn(e.key);
   if(/^\d$/.test(d)){e.preventDefault();ACT.ckK({k:d})}else if(e.key==='Backspace'){e.preventDefault();ACT.ckK({k:'bs'})}else if(e.key==='Enter'){e.preventDefault();ACT.ckK({k:'ok'})}});
 function ckLz(){const L=$('ckL');if(!L||!L.querySelector('.ptm-lz'))return;requestAnimationFrame(()=>setTimeout(()=>{const L2=$('ckL');if(!L2||!L2.querySelector('.ptm-lz')||!CK)return;CK.lzN=1;L2.innerHTML=ckList();CK.lzN=0},0))}
-function ckBind(f){ckTransferSize();phPaint($('sheet'));ckLz();{const BQ=$('ckBQ');if(BQ){BQ.oninput=()=>{CK.sq=BQ.value;const L=$('posLr');if(L){L.innerHTML=ckPosRows();L._bankHTML='';phPaint(L)}};BQ.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();const f=document.querySelector('#posLr .ptm-br');if(f)f.click()}}}}$('sheet').querySelectorAll('.ckphb').forEach(l=>{l.onclick=()=>{ckRead();GAL={k:'row',ck:1}}});const A0=$('ckA');if(A0&&A0.readOnly){A0.onfocus=()=>A0.blur()}const A=A0&&A0.readOnly?null:A0,Q=$('ckQ'),W=$('ckW'),Y=$('ckY');const PS=$('ckS');if(PS)PS.oninput=()=>{CK.sq=PS.value;const P=$('ckPl');if(P){P.innerHTML=ckPick();P._bankHTML=''}};
+function ckBind(f){ckTransferSize();trCheckoutLive();phPaint($('sheet'));ckLz();{const BQ=$('ckBQ');if(BQ){BQ.oninput=()=>{CK.sq=BQ.value;const L=$('posLr');if(L){L.innerHTML=ckPosRows();L._bankHTML='';phPaint(L)}};BQ.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();const f=document.querySelector('#posLr .ptm-br');if(f)f.click()}}}}$('sheet').querySelectorAll('.ckphb').forEach(l=>{l.onclick=()=>{ckRead();GAL={k:'row',ck:1}}});const A0=$('ckA');if(A0&&A0.readOnly){A0.onfocus=()=>A0.blur()}const A=A0&&A0.readOnly?null:A0,Q=$('ckQ'),W=$('ckW'),Y=$('ckY');const PS=$('ckS');if(PS)PS.oninput=()=>{CK.sq=PS.value;const P=$('ckPl');if(P){P.innerHTML=ckPick();P._bankHTML=''}};
   if(A){selOnFocus(A);A.oninput=()=>{const v=num(A.value);A.value=v?v.toLocaleString('en-US'):''};A.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();ACT.ckAdd()}}}
   // v137.7 خواسته صاحب اپ، لمس ثبت دستی در پنل سند هم مثل جزئیات واریزی عمل کند.
   if(Q&&$('ckL'))pxManualTouch($('ckL'));
@@ -551,7 +553,7 @@ ACT.ckCd=d=>{if(!CK||CK.m!=='cash')return;ckRead();const v=d.v==='o'?'o':'i';if(
   if(ckCashOut()!==ckOut()){if(CK.pre||+CK.amount===ckLeft())CK.amount=0}else if(CK.pre||!(+CK.amount>0))CK.amount=ckLeft();CK.pre=1;
   CK.noan=1;ckRe('ckA');CK.noan=0;try{navigator.vibrate&&navigator.vibrate(8)}catch(_){}
   const D=$('posD');if(D&&!RM()&&D.animate)D.animate([{transform:'translateY(3px)'},{transform:'none'}],{duration:240,easing:'cubic-bezier(.2,1.3,.4,1)'})};
-ACT.ckPick=d=>{ckRead();if(!d.k){CK.sel=null;ckRe('');return}CK.sel={k:d.k,id:d.id};CK.kbT=Date.now()+550;CK.pre=1;
+ACT.ckPick=d=>{ckRead();CK.okr=false;if(!d.k){CK.sel=null;ckRe('');return}CK.sel={k:d.k,id:d.id};CK.kbT=Date.now()+550;CK.pre=1;
   const av=ckSelCap();
   if(av<=0){CK.sel=null;ckRe('');return toast('مانده یا دسترسی حساب تغییر کرد. دوباره انتخاب کنید',true)}
   CK.amount=Math.min(ckLeft()||av,av);ckRe('ckA')};
@@ -663,7 +665,12 @@ function ckDepApply(c,t,now,old,also){let n=0;const T=new Set(also||[]);for(cons
   const o=idx<0?null:prior.splice(idx,1)[0];
   const K=[...new Set([...xrPh(p),...(o?stImgs(o):[])])];if(K.length){p.imgs=K;p.img=K[0]}
   /* v121.1: ردیفی که در سند تأیید شده (p.okAt) تسویه تازه‌اش «تأیید شده» است؛ تسویه موجود وضع خودش را نگه می‌دارد (لغو تأیید در صفحه واریزی برنمی‌گردد) */
-  const z={id:o?o.id:nid++,st:o?o.st:p.okAt?'ok':'wait',name:cuName(c),phone:c.phone||'',inv:String(t.no),amount:pAmt(p),tn:(o&&o.tn)||p.tn||'',note:'سند فروش '+toFa(t.no),cuId:c.id,byInv:{cu:c.id,tx:t.id},date:t.date,at:now,by:who(),...(K.length?{imgs:K,img:K[0]}:{}),...(o&&o.okAt?{okAt:o.okAt,okBy:o.okBy}:!o&&p.okAt?{okAt:p.okAt,okBy:p.okBy}:{})};
+  // v137.9 خواسته صاحب اپ، با تغییر مبلغ، تأیید قدیمی روی مبلغ تازه ننشیند.
+  const sameAmount=o&&+o.amount===pAmt(p),approved=p.confirmDraft&&p.okAt||!o&&p.okAt;
+  const status=approved?'ok':sameAmount?o.st:'wait';
+  const stamp=approved?p:sameAmount&&status!=='wait'?o:null;
+  delete p.confirmDraft;trStamp(p,stamp?.okAt,stamp?.okBy);
+  const z={id:o?o.id:nid++,st:status,name:cuName(c),phone:c.phone||'',inv:String(t.no),amount:pAmt(p),tn:(o&&o.tn)||p.tn||'',note:'سند فروش '+toFa(t.no),cuId:c.id,byInv:{cu:c.id,tx:t.id},date:t.date,at:now,by:who(),...(K.length?{imgs:K,img:K[0]}:{}),...(p.okAt?{okAt:p.okAt,okBy:p.okBy}:{})};
   // v132.7 مبلغ اولین تخصیص در ویرایش‌های بعدی و جابه‌جایی ردیف حفظ می‌شود.
   if(o&&!p.allocFrom&&(o.allocBase||+o.amount!==+z.amount))p.allocBase=z.allocBase=+(o.allocBase||o.amount);
   if(o&&+o.amount!==+z.amount){z.edAt=now;z.edBy=who()}

@@ -14,7 +14,8 @@
    تسویه هم در انتظار می‌ماند). wdFit در svCommit برای این سندها اجرا نمی‌شود (rsWill) تا واریزی پیش از تبدیل کوچک یا حذف نشود */
 function rsBk(p,c0){if(!p||!(pAmt(p)<0))return null;const c=p.cuId!=null&&custs.find(z=>!z.del&&!z.sys&&String(z.id)===String(p.cuId));if(!c||(c0&&String(c.id)===String(c0.id)))return null;
   if(p.m==='hav')return p.bk&&c.grp==='بانک'?c:null;if(p.m==='cust')return c;return null}
-const rsSt=(p,bk)=>bk.grp==='بانک'||p.m==='hav'||!p.wt||p.okAt?'ok':'';
+// v137.9 خواسته صاحب اپ، ساخت سند به تنهایی تأیید حواله نیست
+const rsSt=(p,bk)=>bk.grp==='بانک'||p.m==='hav'||p.okAt?'ok':'wait';
 function rsDep(c,t){return entries.filter(e=>!e.del&&e.splitOf==null&&e.wd&&String(e.wd.cu)===String(c.id)&&String(e.wd.no)===String(t.no)&&e.sentBid==null&&!e.closed)
   .sort((a,b)=>(+b.amount||0)-(+a.amount||0))[0]||null}
 function rsCands(c,t){if(!c||!t||t.del||c.grp==='بانک'||t.lk||t.bd||t.pd||t.bl)return [];return (t.pays||[]).map((p,i)=>({p,i,bk:rsBk(p,c)})).filter(o=>o.bk)}

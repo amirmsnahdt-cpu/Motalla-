@@ -98,7 +98,7 @@ function depDocHeal0(e){try{if(!e||!e.wd||e.splitOf!=null)return 0;const D=depDo
     const rm=entries.filter(z=>!z.del&&z.rem&&z.splitOf===e.id).reduce((a,z)=>a+(+z.amount||0),0);if(!(rm>0)||Math.round(+e.wd.amt||0)!==Math.round(+e.amount||0))return 0;
     depDocFix(e,rm);return rm}catch(_){return 0}}
 /* سند «دریافت» پرداخت‌کننده: ردیف حواله به فروشنده همین واریزی → تسویه byInv روی واریزی (ckDepApply در svCommit) */
-function payDocMake(e,c,a,o){o=o||{};const p={m:'dep',amount:Math.round(a),entId:e.id,entName:fullName(e)};if(o.tn)p.tn=o.tn;if(o.imgs&&o.imgs.length){p.imgs=o.imgs.slice();p.img=o.imgs[0]}
+function payDocMake(e,c,a,o){o=o||{};const p={m:'dep',amount:Math.round(a),entId:e.id,entName:fullName(e),...(o.st==='ok'?{okAt:ns(),okBy:who()}:{})};if(o.tn)p.tn=o.tn;if(o.imgs&&o.imgs.length){p.imgs=o.imgs.slice();p.img=o.imgs[0]}
   /* v106.2 (صاحب اپ: «سند تسویه در همان سند بخورد، نه یک سند دریافت جدا»): اگر پرداخت‌کننده فاکتور بازی دارد که هنوز به ما بدهکار است، این دریافت ردیف همان فاکتور می‌شود */
   const T=payDocTarget(c,a,e);if(T){try{const old=new Set((T.pays||[]).filter(q=>q.m==='dep').map(q=>String(q.stlId)));
       const R=docMake(c,s=>{Object.assign(s,invSv(c,T));s.edit={tx:T.id,no:T.no};s.pays=(s.pays||[]).concat([p])});const t=R.t,np=(t.pays||[]).find(q=>q.m==='dep'&&String(q.entId)===String(e.id)&&!old.has(String(q.stlId)));
@@ -113,7 +113,7 @@ function payDocTarget(c,a,e){try{if(!c||c.sys||c.grp==='بانک'||!(a>0))return
 /* واریزی تازه → حساب + سند؛ تسویه‌های همراهش → سند دریافت هر پرداخت‌کننده */
 function depLink(e,o){o=o||{};try{const S=(o.settles||[]).filter(s=>+s.amount>0);
     /* v98.6: «مشتری هم‌نام دیگر» در خرید دستی = حساب تازه، حتی اگر حسابی با همین نام هست */const c=(o.nwCu?null:cuFindBy({cuId:o.cuId,name:e.name,phone:e.phone,nid:e.nid}))||cuMakeBy({cuId:o.cuId,name:e.name,title:e.title,phone:e.phone,nid:e.nid,iban:e.iban,card:e.card,holder:e.holder},'از واریزی');depDocMake(e,c);
-    for(const s of S){const pc=pyOf({cuId:s.cuId,name:s.name,phone:s.phone});payDocMake(e,pc,+s.amount,{tn:s.tn||'',note:s.note||'',imgs:stImgs(s),st:s.st||'ok'})}
+    for(const s of S){const pc=pyOf({cuId:s.cuId,name:s.name,phone:s.phone});payDocMake(e,pc,+s.amount,{tn:s.tn||'',note:s.note||'',imgs:stImgs(s),st:s.st||'wait'})}
     return c}catch(err){toast('واریزی ثبت شد، اما سند حساب مشتری ساخته نشد',true);return null}}
 /* حذف تسویه از سمت واریزی: سند خودکارش حذف، در سند دستی فقط همان ردیف */
 function stlDocOff(z){if(!z||!z.byInv)return;const c=custs.find(q=>String(q.id)===String(z.byInv.cu)),t=c&&(c.txs||[]).find(q=>String(q.id)===String(z.byInv.tx)&&!q.del);if(!t)return;const now=ns();
@@ -340,14 +340,16 @@ function pyNextSave(){
   requestAnimationFrame(()=>{if(cur==='ent')$('py7')?.scrollIntoView({block:'center'})})
 }
 function entPay(x){const F=famOf(x),e=entries.find(z=>z.id===x.id)||x,S=e.settles||[],ed=can('edit'),A=allocMap(),sent=F.some(r=>r.sentBid),tot=(wdCoverageOf(e)?.left??(+e.amount||0))+(x.id===famRoot(x)?F.filter(r=>r.id!==e.id).reduce((a,r)=>a+(+r.amount||0),0):0);
-  const open=!x.full&&x.amount>0&&!(x.sentBid&&stOf(x.id)==='ok'),canAdd=ed&&open;if(!S.length&&!tot)return '';
+  const open=!x.full&&x.amount>0&&!(x.sentBid&&stOf(x.id)==='ok'),canAdd=ed&&open;if(!S.length&&!tot&&!x.manualOnly)return '';
   const SC=S.filter(z=>!stlBkC(z)),cOk=SC.filter(z=>z.st!=='wait').reduce((a,z)=>a+(+z.amount||0),0),cW=SC.filter(z=>z.st==='wait').reduce((a,z)=>a+(+z.amount||0),0);
   const bk=F.length>1?F.map(r=>({r,s:famSrc(r,A)})):[{r:x,s:famSrc(x,A)}],bOk=bk.filter(o=>o.s&&o.s.sent&&o.s.st==='ok').reduce((a,o)=>a+(+o.r.amount||0),0),bAll=Math.max(0,tot-cOk-cW);/* bAll شامل تسویه‌های بانکی هم هست (SC فقط مشتری) */
   const DP=depDocPay(x),T2=DP?DP.G:tot;
   // نمایش سهم پرداخت‌کنندهٔ قبلی بدون تغییر مبلغ واریزی یا افزودن پرداخت
   const prior=DP?DP.L.filter(({p,v})=>p.m==='wd'&&p.nm&&v<0):[];
   const posted=prior.reduce((a,{v})=>a-v,0),queued=prior.reduce((a,{v,p})=>p.w?a-v:a,0);
-  const dp=(DP?DP.paid:0)-posted,shownConfirmed=cOk+posted-queued,shownWait=cW+queued;
+  // v137.9 خواسته صاحب اپ، سهم منتظر تأیید در نمودار یک بار رزرو می‌شود.
+  const waiting=(DP?.L||[]).reduce((sum,{p,v})=>trManual(p)&&v<0&&!trApproved(p)?sum-v:sum,0);
+  const dp=(DP?DP.paid:0)-posted-waiting,shownConfirmed=cOk+posted-queued,shownWait=cW+queued+waiting;
   const rv=wdReviewOf(x);
   if(rv?.missing)return '<div class="esec py7" id="py7">'+wdReviewCard(rv)+'</div>';
   if(rv){
@@ -364,13 +366,15 @@ function entPay(x){const F=famOf(x),e=entries.find(z=>z.id===x.id)||x,S=e.settle
     const sub=[t?invTitle(t):z.cuId?'حساب مشتری':'بدون حساب',z.tn?'پیگیری '+esc(toFa(z.tn)):''].filter(Boolean).join(' · ');
     const receipt=n||can('track'),bc=stlBkC(z);
     const avatar=bc?`<span class="py7a bk">${bkAvH(bc)||ic('bank')}</span>`:`<span class="py7a">${esc(userInit(z.name||'؟'))}</span>`;
-    const tag=bc?'<em class="py9t b">بانک</em>':'<em class="py9t c">مشتری</em>';
+    const tag=z.manual?'<em class="py9t d">دستی</em>':bc?'<em class="py9t b">بانک</em>':'<em class="py9t c">مشتری</em>';
     const amount=`<b>${fmt(z.amount)}<i>تومان</i></b>`;
     const state=`<small>${w?'در انتظار تأیید':'تأیید شد'}</small>`;
     const customer=`${avatar}<span class="tx"><b>${esc(z.name||'—')}</b><small>${sub}</small></span><span class="py7v">${tag}${amount}${state}</span>`;
     // v137.2 خواسته صاحب اپ، اگر عکس فقط در سند پرداخت‌کننده مانده، همان رسید را به‌جای دکمه خالی نشان بده.
     const linked=!n?depInvoiceKeys(e,z,t):[];
-    const gallery=linked.length?`<button type="button" class="py7c on" data-act="rowPhS" data-ks="${esc(linked.join(','))}" data-n="${esc(z.name||'رسید')}" aria-label="دیدن رسید سند">${ic('cam')}${linked.length>1?`<em>${toFa(linked.length)}</em>`:''}</button>`:receipt?`<button class="py7c${n?' on':''}" data-act="galSt" data-i="${i}" aria-label="${n?fmt(n)+' رسید تسویه':'ثبت رسید تسویه'}">${ic(n?'cam':'plus')}${n>1?`<em>${toFa(n)}</em>`:''}</button>`:'';
+    const attr=trLink(e,z);
+    const count=n||linked.length;
+    const gallery=ed&&z.id!=null&&!bc?`<button type="button" class="py7c${count?' on':''}" data-act="galSt" data-i="${i}"${attr} aria-label="${count?fmt(count)+' رسید تسویه':'ثبت رسید تسویه'}">${ic(count?'cam':'plus')}${count>1?`<em>${toFa(count)}</em>`:''}</button>`:linked.length?`<button type="button" class="py7c on" data-act="rowPhS" data-ks="${esc(linked.join(','))}" data-n="${esc(z.name||'رسید')}" aria-label="دیدن رسید سند">${ic('cam')}${linked.length>1?`<em>${toFa(linked.length)}</em>`:''}</button>`:receipt?`<button class="py7c${n?' on':''}" data-act="galSt" data-i="${i}" aria-label="${n?fmt(n)+' رسید تسویه':'ثبت رسید تسویه'}">${ic(n?'cam':'plus')}${n>1?`<em>${toFa(n)}</em>`:''}</button>`:'';
     // «حساب دیگر» با کشیدن به چپ و فقط برای ماندهٔ واقعی همین تخصیص در دسترس است.
     const next=part?.amount>0&&pyCanNext(t),data={i,k:'c',e:x.id};
     const r=ed?[w?['stlOk','تأیید','check','#178049']:['stlUnok','لغو تأیید','undo','#6b7385']]:[];
@@ -381,7 +385,7 @@ function entPay(x){const F=famOf(x),e=entries.find(z=>z.id===x.id)||x,S=e.settle
     }
     const l=ed?[...(w?[['stlAmtEd','ویرایش مبلغ','edit','#3b6fd6']]:[]),['stlDelI',w?'رد':'حذف',w?'undo':'trash','#d23c48']]:[];
     return swW(`<div class="py7r${part?.list.length?' pyOrigin':''} ${w?'w':'k'}${pyFlash!=null&&String(pyFlash)===String(z.id)?' nw':''}"><button class="py7b" data-act="pyOpen" data-i="${i}" aria-label="${z.byInv?'دیدن سند ':''}${esc(z.name||'')}">${customer}</button>${gallery}</div>`,
-      {r,l,data})+(part?.list.length?pyDestRows(part):'')
+      {r,l,data})+(w&&z.id!=null&&!bc?trOkButton(attr,true):'')+(part?.list.length?pyDestRows(part):'')
   };
   /* v69.6 (خواسته صاحب اپ: «همه نحوه تسویه‌ها در یک لیست، ولی نوعشان جدا؛ واریزی دو بار نخورد»):
      یک فهرست برای همه: تسویه از مشتری، هر بخش واریز بانکی (ارسال‌شده یا نه) و مانده. کارت جدای «واریز بانکی» دیگر نیست.
@@ -417,17 +421,17 @@ function entPay(x){const F=famOf(x),e=entries.find(z=>z.id===x.id)||x,S=e.settle
     return swW(row,{r:R,l:L,data:{id:r.id,st:'ok',b:q?q.b.id:'',i:q?q.i:'',k:'b',e:x.id}})};
   const bkS=bk.filter(o=>bk.length<2||o.r.sentBid||o.s||(+o.r.amount||0)>0).sort((p,q)=>(p.r.id===rootId)-(q.r.id===rootId)||p.r.id-q.r.id);
   const bFree=bk.some(o=>o.r.sentBid||o.s)?bk.filter(o=>!o.r.sentBid&&!o.s).reduce((a,o)=>a+(+o.r.amount||0),0):0,bBank=Math.max(0,bAll-bFree);
-  const head=x.full?'<em class="py7st ok">تسویه کامل</em>':cW?`<em class="py7st w">${toFa(S.filter(z=>z.st==='wait').length)} در انتظار</em>`:'';
+  const head=shownWait?'<em class="py7st w">در انتظار تأیید</em>':x.full?'<em class="py7st ok">تسویه کامل</em>':'';
   const xr=validated().find(z=>z.id===rootId)||x,addOk=pyAddOk(x),rc=depReceipts(x,DP);
   return `<div class="esec py7" id="py7"><div class="py7h"><b class="py7t">پرداخت این واریزی</b>${head||rc.length?`<span class="py7hc">${head}${rc.length?`<button class="stladd sh" data-act="rcEntAll" data-pay="1" data-id="${x.id}">${ic('open')} رسیدها <i>${toFa(rc.length)}</i></button>`:''}</span>`:''}</div>
   <small class="py7sb">${DP?'خرید سند '+fmt(T2)+' تومان، '+toFa(DP.L.length)+' پرداخت در سند':'جمع '+fmt(tot)+' تومان'}${SC.length?'، '+toFa(SC.length)+' تسویه از مشتری':''}${S.length>SC.length?'، '+toFa(S.length-SC.length)+' تسویه از حساب بانکی':''}</small>
   <div class="py7bar" role="img" aria-label="${esc((dp?'در سند '+fmt(dp)+' تومان، ':'')+'از مشتری '+fmt(shownConfirmed+shownWait)+' تومان، '+(bOk===bBank?'از بانک ':'برای بانک ')+fmt(bBank)+' تومان'+(bFree?'، مانده '+fmt(bFree)+' تومان':''))}">${dp>0?`<i class="d" style="--w:${pc(dp)}"></i>`:''}<i class="k" style="--w:${pc(shownConfirmed)}"></i><i class="w" style="--w:${pc(shownWait)}"></i><i class="b${bOk>=bBank&&bBank?' ok':''}" style="--w:${pc(bBank)}"></i>${bFree?`<i class="r" style="--w:${pc(bFree)}"></i>`:''}</div>
-  ${prior.length&&dp>0&&bBank>0&&!bFree?`<div class="py7k priorBreakdown">
+  ${shownWait?`<div class="py7k">${dp?'<span class="d">در سند '+fmt(dp)+'</span>':''}${shownConfirmed?'<span class="k">از مشتری '+fmt(shownConfirmed)+'</span>':''}<span class="w">در انتظار ${fmt(shownWait)}</span><span class="b">برای بانک ${fmt(bBank)}</span>${bFree?'<span class="r">مانده '+fmt(bFree)+'</span>':''}</div>`:prior.length&&dp>0&&bBank>0&&!bFree?`<div class="py7k priorBreakdown">
    <span class="d">${DP.L.filter(o=>!prior.includes(o)).every(o=>o.p.m==='cash')?'نقدی':'در سند'}<b>${fmt(dp)}</b></span>
    <span class="k${shownWait&&!shownConfirmed?' w':''}">از مشتری<b>${fmt(shownConfirmed+shownWait)}</b></span>
    <span class="b">${bOk===bBank?'از بانک':'برای بانک'}<b>${fmt(bBank)}</b></span>
   </div>`:`<div class="py7k">${dp?`<span class="d">در سند ${fmt(dp)}</span>`:''}<span class="k${shownWait&&!shownConfirmed?' w':''}">از مشتری ${fmt(shownConfirmed+shownWait)}</span><span class="b">${bOk===bBank?'از بانک':'برای بانک'} ${fmt(bBank)}</span>${bFree?`<span class="r">مانده ${fmt(bFree)}</span>`:''}</div>`}
-  <div class="py7l">${DP?depDocPayRows(DP):''}${S.map(cuRow).join('')}${bAll||!S.length?bkS.map(bkRow).join(''):''}</div>
+  <div class="py7l">${DP?depDocPayRows(DP):''}${S.map(cuRow).join('')}${!x.manualOnly&&(bAll||!S.length)?bkS.map(bkRow).join(''):''}</div>
   ${(()=>{/* v127.4 قانون صاحب اپ: کارت بزرگ «افزودن پرداخت» → آیکون‌های کوچک (از حساب مشتری · از بانک مغازه · یکی کردن بخش‌ها) */
     const T=[addOk&&EQT('pyAdd','users','از حساب مشتری','b',' data-t="cu"'),addOk&&can('split')&&EQT('pyAdd','bank','از بانک مغازه','v',' data-t="bk"'),
       multi&&can('split')&&!F.some(r=>r.sentBid)&&!x.full&&EQT('paySplitUndo','split','یکی کردن بخش‌ها','a',` data-id="${x.id}"`)].filter(Boolean);
@@ -617,16 +621,35 @@ function pxManualDoc(step=1){
   if(wdManualRoot(c,t)?.id!==x.id)return null;
   return {c,t,amount,id:x.id}
 }
+// v137.9 خواسته صاحب اپ، سند خودکار، واریزی مستقل و بخش آزاد هم فرم دستی دارند.
+// برای این موارد نام و رسید روی خود واریزی می‌ماند. سند خرید خودکار و حساب طرف دستی ویرایش نمی‌شوند.
+function pxManualTarget(step=1){
+  const doc=pxManualDoc(step);
+  if(doc)return {...doc,source:svEditSource(doc.t)};
+  if(!PX||PX.step!==step||PX.bz||pxTab()!=='cu'||!can('edit'))return null;
+  const x=entRow(),e=x&&entries.find(y=>!y.del&&y.id===x.id);
+  if(!e||!pyAddOk(x)||e.closed||wdReviewOf(e)||wdCoverageOf(e))return null;
+  // v137.9 خواسته صاحب اپ، مبلغ رزروشدهٔ بانک با ثبت دستی تغییر نکند.
+  const part=pxCuPc(x)||e;
+  if(part.sentBid!=null||entBI(part)||allocMap().has(part.id))return null;
+  const D=depDoc(e),amount=pxCuCap(x);
+  if(!Number.isSafeInteger(amount)||amount<=0||PX.pc!=null&&!pxCuPc(x)||!pxCuPc(x)&&amount>+x.amount)return null;
+  if(e.wd&&(!D||!cuSeen(D.c)||D.t.draft||D.t.review||D.t.del||D.t.lk||D.t.bd||D.t.bl||D.t.pd))return null;
+  if(e.wd&&D.t.pays?.some(p=>p?.m==='nm'&&pAmt(p)<0)&&txD(D.t).r<amount)return null;
+  const source=JSON.stringify([e.wd,e.amount,e.updatedAt,e.settles,e.sentBid,pxCuPc(x)?.id,
+    famOf(x).map(r=>[r.id,r.amount,r.sentBid]),D&&svEditSource(D.t)]);
+  return {standalone:true,c:D?.c,t:D?.t,id:x.id,e,amount,source}
+}
 ACT.pxManual=d=>{
   if(!PX||cur!=='ent'||wdBlock([entId]))return;
   pxRead();
-  const n=clean(PX.q||''),D=pxManualDoc();
-  if(!D||String(D.id)!==d.id||String(D.t.id)!==d.tx||D.amount!==+d.amount)return toast('سند یا ماندهٔ واریزی تغییر کرده است. دوباره بررسی کنید',true);
+  const n=clean(PX.q||''),D=pxManualTarget();
+  if(!D||String(D.id)!==d.id||String(D.t?.id??'')!==d.tx||D.amount!==+d.amount)return toast('سند یا ماندهٔ واریزی تغییر کرده است. دوباره بررسی کنید',true);
   if(!n){$('pxQ')?.focus();return toast('نام یا کد طرف حواله را در جستجو بنویسید')}
   // v137.8 خواسته صاحب اپ، تسویه با فرم قبلی و بدون ساختن حساب برای نام دستی
   const {c,t,id,amount}=D;
-  if(pxManualDraft(t))return toast('ویرایش قبلی این سند را ابتدا تمام کنید',true);
-  PX.sel={k:'manual',name:n,cu:c.id,tx:t.id,source:svEditSource(t),id,amount};
+  if(t&&pxManualDraft(t))return toast('ویرایش قبلی این سند را ابتدا تمام کنید',true);
+  PX.sel={k:'manual',name:n,cu:c?.id,tx:t?.id,source:D.source,standalone:!!D.standalone,id,amount};
   Object.assign(PX,{step:2,amount,typed:0,tn:'',note:'',imgD:'',more:{}});
   pxRe(1)
 };
@@ -634,13 +657,13 @@ function pxManualDraft(t){
   return [sv,...svtL(),draftLS.get('m_svd',null)].some(o=>o?.edit&&String(o.edit.tx)===String(t.id))
 }
 function pxManualMatch(s){
-  const D=pxManualDoc(2);
-  if(!D||D.id!==s.id||D.c.id!==s.cu||D.t.id!==s.tx||D.amount!==s.amount||
-    svEditSource(D.t)!==s.source||pxManualDraft(D.t))return null;
+  const D=pxManualTarget(2);
+  if(!D||D.id!==s.id||D.c?.id!==s.cu||D.t?.id!==s.tx||D.amount!==s.amount||
+    !!D.standalone!==s.standalone||D.source!==s.source||D.t&&pxManualDraft(D.t))return null;
   return D
 }
 // v137.8 خواسته صاحب اپ، ثبت از همین فرم روی سند خرید با کنترل‌های حوالهٔ دستی و حفظ پیش‌نویس باز
-async function pxManualSave(panel,s,a){
+async function pxManualSave(panel,s,a,approved){
   if(panel.busy)return;
   if(panel.loading)return toast('تا آماده شدن رسید صبر کنید',true);
   const input=$('pxA'),{tn,note,imgD}=panel;
@@ -661,34 +684,46 @@ async function pxManualSave(panel,s,a){
     if(wdBlock([s.id]))return;
     const D=pxManualMatch(s);
     if(!D||!imgD&&bphOn('mU'))return toast(changed,true);
+    const ok=approved&&dpOkCan()?{okAt:ns(),okBy:who()}:{};
+    if(D.standalone){
+      // v137.9 خواسته صاحب اپ، بدون ساختن مشتری صوری و بدون دست زدن به مبلغ تخصیص قبلی.
+      const e=D.e,now=ns(),z={id:nid++,manual:true,name:s.name,st:ok.okAt?'ok':'wait',...ok,amount:a,tn,note,
+        by:who(),date:todayISO(),at:now,...(key?{img:key,imgs:[key]}:{})};
+      if(pxPcMove(entRow(),a))memoClear();
+      e.settles=[...(e.settles||[]),z];e.updatedAt=now;e.updatedBy=who();
+      R={z};memoClear();stlSync(e);saveE();wdSync();
+      logA('edit',ok.okAt?'تأیید حوالهٔ دستی':'حوالهٔ دستی در انتظار تأیید',fullName(e)+' · '+fmt(a),{ids:[e.id]})
+    }else{
     const keep=sv;
     try{
       sv=invSv(D.c,D.t);
       if(svTot().rest!==-D.amount)return toast(changed,true);
       sv.edit.manualEntry={id:D.id,amount:D.amount};
-      sv.pays.push({m:'nm',cuName:s.name,dir:'out',amount:-a,tn,note,...(key?{img:key,imgs:[key]}:{})});
+      sv.pays.push({m:'nm',cuName:s.name,dir:'out',amount:-a,tn,note,...ok,...(key?{img:key,imgs:[key]}:{})});
       const error=svErr();
       if(error)return toast(error,true);
       R=svCommit()
     }finally{sv=keep}
+    }
   }finally{
     panel.busy=0;
     if(key&&!R)imgDel(key)
   }
   PX=null;closeSheet();memoClear();cuWPRe();
-  if(!entRow())invOpen(R.c.id,R.t.id);
+  if(!entRow()&&R.t)invOpen(R.c.id,R.t.id);
   else{pyRe();$('py7')?.scrollIntoView({block:'nearest'})}
-  toast('حوالهٔ دستی در سند '+toFa(R.t.no)+' ثبت شد')
+  toast(approved?'حوالهٔ دستی تأیید شد':'حوالهٔ دستی ثبت شد · در انتظار تأیید')
 }
 function pxBalanceList(){
  const q=clean(PX.q||''),T=pxTok(q),dOk=pDig(q),me=pxMe(),filters=PX.dt||PX.fg||PX.fk;
  const num=toEn(q).replace(/[\s,،٬]/g,'').replace('٫','.'),value=/^\d+(\.\d+)?$/.test(num)&&+num>0?+num:0;
  const no=/^#?\d{1,7}$/.test(num)?String(+num.replace('#','')):'',groups={r:[]},out=[];
  // v137.6 خواسته صاحب اپ، گزینهٔ مستقل دستی در جستجوی پرداخت، بدون تغییر فهرست طلب‌های پولی
- const doc=pxManualDoc();
- if(doc)out.push(pxRow({cls:'nw',at:` data-act="pxManual" data-id="${esc(String(doc.id))}" data-tx="${esc(String(doc.t.id))}" data-amount="${doc.amount}"`,
+ const doc=pxManualTarget();
+ if(doc)out.push(pxRow({cls:'nw',at:` data-act="pxManual" data-id="${esc(String(doc.id))}" data-tx="${esc(String(doc.t?.id??''))}" data-amount="${doc.amount}"`,
    av:`<span class="pxua">${ic('edit')}</span>`,nm:'حوالهٔ دستی'+(q?' از «'+q+'»':''),
-   sub:'سند '+esc(toFa(doc.t.no))+' · '+(q?'بدون تغییر حساب دیگر':'نام یا کد را در جستجو بنویسید'),v:`<span class="pxuk">${ic('chev')}</span>`}));
+   sub:(doc.t?'سند '+esc(toFa(doc.t.no)):'همین واریزی')+' · '+(q?'بدون تغییر حساب دیگر':'نام یا کد را در جستجو بنویسید'),v:`<span class="pxuk">${ic('chev')}</span>`}));
+ if(!doc&&can('edit'))out.push('<div class="pxperm">'+ic('padlock')+'حوالهٔ دستی · ماندهٔ آزاد، پیوند سند یا دسترسی حساب را بررسی کنید</div>');
  const permits=pxCuAll(),pending=pxPendingAmounts();cuWPRe();
  for(const c of permits){
   if(String(c.id)===me||PX.fg&&gacK(c)!==PX.fg||!pxCuDay(c))continue;
@@ -804,7 +839,7 @@ function pxHTML(){const rest=pxRest(),who0=pxWho();
     <div class="px8l" id="pxAv"></div>
     <div class="px7qa px8q pxch">${kp?'':chip(limit,limit<rest?'طلب آزاد':'همه')}${half&&half!==rest?chip(half,'نصف'):''}${owe&&owe!==limit&&owe!==half?chip(owe,'به اندازه طلب ما'):''}</div></div>
   ${opt.length?`<div class="px8m pxop">${opt.map(([k,t,i])=>M[k]?'':`<button type="button" data-act="pxMore" data-f="${k}">${ic(i)}<span>${t}</span></button>`).join('')}</div><div class="px8fs">${opt.filter(([k])=>M[k]).map(([k])=>fld[k]).join('')}</div>`:''}
-  <div class="pxgo"><button class="xgo" data-act="pxSave">${ic('check')} ${kp?'ثبت مبلغ':bkm?(PX.edit!=null?'ذخیره':'ثبت تخصیص'):PX.bz?'افزودن تسویه':'ثبت تسویه'}</button></div></div>`}
+  <div id="trForm" class="trLiveBox"></div><div class="pxgo"><button class="xgo" data-act="pxSave">${ic('check')} ${kp?'ثبت مبلغ':bkm?(PX.edit!=null?'ذخیره':'ثبت تخصیص'):PX.bz?'افزودن تسویه':'ثبت تسویه'}</button></div></div>`}
 function pxRead(){const g=id=>{const el=$(id);return el?el.value:undefined};if(g('pxQ')!==undefined)PX.q=g('pxQ');if(g('pxA')!==undefined)PX.amount=num(g('pxA'));if(g('pxT')!==undefined)PX.tn=toEn(g('pxT')).trim();if(g('pxN')!==undefined)PX.note=clean(g('pxN'))}
 function pxAv(){const A=$('pxA'),h=$('pxAv');if(!A||!h)return;const a=num(A.value),r=pxRest(),bk=PX.sel&&PX.sel.k==='bk'&&sources.find(z=>String(z.id)===String(PX.sel.id)),f=bk?srcBal(bk):null;
   const pgm=PX.pg!=null,kp=PX.keep!=null,ed=PX.edit!=null,x0=bk&&!pgm?entRow():null,m0=x0?pkL(x0)[0]:null,ms=m0?m0.src:'',cu=ed?pkCur():0;
@@ -818,6 +853,11 @@ function pxAv(){const A=$('pxA'),h=$('pxAv');if(!A||!h)return;const a=num(A.valu
   /* v118.2: زیر مبلغ، حساب بانک هم روشن است: موجودی کارت بانک − واریزی‌های در صف ارسال همین بانک (بدون بخشی که همین کار عوضش می‌کند) = قابل تخصیص، و بعد از این واریزی */
   const sg=v=>(v<0?'−':'')+fmt(Math.abs(v)),Q=bk&&f!=null?acQue(bk,new Set([PX.keep,PX.pg,PX.edit].filter(z=>z!=null).map(String))):null,F=Q?f-Q.t:0;
   const bq=Q?`<div class="pxbq"><small>موجودی «${esc(bk.name)}» <b>${sg(f)}</b>${Q.t?`، در صف ارسال همین بانک ${toFa(Q.n)} واریزی <b class="q">−${fmt(Q.t)}</b>`:'، واریزی دیگری در صف این بانک نیست'}</small><div class="pxbq3"><span><small>قابل تخصیص الان</small><b class="${F<0?'n':''}">${sg(F)}</b></span><span class="af${F-a<0?' ng':''}"><small>${kp||pgm?'بعد از این بخش':'بعد از این واریزی'}</small><b>${sg(F-a)}</b></span></div></div>`:'';
+  // v137.9 خواسته صاحب اپ، فهرست و مانده روی هر تغییر مبلغ قبل از ثبت به روز می‌شوند.
+  if(!PX.bz&&['manual','cu'].includes(PX.sel?.k)){
+    const payer=pxSel(),manual=PX.sel.k==='manual';
+    trLiveUpdate($('trForm'),payer&&(manual||a<=-payer.R)?trLiveHTML(entRow(),a,r,payer.name,manual,true):'')
+  }
   if(!PX.bz&&PX.sel?.k==='cu'){
     const free=-(pxSel()?.R||0);
     if(a>free){h.textContent='بیشتر از طلب آزاد مشتری ('+fmt(free)+' تومان)';h.className='px8l bad';return}
@@ -833,7 +873,8 @@ function pxManualTouch(list){
   list._manualTouch=true;
   let press;
   list.addEventListener('touchstart',ev=>{
-    const row=ev.target.closest('[data-act="pxManual"],[data-act="ckNm"]'),t=ev.touches[0];
+    // v137.9 خواسته صاحب اپ، لمس مشتری در جستجو هم مثل انتخاب دستی بدون جا افتادن کلیک
+    const row=ev.target.closest('[data-act="pxManual"],[data-act="ckNm"],[data-act="pxPick"][data-k="cu"]'),t=ev.touches[0];
     press=row&&ev.touches.length===1?{row,id:t.identifier,x:t.clientX,y:t.clientY,top:list.scrollTop}:null
   },{passive:true});
   list.addEventListener('touchmove',ev=>{
@@ -884,22 +925,26 @@ ACT.pxBack=()=>{pxRead();PX.step=1;
   if(PX.keep!=null){PX.typed=0;PX.keep=null}if(PX.sel&&PX.sel.k==='bk'){PX.tab='bk';PX.edit=null;PX.pg=null}pxRe(-1);setTimeout(()=>{const q=$('pxQ');if(q)q.focus()},260)};
 ACT.pxAmt=d=>{const A=$('pxA');if(!A)return;PX.typed=1;PX.amount=+d.v;A.value=(+d.v).toLocaleString('en-US');pxAv();const h=A.closest('.px8i');if(h&&!RM()&&h.animate)h.animate([{transform:'scale(1.03)'},{transform:'none'}],{duration:260,easing:'cubic-bezier(.2,.9,.25,1)'})};
 // v137.8 خواسته صاحب اپ، پرداخت دستی فقط روی سند اصلی ثبت شود.
-ACT.pxSave=async()=>{if(!PX||PX.step!==2||PX.busy||wdBlock([entId]))return;pxRead();const a=Math.round(PX.amount||0),r=pxRest(),s=PX.sel;if(!s){PX.step=1;pxRe(-1);return}if(!a){toast('مبلغ را وارد کنید',true);$('pxA').focus();return}if(a>r){toast('بیشتر از '+(PX.pg!=null?'این بخش':'مانده بانکی')+' ('+fmt(r)+') است',true);$('pxA').focus();return}
-  if(s.k==='manual')return pxManualSave(PX,s,a);
+ACT.pxSave=async d=>{if(!PX||PX.step!==2||PX.busy||wdBlock([entId]))return;if(PX.loading)return toast('تا آماده شدن رسید صبر کنید',true);pxRead();const a=Math.round(PX.amount||0),r=pxRest(),s=PX.sel;if(!s){PX.step=1;pxRe(-1);return}if(!a){toast('مبلغ را وارد کنید',true);$('pxA').focus();return}if(a>r){toast('بیشتر از '+(PX.pg!=null?'این بخش':'مانده بانکی')+' ('+fmt(r)+') است',true);$('pxA').focus();return}
+  // v137.9 خواسته صاحب اپ، دکمهٔ ثبت عادی تأیید حواله نیست.
+  const approved=d?.review===PX&&dpOkCan();
+  if(s.k==='manual')return pxManualSave(PX,s,a,approved);
   if(s.k==='bk'){const x=entRow();if(!x)return;if(PX.keep!=null){const kid=PX.keep;if(a===r){PX=null;closeSheet();return}PX=null;closeSheet();const R=pcKeep(kid,a);if(!R){toast('این تغییر ممکن نیست؛ این بخش همین الان عوض شد',true);return}pyFlash=R.id;pyRe();toast('«'+srcName(R.src)+'» '+fmt(a)+' تومان شد · '+fmt(R.rest)+' مانده بدون بانک');setTimeout(()=>{pyFlash=null},1600);return}
     if(PX.pg!=null){const pg=PX.pg;PX=null;closeSheet();const R=pcGive(pg,s.id,a);if(!R){toast('این تغییر ممکن نیست؛ این بخش همین الان عوض شد یا مبلغ بیشتر است',true);return}pyFlash=R.id;pyRe();toast(R.rest?fmt(a)+' تومان از «'+srcName(s.id)+'» · '+fmt(R.rest)+(R.cur?' در «'+srcName(R.cur)+'» ماند':' مانده بدون بانک'):'«'+srcName(s.id)+'» برای '+fmt(a)+' تومان انتخاب شد');setTimeout(()=>{pyFlash=null},1600);return}const ed=PX.edit;PX=null;closeSheet();if(!pkSave(x,s.id,a,ed))toast('این تغییر ممکن نیست؛ یکی از بخش‌ها ارسال شده یا مبلغ بیشتر است',true);return}
   if(PX.bz){const S=pxSel();bz.d.settles=(bz.d.settles||[]).concat([{name:S.name,phone:s.phone||(S.c&&S.c.phone)||'',cuId:S.c?S.c.id:'',amount:a,tn:PX.tn,note:PX.note,imgD:PX.imgD||'',inv:''}]);PX=null;closeSheet();bzStlRe();toast('تسویه اضافه شد · با ثبت واریزی سندش صادر می‌شود');return}
   const x=entRow(),e=x&&entries.find(z=>z.id===x.id);if(!e)return;if(PX.busy)return;
-  const panel=PX,allowed=()=>panel===PX&&pyAddOk(entRow())&&a>0&&Number.isSafeInteger(a)&&a<=pxRest()&&(s.k==='cu'?a<=(pxSel()?.R||0)*-1:!cuFindBy(s));
+  const panel=PX,input=$('pxA'),photo=PX.imgD,{note,tn}=PX,source=JSON.stringify(e);
+  const allowed=()=>panel===PX&&cur==='ent'&&entRow()?.id===x.id&&JSON.stringify(e)===source&&panel.note===note&&panel.tn===tn&&panel.step===2&&panel.sel===s&&$('pxA')===input&&input.isConnected&&panel.amount===a&&panel.imgD===photo&&pyAddOk(entRow())&&a>0&&Number.isSafeInteger(a)&&a<=pxRest()&&(s.k==='cu'?a<=(pxSel()?.R||0)*-1:!cuFindBy(s));
   if(!allowed())return toast('دسترسی، ماندهٔ آزاد مشتری یا مبلغ واریزی را بررسی کنید',true);
   PX.busy=1;
-  try{let K=[];if(PX.imgD){const k=newImgKey('stl:'+e.id+'.'+Date.now());if(await imgPut(k,PX.imgD))K=[k];else toast('حافظه پر است؛ عکس ذخیره نشد',true)}
-    if(!allowed()||entries.find(z=>z.id===x.id)!==e)return toast('اطلاعات واریزی تغییر کرد. دوباره بررسی کنید',true);
+  let K=[],used=false;try{if(PX.imgD){const k=newImgKey('stl:'+e.id+'.'+Date.now());if(await imgPut(k,PX.imgD))K=[k];else return toast('حافظه پر است؛ عکس ذخیره نشد',true)}
+    if(PX===panel&&input.isConnected)pxRead();
+    if(!allowed()||wdBlock([x.id])||entries.find(z=>z.id===x.id)!==e)return toast('اطلاعات واریزی تغییر کرد. دوباره بررسی کنید',true);
     const c=s.k==='cu'?pxAccount(s.id):pyOf({name:s.name,phone:s.phone});if(!c){toast('حساب پیدا نشد',true);return}
-    if(pxPcMove(x,a))memoClear();const R=payDocMake(e,c,a,{tn:PX.tn,note:PX.note,imgs:K});e.updatedAt=ns();e.updatedBy=who();saveE();
+    if(pxPcMove(x,a))memoClear();const R=payDocMake(e,c,a,{tn:PX.tn,note:PX.note,imgs:K,st:approved&&dpOkCan()?'ok':'wait'});used=true;e.updatedAt=ns();e.updatedBy=who();saveE();
     logA('edit','تسویه از مشتری (سند)',fullName(e)+' ← '+cuName(c)+' | '+fmt(a)+' تومان | '+invTitle(R.t));pyFlash=R.z?R.z.id:null;PX=null;closeSheet();pyRe();
     setTimeout(()=>{pyFlash=null},1400);const el=$('py7');if(el&&!RM())try{el.scrollIntoView({block:'nearest',behavior:'smooth'})}catch(_){}
-    toast(invTitle(R.t)+' در حساب «'+cuName(c)+'» ثبت شد','','دیدن سند',()=>invOpen(c.id,R.t.id))}finally{if(PX)PX.busy=0}};
+    toast(invTitle(R.t)+' در حساب «'+cuName(c)+'» ثبت شد','','دیدن سند',()=>invOpen(c.id,R.t.id))}finally{panel.busy=0;if(!used&&K.length)imgDel(K[0])}};
 
 /* v77.1 (خواسته صاحب اپ): کپی متنی هر تخصیص جدا با مبلغ خودش — بخش بانکی: مشخصات حساب مشتری + مبلغ همان بخش + بانک مبدأ؛
    تسویه از مشتری: پرداخت‌کننده، گیرنده، شبا، مبلغ همان تسویه، سند و پیگیری */

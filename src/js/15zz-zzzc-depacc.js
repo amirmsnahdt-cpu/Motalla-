@@ -78,14 +78,16 @@ function depReceipts(x,D){
 }
 function depDocPayRows(D){
   return D.L.map(({p,v})=>{
-    const M=PM[p.m]||PM.cash,pd=v<0,cross=p.m==='wd'&&!!p.nm,wait=p.m==='wd'&&p.w;
+    // v137.9 خواسته صاحب اپ، برای ثبت دستی حتی پیش از پیوست عکس، رسید و تأیید در دسترس باشند.
+    const manual=trManual(p),M=PM[p.m]||PM.cash,pd=v<0,cross=p.m==='wd'&&!!p.nm,wait=manual?!trApproved(p):p.m==='wd'&&p.w;
+    const attr=manual?trAttr(D.c,D.t,p):'';
     const label=cross?'تسویه از «'+p.nm+'»':String(pyLab(p,1)).replace(/ · (طلبکاریم|بدهکاریم)$/,'');
     const sub=['سند '+toFa(String(D.t.no)),p.pat?pyAtD(p).replace(/\s\S+$/,'')+' '+hm(p.pat):'',p.tn?'پیگیری '+toFa(p.tn):''].filter(Boolean).join(' · ');
-    const status=wait?'در انتظار تأیید':!pd?'به بدهی اضافه شد':cross||p.rv?.t==='ok'?'تأیید شد':'پرداخت شد';
+    const status=wait?'در انتظار تأیید':manual?'تأیید شد':!pd?'به بدهی اضافه شد':cross||p.rv?.t==='ok'?'تأیید شد':'پرداخت شد';
     const keys=depRowPhotos(D,p);
-    const photo=keys.length?`<button type="button" class="py7c on" data-act="rowPhS" data-ks="${esc(keys.join(','))}" data-n="${esc(label)}" aria-label="دیدن رسید ${esc(label)}">${ic('cam')}${keys.length>1?`<em>${toFa(keys.length)}</em>`:''}</button>`:'';
+    const photo=manual&&can('debt')&&cuSeen(D.c)?trPhotoButton(attr,keys,label):keys.length?`<button type="button" class="py7c on" data-act="rowPhS" data-ks="${esc(keys.join(','))}" data-n="${esc(label)}" aria-label="دیدن رسید ${esc(label)}">${ic('cam')}${keys.length>1?`<em>${toFa(keys.length)}</em>`:''}</button>`:'';
     const body=`<span class="py7a">${cross?esc(userInit(p.nm)):ic(M.i)}</span><span class="tx"><b>${esc(label)}</b><small>${esc(sub)}</small></span><span class="py7v"><em class="py9t ${cross?'c':'d'}">${cross?'مشتری':'در سند'}</em><b>${pd?'':'+ '}${fmt(Math.abs(v))}<i>تومان</i></b><small>${status}</small></span>`;
     const link=can('debt')&&cuSeen(D.c);
-    return `<div class="py7r dd ${wait?'w':pd?'k':'up'}">${link?`<button type="button" class="py7b" data-act="xfInv" data-cu="${esc(D.c.id)}" data-tx="${esc(D.t.id)}">${body}</button>`:`<div class="py7b">${body}</div>`}${photo}</div>`
+    return `<div class="py7r dd ${wait?'w':pd?'k':'up'}">${link?`<button type="button" class="py7b" data-act="xfInv" data-cu="${esc(D.c.id)}" data-tx="${esc(D.t.id)}">${body}</button>`:`<div class="py7b">${body}</div>`}${photo}</div>${manual&&link?trOkButton(attr,wait):''}`
   }).join('')
 }

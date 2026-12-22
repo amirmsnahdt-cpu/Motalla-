@@ -181,11 +181,20 @@ function stlTx(e,z){if(z.byInv)return;/* تسویه ساخته‌شده از س�
 function stlUntx(z){if(!z.cuId||!z.txId)return;const c=custs.find(q=>String(q.id)===String(z.cuId)),t=c&&(c.txs||[]).find(q=>q.id===z.txId);if(t){t.del=true;c.lastAt=new Date().toISOString();saveCu()}delete z.txId}
 const stlE=()=>{const x=entRow();return x&&entries.find(z=>z.id===x.id)};
 const stlDone=(e,msg)=>{e.updatedAt=new Date().toISOString();e.updatedBy=who();saveE();const rm=stlSync(e);const v=$('view'),y=v.scrollTop;render();v.scrollTop=y;toast(rm>0?remMsg(rm):msg)};
-ACT.stlOk=d=>{const e=stlE(),z=e&&(e.settles||[])[+d.i];if(!z)return;z.st='ok';z.okAt=new Date().toISOString();if(z.cuId&&!z.txId)stlTx(e,z);logA('edit','تأیید تسویه از مشتری',fullName(e)+' ← '+z.name+' | '+fmt(z.amount));const r=()=>entRow();stlDone(e,'تأیید شد'+(z.cuId?' · در حساب مشتری ثبت شد':''))};
-ACT.stlUnok=d=>{const e=stlE(),z=e&&(e.settles||[])[+d.i];if(!z)return;z.st='wait';stlUntx(z);stlDone(e,'به «در انتظار تأیید» برگشت')};
+// v137.9 خواسته صاحب اپ، کشیدن ردیف و دکمهٔ تأیید هر دو وضعیت مبدأ و مقصد را هماهنگ کنند.
+ACT.stlOk=d=>{
+  const e=stlE(),z=e?.settles?.[+d.i];if(!z||!can('edit'))return;
+  trConfirmPair({e:e.id,sid:z.id,amount:z.amount})
+};
+ACT.stlUnok=d=>{
+  const e=stlE(),z=e?.settles?.[+d.i];if(!z||!can('edit'))return;
+  const pair=trPair({e:e.id,sid:z.id,amount:z.amount});
+  if(!pair)return trChanged();
+  trSetPair(pair,false)
+};
 ACT.stlDelI=d=>{const e=stlE();if(!e)return;const z0=(e.settles||[])[+d.i];if(!z0)return;if(depBkFix(e)&&!remCan()){toast(REMNO,true);return}askConfirm((z0.st==='wait'?'این تسویه رد شود؟':'این تسویه حذف شود؟')+' مبلغ '+fmt(z0.amount)+(depBkFix(e)?' «مانده» می‌شود (واریز بانکیِ ثبت‌شده «'+fullName(e)+'» عوض نمی‌شود) و بانکش را خودتان انتخاب می‌کنید.':' دوباره به مانده «'+fullName(e)+'» برمی‌گردد.'),z0.st==='wait'?'رد':'حذف',()=>{const S=e.settles=(e.settles||[]).slice(),z=S[+d.i];if(!z)return;stlUntx(z);stlDocOff(z);S.splice(+d.i,1);stlDone(e,'مبلغ به مانده برگشت')})};
 ACT.entTkF=d=>ACT.entTkQ({id:d.id,st:'fail'});
-ACT.rcEntAll=d=>{const x=validated().find(z=>String(z.id)===String(d.id));if(!x)return;// v137.2 خواسته صاحب اپ، فهرست رسیدها مطابق کارت‌های پرداخت همان واریزی
+ACT.rcEntAll=d=>{const x=validated().find(z=>String(z.id)===String(d.id))||trClosed(d.id);if(!x)return;// v137.2 خواسته صاحب اپ، فهرست رسیدها مطابق کارت‌های پرداخت همان واریزی
   openRcpts(d.pay==='1'?depReceipts(x,depDocPay(x)):rcOfEnt(x),'رسیدهای '+fullName(x))};
 ACT.fV=d=>{fV=d.v;fN=120;render()};
 ACT.fG=d=>{fG=d.g;fN=120;render()};
