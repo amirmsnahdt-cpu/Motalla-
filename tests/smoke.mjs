@@ -98,6 +98,41 @@ try {
           delete e.sentBid;delete e.updatedAt;delete e.updatedBy;e.amount=631230000;entries=[e];drafts={};batches=[];memoClear()
         }
       }
+      // v138.1 خواسته صاحب اپ، دو حواله هم‌مبلغ، دریافت قدیمی، و بازخوانی ردیف بانکی پس از ارسال.
+      {
+        const original=buy.pays,match=buy.wdMatch;
+        try{
+          const transfers=['اول','دوم'].map(cuName=>({m:'nm',cuName,dir:'out',amount:-200000000}));
+          transfers[0].imgs=['sample'];
+          transfers.forEach(p=>trStamp(p,'2025-03-22T10:00:00Z','آزمایشی'));
+          buy.pays=[...transfers,original[1],{m:'wd',dir:'out',amount:-100000000,wk:'wds920.82',entId:920}];
+          buy.wdMatch={entry:920,left:131230000};
+          buyer.txs.push({id:205,type:'pin',amount:100000000,entId:920,stlId:82});
+          e.settles.push({id:82,st:'ok',amount:100000000,cuId:buyer.id,txId:205});
+          const it={id:920,amount:45330000,total:231230000,st:'pending'};
+          e.sentBid=64;batches=[{id:64,items:[it]}];memoClear();
+          const snapshot=JSON.stringify([custs,entries,batches]);
+          for(let n=0;n<2;n++){
+            if(entItSync(e,false)||wdNeedsRefresh()||wdPend(c)!==45330000||wdReviewOf(e)||depNet(e)!==45330000||cuBal(c).R!==45330000)
+              throw Error('بازخوانی واریزی، مبلغ حواله‌های تأییدشده را برگرداند');
+          }
+          if(JSON.stringify([custs,entries,batches])!==snapshot)throw Error('تغییر ردیف بانکی بدون درخواست');
+          const box=document.createElement('div');box.innerHTML=depDocPayRows(depDocPay(e));
+          const [photo,empty]=box.querySelectorAll('button[data-act=trPhoto]');
+          const svg=document.createRange().createContextualFragment(ic('plus')).firstElementChild;
+          if(photo?.querySelector('em')?.textContent!=='۱'||!empty?.querySelector('svg')?.isEqualNode(svg)||empty.querySelector('em')||
+             !empty.getAttribute('aria-label')?.includes('افزودن عکس')||trManualRef(empty.dataset)?.p!==transfers[1])
+            throw Error('علامت افزودن عکس باید روی حوالهٔ دوم باشد');
+          it.amount=445330000;it.total=631230000;it.settled=185900000;memoClear();
+          if(!wdNeedsRefresh()||!wdReviewOf(e)||entItSync(e,false)||it.amount!==445330000)
+            throw Error('ناهماهنگی واقعی فقط باید با سرور بررسی شود');
+          it.amount=45330000;it.total=231230000;buyer.txs[1].amount--;memoClear();
+          if(!wdReviewOf(e)||entItSync(e,false)||it.amount!==45330000)throw Error('رسید نامعتبر به بانک منتقل شد')
+        }finally{
+          buy.pays=original;buy.wdMatch=match;e.settles.splice(1);buyer.txs.splice(1);
+          delete e.sentBid;batches=[];memoClear()
+        }
+      }
       sale.pays[0].stlId=82;memoClear();
       if(!wdReviewOf(e))throw Error('حوالهٔ بدون پیوند باید متوقف شود');
       sale.pays[0].stlId=81;

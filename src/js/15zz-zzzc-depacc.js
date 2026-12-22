@@ -85,7 +85,8 @@ function depDocPayRows(D){
     const sub=['سند '+toFa(String(D.t.no)),p.pat?pyAtD(p).replace(/\s\S+$/,'')+' '+hm(p.pat):'',p.tn?'پیگیری '+toFa(p.tn):''].filter(Boolean).join(' · ');
     const status=wait?'در انتظار تأیید':manual?'تأیید شد':!pd?'به بدهی اضافه شد':cross||p.rv?.t==='ok'?'تأیید شد':'پرداخت شد';
     const keys=depRowPhotos(D,p);
-    const photo=manual&&can('debt')&&cuSeen(D.c)?trPhotoButton(attr,keys,label):keys.length?`<button type="button" class="py7c on" data-act="rowPhS" data-ks="${esc(keys.join(','))}" data-n="${esc(label)}" aria-label="دیدن رسید ${esc(label)}">${ic('cam')}${keys.length>1?`<em>${toFa(keys.length)}</em>`:''}</button>`:'';
+    // v138.1 خواسته صاحب اپ، دکمهٔ افزودن عکس همین ردیف.
+    const photo=manual&&can('debt')&&cuSeen(D.c)?trPhotoButton(attr,keys,label,true):keys.length?`<button type="button" class="py7c on" data-act="rowPhS" data-ks="${esc(keys.join(','))}" data-n="${esc(label)}" aria-label="دیدن رسید ${esc(label)}">${ic('cam')}${keys.length>1?`<em>${toFa(keys.length)}</em>`:''}</button>`:'';
     const body=`<span class="py7a">${cross?esc(userInit(p.nm)):ic(M.i)}</span><span class="tx"><b>${esc(label)}</b><small>${esc(sub)}</small></span><span class="py7v"><em class="py9t ${cross?'c':'d'}">${cross?'مشتری':'در سند'}</em><b>${pd?'':'+ '}${fmt(Math.abs(v))}<i>تومان</i></b><small>${status}</small></span>`;
     const link=can('debt')&&cuSeen(D.c);
     return `<div class="py7r dd ${wait?'w':pd?'k':'up'}">${link?`<button type="button" class="py7b" data-act="xfInv" data-cu="${esc(D.c.id)}" data-tx="${esc(D.t.id)}">${body}</button>`:`<div class="py7b">${body}</div>`}${photo}</div>${manual&&link?trOkButton(attr,wait):''}`

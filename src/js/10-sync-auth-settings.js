@@ -167,7 +167,12 @@ function noteApp(v){if(!SY.app){SY.app=v;return}if(v!==SY.app&&!SY.updNote){SY.u
 function findIdx(arr){const m=new Map();arr.forEach((r,i)=>{if(r&&r.id!=null)m.set(String(r.id),i)});return m}
 async function syncNow(){if(!TOKEN||!SY.boot)return;if(typeof whHeld==='function'&&whHeld())return;if(SY.busy){SY.again=true;return}SY.busy=true;clearTimeout(SY.t);
   try{
-    if(!SY.scanned){for(const c in SYNC)markDirty(c);SY.scanned=true}
+    if(!SY.scanned){
+      for(const c in SYNC)markDirty(c);
+      // v138.1 خواسته صاحب اپ، بازیابی ماندهٔ قدیمی از مسیر عادی همگام‌سازی، بدون حذف تغییرهای ثبت‌نشدهٔ گوشی.
+      if(!PVW&&SY.since>0&&!ls.get('m_wd1381',0)&&wdNeedsRefresh()){SY.since=0;SY.wdRefresh=true}
+      SY.scanned=true
+    }
     const sent={},changes=[];
     for(const pk in SY.pend){const i=pk.indexOf('|'),c=pk.slice(0,i),id=pk.slice(i+1);if(!SYNC[c])continue;if(c==='audit'&&window.__audh){const h=window.__audh.get(id);if(h&&h>Date.now())continue}const r=SYNC[c].get().find(x=>x&&String(x.id)===id);
       if(!r&&SYNC[c].noDel){delete SY.pend[pk];continue}
@@ -180,6 +185,8 @@ async function syncNow(){if(!TOKEN||!SY.boot)return;if(typeof whHeld==='function
     while(res.more){res=await api('/api/sync',{since:SY.since,peerScope:SY.peerScope,bankTargets:true,changes:[]});rejected.push(...(res.rejected||[]));applyRemote(res,{})}
     ckCheck(res.ck);
     if(rejected.length)toastBg((rejected.length>1?fmt(rejected.length)+' تغییر ذخیره نشد · ':'')+[...new Set(rejected.map(x=>x.why||'این تغییر مجاز نبود'))].slice(0,3).join(' · '));
+    // v138.1 خواسته صاحب اپ، در صورت قطع اینترنت دریافت کامل باید دوباره انجام شود.
+    if(SY.wdRefresh){SY.wdRefresh=false;rawSet('m_wd1381',1)}
     if(SY.rsy){SY.rsy=0;rawSet('m_rsy1',1)}/* v104.0: همگام‌سازی کامل یک‌باره انجام شد */
     SY.last=Date.now();rawSet('m_srv',1);setSync(pendN()?'busy':'ok','');flushImgs();try{if(typeof imgHeal==='function')imgHeal(res.iw)}catch(e){}
   }catch(e){if(e.status!==401&&e.status!==423)setSync(e.net?'off':'err',e.message)}

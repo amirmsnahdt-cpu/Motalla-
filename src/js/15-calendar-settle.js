@@ -113,9 +113,32 @@ function stlBind(){const Q=$('stQ'),A=$('stA'),F=$('stF');if(Q&&!stl.cuId&&!stl.
 /* v72.0 (باگ گزارش‌شده: واریزی ۸ میلیون نوشته شده بود، به ۱۸ ویرایش شد، ولی ردیف بانکِ ارسال‌شده در «پرداخت این واریزی» و پیگیری ۸ ماند):
    ردیف پیگیری (batch item) هنگام ارسال از روی واریزی کپی می‌شود؛ ویرایش واریزی آن را به‌روز نمی‌کرد. اینجا مبلغ (و با info نام، فاکتور، شبا) دوباره از خود واریزی گرفته می‌شود.
    همان قاعده stlSync: مبلغ ردیف = مبلغ واریزی − تسویه مستقیم مشتری، total = مبلغ واریزی. فقط وقتی فرق دارد چیزی ذخیره می‌شود. */
-function entItSync(e,info){if(!e||!e.sentBid)return false;const st=(e.settles||[]).reduce((s,z)=>s+(+z.amount||0),0),tot=+e.amount||0,rem=Math.max(0,tot-st);let ch=false;
+// v138.1 خواسته صاحب اپ، نسخهٔ قبلی گاهی بعد از رد مبلغ اضافی، روی گوشی همان مبلغ را با شمارهٔ نسخهٔ درست نگه می‌داشت.
+// فقط در حضور این الگو یک بار دادهٔ اصلی از سرور خوانده شود. مبلغِ محلی سند، مبنای بازنویسی بانک نیست.
+function wdNeedsRefresh(){
+  const sent=new Set();
+  for(const b of batches)for(const it of b.items||[]){
+    if(it&&+it.total>0&&+it.amount===+it.total-Number(it.settled||0))sent.add(String(it.id))
+  }
+  if(!sent.size)return false;
+  const byCu=new Map(custs.filter(c=>c&&!c.del).map(c=>[String(c.id),c]));
+  return entries.some(e=>{
+    if(!e?.wd||e.del||!sent.has(String(e.id)))return false;
+    const t=depDoc(e,byCu)?.t;
+    if(!Array.isArray(t?.pays)||!t.pays.some(p=>p?.m==='nm'&&+p.amount<0))return false;
+    const left=t.pays.reduce((n,p)=>p?.m==='wd'?n:n+Number(p?.amount),-Number(t.total));
+    return +e.amount>left
+  })
+}
+// v138.1 خواسته صاحب اپ، باز کردن واریزی و دریافت تغییرات سرور نباید مبلغ ارسالی بانک را دوباره از خرید ناخالص بسازد.
+// در سند دارای حواله، سهم بانک قبلاً موقع ارسال کنترل شده است. در نبود سند کامل هم مبلغ را دست نمی‌زنیم.
+function entItSync(e,info,byCu){
+  if(!e||!e.sentBid)return false;
+  const t=e.wd&&depDoc(e,byCu)?.t;
+  const keepAmount=e.wd&&(!t||t.draft||t.review||t.wdMatch||!Array.isArray(t.pays)||t.pays.some(p=>p?.m==='nm'&&+p.amount<0));
+  const st=stlSum(e),tot=+e.amount||0,rem=Math.max(0,tot-st);let ch=false;
   batches.forEach(b=>b.items.forEach(it=>{if(it.id!==e.id)return;
-    if(+it.amount!==rem||(it.total!=null&&+it.total!==tot)){it.amount=rem;it.total=tot;it.settled=st;it.settles=e.settles;ch=true}
+    if(!keepAmount&&(+it.amount!==rem||(it.total!=null&&+it.total!==tot))){it.amount=rem;it.total=tot;it.settled=st;it.settles=e.settles;ch=true}
     if(info){const bk=ibanBank(e.iban||'')||e.bank||'',V={name:e.name,title:e.title||'',code:e.code||'',iban:e.iban||'',bank:bk};for(const f in V)if((it[f]||'')!==V[f]){it[f]=V[f];ch=true}}}));
   if(ch)saveB();return ch}
 /* همه ردیف‌های کهنه (از قبل از این نسخه، یا رسیده از گوشی دیگر) یکجا؛ بعد از هر همگام‌سازی. مثال واقعی: ردیف هنوز «بهاره جعفری · ۸٬۰۰۰٬۰۰۰» بود */
@@ -125,7 +148,13 @@ function entItSync(e,info){if(!e||!e.sentBid)return false;const st=(e.settles||[
 function sentBidFix(){const IM=new Map();for(const b of batches)for(const x of b.items||[])if(!IM.has(x.id))IM.set(x.id,b.id);let n=0;
   for(const e of entries){if(e.del)continue;const bid=IM.get(e.id);if(bid!=null&&e.sentBid!==bid&&!(e.sentBid!=null&&batches.some(b=>b.id===e.sentBid&&(b.items||[]).some(x=>x.id===e.id)))){e.sentBid=bid;n++}}
   if(n)saveE();return n}
-function entItSyncAll(){try{sentBidFix()}catch(_){}/* v88.9: بعد از هر داده تازه از سرور، نسخه‌های دوتایی یک سند و سند روز کارتخوان مرتب می‌شود */try{if(typeof posDaySyncQ==='function')posDaySyncQ()}catch(_){}let n=0;const B=batches;for(const e of entries)if(e.sentBid&&B.some(b=>b.id===e.sentBid))try{if(entItSync(e,true))n++}catch(_){}return n}
+function entItSyncAll(){try{sentBidFix()}catch(_){}/* v88.9: بعد از هر داده تازه از سرور، نسخه‌های دوتایی یک سند و سند روز کارتخوان مرتب می‌شود */try{if(typeof posDaySyncQ==='function')posDaySyncQ()}catch(_){}
+  // v138.1 خواسته صاحب اپ، هر بار همگام‌سازی فقط یک بار فهرست مشتریان را بساز.
+  const byCu=new Map(custs.filter(c=>c&&!c.del).map(c=>[String(c.id),c]));
+  let n=0;
+  for(const e of entries)if(e.sentBid&&batches.some(b=>b.id===e.sentBid))try{if(entItSync(e,true,byCu))n++}catch(_){}
+  return n
+}
 /* v90.9 (خواسته صاحب اپ: «مشتری کمتر از ۸۸۵ واریز کرد؛ بعد از ویرایش مبلغ باید مانده در نظر بگیرد که از حساب بانکی واریز کنم، ولی مستقیم
    به واریزی بانکی اضافه می‌کند»): مبلغ بخش بانکیِ ارسال‌شده (ردیف لیست پیگیری) با کم یا حذف شدن تسویه مشتری دیگر بزرگ نمی‌شود.
    اختلاف یک «مانده» می‌شود = بخش تازه همان واریزی (splitOf، بدون بانک، rem:1) که در لیست واریز «تخصیص‌نخورده» می‌آید و بانکش را

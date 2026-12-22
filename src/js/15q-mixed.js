@@ -35,7 +35,18 @@ function wdMixed(e,t,findCustomer,it,firstManual=false,parts=[]){
   const familyLeft=pre-manual,left=familyLeft-split;
   if(pre!==+e.amount+split||!Number.isSafeInteger(pre)||!Number.isSafeInteger(split)||!Number.isSafeInteger(manual)||
      (!firstManual&&manual<=0)||left<0||!left&&(parts.length||(e.settles||[]).length))return null;
-  if(t.wdMatch&&(String(t.wdMatch.entry)!==id||+t.wdMatch.left!==familyLeft))return null;
+  // v138.1 خواسته صاحب اپ، شناسهٔ واریز ثابت است. ماندهٔ ذخیره‌شده پیش از ویرایش فقط یک محاسبهٔ قبلی است.
+  // در صورت اختلاف فقط پس از تطبیق مبلغ و تأیید حواله‌های فعلی و همهٔ پیوندهای زیر، از ماندهٔ جدید استفاده شود.
+  const cached=t.wdMatch;
+  if(cached){
+    if(String(cached.entry)!==id||!(typeof cached.left==='number'||typeof cached.left==='string'&&/^\d+$/.test(cached.left))||
+      !Number.isSafeInteger(+cached.left)||+cached.left<0)return null;
+    if(+cached.left!==familyLeft){
+      const current=t.pays.filter(p=>p.m==='nm'&&+p.amount<0);
+      if(!current.length||current.some(p=>!p.okAt||p.okAmount!=null&&
+        (p.okAmount!==+p.amount||p.okName!==p.cuName)))return null
+    }
+  }
   for(const z of e.settles||[]){
     if(!z?.id||z.del||!['ok','wait'].includes(z.st)||!Number.isSafeInteger(+z.amount)||+z.amount<=0)return null;
     const link=z.byInv,key='wds'+id+'.'+z.id,p=rows.get(key);
@@ -44,14 +55,24 @@ function wdMixed(e,t,findCustomer,it,firstManual=false,parts=[]){
     if(!link&&z.manual===true&&!z.cuId&&!z.txId){
       if(!!p.w!==(z.st==='wait'))return null
     }else{
-      if(!link?.cu||!link.tx||String(link.cu)===String(e.wd.cu)||z.cuId&&String(z.cuId)!==String(link.cu))return null;
-      const source=findCustomer(link.cu);
-      if(!source||source.del||source.sys||source.grp==='بانک'||!Array.isArray(source.txs))return null;
-      const docs=source.txs.filter(d=>d&&!d.del&&String(d.id)===String(link.tx));
+      // v138.1 خواسته صاحب اپ، دریافت‌های قدیمی با شناسهٔ تسویه و واریزی ثبت شده‌اند.
+      // ردیف دریافت و ردیف فاکتور، هر کدام باید با ثبت متناظر خود تطبیق پیدا کنند.
+      const owner=link?link.cu:z.cuId,tx=link?link.tx:z.txId;
+      if(!owner||!tx||String(owner)===String(e.wd.cu)||z.cuId&&String(z.cuId)!==String(owner))return null;
+      const source=findCustomer(owner);
+      if(!source||source.del||source.sys||String(source.id)!==String(owner)||source.grp==='بانک'||!Array.isArray(source.txs))return null;
+      const docs=source.txs.filter(d=>d&&!d.del&&String(d.id)===String(tx));
       const sale=docs[0];
-      if(docs.length!==1||sale.type!=='inv'||sale.draft||sale.review||!Array.isArray(sale.pays))return null;
-      const pays=sale.pays.filter(q=>q?.m==='dep'&&String(q.stlId)===String(z.id));
-      if(pays.length!==1||pays[0].del||String(pays[0].entId)!==id||+pays[0].amount!==+z.amount)return null
+      if(docs.length!==1||sale.draft||sale.review)return null;
+      if(!link){
+        if(z.manual||z.st!=='ok'||p.w||sale.type!=='pin'||String(sale.entId)!==id||
+          String(sale.stlId)!==String(z.id)||+sale.amount!==+z.amount||
+          source.txs.some(d=>d&&d!==sale&&!d.del&&d.type==='pin'&&String(d.entId)===id&&String(d.stlId)===String(z.id)))return null
+      }else{
+        if(sale.type!=='inv'||!Array.isArray(sale.pays))return null;
+        const pays=sale.pays.filter(q=>q?.m==='dep'&&String(q.stlId)===String(z.id));
+        if(pays.length!==1||pays[0].del||String(pays[0].entId)!==id||+pays[0].amount!==+z.amount)return null
+      }
     }
     rows.delete(key);settled+=+z.amount
   }

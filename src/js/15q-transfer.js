@@ -97,7 +97,9 @@ function trSetPair({e,z,p},ok){
 }
 ACT.trOk=d=>d.sid!=null?trConfirmPair(d):trConfirmManual(d);
 // v137.9 خواسته صاحب اپ، در ردیف بدون عکس هم دوربین و گالری فعال است.
-function trPhotoButton(attrs,keys,label){
+function trPhotoButton(attrs,keys,label,inDocument=false){
+  // v138.1 خواسته صاحب اپ، در پرداخت‌های سند جای خالی رسید فقط یک علامت افزودن دارد.
+  if(inDocument&&!keys.length)return `<button type="button" class="py7c" data-act="trPhoto"${attrs} aria-label="افزودن عکس ${esc(label)}">${ic('plus')}</button>`
   return `<button type="button" class="py7c${keys.length?' on':''}" data-act="trPhoto"${attrs} aria-label="${keys.length?'رسید':'افزودن عکس'} ${esc(label)}">${ic('cam')}<em>${keys.length?fmt(keys.length):'+'}</em></button>`
 }
 function trOkButton(attrs,wait){

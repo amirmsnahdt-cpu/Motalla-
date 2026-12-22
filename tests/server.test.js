@@ -2057,3 +2057,45 @@ test('تخصیص خالص سند قدیمی بعد از حواله‌های دس
  assert.equal(get(s,'custs',id).txs[0].pays.length,4);
  assert.equal(get(s,'entries',e.id).settles[1].st,'wait')
 });
+
+// v138.1 خواسته صاحب اپ، سند ویرایش‌شده با دو حواله، یک فاکتور و یک دریافت قدیمیِ مشتری
+test('ماندهٔ کهنه بعد از تأیید حواله‌ها فقط با تطابق هر دو طرف و مبلغ واقعی بانک اصلاح می‌شود',async()=>{
+ const match=require('../server/wd-mixed');
+ const date='2026-02-01',id=9355101,cu=9355102,buyer=9355103,net=45330000;
+ const e={id,name:'آزمایشی',amount:631230000,entryDate:date,payDate:date,wd:{no:9355104,cu,amt:631230000},
+   settles:[{id:81,amount:85900000,st:'ok',cuId:buyer,byInv:{cu:buyer,tx:9355105}},{id:82,amount:100000000,st:'ok',cuId:buyer,txId:9355106}]};
+ const t={id:9355107,no:e.wd.no,type:'inv',total:-e.amount,date,wdMatch:{entry:id,left:131230000},pays:[
+   ...['یک','دو'].map(cuName=>({m:'nm',dir:'out',cuName,amount:-200000000,okAt:date,okName:cuName,okAmount:-200000000})),
+   ...e.settles.map(z=>({m:'wd',dir:'out',entId:id,wk:'wds'+id+'.'+z.id,amount:-z.amount}))]};
+ const c={id:cu,name:e.name,grp:'مشتری',txs:[t]};
+ const pin={id:9355106,type:'pin',date,entId:id,stlId:82,amount:100000000};
+ const b={id:buyer,name:'نمونهٔ پرداخت',grp:'مشتری',txs:[
+   {id:9355105,type:'inv',no:9355108,date,total:85900000,pays:[{m:'dep',entId:id,stlId:81,amount:85900000}]},pin]};
+ const check=({row=e,doc=t,src=b,amount=net}={})=>match(row,doc,n=>n===buyer?src:null,{id,amount,st:'pending'});
+ assert.deepEqual(check(),{left:231230000,net});
+ for(const amount of [net-1,net+1,445330000])assert.equal(check({amount}),null);
+ for(const wdMatch of [{entry:id+1,left:131230000},{entry:id,left:null},{entry:id,left:'x'}])assert.equal(check({doc:{...t,wdMatch}}),null);
+ for(const delta of [{okAt:null},{okAmount:-200000001},{okName:'دیگری'}]){
+   const doc=structuredClone(t);Object.assign(doc.pays[0],delta);assert.equal(check({doc}),null)
+ }
+ for(const delta of [{amount:99999999},{stlId:83},{entId:id+1},{type:'pout'},{del:true},{draft:true},{review:{}}])
+   assert.equal(check({src:{...b,txs:[b.txs[0],{...pin,...delta}]}}),null);
+ assert.equal(check({src:{...b,txs:[...b.txs,{...pin,id:7}]}}),null);
+ const row=structuredClone(e);row.settles[1].st='wait';assert.equal(check({row}),null);
+ const part={id:9355110,splitOf:id,amount:pin.amount};
+ const parts=[{row:part,item:{id:part.id,st:'ok',amount:pin.amount}}];
+ const doc=structuredClone(t);doc.pays.at(-1).wk='wd'+part.id;
+ assert.deepEqual(match({...e,amount:e.amount-part.amount,settles:e.settles.slice(0,1)},doc,()=>b,{id,amount:net},false,parts),{left:131230000,net});
+ const change=(coll,data,base=null)=>({coll,id:String(data.id),data,base});
+ const call=async changes=>{const r=await api('/api/sync',{method:'POST',token:admin,body:{since:0,changes}});assert.equal(r.status,200);return r.j};
+ const send=amount=>[change('entries',{...e,sentBid:9355109},e),change('batches',{id:9355109,date,items:[{id,amount,st:'pending',src:'آزمایش'}]})];
+ const batch=r=>r.changes.find(ch=>ch.coll==='batches'&&String(ch.id)==='9355109')?.data;
+ assert.deepEqual((await call([change('custs',b),change('custs',c),change('entries',e)])).rejected,[]);
+ for(const amount of [445330000,net+1]){
+   const bad=await call(send(amount));assert.ok(bad.rejected.length);assert.equal(batch(bad),undefined)
+ }
+ const r=await call(send(net));assert.deepEqual(r.rejected,[]);assert.equal(batch(r).items[0].amount,net);
+ const inflated=structuredClone(batch(r));inflated.items[0].amount=445330000;
+ const retry=await call([change('batches',inflated,batch(r))]);
+ assert.ok(retry.rejected.length);assert.equal(batch(retry).items[0].amount,net)
+});
