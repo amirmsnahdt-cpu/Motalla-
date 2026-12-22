@@ -48,20 +48,47 @@ function cuIbRow(c,b){if(!b||!(+b.R>0)||c.grp==='بانک')return '';const L=cuI
    شبا و کارت با کپی، «در راه به این حساب» = واریزی‌های ارسال‌نشده همین شبا با روز و وضعیت (زدن = صفحه واریزی)،
    و دکمه «واریز X به این حساب» (مانده نرفته به لیست) که سند تازه همین مشتری و پنجره «واریز به مشتری» را با همین شبا و صاحب حساب باز می‌کند. */
 function cibPend(c){const A=allocMap();return wdPendL(c).map(o=>{let f=0;wdParts(o.e,o.S,A).forEach(q=>{if(q.fr)f+=q.a});const fr=Math.min(f,o.S.pend);return {e:o.e,p:o.S.pend,fr,al:o.S.pend-fr}})}
-function cuIbsHTML(c){const L=cibHistory(c),R=Math.max(0,Math.round(cuBal(c).R)),P=cibPend(c),pend=P.reduce((s2,o)=>s2+o.p,0),free=Math.max(0,R-pend),ed=canAct('cibPay');
+// v137.5 خواسته صاحب اپ، مشخصات کامل و کپی فقط در پنجرهٔ حساب انتخابی.
+function cuIbsHTML(c,selected=''){const L=cibHistory(c),R=Math.max(0,Math.round(cuBal(c).R)),P=cibPend(c),pend=P.reduce((s2,o)=>s2+o.p,0),free=Math.max(0,R-pend),ed=canAct('cibPay');
   const dRow=o=>`<button type="button" class="cibd ${o.al&&!o.fr?'a':'l'}" data-act="depGo" data-e="${o.e.id}"><i></i><span class="tx"><b>${fmt(o.p)} تومان</b><small>${esc(payLab(PD(o.e))||dates(PD(o.e)).fa)} · سند ${toFa(String(o.e.wd.no))}</small></span><em>${o.al&&o.fr?'بخشی تخصیص‌شده':o.al?'تخصیص‌شده':'در لیست'}</em>${ic('back').replace('class="i"','class="i flip"')}</button>`;
-  const used=new Set();
-  const cards=L.map((o,i)=>{const bk=ibBk(o),h=ibHold(o,c),ib='IR'+o.d,D=P.filter(x=>ibD(x.e.iban)===o.d);D.forEach(x=>used.add(x.e.id));
-    return `<div data-cib-row class="cib2${i?'':' f'}"><div class="cibh">${bankBadge(bk)||`<i class="c6ibx">${ic('bank')}</i>`}<span><b>${esc(h||'صاحب حساب نامشخص')}</b><small>${bk?'بانک '+esc(bk):'بانک نامشخص'}${o.n?'، '+toFa(o.n)+' واریزی تا حالا':''}${o.at&&o.at.length===10?'، آخرین '+esc(payLab(o.at)||dates(o.at).fa):''}</small></span>${!cibValid(o)?'<em>شبای نامعتبر</em>':o.past?'<em>مشخصات قبلی</em>':i?'':'<em>تازه‌ترین</em>'}</div>
+  const pending=new Map(),used=new Set();
+  for(const x of P){
+    const d=ibD(x.e.iban);
+    if(!pending.has(d))pending.set(d,[]);
+    pending.get(d).push(x)
+  }
+  if(selected){
+    const i=L.findIndex(o=>o.d===selected);
+    if(i<0)return '';
+    const o=L[i],bk=ibBk(o),h=ibHold(o,c),ib='IR'+o.d,D=pending.get(o.d)||[];
+    return `<div class="sh-h cibHead"><button type="button" class="cibBack" data-act="cibReturn">${ic('back')}فهرست</button><b>جزئیات حساب</b><button class="x" data-act="close" aria-label="بستن">×</button></div>
+    <div class="cibw2 cibDetails" data-owner="${esc(c.id)}">
+    <div class="cib2"><div class="cibh">${bankBadge(bk)||`<i class="c6ibx">${ic('bank')}</i>`}<span><b>${esc(h||'صاحب حساب نامشخص')}</b><small>${bk?'بانک '+esc(bk):'بانک نامشخص'}${o.n?'، '+toFa(o.n)+' واریزی تا حالا':''}${o.at&&o.at.length===10?'، آخرین '+esc(payLab(o.at)||dates(o.at).fa):''}</small></span>${!cibValid(o)?'<em>شبای نامعتبر</em>':o.past?'<em>مشخصات قبلی</em>':i?'':'<em>تازه‌ترین</em>'}</div>
     <div class="cibr"><button type="button" class="cibv cp" data-cp="${esc(ib)}" aria-label="کپی شبا"><small>شبا</small><bdi dir="ltr">${esc(ibanSp(ib))}</bdi><span class="kcp">${ic('copy')}</span></button>
     ${o.cd?`<button type="button" class="cibv cp" data-cp="${esc(o.cd)}" aria-label="کپی کارت"><small>کارت</small><bdi dir="ltr">${esc(toFa(String(o.cd).replace(/(\d{4})(?=\d)/g,'$1 ')))}</bdi><span class="kcp">${ic('copy')}</span></button>`:''}${o.ni?`<button type="button" class="cibv cp" data-cp="${esc(o.ni)}" aria-label="کپی کد ملی صاحب حساب"><small>کد ملی</small><bdi dir="ltr">${esc(toFa(o.ni))}</bdi><span class="kcp">${ic('copy')}</span></button>`:''}</div>
     ${D.length?`<div class="cibp"><small>در راه به این حساب · ${fmt(D.reduce((s2,x)=>s2+x.p,0))} تومان</small>${D.map(dRow).join('')}</div>`:''}
-    <div class="cibb">${free>0&&ed&&cibValid(o)?`<button type="button" class="cibgo" data-act="cibPay" data-id="${c.id}" data-i="${esc(o.d)}">${ic('bank')}<span>واریز ${fmt(free)} به این حساب</span></button>`:''}<button type="button" class="cibcp cp" data-cp="${esc((h?h+'\n':'')+(bk?'بانک '+bk+'\n':'')+ibanSp(ib)+(o.cd?'\nکارت '+o.cd:'')+(o.ni?'\nکد ملی صاحب حساب '+o.ni:''))}" aria-label="کپی همه">${ic('copy')}<span>کپی</span></button></div></div>`}).join('');
+    <div class="cibb">${free>0&&ed&&cibValid(o)?`<button type="button" class="cibgo" data-act="cibPay" data-id="${c.id}" data-i="${esc(o.d)}">${ic('bank')}<span>واریز ${fmt(free)} به این حساب</span></button>`:''}<button type="button" class="cibcp cp" data-cp="${esc((h?h+'\n':'')+(bk?'بانک '+bk+'\n':'')+ibanSp(ib)+(o.cd?'\nکارت '+o.cd:'')+(o.ni?'\nکد ملی صاحب حساب '+o.ni:''))}" aria-label="کپی همه">${ic('copy')}<span>کپی</span></button></div></div>
+    </div>`
+  }
+  const cards=L.map((o,i)=>{
+    const bk=ibBk(o),h=ibHold(o,c),D=pending.get(o.d)||[];
+    D.forEach(x=>used.add(x.e.id));
+    const total=D.reduce((sum,x)=>sum+x.p,0);
+    const tag=!cibValid(o)?'شبای نامعتبر':o.past?'مشخصات قبلی':i?'':'تازه‌ترین';
+    const date=o.at?.length===10?payLab(o.at)||dates(o.at).fa:'';
+    return `<button type="button" data-cib-row data-act="cibDetails" data-ib="${esc(o.d)}" class="cibBrief">
+      <span class="cibLogo" aria-hidden="true">${bankBadge(bk)||ic('bank')}</span>
+      <span class="cibIdentity"><strong>${bk?'بانک '+esc(bk):'بانک نامشخص'} <bdi dir="ltr">${esc(ibTail(o))}</bdi></strong>
+      <span><span>${esc(h||'صاحب حساب نامشخص')}</span>${tag?`<em class="${!cibValid(o)?'bad':o.past?'old':''}">${tag}</em>`:''}</span></span>
+      ${total?`<span class="cibWay"><strong>${fmt(total)} <small>تومان</small></strong><small>در راه بانک</small></span>`:
+        `<span class="cibRecent">${o.n?`<strong>${toFa(o.n)} واریزی</strong>`:''}${date?`<small>${esc(date)}</small>`:''}</span>`}
+      ${ic('back').replace('class="i"','class="i flip"')}</button>`
+  }).join('');
   const rest=P.filter(o=>!used.has(o.e.id));
-  return `<div class="sh-h"><div><b>${R>0?'پرداخت به':'حساب‌های بانکی'} «${esc(cuName(c))}»</b><small class="shsub">حساب‌های بانکی${R>0?' و واریزی‌های در راه':''}${isAdmin()?' · شباهای قبلی و سابقه تغییر':''}</small></div><button class="x" data-act="close" aria-label="بستن">×</button></div>
+  return `<div class="sh-h"><div><b>${R>0?'پرداخت به':'حساب‌های بانکی'} «${esc(cuName(c))}»</b><small class="shsub">حساب‌های بانکی${R>0?' و واریزی‌های در راه':''}</small></div><button class="x" data-act="close" aria-label="بستن">×</button></div>
   <div class="cibw2" data-owner="${esc(c.id)}"><div class="cibs"><div class="t"><small>بدهکاریم</small><b>${fmt(R)}</b></div><div class="w"><small>در راه بانک</small><b>${pend?fmt(pend):'—'}</b></div><div class="${free?'f':'z'}"><small>نرفته به لیست</small><b>${free?fmt(free):'—'}</b></div></div>
   ${L.length?cibSearch('cibQ')+'<div id="cibNone" hidden>'+cibNone+'</div>':''}
-  ${cards||`<div class="cibn">${ic('bank')}<span>برای این مشتری هنوز شبایی ثبت نشده است.</span></div>`}
+  ${cards?`<div class="cibGroup"><div class="cibCaption">حساب‌ها <span id="cibCount" aria-live="polite">${toFa(L.length)}</span></div><div class="cibBriefList">${cards}</div></div>`:`<div class="cibn">${ic('bank')}<span>برای این مشتری هنوز شبایی ثبت نشده است.</span></div>`}
   ${rest.length?`<div class="cib2 o"><div class="cibp"><small>واریزی‌های در راه به حساب‌های دیگر</small>${rest.map(dRow).join('')}</div></div>`:''}
   ${free>0&&ed?`<button type="button" class="cibnew" data-act="cibPay" data-id="${c.id}" data-i="">${ic('plus')}<span>واریز به حساب تازه</span></button>`:''}${chgCuH(c)/* v120.8 شباهای قبلی و سابقه تغییر (مدیر) */}</div>`}
 /* سند تازه همین مشتری + پنجره «واریز به مشتری» با همین شبا و صاحب حساب (همان مسیر v81.6: سند خالی لنگر واریزی می‌شود) */
@@ -76,14 +103,34 @@ ACT.cibPay=d=>{const c=CU().find(x=>String(x.id)===String(d.id));if(!cibAllowed(
   if(frame?.child==='sell'&&source){frame.iban=source;frame.draft=draft;frame.old=old}
   setTimeout(()=>{if(cur==='sell'&&sv===draft&&$('ov').classList.contains('hide'))wdOpen(d.i,source)},450)
 };
+// v137.5 خواسته صاحب اپ، بازگشت از مشخصات، واریزی یا فرم واریز به همان جستجو و جای فهرست.
+ACT.cibDetails=d=>{
+  const pos=cibPosition();
+  if(!pos||!d.ib||!$('cibQ'))return;
+  const c=CU().find(x=>String(x.id)===pos.id);
+  if(!cibAllowed(c))return closeSheet();
+  const html=cuIbsHTML(c,d.ib);
+  if(!html){cibRestore(pos);return toast('این حساب دیگر در فهرست نیست',true)}
+  sheet(html);
+  $('sheet').scrollTop=0;
+  $('sheet').querySelector('.cibDetails')._cibSource={...pos,ib:d.ib};
+  $('sheet').querySelector('.cibBack').focus({preventScroll:true})
+};
+ACT.cibReturn=()=>{
+  const pos=$('sheet').querySelector('.cibDetails')?._cibSource;
+  if(pos)cibRestore(pos);else closeSheet()
+};
 function cibPosition(){
   const panel=$('sheet').querySelector('.cibw2');
+  if(panel?._cibSource)return panel._cibSource;
   return panel?{id:panel.dataset.owner,q:$('cibQ')?.value||'',top:$('sheet').scrollTop}:null
 }
 function cibRestore(pos){
+  if(!cibAllowed(CU().find(x=>String(x.id)===String(pos.id))))return closeSheet();
   ACT.cuIbs({id:pos.id});
   const q=$('cibQ');if(q){q.value=pos.q;q.oninput()}
-  $('sheet').scrollTop=pos.top
+  $('sheet').scrollTop=pos.top;
+  if(pos.ib)Array.from($('sheet').querySelectorAll('[data-cib-row]')).find(row=>!row.hidden&&row.dataset.ib===pos.ib)?.focus({preventScroll:true})
 }
 ACT.cuIbs=d=>{const c=CU().find(x=>String(x.id)===String(d.id));if(!cibAllowed(c))return;sheet(cuIbsHTML(c));cibBind(c)};
 /* v132.3 خواسته صاحب اپ، سابقهٔ شبا در حساب و فرم واریز فقط با شناسهٔ همین مشتری.
@@ -117,6 +164,7 @@ function cibBind(c){
   input.oninput=()=>{
     const match=cibMatch(c,input.value);let n=0;
     rows.forEach((row,i)=>{row.hidden=!L[i]||!match(L[i]);if(!row.hidden)n++});
+    $('cibCount').textContent=toFa(n);
     $('cibNone').hidden=!!n
   }
 }

@@ -475,7 +475,7 @@ function ckHTML(){if(CK&&CK.m==='amn')return amnCkPage();/* v126.9 صفحه ام
   return `<div class="ckw${bf?'':' cko fix'}"><div class="sh-h"><div><b>${tg==='d'&&!A?'تسویه سند':tg==='p'?'تسویه مانده قبلی':'تسویه حساب'}</b><small class="shsub">${esc(c?cuName(c):'')}${r<0?' · مانده را به مشتری می‌پردازیم':''}</small></div><button class="x" data-act="close" aria-label="بستن">×</button></div>
   ${card}${bf?'':checkoutDates(c,rr[3],gr?.[3])}${wdCkHTML()}${pz}
   ${!CK.m&&c&&c.grp==='بانک'?bfxTile():''}${bf?bfxForm():tl}
-  ${svRows()&&!bf?`<button class="ckDiscard" data-act="ckDiscard">${ic('trash')}${sv.edit?'لغو ویرایش این سند':'دور انداختن پیش‌نویس'}</button>`:''}
+  ${/* v137.5 خواسته صاحب اپ، آیکون لغو ویرایش در پایین تسویه، با همان تأیید قبلی. */svRows()&&!bf?`<button type="button" class="ckDiscard${sv.edit?' ckEditIcon':''}" data-act="ckDiscard"${sv.edit?' aria-label="لغو ویرایش این سند" title="لغو ویرایش این سند"':''}>${ic('trash')}${sv.edit?'':'دور انداختن پیش‌نویس'}</button>`:''}
   <button class="xgo cksave" data-act="ckSave">${ic('check')} پایان و ثبت سند${r>0?`<small>مانده ${fmt(r)} به حساب مشتری</small>`:''}</button></div>`}
 function ckRead(){const g=id=>{const e=$(id);return e?e.value:undefined};if($('ckA'))CK.amount=num(g('ckA'));if($('ckT'))CK.tn=toEn(g('ckT')||'').trim();if($('ckW'))CK.w=decIn(g('ckW'));if($('ckY'))CK.ay=+decIn(g('ckY'))||'';if($('ckQ'))CK.q=g('ckQ');if($('ckS'))CK.sq=g('ckS');if($('ckP'))CK.pg=num(g('ckP'));if($('ckNB'))CK.nbn=g('ckNB');if($('ckDs'))CK.ds=clean(g('ckDs'))}
 /* صفحه‌کلید فیزیکی (کامپیوتر) برای صفحه‌کلید مبلغ */

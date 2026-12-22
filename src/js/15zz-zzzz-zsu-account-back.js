@@ -120,6 +120,10 @@ function cuLayerBack(exit=false){
   }
   if(s.querySelector('.calg')&&cal.o?.onBack){s.style.transform='';cal.o.onBack();return true}
   if(s.querySelector('.wdw')&&WD){s.style.transform='';ACT.wdBack();return true}
+  // v137.5 خواسته صاحب اپ، با برگشت گوشی از جزئیات حساب بانکی فهرست باز بماند.
+  // v137.5 خواسته صاحب اپ، برگشت گوشی فقط پنجرهٔ فهرست کالا را ببندد.
+  if(s.querySelector('.ivKinds')){closeSheet();$('ivPriceKind')?.focus({preventScroll:true});return true}
+  if(s.querySelector('.cibDetails')){s.style.transform='';if(exit)closeSheet();else ACT.cibReturn();return true}
   if(s.querySelector('.cibw2')){closeSheet();return true}
   return false
 }
@@ -156,7 +160,7 @@ function cuBrowserBack(e){
     }
   }
   const s=$('sheet'),layer=$('cntp')&&CUNT||!$('ov').classList.contains('hide')&&(
-    s.querySelector('.gaHead,.cntsh,.wdw,.cibw2,.cuf2,.cufs,#bkDestSheet,[data-act=ckDiscardBack],[data-act=pickupBack],[data-act=pickupCancel]')||s.querySelector('.calg')&&cal.o?.onBack);
+    s.querySelector('.gaHead,.cntsh,.wdw,.cibw2,.ivKinds,.cuf2,.cufs,#bkDestSheet,[data-act=ckDiscardBack],[data-act=pickupBack],[data-act=pickupCancel]')||s.querySelector('.calg')&&cal.o?.onBack);
   if(layer){
     // این پنجره‌ها جای صفحه را نگرفته‌اند. پلهٔ صفحه را پیش از بستن پنجره برگردان.
     const state=cuHistoryState();

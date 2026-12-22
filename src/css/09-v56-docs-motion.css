@@ -9742,7 +9742,7 @@ html[data-theme=dark] :is(#qa,#wrnp.wre,#svRows){--danger-ink:#ff98a4}
 .ivs .ivg button,.ivs .ivch button{min-height:44px;line-height:1.5;padding:6px 3px!important;font-weight:800}
 .ivs .ivg button.on{box-shadow:0 3px 7px -5px var(--blu)!important}
 .ivs .ivsw:before{content:"";position:absolute;inset:-7px -2px}
-.ivs .ivsw:focus-visible,.ivs button:focus-visible,.ivKind select:focus-visible{outline:2px solid var(--blu);outline-offset:2px}
+.ivs .ivsw:focus-visible,.ivs button:focus-visible{outline:2px solid var(--blu);outline-offset:2px}
 .ivs .ivcc{border-radius:14px;padding:0 10px;background:var(--card);box-shadow:inset 0 0 0 1px var(--line)}
 .ivs .ivcc.on{background:var(--ivTint);box-shadow:none}
 .ivs .ivcc .ivr{padding:10px 0}
@@ -9760,10 +9760,6 @@ html[data-theme=dark] :is(#qa,#wrnp.wre,#svRows){--danger-ink:#ff98a4}
 .ivs .ivch button{border-radius:14px;padding-inline:9px!important}
 .ivSubhead{font-size:14px;font-weight:850;color:var(--blu);min-height:46px}
 .ivSubhead small{margin-inline-start:auto;font-weight:650;font-size:11.5px;color:var(--mut)}
-.ivKind{min-height:60px;font-size:14px}
-.ivKind span{position:relative;max-width:68%;min-width:0;margin-inline-start:auto}
-.ivKind select{width:100%;appearance:none;-webkit-appearance:none;border:0;border-radius:13px;background:var(--ivTint);font:inherit;color:var(--blu);font-weight:850;padding:0 12px 0 32px;min-height:44px;text-overflow:ellipsis}
-.ivKind span .i{position:absolute;pointer-events:none;left:8px;top:calc(50% - 9px)}
 .ivLink{width:100%;justify-content:flex-start;border-top:1px solid var(--hair);padding:5px 0;font-size:14px;min-height:54px}
 .ivLink .i:last-child{margin-inline-start:auto}
 .ivMath{flex-wrap:wrap;justify-content:space-between;background:var(--ivTint);padding:10px 12px;border-radius:14px;gap:4px;font-size:12px;font-weight:750;margin:0 0 12px}
@@ -10008,3 +10004,143 @@ button.hsBuyCols{font:inherit;font-weight:750;font-size:13px;min-height:54px;bac
 .nvarchive.closedByDoc button.nvdoc small{color:var(--mut);font-weight:550;line-height:1.55}
 .nvarchive.closedByDoc button.nvdoc .nvmoney b{color:var(--ok)}
 .nvarchive.closedByDoc button.nvdoc .nvname b,.nvarchive.closedByDoc button.nvdoc .nvname small{white-space:normal;word-break:normal;text-align:right}
+
+/* v137.5 خواسته صاحب اپ، ردیف فشردهٔ حساب‌های بانکی مشتری و جزئیات در پنجرهٔ پایین. */
+#sheet .cibGroup{display:grid;gap:6px;min-width:0}
+#sheet #cibNone:not([hidden])+.cibGroup{display:none}
+#sheet .cibCaption{display:flex;align-items:center;gap:6px;padding:0 3px;color:var(--ink);font-size:13px;font-weight:850}
+#sheet .cibCaption span,#sheet .cibIdentity em{background:var(--blu2);color:var(--blu);border-radius:8px;font-size:10.5px;font-weight:800;font-style:normal;padding:1px 6px}
+#sheet .cibBriefList{overflow:hidden;border:1px solid var(--line);border-radius:18px;background:var(--card)}
+#sheet .cibBrief{display:flex;align-items:center;gap:9px;width:100%;text-align:start;font:inherit;line-height:1.55;border:0;padding:10px;background:transparent;color:var(--ink);cursor:pointer}
+#sheet .cibBrief+.cibBrief{border-top:1px solid var(--hair)}
+#sheet .cibBrief:active{background:var(--blu2)}
+#sheet .cibBrief:focus-visible,#sheet .cibBack:focus-visible{outline:2px solid var(--blu);outline-offset:-2px}
+#sheet .cibBrief>svg{width:15px;height:15px;flex:none;color:var(--mut)}
+#sheet .cibLogo{display:grid;place-items:center;flex:none;width:36px;height:36px;border-radius:12px;background:#fff;box-shadow:inset 0 0 0 1px #e6e9f2;color:#234fbf}
+#sheet .cibLogo .bkb{width:25px;height:25px;box-shadow:none}
+#sheet .cibIdentity{flex:1;min-width:0;display:grid;gap:3px}
+#sheet .cibIdentity strong,#sheet .cibIdentity>span{display:flex;align-items:center;gap:6px;min-width:0;font-size:14px;font-weight:850}
+#sheet .cibIdentity bdi{font-size:12px;font-weight:750;color:var(--mut)}
+#sheet .cibIdentity>span,#sheet .cibBrief small{color:var(--mut);font-size:11.5px;font-weight:650}
+#sheet .cibIdentity>span>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#sheet .cibIdentity em{flex:none}
+#sheet .cibIdentity em.old{color:var(--mut);background:var(--bg)}
+#sheet .cibIdentity em.bad{color:var(--red);background:color-mix(in srgb,var(--red) 9%,var(--card))}
+#sheet .cibWay,#sheet .cibRecent{display:grid;justify-items:end;gap:2px;font-size:12px;color:var(--ink)}
+#sheet .cibWay strong{font-size:13px;font-weight:900}
+#sheet .cibWay strong small{font-size:10px}
+#sheet .cibWay>small{display:flex;gap:5px;align-items:center;color:var(--ppv,#8a6410);font-weight:800}
+#sheet .cibWay>small:before{content:"";border-radius:50%;width:6px;height:6px;background:var(--ppvb,#c9992e)}
+#sheet .cibHead{display:grid;grid-template-columns:1fr auto 1fr}
+#sheet .cibHead>.x{justify-self:end}
+#sheet .cibHead>.cibBack{justify-self:start}
+#sheet .cibBack{display:flex;align-items:center;gap:4px;padding:0 9px;border-radius:13px;border:0;height:44px;background:var(--blu2);color:var(--blu);cursor:pointer;font:inherit;font-weight:800;font-size:13px}
+#sheet .cibBack svg{height:16px;width:16px}
+@media(max-width:370px){
+  #sheet .cibBrief{padding:9px 7px;gap:6px}
+  #sheet .cibLogo{width:31px;height:31px}
+  #sheet .cibIdentity strong{font-size:13px}
+}
+/* v137.5 خواسته صاحب اپ، دکمهٔ آیکونی لغو ویرایش در پایین تسویهٔ سند. */
+.ckw .ckDiscard.ckEditIcon{width:46px;height:46px;padding:0;margin:8px auto 0;border-radius:15px;cursor:pointer;background:color-mix(in srgb,var(--red) 9%,var(--card));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--red) 16%,transparent)}
+.ckw .ckEditIcon svg{width:21px;height:21px}
+.ckw .ckEditIcon:active{background:color-mix(in srgb,var(--red) 18%,var(--card))}
+.ckw .ckEditIcon:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+
+/* v137.5 خواسته صاحب اپ، عدد فی زیر انتخاب مبنای تعویض در گوشی هم در دید بماند. */
+@media(min-width:340px){.ivs .ivg:has(>button[data-k="swapRate"]){grid-template-columns:repeat(4,minmax(0,1fr))}}
+
+/* v137.5 خواسته صاحب اپ، انتخابگر نوع کالا در پنجرهٔ پایین و هم‌رنگ تنظیمات فاکتور. */
+.ivKinds{height:68vh;height:min(70dvh,640px,calc(100dvh - var(--sbp,24px) - var(--kbh,0px) - 98px));min-height:235px;display:flex;flex-direction:column;gap:12px}
+.ivKinds .sh-h{flex:none}
+.ivKinds .sh-h b{display:flex;align-items:center;gap:9px;outline:none}
+.ivKinds .sh-h small{border-radius:9px;background:var(--blu2);color:var(--blu);padding:2px 8px;font-size:12px;font-weight:850}
+.ivKinds .sh-h>.x{height:48px;width:48px;display:grid;place-items:center}
+.ivKinds .sh-h .i{height:18px;width:18px}
+.ivKinds .ivKindSearch{flex:none;margin:0;min-height:48px}
+.ivKinds .ivKindSearch input{font-size:16px;min-width:0}
+.ivKinds .ivKindSearch input::-webkit-search-cancel-button{appearance:none;-webkit-appearance:none}
+.ivKindSearch>button{display:grid;place-items:center;border:0;background:transparent;color:var(--mut);width:44px;height:44px;cursor:pointer}
+.ivKindTabs{flex:none;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;border-radius:15px;background:var(--bg);padding:3px}
+.ivKindTabs button{background:transparent;color:var(--mut);border:0;font:inherit;font-size:12px;font-weight:800;min-height:48px;line-height:1.35;padding:0 2px;border-radius:12px;cursor:pointer}
+.ivKindTabs button[aria-pressed=true]{color:white;background:var(--blu);box-shadow:0 5px 12px -7px var(--blu)}
+.ivKindList{position:relative;flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:0 1px}
+.ivKindItem{display:flex;width:100%;align-items:center;gap:11px;color:var(--ink);background:transparent;min-height:54px;font:inherit;text-align:start;padding:7px 10px;border:0;cursor:pointer;box-shadow:inset 0 -1px var(--hair)}
+.ivKindItem b{flex:1;font-size:14px;font-weight:750;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ivKindItem i,.ivKindItem span{display:grid;place-items:center;width:34px;height:34px;flex:none;border-radius:12px;color:var(--blu);background:var(--blu2)}
+.ivKindItem[data-group=gold] i,.ivKindItem[data-group=coin] i{color:var(--ivKindGold,#96650a);background:color-mix(in srgb,#d49d24 13%,var(--card))}
+.ivKindItem[value=swap] i,.ivKindItem[data-group=asset] i{color:var(--ok);background:color-mix(in srgb,var(--ok) 10%,var(--card))}
+.ivKindItem[aria-pressed=true]{background:var(--blu2);color:var(--blu);border-radius:15px;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--blu) 25%,transparent)}
+.ivKindItem[aria-pressed=true] i{background:var(--card);color:var(--blu)}
+.ivKindItem .i{width:20px;height:20px}
+.ivKindItem span{color:white;background:var(--blu);border-radius:50%;width:21px;height:21px}
+.ivKindItem span .i{width:14px;height:14px;stroke-width:3}
+.ivKindItem:active{background:var(--blu2)}
+.ivKinds button:focus-visible{border-radius:12px;outline:2px solid var(--blu);outline-offset:-2px}
+.ivKindEmpty{display:flex;align-items:center;justify-content:center;gap:9px;padding:24px;color:var(--mut);font-weight:750}
+.ivKinds [hidden]{display:none}
+
+@media(prefers-color-scheme:dark){html:not([data-theme=light]) .ivKinds{--ivKindGold:#f6cb70}}
+html[data-theme=dark] .ivKinds{--ivKindGold:#f6cb70}
+@media(max-height:460px){
+  .ivKinds{gap:5px}
+  .ivKinds .sh-h{padding-block:3px;margin:0}
+}
+
+/* v137.5 خواسته صاحب اپ، کارت فی و انتخاب کالا با نشان تمرکز فقط روی «تغییر». */
+.ivs,.ivKinds{
+  --ivBlue:color-mix(in srgb,var(--blu) 75%,var(--ink));
+  --ivText:color-mix(in srgb,var(--mut) 68%,var(--ink));
+}
+.ivs:has(.ivRates) .ivtop{background:var(--card)}
+.ivs:has(.ivRates) .ivpv{background:var(--bg);box-shadow:inset 0 0 0 1px var(--hair);padding-top:10px}
+.ivs:has(.ivRates) .ivCaption small{color:var(--ivText)}
+.ivs:has(.ivRates) .ivCaption button,.ivs:has(.ivRates) .ivNav button{color:var(--ivBlue);background:transparent}
+.ivs .ivpv.ivCompact{flex-direction:row-reverse;padding:9px;justify-content:space-between;gap:10px}
+.ivs .ivCompact .ivCaption{flex:1;min-width:0;flex-direction:column;justify-content:center;align-items:flex-start;gap:2px;padding:0 4px}
+.ivs .ivCompact .ivCaption small{max-width:100%;overflow:hidden;white-space:normal;line-height:1.75;overflow-wrap:anywhere;font-weight:800;font-size:13px;color:var(--ink);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.ivs .ivCompact .ivCaption small:before{display:inline-block;margin-inline-end:5px}
+.ivs .ivCompact .ivCaption button{padding:0}
+.ivs:has(.ivRates) .ivNav{padding:5px 3px 0}
+.ivs:has(.ivRates) .ivNav strong{font-size:16px}
+.ivs .ivk.ivRates{padding:0 14px 3px;border-radius:22px}
+.ivRateTabs{display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid var(--line);gap:10px}
+.ivRateTabs button{position:relative;display:flex;align-items:center;justify-content:center;gap:8px;min-height:50px;background:transparent;border:0;border-radius:12px;color:var(--ivText);font:inherit;font-weight:800;font-size:14px;cursor:pointer}
+.ivRateTabs button .i{height:19px;width:19px}
+.ivRateTabs button.on{color:var(--ivBlue)}
+.ivRateTabs button.on:after{content:"";position:absolute;inset:auto 10% -1px;height:3px;border-radius:4px;background:var(--blu)}
+.ivRates .ivKind{font:inherit;width:100%;padding:11px 0;gap:10px;background:transparent;border:0;border-radius:16px;cursor:pointer;color:var(--ink);text-align:start}
+.ivRates .ivKind i{width:44px;height:44px;display:grid;place-items:center;flex:none;border-radius:15px;background:var(--warn2)}
+.ivRates .ivKind i .i{color:var(--warn);width:24px;height:24px}
+.ivRates .ivKind[value=swap] i{background:var(--ok2)}
+.ivRates .ivKind[value=swap] i .i{color:var(--ok)}
+.ivRates .ivKind span{min-width:0;flex:1;display:grid;gap:2px;line-height:1.55}
+.ivRates .ivKind small{font-size:12px;color:var(--ivText);font-weight:650}
+.ivRates .ivKind bdi{min-width:0;font-size:16px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:right}
+.ivRates .ivKind strong{display:flex;gap:6px;align-items:center;justify-content:center;min-height:40px;flex:none;border-radius:12px;padding:0 12px;color:var(--ivBlue);background:var(--ivTint);font-size:13px;font-weight:800}
+.ivRates .ivKind strong .i{width:16px;height:16px;color:inherit}
+.ivs .ivRates button.ivKind:focus{outline:none}
+@media(forced-colors:active){.ivRates .ivKind:focus-visible strong{outline:2px solid Highlight}}
+.ivRates .ivKind:is(:focus-visible,:active) strong{background:var(--ivBlue);color:var(--card)}
+.ivs .ivRates .ivr{padding:11px 0}
+.ivs .ivRates .ivr .tx small,.ivRates .ivHelp,.ivRates+.ivHelp{color:var(--ivText)}
+.ivs .ivRates .ivr.col .ivg{background:var(--bg);padding:3px;border:0;gap:3px;border-radius:16px}
+.ivs .ivRates .ivg:has(>[data-k=swapRate]){grid-template-columns:repeat(4,minmax(0,1fr))}
+.ivs .ivRates .ivr.col .ivg button{background:transparent;color:var(--ivText);border-radius:13px;min-height:48px;display:flex;gap:6px;align-items:center;justify-content:center;cursor:pointer}
+.ivs .ivRates .ivr.col .ivg button.on{color:var(--card)!important;background:var(--ivBlue)!important;box-shadow:0 4px 10px -6px var(--blu)!important}
+.ivRates .ivChoice button .i{width:17px;height:17px;stroke-width:3;flex:none}
+.ivRates .ivMath{background:linear-gradient(115deg,var(--blu2),var(--ivTint));border-radius:16px;padding:12px;gap:5px 8px;margin-bottom:12px}
+.ivRates .ivMath>span{font-size:13px}
+.ivRates .ivMath b{color:var(--ivBlue);font-size:20px;line-height:1.5;overflow-wrap:anywhere}
+.ivRates .ivMath em{font-size:12px;font-style:normal;font-weight:750}
+.ivRates .ivMath small{color:var(--ivText);line-height:1.7;font-weight:600;overflow-wrap:anywhere}
+.ivRates+.ivHelp{margin:10px 4px;align-items:flex-start;line-height:1.85}
+.ivRates+.ivHelp .i{margin-top:2px}
+.ivKinds .ivKindTabs button{color:var(--ivText)}
+.ivKinds .ivKindTabs button[aria-pressed=true],.ivKinds .ivKindItem[aria-pressed=true] span{background:var(--ivBlue);color:var(--card)}
+.ivKinds .ivKindItem[aria-pressed=true]{color:var(--ivBlue)}
+@media(max-width:365px){
+  .ivs .ivk.ivRates{padding-inline:11px}
+  .ivRates .ivMath{padding:10px}
+  .ivRates .ivMath b{font-size:18px}
+}
