@@ -104,11 +104,63 @@ function zvEl(){let z=$('zv');if(!z){z=document.createElement('div');z.id='zv';z
 /* v61.3: عکس‌ها در حافظه نگه داشته می‌شوند (و عکس قبلی/بعدی از قبل خوانده می‌شود) تا ورق زدن بی‌مکث باشد */
 const ZVC=new Map();async function zvGet(k){if(ZVC.has(k))return ZVC.get(k);const v=await imgGet(k);if(v){ZVC.set(k,v);if(ZVC.size>24)ZVC.delete(ZVC.keys().next().value)}return v}
 function zvPre(){const c=galCtx();if(!c||!ZV)return;[ZV.i-1,ZV.i+1].forEach(j=>{if(j>=0&&j<c.keys.length)zvGet(c.keys[j])})}
-async function zvOpen(i,from){const c=galCtx();if(!c||!c.keys.length)return;i=Math.max(0,Math.min(c.keys.length-1,i));const k=c.keys[i];ZV={i,k,s:1,x:0,y:0,crop:null,src:ZVC.get(k)||''};const z=zvEl();z.classList.remove('hide');zvBar();
-  const im0=$('zvi');if(im0&&!ZV.src)im0.removeAttribute('src');if(from&&im0&&!RM()&&im0.animate)im0.animate([{translate:(from*0.35*innerWidth)+'px 0',opacity:.2},{translate:'0 0',opacity:1}],{duration:260,easing:'cubic-bezier(.2,.9,.25,1)'});
-  /* v124.8: تا عکس کامل برسد نسخه کوچک (اگر دم دست است) همان لحظه نشان داده می‌شود + چرخنده کوچک */
-  const z0=zvEl();if(!ZV.src){z0.classList.add('zld');imgThumb(k).then(t=>{const im=$('zvi');if(t&&im&&ZV&&ZV.k===k&&!ZV.src&&!im.getAttribute('src'))im.src=t}).catch(()=>{})}
-  const v=await zvGet(k);z0.classList.remove('zld');const im=$('zvi');if(!v){toast(typeof imgMissTx==='function'?imgMissTx(k):'عکس پیدا نشد',true);zvClose();return}if(im&&ZV&&ZV.k===k){if(im.getAttribute('src')!==v)im.src=v;ZV.src=v}zvPre()}
+// v137.7 خواسته صاحب اپ، نمایش عکس اصلی در همان بار اول و نادیده گرفتن نتیجهٔ مربوط به عکس قبلی
+function zvStatus(view,again=false){
+  if(view!==ZV)return;
+  const z=zvEl();
+  let note=z.querySelector('.zvStatus');
+  if(!note){note=document.createElement('div');note.className='zvStatus';note.setAttribute('role','status');z.append(note)}
+  note.innerHTML=again?'<span>عکس اصلی آماده نشد</span><button type="button" data-act="zvRetry">تلاش دوباره</button>':'<i aria-hidden="true"></i><span>دریافت عکس اصلی…</span>'
+}
+async function zvShowOriginal(view){
+  const k=view.k,z=zvEl();
+  const valid=()=>ZV===view&&z.isConnected;
+  if(!valid()||view.busy||view.src)return;
+  view.busy=true;
+  const timer=setTimeout(()=>{if(valid()&&view.busy)zvStatus(view)},160);
+  try{
+    for(let n=0;n<2;n++){
+      if(n)await new Promise(r=>setTimeout(r,500));
+      if(!valid())return;
+      let src;
+      try{
+        src=await zvGet(k);
+        if(!valid())return;
+        if(!src)continue;
+        const full=await zvLoad(src);
+        if(!valid())return;
+        if(full.decode)await full.decode();
+        if(!valid())return;
+        if(!full.naturalWidth||!full.naturalHeight)throw Error('empty image');
+        const old=$('zvi');
+        if(!old||!z.contains(old))return;
+        full.id='zvi';full.alt=old.alt;full.draggable=false;
+        full.style.transform=old.style.transform;
+        old.replaceWith(full);
+        view.src=src;
+        z.querySelector('.zvStatus')?.remove();
+        zvClamp();zvApply();zvPre();return
+      }catch(_){
+        if(!valid())return;
+        if(src&&!view.src&&ZVC.get(k)===src)ZVC.delete(k)
+      }
+    }
+    if(valid())zvStatus(view,true);
+  }finally{clearTimeout(timer);view.busy=false}
+}
+ACT.zvRetry=()=>{if(ZV&&!ZV.busy&&!ZV.src){zvStatus(ZV);zvShowOriginal(ZV)}};
+async function zvOpen(i,from){
+  const c=galCtx();if(!c||!c.keys.length)return;
+  i=Math.max(0,Math.min(c.keys.length-1,i));
+  const k=c.keys[i],view=ZV={i,k,s:1,x:0,y:0,crop:null,src:''};
+  const z=zvEl();z.classList.remove('hide');zvBar();
+  const im=$('zvi');
+  if(!ZVC.has(k))imgThumb(k).then(t=>{
+    if(t&&view===ZV&&!view.src&&im?.isConnected&&!im.getAttribute('src')){im.classList.add('zvPreview');im.src=t}
+  }).catch(()=>{});
+  if(from&&im&&!RM()&&im.animate)im.animate([{translate:(from*0.35*innerWidth)+'px 0',opacity:.2},{translate:'0 0',opacity:1}],{duration:260,easing:'cubic-bezier(.2,.9,.25,1)'});
+  return zvShowOriginal(view)
+}
 function zvBar(){const c=galCtx(),z=zvEl();if(!c||!ZV)return;const n=c.keys.length,ed=c.ed;
   z.innerHTML=`<div class="zvt"><button class="zb" data-act="zvClose" aria-label="بستن">×</button><span class="zc">${toFa(ZV.i+1)} از ${toFa(n)}</span><span class="zsp"></span>${ZV.crop?`<button class="zb t" data-act="zvCropNo">انصراف</button><button class="zb t pri" data-act="zvCropOk">${ic('check')} برش</button>`:`${ed?`<button class="zb" data-act="zvRot" aria-label="چرخش">${ic('undo')}</button><button class="zb" data-act="zvCrop" aria-label="برش">${ZCROP}</button><button class="zb" data-act="zvDel" aria-label="حذف">${ic('trash')}</button>`:''}<button class="zb" data-act="zvShare" aria-label="اشتراک">${ic('open')}</button>`}</div>
   <div class="zvs" id="zvs"><img id="zvi" alt="رسید" draggable="false"${ZV.src?` src="${ZV.src}"`:''}>${ZV.crop?'<div class="zcr" id="zcr"><i data-h="nw"></i><i data-h="ne"></i><i data-h="sw"></i><i data-h="se"></i></div>':''}</div>

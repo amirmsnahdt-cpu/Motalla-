@@ -201,8 +201,9 @@ function meUpdate(u){if(!ME||!u||u.id!==ME.id)return;const k=x=>JSON.stringify([
   if(!secOk('x:attAsk'))atdPromptStop();
   atdPull();
   toast(was!==u.role?'نقش حساب شما به «'+(ROLE[u.role]||u.role)+'» تغییر کرد ✓':'دسترسی‌های حساب شما به‌روز شد ✓')}
-function applyRemote(res,sent){
-  SY.uniqueOwner=res.uniqueTradeName&&res.me?.id!=null?String(res.me.id):null;
+// v137.7 خواسته صاحب اپ، دریافت صرفاً خواندنی طرف حواله نباید عملیات خودکار ثبت سند یا شماره‌گذاری اجرا کند.
+function applyRemote(res,sent,checkOnly=false){
+  if(!checkOnly)SY.uniqueOwner=res.uniqueTradeName&&res.me?.id!=null?String(res.me.id):null;
   /* v128.6 خواسته صاحب اپ: عبور از کدهای رزرو شده */printHigh=Math.max(printHigh,+res.printMax||0);const touched=new Set(),byColl={},NEWAUD=[];
   for(const ch of res.changes||[]){if(!SYNC[ch.coll])continue;(byColl[ch.coll]=byColl[ch.coll]||[]).push(ch)}
   /* v108.2: نسخه سروری هر رکورد */{let vc=0;for(const c in byColl){if(c==='audit')continue;if(res.full){VV[c]={};vc=1}const M=VV[c]||(VV[c]={});for(const ch of byColl[c]){const id=String(ch.id);if(ch.deleted)delete M[id];else if(ch.ver!=null)M[id]=+ch.ver;vc=1}}
@@ -227,7 +228,7 @@ function applyRemote(res,sent){
         if(isNew&&!mine&&c==='audit')NEWAUD.push(ch.data);/* v76.5: اعلان فعالیت تازه همکاران */
         if(!mine&&FRESH_C.includes(c)){FLASH.add(id);SY.newN=(SY.newN||0)+1;if(isNew)SY.addN=(SY.addN||0)+1}}
       delete SY.pend[pk];touched.add(c)}
-    if(touched.has(c)){if(S.cmp)arr.sort(S.cmp);S.set(arr);bookSet(S.key,S.cache?S.cache():S.get());DVN[S.key]=(DVN[S.key]||0)+1}}
+    if(touched.has(c)){if(S.cmp)arr.sort(S.cmp);if(checkOnly&&c==='custs')custs=arr;else S.set(arr);bookSet(S.key,S.cache?S.cache():S.get());DVN[S.key]=(DVN[S.key]||0)+1}}
   for(const pk in sent){if(!(pk in SY.pend))continue;const i=pk.indexOf('|'),c=pk.slice(0,i),id=pk.slice(i+1),r=SYNC[c].get().find(x=>x&&String(x.id)===id),cj=r?sj(r):null;
     if(cj===sent[pk]){delete SY.pend[pk];const B=SY.base[c];if(cj===null)B.delete(id);else B.set(id,cj)}}
   if(typeof res.peerScope==='string'&&res.peerScope!==SY.peerScope){
@@ -240,7 +241,7 @@ function applyRemote(res,sent){
   }
   SY.since=res.ver;bookSet('m_pend',SY.pend);rawSet('m_since',SY.since);
   /* v118.1: آخرین متن رکوردها برای تاریخچه فقط برای همان رکوردهای رسیده تازه می‌شود (نه کل مجموعه) */
-  if(touched.size){alloc=null;try{if(typeof audPrimeIds==='function')for(const c of touched){if(c==='audit')continue;if(res.full)audPrime([c]);else audPrimeIds(c,(byColl[c]||[]).map(ch=>String(ch.id)))}}catch(e){}remoteRefresh(touched)}
+  if(touched.size){alloc=null;try{if(typeof audPrimeIds==='function')for(const c of touched){if(c==='audit')continue;if(res.full)audPrime([c]);else audPrimeIds(c,(byColl[c]||[]).map(ch=>String(ch.id)))}}catch(e){}if(!checkOnly)remoteRefresh(touched)}
   if(NEWAUD.length&&!res.full&&SY.scanned&&typeof tlNotify==='function')try{tlNotify(NEWAUD)}catch(e){}
   if(SY.scanned&&!SY.manual){const k=(SY.newN||0)-(SY.annN||0);if(k>0&&res.changes&&res.changes.length&&!res.full){SY.annN=SY.newN;if(!SY.quiet)toast(toFa(k)+' مورد تازه دریافت شد')}else SY.annN=SY.newN}}
 /* v108.4 (صاحب اپ: «تاریخچه در آیفون الکی به‌روز می‌شود و لگ دارد» — ۴۰۰ ردیف «پرداخت خودکار از واریزی» در یک دقیقه):

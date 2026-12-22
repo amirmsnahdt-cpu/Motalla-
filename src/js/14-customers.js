@@ -75,16 +75,17 @@ function cuHead(c,ttl){
    همان کارت در حساب مشتری و صفحه سند ثبت‌شده؛ کاشی‌ها پله‌ای بالا می‌آیند و عدد یک بار از صفر می‌شمارد */
 function cuBalCard(b,an,act,c){if(c&&c.grp==='بانک'&&!act&&cur==='cust')return bkCardH(c,'lg');return cuBalCard0(b,an,act,c)}
 // نمایش مستقل مبلغ در صف و ماندهٔ ثبت‌شده، بدون دستکاری محاسبات سند
-function wdAlertH(r,wp,wa,small){
+// v137.7 خواسته صاحب اپ، بازبینی فقط در هشدار صفحهٔ حساب
+function wdAlertH(r,wp,wa,small,account){
   const conflict=wp>Math.max(0,r);
   const state=wa===wp?'منتظر تأیید':wa>0?'بخشی تخصیص‌شده':'در لیست';
   if(small)return `<span class="wdFlag"><b>${fmt(wp)}</b><small>${ic('alert')} بررسی واریز</small></span>`;
   if(!conflict)return `<span class="wdStatus">${ic('clock')} در انتظار واریز <b>${fmt(wp)} تومان</b></span>`;
-  return `<span class="wdMismatch"><strong>${ic('alert')} مغایرت مانده و واریزی</strong><span>ماندهٔ ثبت‌شده <b>${fmt(Math.abs(r))} تومان${r?' · '+ourLab(r):''}</b></span><span>${state}<b>${fmt(wp)} تومان</b></span><small>پیش از پرداخت، سند و وضعیت واریز را بررسی کنید.</small></span>`
+  return `<span class="wdMismatch"><strong>${ic('alert')} مغایرت مانده و واریزی</strong><span>ماندهٔ ثبت‌شده <b>${fmt(Math.abs(r))} تومان${r?' · '+ourLab(r):''}</b></span><span>${state}<b>${fmt(wp)} تومان</b></span><small>پیش از پرداخت، سند و وضعیت واریز را بررسی کنید.</small>${account?wdCheckButton(account):''}</span>`
 }
 /* v104.1: پرداخت‌های سندخورده در انتظار تأیید → مانده پیش از آن‌ها، زرد */function cuBalCard0(b,an,act,c){const raw=b.R;const W=cuWait(c),R2x=W.v?(+b.R||0)+(c?cuPend(c):[]).reduce((s,o)=>s+(+o.z.amount||0),0):null;if(W.v)b={...b,R:Math.round((+b.R||0)-W.v)};
   const T=act?'button':'div',P=c?cuPend(c):[],pw=P.reduce((s,o)=>s+(+o.z.amount||0),0)+Math.abs(W.v),wp=c?wdPend(c):0,wa=wp?wdSpl(c).al:0;cbAct=!act&&c&&cur==='cust'&&!isPy(c)&&can('debt')?1:0;const conflict=wp>0&&wp>Math.max(0,raw);
-  const pl=balPills(conflict?{...b,R:0}:b,pw,wp,wa);cbAct=0;return `<${T} class="c6l c6lb cub9${an?' anim':''}${pw?' pend':''}"${act?` data-act="${act.a}" data-id="${act.id}" aria-label="حساب مشتری"`:''}><span class="cub9h"><b>مانده حساب</b>${act?`<small>حساب مشتری ${ic('back').replace('class="i"','class="i flip"')}</small>`:''}</span>${wp?wdAlertH(raw,wp,wa,false):''}<span class="c6v c6vb">${pl}</span></${T}>${pw?cuPendHTML(b,P,pw,W,R2x):''}`}
+  const pl=balPills(conflict?{...b,R:0}:b,pw,wp,wa);cbAct=0;return `<${T} class="c6l c6lb cub9${an?' anim':''}${pw?' pend':''}"${act?` data-act="${act.a}" data-id="${act.id}" aria-label="حساب مشتری"`:''}><span class="cub9h"><b>مانده حساب</b>${act?`<small>حساب مشتری ${ic('back').replace('class="i"','class="i flip"')}</small>`:''}</span>${wp?wdAlertH(raw,wp,wa,false,act?null:c):''}<span class="c6v c6vb">${pl}</span></${T}>${pw?cuPendHTML(b,P,pw,W,R2x):''}`}
 /* v61.53 (خواسته صاحب اپ): «قاب مانده» — هر جنس (مبلغ، طلا، سکه/ارز) در یک قاب جدا: بالا نام جنس و برچسب طلبکاریم/بدهکاریم،
    زیرش عدد پررنگ با واحد کامل (تومان، گرم، عدد). مبلغ و طلا همیشه کنار هم؛ سکه و ارز فقط اگر مانده دارند.
    q8F = قاب کوچک (فهرست حساب‌ها و گردش حساب؛ run = مانده بعد از ردیف)، q8R = قاب بزرگ صفحه حساب مشتری */

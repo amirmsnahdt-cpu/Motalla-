@@ -1987,6 +1987,15 @@ test('تطبیق حوالهٔ قبلی و فروش سنددار در یک وار
  const match=require('../server/wd-mixed');
  const check=()=>match(e,c.txs[0],n=>n===buyer?b:null);
  assert.deepEqual(check(),{left:431230000,net});
+ // v137.7 خواسته صاحب اپ، پس از دو حواله فقط خالص مانده قابل ارسال است.
+ for(const added of [300000000,net,net+1]){
+   const t=c.txs[0],left=amount-prior-added;
+   const candidate={...t,wdMatch:{entry:e.id,left},pays:[...t.pays,{m:'nm',amount:-added,dir:'out'}]};
+   assert.deepEqual(match(e,candidate,n=>n===buyer?b:null),added>net?null:{left,net:net-added})
+ }
+ const first={...c.txs[0],wdMatch:undefined,pays:c.txs[0].pays.slice(1)};
+ assert.equal(match(e,first,()=>b),null);
+ assert.deepEqual(match(e,first,()=>b,null,true),{left:amount,net:amount-paid});
  b.txs[0].pays[0].stlId=242;assert.equal(check(),null);b.txs[0].pays[0].stlId=241;
  c.txs[0].pays.push({...c.txs[0].pays[1]});assert.equal(check(),null);c.txs[0].pays.pop();
  const batch={id:9312321,date:day,items:[{id:e.id,st:'pending',amount:net,src:'بانک آزمایشی'}]};

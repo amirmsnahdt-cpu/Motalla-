@@ -1,5 +1,6 @@
 // v137.6 خواسته صاحب اپ، تطبیق حوالهٔ قبلی با دو طرف تسویهٔ سنددار، مشترک بین گوشی و سرور
-function wdMixed(e,t,findCustomer,it){
+// v137.7 خواسته صاحب اپ، فقط برای بررسی امکان اولین حوالهٔ دستی، سند می‌تواند هنوز ردیف دستی نداشته باشد.
+function wdMixed(e,t,findCustomer,it,firstManual=false){
   if(!e?.wd||e.closed||e.del||e.splitOf!=null||!Array.isArray(e.settles)||!e.settles.length||
     !t||t.del||t.type!=='inv'||String(e.wd.no)!==String(t.no)||t.auto==='dep'||t.draft||t.lk||t.pd||t.bd||t.bl||t.gc||t.review||!Array.isArray(t.pays))return null;
   let pre=-Number(t.total),manual=0,settled=0;
@@ -14,7 +15,7 @@ function wdMixed(e,t,findCustomer,it){
     else pre+=+p.amount
   }
   const left=pre-manual;
-  if(pre!==+e.amount||!Number.isSafeInteger(pre)||!Number.isSafeInteger(manual)||manual<=0||left<=0)return null;
+  if(pre!==+e.amount||!Number.isSafeInteger(pre)||!Number.isSafeInteger(manual)||(!firstManual&&manual<=0)||left<=0)return null;
   if(t.wdMatch&&(String(t.wdMatch.entry)!==id||+t.wdMatch.left!==left))return null;
   for(const z of e.settles){
     if(!z?.id||z.del||!['ok','wait'].includes(z.st)||!Number.isSafeInteger(+z.amount)||+z.amount<=0)return null;

@@ -35,7 +35,7 @@ try {
   await page.goto(BASE + '/index.html'); await page.waitForTimeout(1500);
   // v137.6 خواسته صاحب اپ، سند ذخیره‌شدهٔ قدیمی با یک حواله و یک تسویه، بدون ویرایش یا ثبت دوباره
   if (!STYLES) await page.evaluate(() => {
-    const saved={custs,entries,batches,drafts};
+    const saved={custs,entries,batches,drafts,cur,custId,entId,PX,sv};
     try {
       const day='2025-03-22',paid=85900000,net=345330000;
       const sale={id:202,type:'inv',no:4772,date:day,total:paid,pays:[{m:'dep',stlId:81,entId:920,amount:paid}]};
@@ -59,8 +59,59 @@ try {
       sale.pays[0].stlId=82;memoClear();
       if(!wdReviewOf(e))throw Error('حوالهٔ بدون پیوند باید متوقف شود');
       sale.pays[0].stlId=81;
+      // v137.7 خواسته صاحب اپ، حوالهٔ دوم از جستجوی واریزی یا ویرایش مستقیم همین خرید
+      Object.assign(buy,{dk:'buy',rate:24950000,mz:108078410,items:[],
+        xr:[{t:'buy',a:'gold',w:26.1,ay:750,cat:'متفرقه',amT:631230000,amount:631230000,n:26.1}]});
+      cur='ent';entId=e.id;PX={step:1,q:'مشتری کد شماره',tab:'cu',more:{}};memoClear();
+      if(pxManualDoc()?.amount!==net||!pxBalanceList().includes('data-act="pxManual"'))throw Error('جستجو باید حوالهٔ دستی را نشان دهد');
+      sv=invSv(c,buy);
+      sv.pays.push({m:'nm',dir:'out',cuName:'نمونه',amount:-300000000});
+      for(const link of [undefined,{id:e.id,amount:net}]){
+        sv.edit.manualEntry=link;
+        const match=wdManualCandidate(c,buy);
+        if(!match||wdManualNet(match)!==45330000||wdSaveConflict(c)||!wdManualPreview(c).includes(fmt(45330000)))throw Error('مانده پس از حوالهٔ دوم');
+      }
+      sv.pays.at(-1).amount=-net-1;
+      if(!wdSaveConflict(c))throw Error('حواله بیشتر از مانده');
+      sv.pays.at(-1).amount=-300000000;
+      e.sentBid=5;memoClear();
+      if(pxManualDoc()||!wdSaveConflict(c))throw Error('حواله روی واریزی ارسال‌شده');
+      delete e.sentBid;e.settles[0].st='wait';memoClear();
+      if(pxManualDoc()||!wdSaveConflict(c))throw Error('تسویهٔ در انتظار');
+      e.settles[0].st='ok';cur='cust';custId=c.id;sv=null;custs=[c];memoClear();
+      const changes=[c,buyer,e].map(data=>({coll:data===e?'entries':'custs',id:String(data.id),data}));
+      const local=wdCheckLocal(c);
+      if(!local||wdCheckProject(local,changes)?.manual!==200000000)throw Error('بررسی هر دو طرف حواله پیش از محاسبه');
+      sale.pays[0].stlId=82;
+      if(wdCheckProject(local,changes))throw Error('پیوند نامعتبر در بازبینی');
+      sale.pays[0].stlId=81;custs=[c,buyer];
       delete buy.wdMatch;e.amount=431230000;verify();
-    } finally {({custs,entries,batches,drafts}=saved);memoClear()}
+    } finally {({custs,entries,batches,drafts,cur,custId,entId,PX,sv}=saved);memoClear()}
+  });
+  // v137.7 خواسته صاحب اپ، بارگذاری اول، جابه‌جایی عکس و پاسخ دیرهنگام
+  if (!STYLES) await page.evaluate(async()=>{
+    const read=imgGet,gal=GAL,keys=['sample-view-1','sample-view-2'],canvas=document.createElement('canvas');
+    const make=height=>{canvas.height=height;return canvas.toDataURL()};
+    const small=make(40),full=make(160),next=make(120);
+    try{
+      GAL={k:'view',keys:[keys[0]],name:'نمونه'};
+      keys.forEach(k=>thKeep(k,small));
+      let calls=0;
+      imgGet=async()=>++calls===1?null:full;
+      await zvOpen(0);
+      if(calls!==2||$('zvi').naturalHeight!==160||document.querySelector('.zvStatus'))throw Error('بارگذاری عکس اصلی');
+      GAL.keys=keys;ZVC.delete(keys[0]);
+      let release;
+      const slow=new Promise(r=>release=r);
+      imgGet=async k=>k===keys[0]?slow:next;
+      const first=zvOpen(0);
+      await zvOpen(1);
+      release(full);await first;
+      if(ZV.k!==keys[1]||$('zvi').naturalHeight!==120)throw Error('جایگزینی نادرست عکس بعدی');
+    }finally{
+      zvClose();imgGet=read;GAL=gal;
+      keys.forEach(k=>{THM.delete(k);ZVC.delete(k)});
+    }
   });
   // داده ساختگی (بدون اطلاعات واقعی مشتری)
   await page.evaluate(() => {

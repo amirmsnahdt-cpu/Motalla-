@@ -611,7 +611,8 @@ function pxManualDoc(){
   if(!D||!pyAddOk(x)||!cuSeen(D.c)||D.t.draft||D.t.legacy||!(D.t.total<0))return null;
   const {c,t}=D,amount=+x.amount;
   if(!Number.isSafeInteger(amount)||amount<=0||txD(t).r!==amount||!Array.isArray(t.pays))return null;
-  if(t.pays.some(p=>!p||p.del||p.m==='wd'||p.wt&&!p.okAt||!Number.isSafeInteger(+p.amount)))return null;
+  // v137.7 خواسته صاحب اپ، ردیف سیستمی فقط پس از تطبیق در wdManualRoot مانع ثبت دستی نیست.
+  if(t.pays.some(p=>!p||p.del||p.wt&&!p.okAt||!Number.isSafeInteger(+p.amount)))return null;
   if(wdManualRoot(c,t)?.id!==x.id)return null;
   return {c,t,amount,id:x.id}
 }
@@ -781,8 +782,31 @@ function pxAv(){const A=$('pxA'),h=$('pxAv');if(!A||!h)return;const a=num(A.valu
   h.innerHTML=(!a?'':a>r?`<span>بیشتر از ${pgm?'این بخش':'مانده بانکی'} (${fmt(r)})</span>`:`<span>${tx}${/چیزی نمی‌ماند|همان است/.test(tx)?'':` <b>${fmt(v)}</b>`}</span>`)+bq;h.className='px8l'+(a>r?' bad':a?' ok':'')+(bq?' hbq':'');
   document.querySelectorAll('#sheet .px8q button').forEach(b=>b.classList.toggle('on',+b.dataset.v===a))}
 ACT.pxMore=d=>{pxRead();(PX.more=PX.more||{})[d.f]=1;$('sheet').innerHTML=pxHTML();pxBind(true);const f=document.querySelector('#sheet .px8fs .px8f:last-child');if(f){if(!RM()&&f.animate)f.animate([{opacity:0,transform:'translateY(-6px)'},{opacity:1,transform:'none'}],{duration:240,easing:'cubic-bezier(.2,.9,.25,1)'});const i=f.querySelector('input:not([type=file])');if(i)i.focus();else{const fi=f.querySelector('input[type=file]');if(fi)fi.click()}}};
+// v137.7 خواسته صاحب اپ، در جستجو گاهی WebKit بعد از لمس روی ردیف دستی کلیک نمی‌فرستد.
+function pxManualTouch(list){
+  if(list._manualTouch)return;
+  list._manualTouch=true;
+  let press;
+  list.addEventListener('touchstart',ev=>{
+    const row=ev.target.closest('[data-act="pxManual"],[data-act="ckNm"]'),t=ev.touches[0];
+    press=row&&ev.touches.length===1?{row,id:t.identifier,x:t.clientX,y:t.clientY,top:list.scrollTop}:null
+  },{passive:true});
+  list.addEventListener('touchmove',ev=>{
+    const t=ev.touches[0];
+    if(press&&(ev.touches.length!==1||Math.hypot(t.clientX-press.x,t.clientY-press.y)>10))press=null
+  },{passive:true});
+  list.addEventListener('touchcancel',()=>{press=null});
+  list.addEventListener('touchend',ev=>{
+    const start=press,t=ev.changedTouches[0];press=null;
+    if(!start||!t||t.identifier!==start.id||ev.touches.length||start.top!==list.scrollTop||
+      !start.row.isConnected||Math.hypot(t.clientX-start.x,t.clientY-start.y)>10||
+      !start.row.contains(document.elementFromPoint(t.clientX,t.clientY)))return;
+    if(ev.cancelable)ev.preventDefault();
+    start.row.click()
+  },{passive:false})
+}
 function pxBind(still){const W=$('sheet').querySelector('.px7w');if(W&&!still&&!RM()&&W.animate)W.animate([{opacity:0,transform:`translateX(${PX.dir*-18}px)`},{opacity:1,transform:'none'}],{duration:240,easing:'cubic-bezier(.2,.9,.25,1)'});
-  if(PX.step===1){if(W&&!still&&!RM()){W.classList.add('in');setTimeout(()=>W.classList.remove('in'),700)}pxBindQ();const L=$('pxL');if(L)L.onpointerdown=e=>{if(e.target.closest('.px7o'))e.preventDefault()};return}
+  if(PX.step===1){if(W&&!still&&!RM()){W.classList.add('in');setTimeout(()=>W.classList.remove('in'),700)}pxBindQ();const L=$('pxL');if(L)pxManualTouch(L);if(L)L.onpointerdown=e=>{if(e.target.closest('.px7o'))e.preventDefault()};return}
   const A=$('pxA');if(A){A.oninput=()=>{const v=num(A.value);A.value=v?v.toLocaleString('en-US'):'';PX.amount=v;PX.typed=1;pxAv()};A.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();A.blur()}};pxAv();if(!PX.amount&&!still)setTimeout(()=>{if(A.isConnected)A.focus()},280)}
   document.querySelectorAll('#sheet input[data-pxf]').forEach(F=>{F.onchange=async e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;try{PX.imgD=await shrink(f);pxRead();PX.more.img=1;$('sheet').innerHTML=pxHTML();pxBind(true)}catch(z){toast('این عکس خوانده نشد',true)}}})}
 function pxBindQ(){const Q=$('pxQ');if(!Q)return;const W=Q.closest('.px9');if(W&&!W._pd){W._pd=1;W.addEventListener('pointerdown',e=>{if(document.activeElement===Q&&e.target.closest('.px9seg button,.pxfr button,.cufbtn,.x,.fdate button'))e.preventDefault()})}Q.oninput=()=>{PX.q=Q.value;const x=Q.parentNode.querySelector('.x');if(x)x.classList.toggle('hide',!PX.q);PX.lim=40;liteType(Q,()=>{const L=$('pxL');if(L&&L.isConnected&&PX){const y=LITE.on?0:L.scrollTop;L.innerHTML=pxList();if(typeof phPaint==='function')phPaint(L);L.scrollTop=y}},100)};Q.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();if(!PX.bz&&pxTab()==='cu'){clearTimeout(Q._t);liteDone();pxListRe();const hits=document.querySelectorAll('#pxL [data-k="cu"]');if(hits.length!==1||hits[0].dataset.act!=='pxPick')return;hits[0].click();return}

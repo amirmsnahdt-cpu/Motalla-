@@ -146,10 +146,11 @@ function wdSync(){if(wdBusy)return;const R=wdRoots();try{wdAmtHeal(R)}catch(_){}
 // v137.6 خواسته صاحب اپ، تا ثبت نهایی، اثر حوالهٔ پیش‌نویس روی مبلغ بانکی به صراحت نمایش داده شود.
 function wdManualPreview(c){
   const link=sv?.edit?.manualEntry;
-  if(!link||!c||svCu()!==c)return '';
+  // v137.7 خواسته صاحب اپ، ورود از خود سند هم باید همان ماندهٔ خالص را پیش از ثبت نشان دهد.
+  if(!sv?.edit||!c||svCu()!==c||!sv.pays?.some(p=>p.m==='nm'&&pAmt(p)<0))return '';
   const old=c.txs?.find(t=>!t.del&&t.id===sv.edit.tx),match=wdManualCandidate(c,old);
-  if(!match||match.entry!==link.id||match.left>=link.amount||wdSaveConflict(c))return '';
-  return `<span class="wdStatus">${ic('clock')} ماندهٔ بانکی پس از ثبت سند <b>${fmt(match.left)} تومان</b></span>`
+  if(!match||link&&match.entry!==link.id||wdManualNet(match)>=(link?.amount??wdPend(c,old.no))||wdSaveConflict(c))return '';
+  return `<span class="wdStatus">${ic('clock')} ماندهٔ بانکی پس از ثبت سند <b>${fmt(wdManualNet(match))} تومان</b></span>`
 }
 function wdRowsHTML(c,no,txId){if(no==null||!c)return [];const A=allocMap(),view=txId!=null,R=[];
   const preview=!view&&wdManualPreview(c);if(preview)return [preview];
@@ -505,7 +506,7 @@ function wdSaveConflict(c){
   if(added<=0)return '';
   // v137.6 خواسته صاحب اپ، در مسیر دستی واریزی، تغییر وضعیت یا مبلغ باید ثبت را متوقف کند.
   const link=sv.edit?.manualEntry,match=wdManualCandidate(c,old);
-  if(link&&(!can('edit')||!can('debt')||!cuSeen(c)||!match||match.entry!==link.id||link.amount-added!==match.left||wdReviewOf({id:link.id})))
+  if(link&&(!can('edit')||!can('debt')||!cuSeen(c)||!match||match.entry!==link.id||link.amount-added!==wdManualNet(match)||wdReviewOf({id:link.id})))
     return 'وضعیت یا مبلغ واریزی تغییر کرده است. حواله ثبت نشد. واریزی را دوباره بررسی کنید.';
   if(match)return '';
   const pending=wdPend(c);if(!pending)return '';
@@ -570,13 +571,29 @@ function wdCoverageOf(e){
   if(!e||!e.wd)return null;
   validated();return _wdCovered.get(String(e.id))
 }
+// v137.7 خواسته صاحب اپ، فقط پرداخت‌های سیستمی قطعی با دو طرف قابل مشاهده در ماندهٔ دستی مجازند.
+function wdConfirmedMixed(e,t,byId){
+  if(!e.settles?.length||e.settles.some(z=>z?.st!=='ok')||t.pays?.some(p=>p?.m==='wd'&&p.w))return null;
+  return wdMixed(e,t,id=>{
+    const c=byId?byId.get(String(id)):custs.find(x=>String(x.id)===String(id));
+    return c&&cuSeen(c)?c:null
+  },null,true)
+}
+function wdManualNet(match){
+  const e=entries.find(x=>x.id===match.entry);
+  return match.left-(e?.settles||[]).reduce((s,z)=>s+Number(z.amount),0)
+}
 // v137.6 خواسته صاحب اپ، ورود دستی از واریزی و ثبت سند باید یک پیوند آزاد و یکتا را بررسی کنند.
 function wdManualRoot(c,old){
   if(!c||!old||old.auto==='dep'||old.gc||old.review||old.lk||old.bd||old.bl||old.pd)return null;
   const roots=wdRoots().filter(e=>e.splitOf==null&&String(e.wd.cu)===String(c.id)&&String(e.wd.no)===String(old.no));
   if(roots.length!==1)return null;
   const e=roots[0];
-  if(e.closed||e.sentBid!=null||e.settles?.length||wdFam(e).length!==1||entBI(e)||allocMap().has(e.id))return null;
+  if(e.closed||e.sentBid!=null||wdFam(e).length!==1||entBI(e)||allocMap().has(e.id))return null;
+  if(e.settles?.length){
+    const checked=wdConfirmedMixed(e,old);
+    if(!checked||!checked.net||checked.net!==txD(old).r||wdReviewOf(e))return null
+  }else if(old.pays?.some(p=>p?.m==='wd'))return null;
   return e
 }
 function wdManualCandidate(c,old){
@@ -586,12 +603,17 @@ function wdManualCandidate(c,old){
   if(principal<=0||principal!==-old.total||!Number.isSafeInteger(amount)||amount<=0)return null;
   let pre=principal,covered=0;
   for(const p of sv.pays){
-    if(!p||p.del||p.m==='wd'||p.wt&&!p.okAt||!Number.isSafeInteger(+p.amount))return null;
+    if(!p||p.del||p.wt&&!p.okAt||!Number.isSafeInteger(+p.amount))return null;
+    if(p.m==='wd'){if(!e.settles?.length)return null;continue}
     if(p.m==='nm'&&pAmt(p)<0)covered-=pAmt(p);else pre+=pAmt(p)
   }
   const left=amount-covered;
-  if(pre!==amount||covered<=0||left<0||svRBal()<left+wdPend(c)-wdPend(c,old.no))return null;
-  return {entry:e.id,left}
+  if(pre!==amount||covered<=0||left<0)return null;
+  // v137.7 در سند، ماندهٔ قبل از تسویهٔ سیستمی نگهداری می‌شود و در فرم فقط ماندهٔ خالص می‌آید.
+  const match={entry:e.id,left};
+  const net=e.settles?.length?wdConfirmedMixed(e,{...old,pays:sv.pays,wdMatch:match})?.net:left;
+  if(net==null||svRBal()<net+wdPend(c)-wdPend(c,old.no))return null;
+  return match
 }
 // v137.6 خواسته صاحب اپ، فقط تسویه‌های کامل قبلی، بدون برگرداندن حواله به صف بانک.
 function wdClosedList(day){

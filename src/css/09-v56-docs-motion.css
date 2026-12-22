@@ -10185,3 +10185,38 @@ html[data-theme=dark] .ivKinds{--ivKindGold:#f6cb70}
   #sheet .ckPosReceipt .ptm-rm.ckPosTotal{gap:0 4px;padding:4px}
   #sheet .ckPosReceipt .ckPosTotal small{font-size:10px}
 }
+
+/* v137.7 خواسته صاحب اپ، وضعیت دریافت اصل رسید در نمایشگر */
+.zv .zvStatus{position:absolute;z-index:2;inset-block-start:calc(max(10px,env(safe-area-inset-top)) + 59px);left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;box-sizing:border-box;max-width:96vw;padding:6px 13px;min-height:37px;color:white;font-size:13px;font-weight:650;background:#142039ef;box-shadow:0 3px 14px #060e220f;border:1px solid #ffffff20;border-radius:20px;white-space:nowrap;pointer-events:none}
+.zvStatus i{width:15px;height:15px;border:2px solid #ffffff56;border-top-color:white;border-radius:50%;animation:zvReceiptSpin 1s linear infinite}
+.zvStatus:has(button){padding-left:4px;padding-block:4px;border-radius:17px}
+.zvStatus button{background:#2151d7;color:#fff;pointer-events:auto;font:inherit;min-height:44px;padding:0 12px;border-radius:13px;border:0}
+@keyframes zvReceiptSpin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.zvStatus i{animation:none}}
+.zv .zvs img.zvPreview{width:100%;height:100%;object-fit:contain}
+
+
+/* v137.7 خواسته صاحب اپ، تطبیق دوبارهٔ صف از هشدار حساب */
+.wdMismatch .revGo{display:flex;align-items:center;justify-content:center;gap:8px;font-weight:840;font-size:14px;color:#fff;background:#2452cb;border-radius:13px;width:100%;margin-top:5px;min-height:46px;line-height:1.55;padding:8px 14px}
+.wdMismatch .revGo span{display:flex;margin-inline-start:auto}
+.ckRev{padding:10px 0 18px;font-size:14px}
+.ckRevLine{display:flex;align-items:center;justify-content:space-between;gap:5px;line-height:1.65;padding:10px 0}
+.ckRevLine b{font-weight:780}.ckRevLine small{font-weight:570;color:var(--mut);font-size:11px}
+.ckRevLine>div small{display:block}
+.ckRevLine+.ckRevLine{border-top:1px solid var(--line)}
+.ckRevLine>b{font-variant-numeric:tabular-nums;white-space:nowrap;font-size:15px}
+.revInput,.revBalance,.revWarn{border-radius:18px;border:1px solid var(--line);padding:3px 14px;margin-bottom:12px}
+.revBalance{background:color-mix(in srgb,var(--blu) 7%,var(--card));border-color:color-mix(in srgb,var(--blu) 30%,var(--card))}
+.revBalance>div:nth-child(2){color:var(--blu);padding-bottom:4px}
+.revBalance p,.revWarn strong{display:flex;align-items:center;gap:5px;font-weight:760;color:#15844f;font-size:13px;margin:0 0 9px}
+.revBalance .i,.revWarn .i{height:18px;width:18px}
+.revNotice,.revWarn p{font-size:13px;color:var(--mut);line-height:1.95;margin-block:12px}
+.revWarn{padding:14px;background:color-mix(in srgb,var(--warn) 7%,var(--card))}
+.revWarn strong{color:var(--warn);font-size:15px}
+.revWarn p{margin-bottom:0}
+html[data-theme=dark] .revBalance p{color:#65dfb0}
+@media(max-width:350px){.ckRevLine{font-size:12px}.ckRevLine>b{font-size:13px}.revInput,.revBalance{padding-inline:10px}}
+.wdMismatch .revGo{border:0}.revGo>span .i{transform:rotate(180deg)}
+.ckRev .revApply{background:#2452cb;color:white;border:0;border-radius:14px;min-height:50px;width:100%;display:flex;align-items:center;justify-content:center;gap:8px;font-size:15px;font-weight:840}
+.revApply .i{width:20px;height:20px}
+.ckRev button:focus-visible,.revGo:focus-visible{outline:2px solid currentColor;outline-offset:-5px}

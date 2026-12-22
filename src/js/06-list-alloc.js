@@ -30,8 +30,11 @@ function ldHdr(){const d=hubData(ldKey);if(!d.rows.length)return '';const al=d.u
 function vLday(){let d=hubData(ldKey);ldX=null;
   // v137.6 خواسته صاحب اپ، سند یک بار در خلاصهٔ نمایشی و هر حواله یک ردیف در مشتری به مشتری.
   const closedHere=wdClosedList(ldKey);
-  if(closedHere.length){
-    const paid=closedHere.reduce((n,x)=>n+x.covered,0);
+  // v137.7 خواسته صاحب اپ، در تسویهٔ ترکیبی ردیف سیستمی در لیست هست. مبلغ دستی یک بار به جمع اضافه شود.
+  const mixedPaid=d.rows.filter(r=>r.full).map(r=>wdCoverageOf(r)).filter(x=>x?.net===0&&x.left>0&&cuSeen(x.c));
+  const manualHere=closedHere.concat(mixedPaid);
+  if(manualHere.length){
+    const paid=manualHere.reduce((n,x)=>n+x.covered,0);
     d={...d,ok:d.ok+closedHere.length,tot:d.tot+paid,okS:d.okS+paid}
   }
   if(!d.rows.length&&!d.review.length&&!closedHere.length)return `<div class="spempty"><div class="spill">${ic('list')}</div><b>این لیست خالی است</b><span>برای ${esc(pdHead(ldKey))} واریزی‌ای ثبت نشده.</span></div>`;
@@ -62,7 +65,7 @@ function vLday(){let d=hubData(ldKey);ldX=null;
      پرداخت‌کننده → فروشنده، مبلغ، سند دریافت و وضعیت (سبز تأییدشده، زرد در انتظار)؛ زدن ردیف = جزئیات واریزی. جمع مثل منبع‌های بانکی. */
   const CS=[];d.rows.forEach(r=>(r.settles||[]).forEach((z,i)=>{if(+z.amount>0)CS.push({r,z,i})}));
   // ثبت دستی سند را باز می‌کند و رکورد تسویه یا پرداخت‌کنندهٔ جدید نمی‌سازد.
-  for(const {e,c,t} of closedHere)for(const p of t.pays){
+  for(const {e,c,t} of manualHere)for(const p of t.pays){
     if(p.m!=='nm'||p.del||pAmt(p)>=0||p.wt&&!p.okAt)continue;
     CS.push({r:e,z:{name:p.cuName||'طرف حواله',amount:-pAmt(p),inv:t.no,tn:p.tn},manual:{c,t,p}})
   }
