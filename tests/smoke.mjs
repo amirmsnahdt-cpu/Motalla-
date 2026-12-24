@@ -56,6 +56,81 @@ try {
         verify();verify();
         if(JSON.stringify([custs,entries])!==before)throw Error('بازخوانی نباید سند را تغییر دهد')
       }
+      // v138.2 خواسته صاحب اپ، فروش هم‌مبلغ به جای پرداخت نقدی حساب نشود. تسویه فقط برای ردیف آزاد همان سند است.
+      {
+        const amount=5900000,doc={id:41,no:6101,type:'inv',total:-20900000,
+          xr:[{t:'sell',amount:106200000},{t:'sell',amount:9400000},{t:'sell',amount},{t:'buy',amount:142400000}],
+          pays:[-10000000,-amount,-5000000].map(amount=>({m:'cash',amount}))};
+        const root={id:71,wd:{cu:c.id,no:doc.no,amt:amount},amount,name:c.name,entryDate:day,payDate:day,settles:[]};
+        const other={id:42,no:6102,type:'inv',total:-amount,pays:[]},sender={...c,txs:[doc,other]};
+        const snapshot={entries,custs,batches,drafts};
+        try{
+          const check=(closed,label,change=()=>{})=>{
+            const [r,person]=structuredClone([root,sender]),t=person.txs[0];
+            entries=[r];custs=[person];batches=[];drafts={};change(r,t,person);
+            const before=JSON.stringify([custs,entries,batches,drafts]);
+            for(let i=0;i<2;i++){
+              memoClear();
+              const visible=validated().some(x=>x.id===r.id);
+              if(closed&&(dayEntries(day).some(x=>x.id===r.id)||flowState(day).un!==entries.length-1))throw Error("شمارش روز تسویه نقدی");
+              if(visible===closed||!!wdCoverageOf(r)?.cashClosed!==closed)throw Error('تشخیص تسویه نقدی '+label);
+              if(closed&&(wdPend(person,t.no)||depNet(r)||wdReviewOf(r)||trClosed(r.id)||trManualDoc(r)||wdClosedList().length||
+                txD(t).r||cuBal(person).R!==amount))throw Error('مانده پس از تسویه نقدی '+label);
+            }
+            if(before!==JSON.stringify([custs,entries,batches,drafts]))throw Error('تغییر بی‌اجازه در بازخوانی سند')
+          };
+          check(true,'سند قبلی با طلب در سند دیگر');
+          check(true,'دو پرداخت نقدی',(r,t)=>t.pays.splice(1,1,{m:'cash',amount:-2900000},{m:'cash',amount:-3000000}));
+          check(true,'هم‌مبلغ در دو سند',(r,t)=>{
+            entries.push({...r,id:72,wd:{...r.wd,no:other.no}});memoClear();
+            if(wdPend(sender,other.no)!==amount||!validated().some(x=>x.id===72))throw Error('حذف واریزی سند دیگر')
+          });
+          check(false,'فروش بدون پرداخت',(r,t)=>t.pays.splice(1,1));
+          check(false,'یک تومان باقی',(r,t)=>t.pays[1].amount++);
+          check(false,'دریافت به جای پرداخت',(r,t)=>t.pays[1].amount=amount);
+          check(false,'تأیید نشده',(r,t)=>t.pays[1].wt=1);
+          check(false,'پرداخت حذف شده',(r,t)=>t.pays[1].del=true);
+          check(false,'سند موقت',(r,t)=>t.draft=true);
+          check(false,'پیوند مشتری',r=>r.wd.cu=999);
+          check(false,'سند تکراری',(r,t,p)=>p.txs.push({...t,id:43}));
+          check(false,'واریز تکراری',r=>entries.push({...r,id:72}));
+          check(false,'تقسیم',r=>entries.push({id:72,splitOf:r.id,amount:200000}));
+          check(false,'حواله باز',r=>r.settles.push({id:7,amount:100,st:'wait'}));
+          check(false,'تخصیص بانک',r=>drafts[day]=[{ids:[String(r.id)],src:{id:5}}]);
+          check(false,'ارسال',r=>r.sentBid=5);
+          for(const st of ['pending','ok','fail'])check(false,'سابقهٔ بانک '+st,r=>batches.push({id:5,items:[{id:r.id,st,amount}]}));
+          // v138.2 خواسته صاحب اپ، بازگشت از ویرایش و تخصیص قبلی نباید اصل واریزی را تغییر دهد.
+          const pending={...doc,items:[],xr:[{t:'buy',a:'ربع',n:1,q:1,pg:20900000,amount:20900000,amT:20900000}],pays:doc.pays.filter((_,i)=>i!==1)};
+          const person={...sender,txs:[pending]};
+          entries=[root];custs=[person];batches=[];drafts={};memoClear();
+          const savedDraft=sv;
+          try{
+            sv=invSv(person,pending);
+            // v138.2 خواسته صاحب اپ، همان ماندهٔ قبلی و نهایی بلافاصله با هر تغییر ردیف محاسبه می‌شود.
+            const balance=(previous,current)=>{
+              const [,p,d,f]=svBalL().find(z=>z[0]==='r');
+              if(p!==previous||d!==current||f!==previous+current||svRBal()!==f)throw Error('ماندهٔ نهایی پیش از ثبت')
+            };
+            balance(0,amount);
+            sv.pays.push({...doc.pays[1]});
+            balance(0,0);
+            if(!wdCashPreview(person)||wdPend(person)!==amount||wdRowsHTML(person,doc.no).length)throw Error('واریزی قدیمی پس از افزودن نقد');
+            person.txs.push(other);balance(amount,0);person.txs.pop();
+            sv.pays.at(-1).amount+=1000000;balance(0,1000000);
+            if(wdCashPreview(person))throw Error('تسویهٔ ناقص');
+            sv.pays.at(-1).amount-=1000000;balance(0,0);
+            sv.pays.pop();balance(0,amount);
+            if(wdCashPreview(person)||wdPend(person)!==amount)throw Error('بازگشت از تسویهٔ نقدی');
+            sv.pays.push(doc.pays[1]);
+            drafts[day]=[{id:77,ids:[root.id],src:{id:5,name:'نمونه'}}];memoClear();
+            if(wdCashPreview(person))throw Error('پیش‌نمایش پرداخت تخصیص‌یافته');
+            person.txs=[doc];memoClear();
+            const before=JSON.stringify([entries,drafts]);
+            if(!wdFit(person,doc.no,amount,amount,{own:0,dR:-amount})||wdPend(person)!==amount||
+               !wdReviewOf(root)||before!==JSON.stringify([entries,drafts]))throw Error('حذف تخصیص در زمان ثبت سند')
+          }finally{sv=savedDraft}
+        }finally{({entries,custs,batches,drafts}=snapshot);memoClear()}
+      }
       // v138.0 خواسته صاحب اپ، سند قدیمی بدون نشان تطبیق باید بعد از تخصیص و تقسیم نیز فقط یک بار محاسبه شود.
       {
         const keep=buy.wdMatch;

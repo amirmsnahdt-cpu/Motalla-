@@ -125,12 +125,14 @@ function trGallery(){
 // v137.9 خواسته صاحب اپ، ردیف کاملاً دستی در جزئیات باز می‌شود و به صف بانک برنمی‌گردد.
 function trClosed(id){
   const hit=_wdCovered.get(String(id));
-  if(!hit||hit.left!==0||!cuSeen(hit.c))return null;
+  // v138.2 خواسته صاحب اپ، پرداخت نقدی یک حوالهٔ دستی نیست.
+  if(!hit||hit.cashClosed||hit.left!==0||!cuSeen(hit.c))return null;
   return {...hit.e,total:0,settled:0,amount:0,full:true,level:0,issues:[],manualOnly:true}
 }
 // واریزی‌های قدیمی با مبلغ خالص هم حوالهٔ سند را در فهرست نشان می‌دهند.
 function trManualDoc(e){
-  const h=wdCoverageOf(e);if(h)return h;
+  // v138.2 خواسته صاحب اپ، ردیف نقدی تسویه‌شده در فهرست حواله‌ها نیاید.
+  const h=wdCoverageOf(e);if(h)return h.cashClosed?null:h;
   if(!e.wd||e.splitOf!=null)return null;
   const d=depDoc(e);
   if(!d||!cuSeen(d.c)||d.t.draft||d.t.review||!d.t.pays?.some(p=>trManual(p)&&pAmt(p)<0))return null;

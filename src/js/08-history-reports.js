@@ -310,5 +310,6 @@ function askConfirm(msg,yes,cb){confirmCb=cb;const m=msg&&typeof msg==='object'&
 /* ============ رویدادها ============ */
 function delEntry(id){const x=entries.find(y=>y.id==id);if(!x)return;/* v106.2: واریزی سندی که روز دیگری هم دارد → مبلغش به همان روز می‌رود */if(typeof wdMergeDel==='function'&&wdMergeDel(x))return;trashIds([x.id],'حذف دستی');logA('del','حذف واریزی',x.name+' | '+fmt(x.amount)+' تومان | '+dates(x.entryDate).fa,{ids:[x.id],before:pick(x)});
   const evId=audit[0].id;render();toast('«'+x.name+'» به سطل بازیابی رفت','', 'بازگردانی',()=>undoEv(evId))}
-{const _u=updDp;updDp=function(){_u();if(dpMode==='new'&&$('dprev')){const n=entries.filter(e=>e.entryDate===tmpISO).length;$('dprev').insertAdjacentHTML('beforeend',`<div class="dpn">${n?'این تاریخ '+fmt(n)+' واریزی دارد؛ ادامه همان لیست':'لیست خالی؛ از ردیف ۱ شروع می‌شود'}</div>`)}}}
+// v138.2 خواسته صاحب اپ، تعداد واریزی‌های تاریخ انتخابی هم با لیست هماهنگ باشد.
+{const _u=updDp;updDp=function(){_u();if(dpMode==='new'&&$('dprev')){const n=dayEntries(tmpISO).length;$('dprev').insertAdjacentHTML('beforeend',`<div class="dpn">${n?'این تاریخ '+fmt(n)+' واریزی دارد؛ ادامه همان لیست':'لیست خالی؛ از ردیف ۱ شروع می‌شود'}</div>`)}}}
 function startList(iso){dateVal=iso;alloc=null;editId=null;go('entry');const n=dayEntries().length;toast(n?'ادامه لیست '+dates(iso).fa+' ('+fmt(n)+' واریزی)':'لیست '+dates(iso).fa+' شروع شد')}

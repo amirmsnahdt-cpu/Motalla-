@@ -358,7 +358,8 @@ function trashIds(ids,reason){const S=new Set(ids.map(String));
   const now=new Date().toISOString(),moved=[];entries=entries.filter(e=>{if(S.has(String(e.id))){moved.push({...e,deletedAt:now,deletedBy:who(),reason});return false}return true});trash=moved.concat(trash).slice(0,500);saveE();saveT();alloc=null;if(moved.length)depDocTrash(moved);return moved}
 function restoreIds(ids){const S=new Set(ids.map(String)),back=[];trash=trash.filter(t=>{if(S.has(String(t.id))&&!entries.some(e=>e.id===t.id)){const{deletedAt,deletedBy,reason,...e}=t;back.push(e);return false}return !S.has(String(t.id))});entries=entries.concat(back);saveE();saveT();alloc=null;if(back.length)depDocBack(back);return back}
 /* ============ اعتبارسنجی و پارس ============ */
-const dayEntries=()=>entries.filter(e=>e.entryDate===dateVal);
+// v138.2 خواسته صاحب اپ، سابقهٔ تسویهٔ نقدی در شمارش یا پاک‌کردن لیست روز وارد نشود.
+const dayEntries=(day=dateVal)=>entries.filter(e=>e.entryDate===day&&!wdCoverageOf(e)?.cashClosed);
 /* v99.1 (لگ تایپ روی اندروید): بازبینی همه واریزی‌ها (validated0) قبلاً در هر «نوبت کار» از نو انجام می‌شد — یعنی با هر حرف در هر جستجو و با هر رسم صفحه.
    حالا نتیجه تا وقتی واریزی‌ها واقعاً عوض نشده‌اند می‌ماند: هر ذخیره (ls.set) هم memoClear می‌زند و هم شماره نسخه DVN را بالا می‌برد؛ آمدن داده از سرور خود آرایه را عوض می‌کند.
    قاعده (مثل قبل): هر کدی که واریزی‌ای را درجا عوض می‌کند و پیش از ذخیره دوباره validated() می‌خواهد، باید memoClear() بزند. */

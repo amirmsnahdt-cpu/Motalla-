@@ -156,7 +156,23 @@ function wdManualPreview(c){
   const e=entries.find(x=>x.id===match.entry),r=trDraftAmounts(sv).get(match.entry);
   return r&&e?trLiveHTML(e,r.amount,wdManualNet(match)+r.amount,r.name,true):''
 }
+// v138.2 خواسته صاحب اپ، پیش از ذخیره فقط اثر پرداخت نقدیِ همین ویرایش را نشان بده.
+function wdCashPreview(c){
+  if(!c||!sv?.edit||svCu()!==c||sv.gconv||!sv.pays?.length||!sv.pays.every(p=>p?.m==='cash'))return null;
+  const docs=(c.txs||[]).filter(t=>!t.del&&t.type==='inv'&&String(t.no)===String(sv.edit.no));
+  const old=docs[0];
+  if(docs.length!==1||old.draft||old.id!==sv.edit.tx||sv.edit.source&&sv.edit.source!==svEditSource(old))return null;
+  const {total,rest}=svTot();
+  if(total>=0||rest!==0)return null;
+  const e=wdManualRoot(c,old);
+  if(!e||!wdState(e).pend||!wdCashSettled(e,{...old,total,pays:sv.pays}))return null;
+  const key=String(e.id);
+  if(allocMap().has(key)||entries.some(r=>!r.del&&r.splitOf!=null&&String(r.splitOf)===key))return null;
+  return e
+}
 function wdRowsHTML(c,no,txId){if(no==null||!c)return [];const A=allocMap(),view=txId!=null,R=[];
+  // v138.2 خواسته صاحب اپ، بلافاصله با تکمیل پرداخت فقط ردیف واریزی آزاد کنار برود. ماندهٔ اصلی سند بدون تغییر است.
+  if(!view&&wdCashPreview(c))return [];
   const preview=!view&&wdManualPreview(c);if(preview)return [preview];
   const rv=wdReviewIndex();wdPendL(c,no).forEach(({e,S})=>{const D=dates(PD(e)),dl=esc(payLab(PD(e))||D.fa),depL=rowTool('depGo','open','مشاهدهٔ واریزی',`data-e="${esc(e.id)}"`);
     wdParts(e,S,A).forEach(o=>{const v=`<span class="d6e wdv"><small>${o.t==='s'?'در انتظار تأیید':'رفته برای واریز'}</small><span class="fz"><b${fitS(fmt(o.a))}>${fmt(o.a)}</b></span><i>تومان</i></span>`;
@@ -253,7 +269,14 @@ function wdCuHTML(c){const L=wdPendL(c);if(!L.length)return '';const A=allocMap(
    مانده آزاد = مانده‌ای که در پنجره تسویه دیده می‌شود − واریزی‌هایی که برای همان مانده رفته‌اند. «کل حساب» (f) همه واریزی‌های مشتری را کم می‌کند
    (قبلاً فقط واریزی همین سند، و در سند تازه هیچ‌کدام → کل مانده دوباره پیشنهاد می‌شد)؛ «این سند» (d) فقط واریزی همین سند؛ «مانده قبلی» (p) بقیه */
 const wdPendTg=c=>{if(!c)return 0;const t=typeof ckTg==='function'?ckTg():'f',own=sv&&sv.edit?wdPend(c,sv.edit.no):0;return t==='d'?own:t==='p'?Math.max(0,wdPend(c)-own):wdPend(c)};
-function wdCkHTML(){const c=svCu();if(!c)return '';const preview=wdManualPreview(c);if(preview)return preview;const t=typeof ckTg==='function'?ckTg():'f';if(t==='d'){if(!sv.edit)return '';return wdPend(c,sv.edit.no)?wdSumHTML(c,sv.edit.no,ckLeft()):''}return wdPend(c)?wdSumHTML(c,null,ckLeft()):''}
+// v138.2 خواسته صاحب اپ، در تسویهٔ نقدی فقط واریزی همین سند از پیش‌نمایش کم شود.
+function wdCkHTML(cash){
+  const c=svCu();if(!c)return '';
+  if(cash){
+    const target=ckTg(),s=wdSpl(c),other=s.al+s.fr-Number(cash.amount);
+    return target!=='d'&&other>0?ppCard(ppParts(ckLeft(),other,s.al),'مسیر پرداخت مانده حساب'):'';
+  }
+  const preview=wdManualPreview(c);if(preview)return preview;const t=typeof ckTg==='function'?ckTg():'f';if(t==='d'){if(!sv.edit)return '';return wdPend(c,sv.edit.no)?wdSumHTML(c,sv.edit.no,ckLeft()):''}return wdPend(c)?wdSumHTML(c,null,ckLeft()):''}
 // v137.1 خواسته صاحب اپ، هیچ مانده‌ای دوبار وارد صف نشود.
 const wdFree=()=>{
   const c=svCu();if(!c)return 0;
@@ -289,6 +312,10 @@ const wdOwe=c=>{memoClear();return Math.max(0,Math.round(cuBal(c).R||0))};
    یا کارهای پس‌زمینه)، به اندازه افزایش بدهی خود همین سند (o.dR) و نه بیشتر از بدهی خود سند (o.own)؛ (۲) کوچک شدن (بدهی کمتر از واریزی) مثل قبل خودکار است
    چون جلوی پرداخت اضافه را می‌گیرد؛ (۳) ردیف تکراری پیش از ثبت هشدار می‌گیرد (xrDupOf در 15zz-warn) */
 function wdFit(c,no,R0,D0,o){o=o||{};if(!c||c.grp==='بانک')return '';const L=wdPendL(c);if(!L.length)return '';const R1=wdOwe(c),D=L.reduce((s,o)=>s+o.S.pend,0);let msg='';
+  // v138.2 خواسته صاحب اپ، ردیف آزادِ تسویه‌شده قبلاً از جمع کنار رفته؛ با کاهش ماندهٔ حساب، ردیف محافظت‌شده را پاک نکن.
+  if(D>R1&&no!=null&&o.own===0&&L.some(q=>String(q.e.wd.no)===String(no))&&
+    c.txs?.some(t=>!t.del&&t.type==='inv'&&String(t.no)===String(no)&&t.pays?.some(p=>p?.m==='cash'&&+p.amount<0)&&txD(t).r===0))
+    return 'واریزی این سند نیاز به بررسی دارد. مبلغ فهرست تغییر نکرد';
   // مغایرت از قبل موجود را با کم کردن یا حذف واریزی دیگری اصلاح نکن.
   if(D>R1&&D0>Math.max(0,R0))return 'مغایرت قبلی حساب و لیست واریز باقی است. مبلغ واریزی تغییر نکرد';
   if(D>R1+1){if(!remCan())return 'واریزی‌های در راه این حساب '+fmt(D-R1)+' تومان از مانده بیشتر است؛ حساب شما اجازه تغییر واریزی ندارد';
@@ -500,6 +527,10 @@ function wdBlock(ids){
     toast('برای این واریزی حوالهٔ باز دارید. ابتدا آن را ثبت یا لغو کنید',true);return true
   }
   validated();
+  // v138.2 خواسته صاحب اپ، درخواست قدیمی هم پس از تسویهٔ نقدی قابل ارسال نیست.
+  if(ids.some(id=>_wdCovered.get(String(id))?.cashClosed)){
+    toast('این سند نقدی تسویه شده است',true);return true
+  }
   if(ids.some(id=>_wdCovered.get(String(id))?.net===0)){
     toast('این واریزی قبلاً با حواله تسویه شده است',true);return true
   }
@@ -533,6 +564,18 @@ function wdReviewRow(x,v){
   return `<button type="button" class="rvItem" data-act="depGo" data-e="${esc(x.id)}"><span><strong>${esc(fullName(x))}</strong><small>سند ${toFa(v.t.no)} · ${v.missing?'پیوند سند نیاز به بررسی دارد':v.net?'مانده و فهرست هم‌خوان نیستند':'ماندهٔ سند صفر است'}</small></span><span><b>${fmt(x.amount)} <i>تومان</i></b><small>توقف ارسال ${ic('back')}</small></span></button>`
 }
 
+// v138.2 خواسته صاحب اپ، خرید و فروش با علامت خود در جمع سند آمده‌اند. فقط پرداخت نقدی قطعی را با ماندهٔ همان سند بسنج.
+function wdCashSettled(e,t){
+  const amount=+e.amount,principal=-t.total;
+  if(e.id==null||e.sentBid!=null||e.cuId!=null&&String(e.cuId)!==String(e.wd.cu)||
+    e.settles!=null&&(!Array.isArray(e.settles)||e.settles.length)||t.wdMatch||t.auto||
+    !Number.isSafeInteger(amount)||amount<=0||e.wd.amt!=null&&+e.wd.amt!==amount||
+    !Number.isSafeInteger(principal)||principal<amount)return false;
+  if(!t.pays.every(p=>p?.m==='cash'&&!p.del&&!p.w&&(!p.wt||p.okAt)&&
+    Number.isSafeInteger(+p.amount)&&+p.amount<0))return false;
+  return txD(t).r===0
+}
+
 // v137.1 خواسته صاحب اپ، پرداخت ثبت‌شده فقط یک بار در مانده اثر می‌گذارد.
 // v138.0 خواسته صاحب اپ، فقط یک واریزی اصلی با پیوند قطعی به همان مشتری و همان سند قابل تطبیق است.
 function wdCoverage(){
@@ -556,6 +599,9 @@ function wdCoverage(){
     const id=String(it.id);
     sent.set(id,sent.has(id)?null:it)
   }
+  // v138.2 خواسته صاحب اپ، حتی پیش از ارسال هم ردیف تخصیص‌یافته به بانک را حفظ کن. allocMap به validated وابسته است.
+  const assigned=new Set();
+  for(const list of Object.values(drafts||{}))for(const part of list||[])for(const id of part.ids||[])assigned.add(String(id));
   const docs=new Map();
   for(const e of groups.values()){
     if(!e||e.closed)continue;
@@ -569,8 +615,12 @@ function wdCoverage(){
     }
     const t=docs.get(c).get(String(e.wd.no));
     if(!t||t.auto==='dep'||t.lk||t.pd||t.bd||t.bl||t.draft||t.review||t.gc||!Array.isArray(t.pays))continue;
-    if(!t.pays.some(p=>p?.m==='nm'&&+p.amount<0&&!p.del))continue;
     const key=String(e.id),children=pieces.get(key)||[];
+    // v138.2 خواسته صاحب اپ، واریزی آزادِ تسویه‌شده از صف قدیم و جدید کنار می‌رود. اصل سابقه برای بازبینی می‌ماند.
+    if(!children.length&&!sent.has(key)&&!assigned.has(key)&&wdCashSettled(e,t)){
+      out.set(key,{e,t,c,left:0,net:0,covered:0,familyLeft:0,cashClosed:true});continue
+    }
+    if(!t.pays.some(p=>p?.m==='nm'&&+p.amount<0&&!p.del))continue;
     const invalid=r=>sent.get(String(r.id))===null||r.sentBid!=null&&!sent.has(String(r.id));
     if(invalid(e)||children.some(p=>invalid(p)||pieces.has(String(p.id))))continue;
     const parts=children.map(row=>({row,item:sent.get(String(row.id))}));
@@ -638,5 +688,6 @@ function wdManualCandidate(c,old){
 // v137.6 خواسته صاحب اپ، فقط تسویه‌های کامل قبلی، بدون برگرداندن حواله به صف بانک.
 function wdClosedList(day){
   validated();
-  return [..._wdCovered.values()].filter(x=>x.left===0&&(!day||PD(x.e)===day)&&cuSeen(x.c))
+  // v138.2 خواسته صاحب اپ، تسویهٔ نقدی در سابقهٔ حوالهٔ دستی نمایش داده نشود.
+  return [..._wdCovered.values()].filter(x=>!x.cashClosed&&x.left===0&&(!day||PD(x.e)===day)&&cuSeen(x.c))
 }

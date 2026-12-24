@@ -79,7 +79,8 @@ function undoCommit(bid){const b=batches.find(x=>x.id===bid);if(!b)return;
   if(cur==='batch')go('split1');else render()}
 const autoTrack=()=>{if(txtGen||!expCtx||!expCtx.track)return;if(expCtx.parts)commitParts(expCtx.parts);else if(expCtx.A===alloc)commitAlloc(alloc)};
 /* ---------- گام‌ها: ثبت ← تقسیم ← پیگیری ← بایگانی ---------- */
-function flowState(d){d=d||dateVal;const has=entries.some(e=>e.entryDate===d),un=entries.filter(e=>e.entryDate===d&&!e.sentBid).length,bs=batches.filter(b=>b.date===d),op=bs.filter(b=>!b.closed).length,cl=bs.filter(b=>b.closed).length;
+// v138.2 خواسته صاحب اپ، وضعیت روز با همان فهرست بدون تسویه‌های نقدی محاسبه شود.
+function flowState(d){d=d||dateVal;const day=dayEntries(d),has=day.length>0,un=day.filter(e=>!e.sentBid).length,bs=batches.filter(b=>b.date===d),op=bs.filter(b=>!b.closed).length,cl=bs.filter(b=>b.closed).length;
   const step=!has?1:un&&!bs.length?(cur==='split1'||cur==='split3'?2:1):op?3:un?2:cl?4:1;return{has,un,bs:bs.length,op,cl,step}}
 function ring(c,size){const p=c.all?c.ok/c.all*100:0,f=c.all?c.fail/c.all*100:0;return `<div class="ring" style="--s:${size||64}px;background:conic-gradient(var(--ok) 0 ${p}%,var(--red) ${p}% ${p+f}%,var(--ringbg) ${p+f}% 100%)"><span><b>${toFa(Math.round(p))}٪</b></span></div>`}
 /* ---------- صفحه پیگیری ---------- */
