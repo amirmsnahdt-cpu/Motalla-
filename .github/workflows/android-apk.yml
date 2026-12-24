@@ -28,7 +28,7 @@ jobs:
         env: { ANDROID_KEY_PASS: '${{ secrets.ANDROID_KEY_PASS }}', ANDROID_KEY_ALIAS: '${{ secrets.ANDROID_KEY_ALIAS }}' }
         run: gradle -p android assembleRelease --no-daemon --stacktrace
       - run: cp android/app/build/outputs/apk/release/app-release.apk motalla.apk
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with: { name: motalla-apk, path: motalla.apk }
       - name: انتشار در Releases
         if: github.ref == 'refs/heads/main'
