@@ -10266,3 +10266,34 @@ html.qapn #view .d6:has(> #qa .tkSteps){padding-top:4px}
 #qa.d6q:has(.tkSteps),#qa .tkSteps .st3{animation:none;transition:none;transform:none}
 #qa .tkQuery #stI{height:44px;min-height:44px;line-height:24px;padding-block:8px;caret-color:var(--blu);-webkit-user-select:text;user-select:text}
 #qa #stTk .tkStable .stlbc *{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+/* v138.5 خواسته صاحب اپ، نشان کوچک وضعیت با حفظ اندازهٔ لمس دوربین و تأیید در سند ثبت‌شده */
+.d6r.d8 .d8h.trLine{gap:6px}
+.trLine .drOpen{gap:5px}
+.trTags,.trBadge,.trInfo{display:inline-flex;align-items:center;gap:4px}
+.trTags{max-width:100%;flex-wrap:wrap}
+.trBadge{font-size:10px;font-weight:800;line-height:1.55;white-space:nowrap;gap:2px}
+.trBadge.done,.trInfo.done{color:var(--ok)}
+.trBadge.pending,.trInfo.pending{color:color-mix(in srgb,var(--pe,#a5741b) 85%,var(--ink))}
+.trBadge .i{width:13px;height:13px;stroke-width:2.6}
+.trInfo{font-size:12px;font-weight:800;line-height:1.6;overflow-wrap:anywhere}
+.trInfo .i{width:16px;height:16px;flex:none}
+.d8h.trLine button.d6ti.ph{width:44px;height:44px;flex:none}
+/* v138.5 خواسته صاحب اپ، تصمیم دربارهٔ قیمت کنار همان سند و فقط در بخش اصلاح */
+.drList .qCard{border:1px solid var(--line);border-radius:18px;background:var(--card);overflow:hidden}
+.drList .qCard>button{width:100%;border:0}
+.drList .qActions{display:flex;gap:8px;padding:0 10px 10px}
+.drList .qActions button{justify-content:center;min-height:44px;padding:7px 10px;border:0;border-radius:13px;font-size:13px;font-weight:800}
+.drList .qActions button:first-child{background:var(--blu2);color:var(--blu);flex:1}
+.drList .qActions button:first-child .i{color:inherit}
+.drList .qActions button:last-child:not(:only-child){color:var(--red);background:var(--red2)}
+.qProof,.qSum{display:flex;gap:8px;align-items:center;font-size:13px;font-weight:800}
+.qProof{justify-content:center;color:var(--ok);margin:7px}
+.qSum{justify-content:space-between;margin-top:8px}
+.qBody .quoteCompare span:first-child,.qDelta{color:var(--red)}
+.qDelta{text-align:center;font-size:13px;font-weight:800}
+.qBody small{display:block;color:var(--mut);margin-top:7px;font-size:12px;line-height:1.75}
+.qDest bdi{display:block;font-weight:700;color:var(--ink);overflow-wrap:anywhere}
+#wrnp:has(.qBody){top:max(6dvh,env(safe-area-inset-top,0px) + 10px);max-height:86dvh;display:flex;flex-direction:column;overflow:hidden}
+#wrnp:has(.qBody) .wrnb{min-height:0;overflow:auto;overscroll-behavior:contain}
+#wrnp:has(.qBody) .drAck{box-sizing:border-box;min-height:46px;padding:7px;line-height:1.55;margin-top:7px}
+#wrnp:has(.qBody) :is(.cnth,.wrnf){flex:none}

@@ -541,13 +541,22 @@ ACT.hsMore=()=>{const b=$('hsMoreB'),C=HS.cur;if(!b||!C||cur!=='audit'){HS.lim+=
   const T=document.createElement('template');T.innerHTML=hsChunk(V,a?hsDay(C.O[a-1]):'');b.before(T.content);V.forEach(x=>HS.seen&&HS.seen.add(String(x.id)));
   if(C.O.length>HS.lim){const n=b.querySelector('span');if(n)n.textContent=fmt(C.O.length-HS.lim)+(C.pay?' سند دیگر':' کار دیگر');hsMoreObs()}else{moreObsOff();b.remove()}};
 /* زدن ردیف = خود سند / واریزی / حساب (مثل کیمیا)؛ پیدا نشد = جزئیات کار */
+// v138.5 خواسته صاحب اپ، در بازگشت از سند همان فهرست روز دوباره از داده‌های زنده ساخته شود.
+let hsLeavingList=null;
 ACT.hsGo=d=>{const x=hsX(d.ev);if(!x)return;
   if(tlWdSync(x))return tlWdOpen(x);
   // v134.7 خواسته صاحب اپ، ردیف تاریخچه و جزئیات به یک سند اشاره کنند.
   const m=hsMeta(x);
   if(x.bill||x.cu!=null&&x.tx!=null||x.type==='cust'&&hsIsDoc(x,m)){
     const ref=hsLiveDoc(x);
-    if(ref)return tlGoF(ref);
+    if(ref){
+      const box=cur==='audit'&&!$('ov').classList.contains('hide')&&$('sheet').querySelector('.hsBuyList');
+      if(!box)return tlGoF(ref);
+      const {kind,f,t,payDay,us,q,ks,ev,lim,o}=HS;
+      hsLeavingList={day:box.dataset.day,top:$('sheet').scrollTop,inner:box.scrollTop,
+        filter:{kind,f,t,payDay,us:[...us],q,ks:[...ks],ev,lim,o}};
+      try{return tlGoF(ref)}finally{hsLeavingList=null}
+    }
     return ACT.tlOpen(d)
   }
   const l=(m.L.find(z=>z[7]&&z[7][0]==='c')||m.L.find(z=>z[7])||[])[7];

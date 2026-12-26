@@ -434,16 +434,8 @@ function wdAmountCurrent(request){
   }
   return request<=free
 }
-ACT.wdSave=()=>{wdRead();const c=svCu();if(!c||!WD)return;if(WD.cu!=null&&String(WD.cu)!==String(c.id))return toast('مشتری تغییر کرده است، فرم واریز را دوباره باز کنید',true);let X=Math.round(+WD.amount||0);if(typeof ckFreeze==='function')ckFreeze();
-  if(!X){toast('مبلغ واریز را بنویسید',true);$('wdA').focus();return}if(X>WD.max){toast('مبلغ از مانده آزاد ('+fmt(WD.max)+') بیشتر است',true);$('wdA').focus();return}
-  if(WD.iban&&(WD.iban.length!==24||!ibanOk('IR'+WD.iban))){toast('شماره شبا درست نیست',true);$('wdI').focus();return}
-  if(!wdCheckNid(X,true)||!wdAmountCurrent(X))return;
-  /* اول سند ثبت شود تا شماره‌اش قطعی باشد (اگر تغییر نکرده، همان نسخه ثبت‌شده) */
-  /* v81.6 رفع باگ (خواسته صاحب اپ: «واریز به حساب مشتری عمل نمی‌کند»): واریز مانده قبلی از سند خالی (بدون ردیف) رد می‌شد («سند ردیفی ندارد») و هیچ اتفاقی نمی‌افتاد.
-     حالا سند خالی به‌عنوان سند همین واریز ثبت می‌شود (بعد از تأیید بانک ردیف واریز در همین سند می‌نشیند) */
-  if(!sv.edit||svSig()!==sv.sig0){if(!svRows()&&!sv.edit){const R=svCommit();sv.edit=svEditRef(R.t);sv.sig0=svSig();svKeep();TITLES.sell='ویرایش سند '+toFa(R.t.no)}else{const er=svErr();if(er){toast('اول سند را کامل کنید: '+er,true);return}svAuto('bg')}}
-  if(!sv.edit){toast('سند ثبت نشد؛ دوباره امتحان کنید',true);return}
-  if(!wdAmountCurrent(X))return;
+// v138.5 خواسته صاحب اپ، یک مسیر مشترک ساخت واریزی پس از کنترل مانده و تأیید قیمت
+function wdAppend(c,X,WD){
   const no=sv.edit.no,T=wdDocInfo(c),now=new Date().toISOString(),iban=WD.iban?'IR'+WD.iban:'',cn=clean(stripName(c.name||cuName(c)).replace(/[(（][^)）]*[)）]/g,' ')),holder=clean(WD.holder||''),name=cn||holder;/* v87.0 (خواسته صاحب اپ: «نام مشتری و صاحب حساب جدا و درست»): نام واریزی = مشتری، صاحب حساب جدا در holder (متن بانک با accName همان صاحب حساب را می‌نویسد) *//* v81.2 (خواسته صاحب اپ: «نام واریزی باید درست شود»): نام واریزی = صاحب حساب بانکی (کسی که پول به حسابش می‌رود)، وگرنه نام مشتری بدون توضیح داخل پرانتز؛ پیوند به مشتری در wd.cu می‌ماند */
   /* مشخصات بانکی مشتری: خودکار ذخیره می‌شود (دفعه بعد پر است) */
   const hni=WD.hnid&&nidOk(WD.hnid)?WD.hnid:'',hOwn=!holder||hnz(holder)===hnz(cn);
@@ -451,11 +443,30 @@ ACT.wdSave=()=>{wdRead();const c=svCu();if(!c||!WD)return;if(WD.cu!=null&&String
   // v132.3 خواسته صاحب اپ، نگهداری سابقه فقط هنگام ثبت نهایی واریز
   if(c.grp!=='بانک'&&(iban||WD.card)){cibRemember(c,iban);c.bk={iban,card:WD.card||'',holder:holder||cn,at:now};if(hni)c.bk.nid=hni;c.updatedAt=now;saveCu()}
   /* v125.6: صاحب حساب خود مشتری است و حساب کد ملی ندارد = همین کد ملی در حساب مشتری هم می‌نشیند (روی کد ملی قبلی نمی‌نویسد) */
-  if(hni&&hOwn&&!toEn(c.nid||'')){c.nid=hni;c.updatedAt=now;saveCu()}
+  if(hni&&hOwn&&!toEn(c.nid||'')&&!cuIdentityHit(c.id,'nid',hni)){c.nid=hni;c.updatedAt=now;saveCu()}
   if(dateVal!==todayISO()){dateVal=todayISO();}
   // v133.8 خواسته صاحب اپ، ساعت ایجاد واریزی در خود ردیف می‌ماند.
   const ne={id:nid++,createdAt:now,name,title:c.title||'',phone:toEn(c.phone||''),nid:toEn(c.nid||''),...(hni?{hnid:hni}:{}),code:String(no),weight:T.w?String(T.w):'',amount:X,ppg:T.ppg,items:T.items.map(x=>({...x})),iban,card:WD.card||'',bank:'',holder:holder&&hnz(holder)!==hnz(cn)?holder:'',payDate:WD.pay||payDef(),kind:'buy',settles:[],wd:{cu:c.id,no,amt:X},entryDate:todayISO(),createdBy:who(),updatedBy:who(),updatedAt:now};
   entries.push(ne);saveE();alloc=null;logA('add','ثبت واریزی (مانده سند)',name+' | سند '+toFa(no)+' | '+fmt(X)+' تومان | واریز '+dates(ne.payDate).fa,{ids:[ne.id],after:pick(ne)});
+  return ne
+}
+ACT.wdSave=()=>{wdRead();const c=svCu();if(!c||!WD)return;if(WD.cu!=null&&String(WD.cu)!==String(c.id))return toast('مشتری تغییر کرده است، فرم واریز را دوباره باز کنید',true);let X=Math.round(+WD.amount||0);if(typeof ckFreeze==='function')ckFreeze();
+  if(!X){toast('مبلغ واریز را بنویسید',true);$('wdA').focus();return}if(X>WD.max){toast('مبلغ از مانده آزاد ('+fmt(WD.max)+') بیشتر است',true);$('wdA').focus();return}
+  if(WD.iban&&(WD.iban.length!==24||!ibanOk('IR'+WD.iban))){toast('شماره شبا درست نیست',true);$('wdI').focus();return}
+  if(!wdCheckNid(X,true)||!wdAmountCurrent(X))return;
+  const issues=docReviewIssues(),old=docReviewOld();
+  if(issues.length||old||sv.reviewHold){
+    const err=svErr(true);
+    if(err)return toast(err,true);
+    if((quoteOnly(issues)||!issues.length&&quoteOnly(old?.issues))&&(!old||quoteOnly(old.issues))&&(isAdmin()||quoteStaff()))
+      return quoteDialog({draft:sv,transfer:WD});
+    return toast('ابتدا سند را در بخش اصلاح بررسی کنید',true)
+  }
+  // اول سند ثبت شود تا شماره‌اش قطعی باشد. در واریز ماندهٔ قبلی، سند خالی مجاز است (v81.6).
+  if(!sv.edit||svSig()!==sv.sig0){if(!svRows()&&!sv.edit){const R=svCommit();sv.edit=svEditRef(R.t);sv.sig0=svSig();svKeep();TITLES.sell='ویرایش سند '+toFa(R.t.no)}else{const er=svErr();if(er){toast('اول سند را کامل کنید: '+er,true);return}svAuto('bg')}}
+  if(!sv.edit){toast('سند ثبت نشد؛ دوباره امتحان کنید',true);return}
+  if(!wdAmountCurrent(X))return;
+  const ne=wdAppend(c,X,WD),iban=ne.iban;
   const source=cuTop();
   if(WD.ibanFrom&&source?.draft===sv){svtKeepOld(source.old);delete source.old;delete source.draft;delete source.iban}
   const tg=WD.tg;WD=null;/* v81.7: اول خود دکمه «✓ ارسال شد» می‌شود، بعد پنجره تسویه (WD=null جلوی ثبت دوباره را می‌گیرد) */{const B=document.querySelector('#sheet .sh-h .xtop');if(B&&typeof btnOk==='function')btnOk(B,'ارسال شد')}setTimeout(()=>{render();if(wdAllGone(tg))svGoDoc();else ckOpen(tg)},RM()?0:650);toast(fmt(X)+' تومان رفت به لیست واریزی '+(payLab(ne.payDate)||dates(ne.payDate).fa)+(iban?'':' (بدون شبا؛ خطادار)'),!iban,'دیدن واریزی',()=>ACT.depGo({e:ne.id}))};

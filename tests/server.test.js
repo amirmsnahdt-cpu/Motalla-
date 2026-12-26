@@ -2107,7 +2107,7 @@ test('اصلاح حساب خرید دستی · '+mode,async()=>{
   const name='نمونه دوم '+i,previous='نمونه اول '+i,iban='IR800120000000000000000111';
   const t={id:tid,type:'inv',dk:'buy',no,cn:1,auto:'dep',entId:id,dep:id,total:-amount,items:[],
     date:'2026-01-02',at:'2026-01-02T10:00:00Z',pays:[],xr:[{t:'buy',a:'gold',w:4,dpr:1,amount}]};
-  const source={id:A,name:previous,phone:'09120000000',bk:{iban,holder:name},txs:[t]};
+  const source={id:A,name:previous,phone:'0912000000'+i,bk:{iban,holder:name},txs:[t]};
   const e={id,amount,iban,name,kind:'buy',entryDate:t.date,payDate:t.date,phone:source.phone,cuId:A,wd:{cu:A,no,amt:amount}};
   const entry=(coll,data,base=null)=>({coll,id:String(data.id),base,data});
   const changes=[entry('custs',source),entry('entries',e)];
@@ -2142,4 +2142,61 @@ test('اصلاح حساب خرید دستی · '+mode,async()=>{
   assert.equal(a.txs.length,ok?0:1);assert.equal(b?.txs.length||0,ok?1:0);
   assert.deepEqual((ok?b:a).txs[0],t);assert.equal(!!get('audit',body.audit),ok);
   if(ok)assert.equal(get('audit',body.audit).actorId,1);
+});
+
+// v138.5 خواسته صاحب اپ، دو ثبت هم‌زمان با شناسهٔ یکسان فقط یک حساب باز می‌کنند.
+test('یکتایی موبایل و کد ملی بین قلک و مشتری و حفظ ویرایش خود حساب',async()=>{
+  async function send(c,base=null){
+    const res=await api('/api/sync',{method:'POST',token:admin,body:{since:0,changes:[{coll:'custs',id:String(c.id),data:c,base}]}});
+    assert.equal(res.status,200);return res.j.rejected
+  }
+  for(const [id,k,x,y] of [[974711,'phone','09123456716','+۹۸ ۹۱۲۳۴۵۶۷۱۶'],[974721,'nid','0013546201','۰۰۱۳۵۴۶۲۰۱']]){
+    const a={id,name:'نمونهٔ حساب',grp:'قلک',txs:[],[k]:x},b={...a,id:id+1,grp:'مشتری',[k]:y};
+    const results=await Promise.all([send(a),send(b)]);
+    assert.equal(results.filter(r=>!r.length).length,1);
+    const win=results[0].length?b:a;
+    assert.deepEqual(await send({...win,note:'یادداشت'},win),[]);
+    const z={id:id+2,grp:'قلک',name:'بدون شماره',txs:[]};
+    assert.deepEqual(await send(z),[]);
+    assert.equal((await send({...z,[k]:x},z)).length,1)
+  }
+});
+test('کارمند نمی‌تواند تأیید مدیر را جایگزین درخواست قیمت کند',async()=>{
+  const send=async data=>(await api('/api/sync',{method:'POST',token:staff,body:{since:0,changes:[
+    {coll:'custs',id:String(data.id),data,base:null}]}})).j.rejected;
+  const c={id:975599,name:'نمونهٔ قیمت',grp:'مشتری',txs:[]};
+  const t={id:975511,type:'inv',dk:'buy',no:975512,items:[],pays:[],rate:24653000,total:-24719000,
+    xr:[{a:'gold',t:'buy',w:1,ay:750,cat:'متفرقه',amT:24719000,amount:24719000}]};
+  assert.equal((await send({...c,txs:[t]})).length,1);
+  assert.equal((await send({...c,txs:[{...t,quoteApproval:{user:1}}]})).length,1);
+  assert.equal((await send({...c,quoteRequests:[{id:'x',user:1,doc:{tk:1,cuId:c.id}}]})).length,1)
+});
+
+// v138.5 خواسته صاحب اپ، با رد حساب تکراری، واریزی همان حساب هم نباید مستقل ثبت شود.
+test('شمارهٔ مشترک در ثبت همزمان حساب و واریزی باعث واریزی بی‌سند نمی‌شود',async()=>{
+  const send=async changes=>(await api('/api/sync',{method:'POST',token:admin,body:{since:0,changes}})).j;
+  const row=(coll,data)=>({coll,id:String(data.id),data,base:null});
+  const first={id:975610,name:'حساب آزمایشی الف',phone:'09120009983',grp:'مشتری',txs:[]};
+  const second={...first,id:975611,name:'حساب آزمایشی ب',phone:'۰۰۹۸۹۱۲۰۰۰۹۹۸۳',grp:'قلک'};
+  assert.deepEqual((await send([row('custs',first)])).rejected,[]);
+  const entry={id:975612,name:second.name,amount:900000,wd:{cu:second.id,no:975613,amt:900000},settles:[]};
+  const r=await send([row('entries',entry),row('custs',second)]);
+  assert(r.rejected.some(x=>x.coll==='custs'&&/موبایل/.test(x.why)));
+  assert(r.rejected.some(x=>x.coll==='entries'&&x.id===String(entry.id)));
+  const snapshot=await send([]);
+  assert(!snapshot.changes.some(x=>x.coll==='entries'&&x.id===String(entry.id)));
+});
+test('همکار دارای مجوز، فقط با تأیید صریح خودش خرید بالای خام را ثبت می‌کند',async()=>{
+  const username='price_test',password='secret123',name='همکار نمونه مجاز';
+  const perms=['debt','cuEd','doc','docEd','add','quoteSelf','v2','v3','v4'];
+  assert.equal((await api('/api/users',{method:'POST',token:admin,body:{username,password,name,perms}})).status,200);
+  const {token,user}=(await api('/api/login',{method:'POST',body:{username,password}})).j;
+  const t={id:975621,type:'inv',dk:'buy',no:975622,items:[],pays:[],rate:24653000,total:-24719000,
+    xr:[{a:'gold',t:'buy',w:1,ay:750,cat:'متفرقه',amT:24719000,amount:24719000}]};
+  const send=async tx=>(await api('/api/sync',{method:'POST',token,body:{since:0,changes:[
+    {coll:'custs',id:'975623',data:{id:975623,grp:'مشتری',name:'نمونهٔ ثبت قیمت',txs:[tx]},base:null}]}})).j.rejected;
+  const quoteApproval={by:name,user:user.id,at:new Date().toISOString(),issues:[{kind:'xr',code:'manual',i:0}]};
+  assert.equal((await send(t)).length,1);
+  assert.equal((await send({...t,quoteApproval:{...quoteApproval,user:1}})).length,1);
+  assert.deepEqual(await send({...t,quoteApproval}),[]);
 });

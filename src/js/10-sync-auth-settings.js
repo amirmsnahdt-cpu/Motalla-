@@ -11,6 +11,8 @@ const isAdmin=()=>!!ME&&ME.role==='admin';
 const PERMS=[['add','ثبت واریزی جدید','خرید دستی و چسباندن لیست','w'],['edit','ویرایش واریزی','تغییر نام، مبلغ، شبا و روز واریز','w'],['split','تخصیص و ارسال','تخصیص به بانک‌ها و فرستادن لیست','w'],['track','پیگیری و رسید','تأیید/ناموفق، رسید و واریز دوباره','w'],['close','بایگانی','بستن و بازگشایی لیست روز','w'],['unsend','برگرداندن ارسال','برگرداندن لیست ارسال‌شده به تخصیص','w'],
   /* v123.8 نوار پایین: هر زبانه یک کلید (خانه همیشه هست) */
   ['debt','مشتریان','زبانه مشتریان: حساب‌ها، مانده‌ها و سندها','n'],['bank','بانک','زبانه بانک: حساب‌های بانکی و مانده‌ها','n'],['hist','تاریخچه','زبانه تاریخچه همه کارها','n'],['rep','گزارش','زبانه گزارش و داشبورد','n'],
+  // v138.5 خواسته صاحب اپ، تأیید قیمت توسط خود همکار فقط برای افراد انتخاب‌شده
+  ['quoteSelf','تأیید خرید بالاتر از خام','روشن، تأیید خرید خودش · خاموش، درخواست از مدیر','n','debt'],
   ['doc','ثبت سند تازه','فروش، خرید، دریافت، پرداخت و تسویه','n','debt'],['docEd','ویرایش سند ثبت‌شده','باز کردن و عوض کردن سندهای قبلی','n','debt'],['docDel','حذف سند','حذف سند از حساب مشتری','n','debt'],['cuEd','ساختن و ویرایش حساب','حساب تازه، مشخصات، گروه و شبا','n','debt'],
   ['src','کار با بانک‌ها','حساب بانکی تازه، سند بانکی، اصلاح موجودی و منبع‌ها','n','bank'],
   ['stock','اصلاح موجودی کالا','موجودی طلا، کالا، سکه و ارز','g'],['goods','تعریف کالا و اتیکت','کالای تازه، فی خرید و فروش، بارکد','g'],['sh','آبشده شرطی','ثبت عیار آبشده‌های شرطی','g'],
@@ -238,6 +240,9 @@ function applyRemote(res,sent,checkOnly=false){
     if(touched.has(c)){if(S.cmp)arr.sort(S.cmp);if(checkOnly&&c==='custs')custs=arr;else S.set(arr);bookSet(S.key,S.cache?S.cache():S.get());DVN[S.key]=(DVN[S.key]||0)+1}}
   for(const pk in sent){if(!(pk in SY.pend))continue;const i=pk.indexOf('|'),c=pk.slice(0,i),id=pk.slice(i+1),r=SYNC[c].get().find(x=>x&&String(x.id)===id),cj=r?sj(r):null;
     if(cj===sent[pk]){delete SY.pend[pk];const B=SY.base[c];if(cj===null)B.delete(id);else B.set(id,cj)}}
+  // v138.5 خواسته صاحب اپ، وضعیت انتظار و ماندهٔ حساب پس از تأیید یا لغو در دستگاه دیگر،
+  // حتی در همگام‌سازی بدون رسم صفحه، باید از آخرین واریزی و سند خوانده شوند.
+  if(touched.has('entries')||touched.has('custs'))memoClear();
   if(typeof res.peerScope==='string'&&res.peerScope!==SY.peerScope){
     SY.peerScope=res.peerScope;rawSet('m_peerScope',SY.peerScope);GACM=null;
     const c=cur==='cust'?custId:cur==='inv'?invV?.cu:cur==='sell'?sv?.cuId:null;

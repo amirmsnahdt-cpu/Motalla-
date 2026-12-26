@@ -10,6 +10,7 @@ ACT.oldDebtMove=()=>{const L=oldDebts();if(!L.length)return;
     let n=0;const now=new Date().toISOString();
     for(const c of L){const rem=cRem(c);if(!(rem>0))continue;
       const cu=cuFindBy({name:c.name,phone:c.phone})||cuMakeBy({name:c.name,title:c.title,phone:c.phone,iban:c.iban,card:c.card,holder:c.holder},'از تسویه بدهی قدیمی');
+      if(!cu)continue; // v138.5 خواسته صاحب اپ، در تداخل شناسه حسابی ساخته نشده است
       const R=docMake(cu,s=>{s.dk='buy';s.date=todayISO();s.xr=depXr({amount:rem,items:[]});s.note='مانده حساب «تسویه بدهی» قدیمی'});
       if(!R||!R.t)continue;c.moved={cu:cu.id,tx:R.t.id,at:now,by:who(),amt:rem};n++;
       logA('debt','انتقال حساب بدهی قدیمی',(c.name||'')+' | '+fmt(rem)+' تومان → '+cuName(cu)+' | '+invTitle(R.t),{cu:cu.id,tx:R.t.id})}

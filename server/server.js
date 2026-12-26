@@ -94,7 +94,7 @@ try { db.exec('ALTER TABLE sessions ADD COLUMN pv INTEGER NOT NULL DEFAULT 0'); 
 /* ---------- دسترسی‌ها: مدیر همه را دارد؛ کارمند فقط آنچه مدیر روشن کرده ---------- */
 /* v123.2: دسترسی بخش‌های تنظیمات (sh آبشده شرطی، phq عکس اجباری، chat پیام‌رسان، att حضور و غیاب همه، hrs ساعت کاری، chg تغییرات شبا و مبلغ، bkp پشتیبان، ip آی‌پی و لینک نصب).
    کاربران و بازگردانی پشتیبان همیشه فقط مدیر */
-const PERMS = ['add', 'edit', 'del', 'split', 'track', 'close', 'unsend', 'debt', 'src', 'bank', 'undo', 'export', 'doc', 'docEd', 'docDel', 'cuEd', 'stock', 'goods', 'rep', 'hist', 'inv', 'sh', 'phq', 'chat', 'att', 'hrs', 'chg', 'bkp', 'ip'];
+const PERMS = ['add', 'edit', 'del', 'split', 'track', 'close', 'unsend', 'debt', 'src', 'bank', 'undo', 'export', 'doc', 'docEd', 'quoteSelf', 'docDel', 'cuEd', 'stock', 'goods', 'rep', 'hist', 'inv', 'sh', 'phq', 'chat', 'att', 'hrs', 'chg', 'bkp', 'ip'];
 const DEF_STAFF = ['add', 'edit', 'split', 'track', 'close', 'debt', 'export', 'doc', 'docEd', 'cuEd', 'rep', 'hist', 'sh', 'chat'];
 const PMARK = ['v2', 'v3', 'v4'];
 /* v124.0: بخش‌های داخل زبانه‌های نوار پایین = کلیدهای «پنهان» (x:…): نبودن کلید یعنی آن بخش را می‌بیند؛ مدیر هیچ‌وقت ندارد.
@@ -238,6 +238,7 @@ function deny(user, coll, deleting, theirs, data) {
   if (deleting && coll === 'batches' && theirs && theirs.closed) return P.has('del') ? null : 'حذف لیست بایگانی‌شده برای حساب شما مجاز نیست';
   if (!deleting && !theirs && coll === 'entries' && !P.has('add') && !P.has('undo')) return 'ثبت واریزی برای حساب شما مجاز نیست';
   if (!deleting && coll === 'creds' && !P.has('debt')) return 'تسویه بدهی برای حساب شما مجاز نیست';
+  if (coll==='custs' && deleting && theirs?.quoteRequests?.length) return 'حذف درخواست قیمت فقط با مدیر است';
   if (coll === 'custs' && deleting && theirs?.sys === 'cfg' && theirs.docRules) return 'حذف تنظیمات خطاهای سند فقط با مدیر است';
   if (coll === 'custs' && deleting && theirs?.sys === 'cfg' && !P.has('inv')) return 'اجازه حذف تنظیمات چاپ ندارید';
   if (coll === 'custs') { if (deleting) return P.has('del') ? null : 'حذف برای حساب شما مجاز نیست'; return CUST_PERMS.some(k => P.has(k)) ? null : 'حساب مشتریان برای حساب شما مجاز نیست'; }
@@ -378,7 +379,116 @@ function holderIdOk(v) {
   const rem = sum % 11;
   return +v[9] === (rem<2 ? rem : 11-rem);
 }
+// v138.5 خواسته صاحب اپ، درخواست کارمند به‌تنهایی سند نیست. تصمیم برای هر درخواست یک بار ثبت می‌شود.
+function quoteGuard(user,P,prior,c){
+  const before=prior?.quoteRequests||[],after=c.quoteRequests||[];
+  const admin=user.role==='admin',deny='این درخواست قیمت تغییر کرده یا دسترسی تأیید آن را ندارید';
+  if(!Array.isArray(after)||!Array.isArray(before))return deny;
+  if(before.length||after.length){
+    const map=new Map(after.map(r=>[String(r?.id),r]));
+    if(map.size!==after.length)return deny;
+    const known=new Set();
+    for(const o of before){
+      const k=String(o.id),r=map.get(k);known.add(k);
+      if(!r)return deny;
+      if(eq(o,r))continue;
+      if(!admin||o.decision||!['approved','rejected'].includes(r.decision)||!eq(r.doc,o.doc)||!eq(r.transfer,o.transfer))return deny;
+      if(r.decision==='approved'&&!c.txs?.some(t=>t.id===r.tx&&t.quoteApproval?.request===r.id))return deny
+    }
+    const keys=new Set();
+    for(const r of after){
+      if(!r?.id||!r.doc?.tk||String(r.doc.cuId)!==String(c.id))return deny;
+      if(!r.decision){
+        const id=r.doc.edit?'edit:'+r.doc.edit.tx:'new:'+r.doc.tk;
+        if(keys.has(id))return deny;
+        keys.add(id)
+      }
+      if(known.has(String(r.id)))continue;
+      if(!P.has('debt')||!P.has(r.doc.edit?'docEd':'doc')||r.decision||r.user!==user.id||
+          r.by!==user.name||!Array.isArray(r.doc.xr)||!r.doc.xr.some(x=>x?.a==='gold'&&x.t==='buy')||
+          !Array.isArray(r.doc.items)||!Array.isArray(r.doc.pays)||!Array.isArray(r.issues)||!r.issues.length||
+          !r.issues.every(o=>o&&o.kind==='xr'&&['buy','manual','market','madeBuy'].includes(o.code)))return deny
+    }
+  }
+  if(!Array.isArray(c.txs))return;
+  const old=new Map((prior?.txs||[]).map(t=>[String(t?.id),t])),seen=new Set();
+  for(const t of c.txs){
+    if(!t||t.type!=='inv')continue;
+    const prev=old.get(String(t.id)),ap=t.quoteApproval;
+    const fresh=!eq(prev?.quoteApproval,ap);
+    if(!admin&&fresh&&(!P.has('quoteSelf')||!P.has('debt')||!P.has(prev||t.edOf!=null?'docEd':'doc')||
+       ap?.user!==user.id||ap.by!==user.name||!ap.at||ap.request||ap.requester||prev?.review||t.review||
+       !Array.isArray(ap.issues)||!ap.issues.length||!ap.issues.every(o=>o?.kind==='xr'&&['buy','manual','market','madeBuy'].includes(o.code)&&
+         t.xr?.[o.i]?.a==='gold'&&t.xr[o.i].t==='buy')))return deny;
+    if(ap?.request&&!t.del){
+      if(seen.has(ap.request)||!after.some(r=>r.id===ap.request&&r.tx===t.id&&r.decision==='approved'))return deny;
+      seen.add(ap.request)
+    }
+    if(!admin&&!fresh&&(!prev||!eq(t.xr,prev.xr)||prev.rate!==t.rate||prev.del&&!t.del)&&highPurchase(t))
+      return 'خرید بالاتر از خام به تأیید مدیر نیاز دارد';
+    if(!admin&&prev?.review&&(!eq(t.xr,prev.xr)||t.rate!==prev.rate||t.total!==prev.total))return deny
+  }
+}
+// v138.5 خواسته صاحب اپ، مقایسه در تراکنش خود سرور، مستقل از گروه‌های قابل مشاهده روی گوشی.
+const accountIds=db.prepare(`SELECT id,json_extract(data,'$.phone') AS phone,json_extract(data,'$.nid') AS nid
+ FROM docs WHERE coll='custs' AND deleted=0 AND NOT coalesce(json_extract(data,'$.del'),0)
+ AND coalesce(json_extract(data,'$.sys'),'')=''`);
+function accountIdentity(value,k){
+  const d=String(value??'').replace(/[۰-۹]/g,c=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(c)).replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(/\D/g,'');
+  if(k==='phone')return d.replace(/^(?:(?:00)?98|0)?(9\d{9})$/,'0$1');
+  return d&&d.length<=10?d.padStart(10,'0'):d
+}
+function accountDuplicate(id,old,c){
+  if(c.sys||c.del)return '';
+  const fields=['nid','phone'].filter(k=>{
+    const v=accountIdentity(c[k],k);
+    return v&&(old?.del||old?.sys||v!==accountIdentity(old?.[k],k))
+  });
+  if(!fields.length)return '';
+  for(const o of accountIds.iterate())if(String(o.id)!==String(id))for(const k of fields){
+    if(accountIdentity(c[k],k)===accountIdentity(o[k],k))return (k==='nid'?'کد ملی':'شماره موبایل')+' قبلاً در حساب دیگری ثبت شده است'
+  }
+  return ''
+}
+// v138.5 خواسته صاحب اپ، در همگام‌سازی همکار، فی دستی و مظنهٔ بالای حد خام سند باید از مسیر درخواست بیایند.
+const quotePolicy=db.prepare(`SELECT json_extract(data,'$.docRules') rules FROM docs WHERE coll='custs'
+ AND deleted=0 AND json_extract(data,'$.sys')='cfg' AND NOT coalesce(json_extract(data,'$.del'),0) LIMIT 1`);
+function highPurchase(t){
+  if(t.del||t.draft||!(+t.rate>0)||!Array.isArray(t.xr))return false;
+  const rows=t.xr.filter(x=>x?.a==='gold'&&x.t==='buy'&&x.cat!=='مرجوعی'&&(!x.dpr||+x.mz||x.pgM));
+  if(!rows.length)return false;
+  const cfg=JSON.parse(quotePolicy.get()?.rules||'{}');
+  function over(rule,v,limit){
+    const o=cfg[rule],mode=o?.mode??(rule==='madeBuy'?'warn':'stop');
+    const pct=Number.isFinite(o?.limit)&&o.limit>=0&&o.limit<=100?o.limit:rule==='buy'?0:.1;
+    return mode==='stop'&&v>limit*(1+pct/100)
+  }
+  for(const x of rows){
+    const rate=+t.rate,ay=+x.ay||750,base=ay>=730&&ay<750&&x.cat!=='آبشده'&&!x.sh?750:ay;
+    const basis=x.ayw?1:base/750;
+    if(+x.amT>0&&!(+x.am>0)){
+      const n=+x.w||+x.n,w=x.ayw?Math.round(n*ay/750*1000)/1000:n;
+      const raw=!x.cat||x.pz||['آبشده','متفرقه','تعویض','سکه پارسیان','پولی','قلک'].includes(x.cat);
+      if(w>0&&over(raw?'manual':'madeBuy',Math.round(x.amT)/w,rate*basis))return true
+    }
+    if(x.pgM){
+      if(over('buy',Math.round(x.rawPg??x.pg),Math.round(rate*basis)))return true
+    }else if(+x.mz>0){
+      const quote=+x.mzE&&Math.abs(x.mzE-x.mz)<=8?+x.mzE:+x.mz;
+      const raw=+t.mz&&Math.round(t.mz/4.3318)===rate?+t.mz:Math.round(rate*4.3318);
+      const f=(!x.pul&&x.cat!=='آبشده'&&!x.ayw&&ay>=700&&ay<750)?ay/750:1;
+      const scale=x.mzk==='g'?1/4.3318:1;
+      if(over('buy',Math.round(quote*f*scale),Math.round((x.mzk==='g'?rate:raw)*f*basis/(x.ayw?1:ay/750))))return true
+    }
+  }
+  return false
+}
+
 function guardDoc(user, P, coll, theirs, merged) {
+  if(coll==='custs'){
+    const reason=accountDuplicate(merged.id,theirs,merged)||quoteGuard(user,P,theirs,merged);
+    if(reason)return reason
+  }
   if (coll==='entries' && !theirs && !merged.del && merged.splitOf==null && merged.wd &&
       !Object.hasOwn(merged.wd,'w') && +merged.amount>1000000000 && !holderIdOk(merged.hnid))
     return 'برای واریز بالای ۱ میلیارد تومان کد ملی معتبر صاحب حساب الزامی است';
@@ -1015,6 +1125,9 @@ function checkNewPayouts(changes, rejected) {
   for(const ch of changes){
     if(!ch?.data||bad.has(ch.coll+'/'+ch.id))continue;
     const id=String(ch.id),d=ch.data;
+    // v138.5 خواسته صاحب اپ، رد حساب تکراری یا خرید تأییدنشده نباید واریزی وابسته را در لیست بگذارد.
+    if(ch.coll==='entries'&&d.wd?.cu!=null&&!d.del&&bad.has('custs/'+d.wd.cu)&&
+       (!eq(ch.base?.wd,d.wd)||ch.base?.del||ch.base?.amount!==d.amount))return false;
     if(ch.coll==='entries'&&d.sentBid!=null&&String(ch.base?.sentBid)!==String(d.sentBid)){
       const e=find(id),wd=link(e);
       if(wd&&e?.sentBid!=null){sends.set(id,String(e.sentBid));keys.add(key(wd.cu,wd.no))}
@@ -1263,6 +1376,9 @@ function doSync(user, body, allRequired=false) {
         }
         const merged = theirs ? merge3(ch.base === undefined ? null : ch.base, ch.data, theirs) : ch.data;
         if (isObj(merged)) merged.id = ch.data.id;
+        // v138.5 خواسته صاحب اپ، درخواست، ثبت و واریزی وابسته از هم جدا نشوند.
+        if(coll==='custs'&&(!eq(theirs?.quoteRequests,merged?.quoteRequests)||
+           merged?.txs?.some?.(t=>t?.quoteApproval&&!theirs?.txs?.some?.(o=>o?.id===t.id&&o.quoteApproval))))allRequired=true;
         if(keepServerInvoices(conflicts,coll,id,ch.base,ch.data,theirs,merged)){
           rejected.push({coll,id,why:coll==='custs'&&incomplete.has(id)?
             'اطلاعات معامله ناقص بود. سند قبلی حفظ شد. گردش حساب را بررسی کنید':

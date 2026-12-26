@@ -146,7 +146,8 @@ function hdrWarn(){const r=+sv.rate||0;if(!r||!docMarketRate(sv))return null;con
 function warnGate(sig,w,again,focus){if(!w)return false;
   const owner=cur==='sell'?sv?.qa:null;
   // v135.3 خواسته صاحب اپ، عبور موقت فقط برای افزودن به فرم، بدون ثبت در حساب
-  if(w.hard&&w.code&&owner&&tempAllowed()&&!window.__wauto){
+  // v138.5 خواسته صاحب اپ، دسترسی فقط به مرحلهٔ درخواست قیمت خرید
+  if(w.hard&&w.code&&owner&&quoteStageAllowed(w.code)&&!window.__wauto){
     if(docRowPass?.a===owner&&docRowPass.sig===sig&&docRowPass.code===w.code)return false;
     docStageIssue(sig,w,again);return true
   }

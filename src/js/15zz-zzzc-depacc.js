@@ -83,6 +83,70 @@ function depPayoutRows(D){
   const L=D.L.filter(({p,v})=>v<0&&!p.del);
   return L.length?{...D,L,paid:L.reduce((sum,o)=>sum-o.v,0)}:null
 }
+// v138.5 خواسته صاحب اپ، حوالهٔ در سند شمارهٔ تسویه ندارد. عمل را فقط روی همان پرداخت زنده انجام بده.
+function depTransferEditable(t){
+  return canAct('invEdit')&&!t.legacy&&!t.lk&&!t.bl&&!t.pd&&!t.bd&&!t.draft
+}
+function depTransferSwipe(row,D,p,wait){
+  const r=[['depTrCopy','کپی','copy','#b8862b']],l=[];
+  if(trManual(p)&&(wait?dpOkCan():can('edit')))r.unshift(wait?['depTrOk','تأیید','check','#178049']:['depTrUndo','لغو تأیید','undo','#6b7385']);
+  if(depTransferEditable(D.t)){
+    l.push(['depTrEdit','ویرایش','edit','#3b6fd6']);
+    if(can('edit'))l.push(['depTrRemove',wait?'رد':'حذف',wait?'undo':'trash','#d23c48'])
+  }
+  return swW(row,{r,l,data:{e:entId,cu:D.c.id,k:'v'+D.t.id+'.'+D.t.pays.indexOf(p),amount:pAmt(p),
+    name:p.cuName||'',payer:p.cuId??'',method:p.m,pat:p.pat||'',ok:p.okAt||''}})
+}
+function depTransferLive(d){
+  if(cur!=='ent'||String(entId)!==String(d.e)||!d.k?.startsWith('v'))return;
+  const e=entries.find(x=>!x.del&&String(x.id)===String(d.e)),doc=e&&depDocPay(e);
+  if(!doc||!can('debt')||!cuSeen(doc.c)||String(doc.c.id)!==String(d.cu))return;
+  const {c,t}=doc,p=t.pays.find((v,i)=>'v'+t.id+'.'+i===d.k);
+  if(!p||p.del||p.m!==d.method||!['nm','cust'].includes(p.m)||pAmt(p)>=0||pAmt(p)!==+d.amount||
+     String(p.cuName||'')!==d.name||String(p.cuId??'')!==d.payer||String(p.pat||'')!==d.pat||String(p.okAt||'')!==d.ok)return;
+  if(doc.L.some(o=>o.p===p&&o.v<0))return {c,t,p,e}
+}
+ACT.depTrCopy=d=>{
+  const ref=depTransferLive(d);if(!ref)return trChanged();
+  const {p,t,e}=ref;
+  const name=p.cuName||(p.m==='cust'?custs.find(x=>!x.del&&String(x.id)===String(p.cuId)&&cuSeen(x))?.name:'');
+  return pyCopyPayment(e,{name,amount:Math.abs(pAmt(p)),tn:p.tn,st:trManual(p)&&!trApproved(p)?'wait':'ok'},invTitle(t))
+};
+ACT.depTrOk=d=>d.method==='nm'&&depTransferLive(d)&&dpOkCan()?ACT.trOk(d):trChanged();
+ACT.depTrUndo=d=>{
+  const ref=depTransferLive(d);
+  if(!ref||!trManual(ref.p)||!can('edit')||!trApproved(ref.p))return trChanged();
+  const {p,c,t}=ref,sig=JSON.stringify(p);
+  askConfirm('تأیید حوالهٔ '+fmt(Math.abs(pAmt(p)))+' تومانی لغو شود؟ مبلغ در انتظار تأیید می‌ماند.','لغو تأیید',()=>{
+    if(depTransferLive(d)?.p!==p||!can('edit')||JSON.stringify(p)!==sig)return trChanged();
+    trStamp(p,null);c.lastAt=ns();saveCu();
+    logA('edit','لغو تأیید حوالهٔ دستی',cuName(c)+' · '+fmt(Math.abs(pAmt(p))),{cu:c.id,tx:t.id});
+    trRefresh();toast('حواله در انتظار تأیید است')
+  })
+};
+function depTransferEdit(d,remove){
+  const ref=depTransferLive(d);
+  if(!ref||!depTransferEditable(ref.t)||remove&&!can('edit'))return trChanged();
+  const {c,t,p}=ref,i=t.pays.indexOf(p);
+  // روی پیش‌نویس باز، جای ردیف ممکن است تغییر کرده باشد.
+  const prev=sv||draftLS.get('m_svd',null),same=o=>o?.edit&&String(o.edit.tx)===String(t.id);
+  if(same(prev)||svtL().some(same))return toast('ویرایش این سند از قبل باز است. از بخش اسناد باز ادامه دهید',true);
+  if(prev)svtKeepOld(prev);
+  invOpen(c.id,t.id);ACT.invEdit();
+  if(cur!=='sell'||!same(sv)||sv.cuId!==c.id||sv.pays[i]?.m!==p.m||sv.pays[i].cuId!==p.cuId||pAmt(sv.pays[i])!==pAmt(p)||sv.pays[i].cuName!==p.cuName)return trChanged();
+  if(remove)ACT.svRowDel({k:'py',i});
+  else ACT.svPayEdit({i})
+}
+ACT.depTrEdit=d=>depTransferEdit(d,false);
+ACT.depTrRemove=d=>{
+  const ref=depTransferLive(d);
+  if(!ref||!depTransferEditable(ref.t)||!can('edit'))return trChanged();
+  const sig=JSON.stringify(ref.p);
+  askConfirm('حوالهٔ '+fmt(Math.abs(pAmt(ref.p)))+' تومانی از سند '+toFa(ref.t.no)+' برداشته شود؟ تغییر پس از ذخیرهٔ سند اعمال می‌شود.','برداشتن از سند',()=>{
+    if(JSON.stringify(depTransferLive(d)?.p)!==sig)return trChanged();
+    depTransferEdit(d,true)
+  })
+};
 function depDocPayRows(D){
   return D.L.map(({p,v})=>{
     // v137.9 خواسته صاحب اپ، برای ثبت دستی حتی پیش از پیوست عکس، رسید و تأیید در دسترس باشند.
@@ -96,6 +160,9 @@ function depDocPayRows(D){
     const photo=manual&&can('debt')&&cuSeen(D.c)?trPhotoButton(attr,keys,label,true):keys.length?`<button type="button" class="py7c on" data-act="rowPhS" data-ks="${esc(keys.join(','))}" data-n="${esc(label)}" aria-label="دیدن رسید ${esc(label)}">${ic('cam')}${keys.length>1?`<em>${toFa(keys.length)}</em>`:''}</button>`:'';
     const body=`<span class="py7a">${cross?esc(userInit(p.nm)):ic(M.i)}</span><span class="tx"><b>${esc(label)}</b><small>${esc(sub)}</small></span><span class="py7v"><em class="py9t ${cross?'c':'d'}">${cross?'مشتری':'در سند'}</em><b>${pd?'':'+ '}${fmt(Math.abs(v))}<i>تومان</i></b><small>${status}</small></span>`;
     const link=can('debt')&&cuSeen(D.c);
-    return `<div class="py7r dd ${wait?'w':pd?'k':'up'}">${link?`<button type="button" class="py7b" data-act="xfInv" data-cu="${esc(D.c.id)}" data-tx="${esc(D.t.id)}">${body}</button>`:`<div class="py7b">${body}</div>`}${photo}</div>${manual&&link?trOkButton(attr,wait):''}`
+    const row=`<div class="py7r dd ${wait?'w':pd?'k':'up'}">${link?`<button type="button" class="py7b" data-act="xfInv" data-cu="${esc(D.c.id)}" data-tx="${esc(D.t.id)}">${body}</button>`:`<div class="py7b">${body}</div>`}${photo}</div>`;
+    if(!link)return row;
+    const swipe=(manual||p.m==='cust')&&pd&&pAmt(p)<0&&D.G!=null;
+    return (swipe?depTransferSwipe(row,D,p,wait):row)+(manual?trOkButton(attr,wait):'')
   }).join('')
 }

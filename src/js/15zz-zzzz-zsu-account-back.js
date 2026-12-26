@@ -23,11 +23,22 @@ function cuTravel(n){
   if(n===cur)return null;
   const last=cuTop();
   if(navBack&&last?.child===cur&&last.from===n&&last.user===ME?.id){
+    if(last.buyList&&hsPayCan())Object.assign(HS,last.buyList.filter);
     if(last.day){
       ldKey=last.day.key;ldQ=last.day.q;
       hubOpen.clear();for(const [k,v] of last.day.groups)hubOpen.set(k,v)
     }
     return cuTrail.pop()
+  }
+  // v138.5 خواسته صاحب اپ، بازگشت از واریزهای امروز و سند خرید به فهرست و موقعیت قبلی.
+  if(!navBack&&cur==='home'&&n==='lday'){
+    cuTrail.length=0;cuGroupPath.length=0;
+    cuTrail.push({key:++cuSerial,user:ME?.id,from:cur,child:n});
+    return null
+  }
+  if(!navBack&&cur==='audit'&&n==='inv'&&hsLeavingList){
+    cuTrail.push({key:++cuSerial,user:ME?.id,from:cur,child:n,buyList:hsLeavingList});
+    return null
   }
   // v137.6 خواسته صاحب اپ، جست‌وجو و گروه‌های روز فقط در حافظهٔ همان کاربر بمانند.
   if(!navBack&&cur==='lday'&&['inv','cust','ent'].includes(n)){
@@ -89,6 +100,12 @@ function cuHistoryPush(frame){
 }
 function cuReopen(frame){
   if(!frame||cur!==frame.from||frame.user!==ME?.id)return;
+  if(frame.buyList&&cur==='audit'&&hsPayCan()&&$('ov').classList.contains('hide')){
+    const {day,top,inner}=frame.buyList;
+    ACT.hsBuyList({day});
+    const box=$('sheet').querySelector('.hsBuyList');
+    if(box){$('sheet').scrollTop=top;box.scrollTop=inner}
+  }
   if(frame.drawer!=null)cuDrawerRestore(frame.drawer);
   if(frame.iban)cibRestore(frame.iban)
 }
@@ -115,6 +132,13 @@ function cuLayerBack(exit=false){
   if(s.querySelector('[data-act="ckDiscardBack"]')){ACT.ckDiscardBack();return true}
   if(s.querySelector('[data-act="pickupCancel"]')){ACT.pickupCancel();return true}
   if(s.querySelector('[data-act="pickupBack"]')){ACT.pickupBack();return true}
+  if(s.querySelector('.hsBuyList')){
+    // WebKit پس از popstate گاهی موقعیت صفحهٔ زیرین را به ابتدای گزارش می‌برد.
+    const view=$('view'),top=view.scrollTop;
+    closeSheet();
+    requestAnimationFrame(()=>{if(cur==='audit'&&$('ov').classList.contains('hide'))view.scrollTop=top});
+    return true
+  }
   if(s.querySelector('.gaHead')){
     s.style.transform='';
     if(!exit&&GAC.stack.length)ACT.gacReturn();
@@ -173,7 +197,7 @@ function cuBrowserBack(e){
     }
   }
   const s=$('sheet'),layer=$('cntp')&&CUNT||!$('ov').classList.contains('hide')&&(
-    s.querySelector('.gaHead,.cntsh,.wdw,.cibw2,.ivKinds,.cuf2,.cufs,#bkDestSheet,[data-act=ckDiscardBack],[data-act=pickupBack],[data-act=pickupCancel]')||s.querySelector('.calg')&&cal.o?.onBack);
+    s.querySelector('.hsBuyList,.gaHead,.cntsh,.wdw,.cibw2,.ivKinds,.cuf2,.cufs,#bkDestSheet,[data-act=ckDiscardBack],[data-act=pickupBack],[data-act=pickupCancel]')||s.querySelector('.calg')&&cal.o?.onBack);
   if(layer){
     // این پنجره‌ها جای صفحه را نگرفته‌اند. پلهٔ صفحه را پیش از بستن پنجره برگردان.
     const state=cuHistoryState();

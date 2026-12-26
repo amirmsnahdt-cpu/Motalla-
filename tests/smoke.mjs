@@ -800,7 +800,8 @@ try {
       check('rd','قلک',[2020]);
       eq(cuLastDoc()[0].id,2020,'savings last invoice');
       box.innerHTML=cuListHTML();
-      if(!box.querySelector('[data-act=cuOpen][data-id="2020"]')||box.querySelector('.c6v,.c6z,.cusum'))throw Error('jar balance without search');
+      // v138.5 خواسته صاحب اپ، نمایش مانده در خود گروه قلک حتی با جستجوی خالی
+      if(!box.querySelector('[data-id="2020"] .cbn[data-v="2.4"]')||!box.querySelector('.cusum [data-v="15000000"]'))throw Error('jar balance inside group without search');
       check('','قلک',[2020],'۰۰۱۷۹۲');box.innerHTML=cuListHTML();
       if(!box.querySelector('[data-id="2020"] .cbn[data-v="2.4"]')||!box.querySelector('.cusum [data-v="15000000"]'))throw Error('jar balance with search');
       const prev={CUF,cuT,cuEd};
@@ -2312,7 +2313,9 @@ try {
       cfg.docRules={temporary:false};
       check(svMoneyError(true)&&!tempAllowed(),'ثبت موقت خاموش');
       cfg.docRules={temporary:true};
-      ME={...adminUser,role:'staff'};check(!tempAllowed()&&svMoneyError(true),'کارمند نمی‌تواند تأیید موقت بدهد');ME=adminUser;
+      ME={...adminUser,role:'staff',perms:DEF_STAFF.slice()};check(!tempAllowed()&&!svMoneyError(true)&&svMoneyError(),'همکار فقط می‌تواند درخواست بفرستد');
+      // v138.5 خواسته صاحب اپ، دسترسی قیمت اجازهٔ ثبت خودکار نیست.
+      ME.perms.push('quoteSelf');check(!tempAllowed()&&!svMoneyError(true)&&svMoneyError(),'همکار مجاز هم باید تأیید کند');ME=adminUser;
       const ay=x.ay;x.ay=200;check(svMoneyError(true).includes('عیار'),'عیار نامعتبر قابل رد کردن نیست');x.ay=ay;
       sv.reviewHold=1;svKeep();check(!svMoneyError(true)&&svMoneyError(),'فقط ادامه به تسویه');
       check(!svAuto('bg')&&!active().length&&!cuBal(c).R&&stock()===w,'پس‌زمینه بدون تأیید');

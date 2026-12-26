@@ -61,8 +61,19 @@ window.addEventListener('resize',()=>requestAnimationFrame(segFx));
    تا اسکرول بقیه صفحه منتظر جاوااسکریپت نماند. ضربه کوتاه روی نوار به چیزی که زیرش است می‌رسد. */
 (()=>{let g=null;const V=()=>$('view'),EP=()=>['view','bar','act'].map(i=>$(i)).filter(Boolean);
   const Z=document.createElement('div');Z.id='edgez';Z.setAttribute('aria-hidden','true');document.body.appendChild(Z);
-  window.edgeZ=()=>{Z.classList.toggle('on',edgeOK());if(window.cdZ)cdZ()};
-  Z.addEventListener('touchstart',e=>{if(e.touches.length!==1||!edgeOK())return;const t=e.touches[0];g={x:t.clientX,y:t.clientY,lk:null,dx:0}},{passive:true});
+  // v138.5 خواسته صاحب اپ، در قطع لمس لبه روی آیفون، صفحه بیرون قاب نماند و کلیک ناخواسته اجرا نشود.
+  const reset=()=>{
+    if(!g)return;
+    const horizontal=g.lk==='h';g=null;
+    if(!horizontal)return;
+    V()?.classList.remove('edge');
+    EP().forEach(el=>{el.style.transition='';el.style.transform=''})
+  };
+  window.edgeZ=()=>{const on=edgeOK();if(g&&(!on||g.page!==cur))reset();Z.classList.toggle('on',on);if(window.cdZ)cdZ()};
+  for(const name of ['pagehide','pageshow','blur'])window.addEventListener(name,reset);
+  document.addEventListener('visibilitychange',reset);
+  document.addEventListener('touchstart',reset,{passive:true,capture:true});
+  Z.addEventListener('touchstart',e=>{if(e.touches.length!==1||!edgeOK())return;const t=e.touches[0];g={page:cur,x:t.clientX,y:t.clientY,lk:null,dx:0}},{passive:true});
   Z.addEventListener('touchmove',e=>{if(!g){e.preventDefault();return}const t=e.touches[0],dx=g.x-t.clientX,dy=t.clientY-g.y;
     if(!g.lk){if(Math.abs(dx)<8&&Math.abs(dy)<8)return;g.lk=dx>0&&dx>Math.abs(dy)?'h':'v';if(g.lk!=='h'){g.lk='v'}else{V().classList.add('edge');EP().forEach(el=>{el.style.transition='none'})}}
     e.preventDefault();if(g.lk==='v'){const v=V();if(v)v.scrollTop-=(t.clientY-(g.ly||g.y));g.ly=t.clientY;return}
@@ -75,7 +86,7 @@ window.addEventListener('resize',()=>requestAnimationFrame(segFx));
     if(z.dx>innerWidth*.28){/* صفحه قبلی همان لحظه زیر ساخته می‌شود و این صفحه از جای انگشت کنار می‌رود (بدون سفیدی) */
       if(cur==='entry'&&editId){clr();ACT.cancelEdit()}else if(FULLP.has(cur))leaveTo({side:1,dx:z.dx});else{clr();back()}}
     else{P.forEach(el=>{el.style.transition='transform .26s cubic-bezier(.2,.9,.3,1)';el.style.transform=''});setTimeout(()=>P.forEach(el=>{el.style.transition=''}),280)}};
-  Z.addEventListener('touchend',fin,{passive:false});Z.addEventListener('touchcancel',()=>fin(),{passive:true});
+  Z.addEventListener('touchend',fin,{passive:false});Z.addEventListener('touchcancel',reset,{passive:true});
 })();
 /* ================= v21: نوار ناوبری با نشانگر متحرک ================= */
 /* v111.7 (صاحب اپ، عکس نوار پایین تلگرام: «نوار پایین معلق، با انیمیشن آیکون‌ها و روانی تلگرام»): عدسی زیر زبانه فعال (::before با --ix/--iw)

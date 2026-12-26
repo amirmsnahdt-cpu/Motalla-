@@ -3,7 +3,8 @@
 const buyNameKey=name=>hnz(stripName(name||''));
 const buyIsNew=d=>!d.cuId&&!!bz.nwN&&nzName(bz.nwN)===nzName(d.name);
 function buyOwner(d,fresh=false){
-  const name=buyNameKey(d.name),phone=phD(d.phone),national=phD(d.nid);
+  // v138.5 خواسته صاحب اپ، شناسهٔ خرید دستی هم تابع همان کنترل یکتایی است
+  const name=buyNameKey(d.name),phone=cuPhoneKey(d.phone),national=phD(d.nid);
   const known=d.cuId!=null&&d.cuId!=='';
   const unavailable={error:'حساب انتخاب‌شده تغییر کرده است. مشتری را دوباره از فهرست انتخاب کنید.'};
   if(!name)return known?unavailable:{customer:null};
@@ -17,9 +18,9 @@ function buyOwner(d,fresh=false){
     if(same.length>1)return {error:'چند مشتری با این نام وجود دارند. حساب درست را با شمارهٔ مشتری از فهرست انتخاب کنید.'};
     c=same[0]||null
   }
-  if(national&&(c?.nid&&phD(c.nid)!==national||all.some(z=>z!==c&&phD(z.nid)===national)))
+  if(national&&(c?.nid&&phD(c.nid)!==national||cuIdentityHit(c?.id,'nid',national)))
     return {error:'کد ملی با حساب مشتری مطابقت ندارد. اطلاعات مشتری را بررسی کنید.'};
-  if(phone&&phD(c?.phone)!==phone&&all.some(z=>z!==c&&phD(z.phone)===phone))
+  if(phone&&cuIdentityHit(c?.id,'phone',phone))
     return {error:'این تلفن در حساب دیگری ثبت شده است. شمارهٔ مشتری را اصلاح کنید یا کادر تلفن را خالی بگذارید.'};
   return {customer:c}
 }

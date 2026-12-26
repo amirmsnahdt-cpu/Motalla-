@@ -855,13 +855,19 @@ function d6Row(o){
   const P=o.phs||(o.ph?[o.ph]:[]),tile=P.length?`<button type="button" class="d6ti ph" data-act="rowPhS" data-ks="${esc(P.join(','))}" data-n="${esc(String(o.b).replace(/<[^>]*>/g,''))}" aria-label="دیدن عکس"><img data-ik="${esc(P[0])}" alt="">${P.length>1?`<em>${toFa(P.length)}</em>`:''}</button>`:`<span class="d6ti">${ic(IC[o.ico]?o.ico:'inv')}</span>`;
   const nm=o.tag?String(o.b).replace(/^(فروش|خرید|دریافت|پرداخت)\s+/,''):o.b;
   const key=o.key||'',op=key&&D6OP.has(key);
-  const title=`<span class="d6t">${o.tag||''}<b>${nm}</b></span>${o.v?`<span class="d6v">${o.v}</span>`:''}<i class="d8ch" aria-hidden="true">${ic('back')}</i>`;
-  const extra=(o.ex||'')+(o.act?rowTool(o.act,'edit','ویرایش ردیف',`data-i="${esc(o.i)}"`,'edit'):'');
+  // v138.5 خواسته صاحب اپ، ابزارهای مستقل بیرون دکمهٔ باز کردن ردیف، بدون دست زدن به پیش‌نویس.
+  const tr=o.status?.badge?o.status:null;
+  const tag=tr?`<span class="trTags">${o.tag||''}${tr.badge}</span>`:o.tag||'';
+  const leading=P.length?tile:tr?.photo||'';
+  const label=tr&&o.row?.m==='wd'&&o.row.w?nm.replace(/ · در انتظار تأیید$/,''):nm;
+  const title=`<span class="d6t">${tag}<b>${label}</b></span>${o.v?`<span class="d6v">${o.v}</span>`:''}<i class="d8ch" aria-hidden="true">${ic('back')}</i>`;
+  const extra=(o.ex||'')+(P.length&&tr?.photo?tr.photo:'')+(o.act?rowTool(o.act,'edit','ویرایش ردیف',`data-i="${esc(o.i)}"`,'edit'):'');
   return `<div class="d6r d8 d8z ${d6Dir(o.v)}${op?' op':''}${o.nw?' new':''}"${o.n!=null?` style="--i:${o.n}"`:''}>
     <div class="d6rb">
-      <div class="d8h">${P.length?tile:''}<button type="button" class="drOpen" data-act="d6Tap" data-a="${o.act||''}" data-i="${esc(o.i)}" data-key="${esc(key)}" aria-expanded="${!!op}">${P.length?'':tile}${title}</button></div>
-      ${o.status||''}
+      <div class="d8h${tr?' trLine':''}">${leading}<button type="button" class="drOpen" data-act="d6Tap" data-a="${o.act||''}" data-i="${esc(o.i)}" data-key="${esc(key)}" aria-expanded="${!!op}">${leading?'':tile}${title}</button>${tr?.action||''}</div>
+      ${tr?'':o.status||''}
       <div class="d8x"><div class="d8xi">
+        ${tr?.info||''}
         ${o.sub?`<div class="d8s">${d6Spec(o.sub)}</div>`:''}
         ${extra?`<div class="drTools" role="group" aria-label="ابزار ردیف">${extra}</div>`:''}
         ${rowCredit(o.row,o.doc)}
@@ -1200,9 +1206,12 @@ function svCommit(){const c=svCu();if(!c)throw Error('حساب سند در دس�
   const t={id:nid++,type:'inv',dk:sv.dk||undefined,no,date:sv.date,rate:sv.rate,mz:sv.mz||0,items,xr,tax:!!sv.tax,disc:T.disc,sub:T.sub,total:T.total,pays:orderedDocPays(sv.pays).map(p=>{const q=pyStamp({...p});delete q.xfId;delete q._ld;return q}),at:now,by:who()};
   // v131.1 خواسته صاحب اپ: ویرایش یا تغییر نام، مالک فروش را عوض نمی‌کند.
   // v135.3 خواسته صاحب اپ، علامت روی خود نسخهٔ ثبت‌شده است و سند جداگانه نمی‌سازد
-  if(docFinalPass?.doc===sv&&docFinalPass.issues.length)t.review={at:now,by:who(),user:ME.id,issues:docFinalPass.issues};
+  // v138.5 خواسته صاحب اپ، ثبت تصمیم قیمت همراه همان نسخهٔ خرید
+  if(docFinalPass?.doc===sv&&docFinalPass.price)t.quoteApproval=docFinalPass.price;
+  else if(docFinalPass?.doc===sv&&docFinalPass.issues.length)t.review={at:now,by:who(),user:ME.id,issues:docFinalPass.issues};
   if(OLD?.draftKey||sv.tk)t.draftKey=OLD?.draftKey||sv.tk;
-  if(!OLD)t.authorId=ME.id;else if(OLD.authorId!=null)t.authorId=OLD.authorId;
+  if(!OLD)t.authorId=t.quoteApproval?.requester||ME.id;else if(OLD.authorId!=null)t.authorId=OLD.authorId;
+  if(!OLD&&t.quoteApproval?.requester)t.by=t.quoteApproval.requesterName;
   if(OLD?.printRef)t.printRef=OLD.printRef;else if(sv.printNo&&sv.printRef)t.printRef=sv.printRef;if(OLD){t.edOf=OLD.id;t.at0=OLD.at0||OLD.at;/* v103.4: سند زاده‌شده از واریزی پیوندش را با ویرایش از دست نمی‌دهد */if(OLD.dep!=null)t.dep=OLD.dep;else if(OLD.auto==='dep'&&OLD.entId!=null)t.dep=OLD.entId;if(OLD.by0||OLD.by)t.by0=OLD.by0||OLD.by;/* v103.0: ثبت‌کننده اول سند می‌ماند */t.cn=cnOf(c,OLD)||undefined}else t.cn=cnNext(c)
   const match=wdManualCandidate(c,OLD);
   if(match)t.wdMatch=match;
@@ -1329,7 +1338,7 @@ function vInv(){const X=invGet();if(!X){setTimeout(()=>{if(cur==='inv')go('custs
   /* v61.47 (خواسته صاحب اپ): «نمایش فاکتور» و «چاپ» یکی شد (فقط دکمه پایین «فاکتور · چاپ / PDF»)؛ حساب مشتری بالای صفحه با مانده‌ها؛
      دکمه‌ها ساده‌تر: ویرایش و سند بعدی کنار هم */
   return `${fresh?`<div class="bzok ivok">${ic('check')}<span>${esc(invTitle(t))} ثبت شد و به حساب «${esc(cuName(c))}» رفت</span></div>`:''}
-  ${docReviewNotice(t.review)}${ivMeta(t)}${promiseRows(c,t)}${ivDet(c,t)}`}
+  ${docReviewNotice(t.review)}${quoteProof(t)}${ivMeta(t)}${promiseRows(c,t)}${ivDet(c,t)}`}
 // v61.63 (خواسته صاحب اپ): کارت «مانده حساب» بالای سند ثبت‌شده برداشته شد — مانده‌ها فقط پایین صفحه
 /* v61.54 (خواسته صاحب اپ): بالای صفحه سند، کارت حساب مشتری مثل ردیف فهرست حساب‌ها (نام، گروه، تلفن، کاشی مبلغ و طلا با برچسب)،
    در یک کادر با همان ورود پله‌ای و شمارش عدد (فقط بار اول هر سند)؛ زدن = حساب مشتری */

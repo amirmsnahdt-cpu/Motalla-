@@ -105,18 +105,29 @@ function hsBuyDate(day,short=false){
   const title=['دیروز','امروز','فردا','پس‌فردا'].includes(label)?label:date.wd;
   return short?`${esc(title)}<small>${esc(date.fa)}</small>`:esc(title+'، '+date.fa)
 }
+// v138.5 خواسته صاحب اپ، سند مشترک در جمع فقط در اولین موعد شمرده شود. هر واریزی در روز خودش می‌ماند.
+function hsBuyOverlap(groups){
+  const days=[...groups.keys()].sort((a,b)=>a===b?0:(a||'~')<(b||'~')?-1:1);
+  const seen=new Set(),shared=new Set(),again=new Map();
+  for(const day of days){
+    for(const {x} of groups.get(day).rows){
+      if(seen.has(x)){shared.add(x);again.set(day,(again.get(day)||0)+1)}
+      seen.add(x)
+    }
+  }
+  return {days,shared,again}
+}
 function hsBuySchedule(rows,pay,groups){
   if(!groups.size)return '';
-  const days=[...groups.keys()].sort((a,b)=>(a||'~')<(b||'~')?-1:1);
-  const multi=!pay&&[...groups.values()].reduce((s,g)=>s+g.rows.length,0)>rows.length;
+  const {days,shared,again}=hsBuyOverlap(groups),multi=shared.size;
   return `<section class="hsBuySchedule">
     <div class="hsBuyCaption">${ic(pay?'inv':'cal')}${pay?'این خریدها چه روزی انجام شدند؟':'واریز این خریدها چه روزی است؟'}</div>
     <div class="hsBuyCols"><span>${pay?'تاریخ خرید':'تاریخ واریز'}</span><span>سند</span><span>واریزی</span><span>مبلغ واریز (تومان)</span></div>
     ${days.map(day=>{
-      const g=groups.get(day);
-      return `<button type="button" class="hsBuyCols" data-act="hsBuyList" data-day="${esc(day)}"><span>${hsBuyDate(day,true)}</span><b>${fmt(g.rows.length)}</b><span>${fmt(g.count)}</span><strong>${g.count?fmt(g.total):'—'}</strong>${ic('back')}</button>`
+      const g=groups.get(day),extra=again.get(day)||0;
+      return `<button type="button" class="hsBuyCols" data-act="hsBuyList" data-day="${esc(day)}"><span>${hsBuyDate(day,true)}</span><b>${fmt(g.rows.length-extra)}${extra?`<small>+ ${fmt(extra)} مشترک</small>`:''}</b><span>${fmt(g.count)}</span><strong>${g.count?fmt(g.total):'—'}</strong>${ic('back')}</button>`
     }).join('')}
-    ${multi?`<small>${ic('info')}هر خرید در جمع بالا یک بار حساب می‌شود، حتی اگر چند موعد واریز داشته باشد.</small>`:''}
+    ${multi?`<small>${ic('info')}از ${fmt(rows.length)} سند یکتا، ${fmt(multi)} سند چند موعد دارد. هر سند را فقط در اولین موعد شمرده‌ایم.<button type="button" class="lnk" data-act="hsBuyList" data-day="shared">دیدن مشترک‌ها</button></small>`:''}
   </section>`
 }
 // v136.5 خواسته صاحب اپ، در فهرست کل هر سند فقط یک بار با همهٔ موعدهایش دیده می‌شود.
@@ -136,17 +147,19 @@ ACT.hsBuyList=d=>{
   const pay=HS.kind==='buyPay';
   if(!hsPayCan()||!pay&&HS.kind!=='buy')return;
   const rows=pay?hsPayReport().rows:hsFilt(hsRange()),groups=hsBuyGroups(rows,pay);
-  const all=d.day==null,group=groups.get(d.day);
-  if(!rows.length||!all&&!group)return;
+  const shared=d.day==='shared',all=d.day==null||shared,group=groups.get(d.day);
+  const overlap=hsBuyOverlap(groups);
+  const selected=shared?rows.filter(x=>overlap.shared.has(x)):rows;
+  if(!selected.length||!all&&!group)return;
   const schedule=all?hsBuyTiming(groups,pay):null;
-  const list=all?rows.map(x=>({x,count:x._pay?.length||0,sum:pay?x._payTotal:x._buy})):group.rows;
-  const title=all?(pay?'واریز '+hsBuyDate(hsPayDay()):'خریدهای '+esc(hsPer())):
+  const list=all?selected.map(x=>({x,count:x._pay?.length||0,sum:pay?x._payTotal:x._buy})):group.rows;
+  const title=shared?'خریدهای چندموعدی':all?(pay?'واریز '+hsBuyDate(hsPayDay()):'خریدهای '+esc(hsPer())):
     pay?'خرید '+hsBuyDate(d.day):d.day?'واریز '+hsBuyDate(d.day):'خریدهای بدون واریزی مرتبط';
   const count=list.reduce((s,r)=>s+r.count,0),total=list.reduce((s,r)=>s+r.sum,0);
   if(HS.o==='d')list.reverse();
-  sheet(`<div class="sh-h"><div><b>${title}</b><small class="shsub">${fmt(list.length)} سند خرید${count?' · '+fmt(count)+' واریزی':''} · ${fmt(total)} تومان</small></div><button class="x" data-act="close" aria-label="بستن">×</button></div>
-    <div class="hsBuyList">${list.map(({x,count,sum})=>`<button type="button" data-act="hsGo" data-ev="${esc(x.id)}">
-      <span><b>${esc(hsMeta(x).s)}</b><small>سند ${esc(toFa(x.bill.no||'—'))} · ${esc(x.user)}</small></span>
+  sheet(`<div class="sh-h"><div><b>${title}</b><small class="shsub">${fmt(list.length)} سند خرید${overlap.again.get(d.day)?' (شامل '+fmt(overlap.again.get(d.day))+' مشترک)':''}${count?' · '+fmt(count)+' واریزی':''} · ${fmt(total)} تومان</small></div><button class="x" data-act="close" aria-label="بستن">×</button></div>
+    <div class="hsBuyList"${d.day!=null?` data-day="${esc(d.day)}"`:''}>${list.map(({x,count,sum})=>`<button type="button" data-act="hsGo" data-ev="${esc(x.id)}">
+      <span><b>${esc(hsMeta(x).s)}</b><small>سند ${esc(toFa(x.bill.no||'—'))} · ${esc(x.user)}${overlap.shared.has(x)?' · چندموعدی':''}</small></span>
       <span><b>${fmt(sum)} تومان</b><small>${count?fmt(count)+' واریزی':'مبلغ خرید'}</small></span>
       <small>${ic('inv')}خرید ${esc(hsD(x._docDay))} · ${all?schedule.get(x.id):count?'واریز '+hsBuyDate(pay?hsPayDay():d.day):'بدون واریزی مرتبط'}</small>${ic('back')}
     </button>`).join('')}</div>`)
@@ -195,7 +208,7 @@ function hsBuyPeople(users,pay){
   const people=[...users].sort((a,b)=>b[1]-a[1]);
   if(!people.length)return '';
   return `<div class="hfmenu hsBuyPeople"><div class="rqpeople"><b>${ic('user')}به تفکیک پرسنل</b><small>${pay?'تعداد واریزی':'تعداد سند خرید'}</small></div>
-    <div class="hfusers rqnames" aria-label="پرسنل"><button data-act="hsWho" aria-pressed="${!HS.us.length}">${ic('user')}همه افراد</button>${people.map(([u,n])=>`<button data-act="hsWho" data-v="${esc(u)}" aria-pressed="${HS.us.includes(u)}">${esc(u)} <b>${fmt(n)}</b></button>`).join('')}</div></div>`
+    <div class="hfusers rqnames" aria-label="پرسنل"><button data-act="hsWho" aria-pressed="${!HS.us.length}">${ic('user')}همه افراد <b>${fmt(people.reduce((s,p)=>s+p[1],0))}</b></button>${people.map(([u,n])=>`<button data-act="hsWho" data-v="${esc(u)}" aria-pressed="${HS.us.includes(u)}">${esc(u)} <b>${fmt(n)}</b></button>`).join('')}</div></div>`
 }
 function hsPayPage(){
   if(!hsPayCan())return '<div class="card empty">دسترسی به واریزی‌ها فعال نیست.</div><button class="btn sec" data-act="hsKind" data-v="buy">تاریخ سند</button>';

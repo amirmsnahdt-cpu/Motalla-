@@ -38,7 +38,7 @@ function dpmBind(){const P=$('dpmP'),T=$('dpmT');if(P)P.oninput=()=>{DPM.ph=P.va
 ACT.dpmGo=async d=>{if(!DPM)return;const t=($('dpmT')||{}).value||DPM.t,ph=dpmPh(($('dpmP')||{}).value||DPM.ph),k=d.k;
   if((k==='sms'||k==='wa')&&!dpmOk(ph)){toast('شماره همراه گیرنده را درست بنویسید',true);const P=$('dpmP');if(P)P.focus();return}
   /* شماره تازه در حساب پرداخت‌کننده */
-  if((k==='sms'||k==='wa')&&DPM.cu!=null){const c=custs.find(z=>String(z.id)===String(DPM.cu));if(c&&!c.phone){c.phone='0'+ph.slice(2);saveCu()}}
+  if((k==='sms'||k==='wa')&&DPM.cu!=null){const c=custs.find(z=>String(z.id)===String(DPM.cu));/* v138.5 خواسته صاحب اپ، تماس با یک شماره مالکیت حساب را عوض نکند */if(c&&!c.phone&&!cuIdentityHit(c.id,'phone','0'+ph.slice(2))){c.phone='0'+ph.slice(2);saveCu()}}
   const open=u=>{const a=document.createElement('a');a.href=u;if(/^https?:/.test(u)){a.target='_blank';a.rel='noopener'}document.body.appendChild(a);a.click();a.remove()};
   if(k==='sms'){open('sms:+'+ph+(/iPhone|iPad|iPod/.test(navigator.userAgent)?'&':'?')+'body='+encodeURIComponent(t))}
   else if(k==='wa'){open('https://wa.me/'+ph+'?text='+encodeURIComponent(t))}

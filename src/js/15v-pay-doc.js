@@ -24,7 +24,13 @@ function cuFindBy(o){const A=CU(),ph=phD(o.phone),nm=nzName(stripName(o.name||''
   if(o.cuId!=null&&o.cuId!==''){const c=A.find(c=>String(c.id)===String(o.cuId));if(c)return c}
   if(ph.length===11){const c=A.find(c=>phD(c.phone)===ph);if(c)return c}
   if(nm){const L=A.filter(c=>nzName(c.name)===nm||nzName(cuName(c))===nm);if(L.length===1)return L[0]}return null}
-function cuMakeBy(o,why){const now=ns(),iban=o.iban&&ibanOk(o.iban)?o.iban:'',c={id:nid++,title:o.title||'',name:clean(stripName(o.name||'')),phone:phD(o.phone).length===11?phD(o.phone):'',nid:toEn(o.nid||''),note:'',grp:'',av:'',idImgs:[],txs:[],createdAt:now,lastAt:now,by:who()};
+// v138.5 خواسته صاحب اپ، در افتتاح حساب از واریزی هم شمارهٔ تکراری ثبت نشود
+function cuMakeBy(o,why){
+  for(const [k,v] of [['phone',cuPhoneKey(o.phone)],['nid',dg(o.nid||'')]]){
+    const hit=cuIdentityHit(null,k,v);
+    if(hit){toast(cuIdentityMsg(hit,k),true);return null}
+  }
+  const now=ns(),iban=o.iban&&ibanOk(o.iban)?o.iban:'',c={id:nid++,title:o.title||'',name:clean(stripName(o.name||'')),phone:cuPhoneKey(o.phone).length===11?cuPhoneKey(o.phone):'',nid:toEn(o.nid||''),note:'',grp:'',av:'',idImgs:[],txs:[],createdAt:now,lastAt:now,by:who()};
   if(iban||o.card)c.bk={iban,card:o.card||'',holder:clean(o.holder||'')||c.name,at:now};
   custs.push(c);logA('cust','افتتاح حساب مشتری'+(why?' ('+why+')':''),cuName(c));return c}
 const cuOf=(o,why)=>cuFindBy(o)||cuMakeBy(o,why);
@@ -117,7 +123,7 @@ function depLink(e,o){o=o||{};try{const S=(o.settles||[]).filter(s=>+s.amount>0)
     const choice=e.kind==='buy'?buyOwner({...e,cuId:o.cuId??e.cuId},o.nwCu):
       {customer:o.nwCu?null:cuFindBy({cuId:o.cuId,name:e.name,phone:e.phone,nid:e.nid})};
     if(choice.error)return buyOwnerNotice(choice.error);
-    const c=choice.customer||cuMakeBy({cuId:o.cuId,name:e.name,title:e.title,phone:e.phone,nid:e.nid,iban:e.iban,card:e.card,holder:e.holder},'از واریزی');depDocMake(e,c);
+    const c=choice.customer||cuMakeBy({cuId:o.cuId,name:e.name,title:e.title,phone:e.phone,nid:e.nid,iban:e.iban,card:e.card,holder:e.holder},'از واریزی');if(!c)return null;depDocMake(e,c);
     for(const s of S){const pc=pyOf({cuId:s.cuId,name:s.name,phone:s.phone});payDocMake(e,pc,+s.amount,{tn:s.tn||'',note:s.note||'',imgs:stImgs(s),st:s.st||'wait'})}
     return c}catch(err){toast('واریزی ثبت شد، اما سند حساب مشتری ساخته نشد',true);return null}}
 /* حذف تسویه از سمت واریزی: سند خودکارش حذف، در سند دستی فقط همان ردیف */
@@ -138,7 +144,7 @@ ACT.depDocNew=d=>{const e=entries.find(z=>String(z.id)===String(d.id));if(!e||de
   const match=owner();if(match.error)return buyOwnerNotice(match.error);
   const c=match.customer;askConfirm((c?'سند خرید در حساب «'+cuName(c)+'» ثبت شود؟':'حساب «'+clean(e.name)+'» باز و سند خرید در آن ثبت شود؟')+' مبلغ '+fmt(+e.amount||0)+' تومان.','ثبت سند',()=>{
     if(!entries.includes(e)||e.del||depDoc(e)||owner().customer!==c)return toast('اطلاعات واریزی تغییر کرد. دوباره بررسی کنید',true);
-    const cc=c||cuMakeBy({name:e.name,title:e.title,phone:e.phone,nid:e.nid,iban:e.iban,card:e.card,holder:e.holder},'از واریزی');const R=depDocMake(e,cc);wdSync();
+    const cc=c||cuMakeBy({name:e.name,title:e.title,phone:e.phone,nid:e.nid,iban:e.iban,card:e.card,holder:e.holder},'از واریزی');if(!cc)return;const R=depDocMake(e,cc);wdSync();
     logA('edit','ساخت سند برای واریزی',fullName(e)+' | '+invTitle(R.t));pyRe();toast(invTitle(R.t)+' در حساب «'+cuName(cc)+'» ثبت شد','','دیدن سند',()=>invOpen(cc.id,R.t.id))})};
 
 /* ---------- بخش یکپارچه «پرداخت این واریزی» ---------- */
@@ -964,7 +970,10 @@ ACT.pyCp=d=>{const e=validated().find(z=>String(z.id)===String(d.e))||entries.fi
     cpOut(base+(s&&s.name?'\nاز حساب: '+s.name:'')+(q&&q.it.tn?'\nپیگیری: '+Mo(toEn(q.it.tn)):''),'بخش '+fmt(am)+' تومان کپی شد');return}
   const S=(entries.find(z=>z.id===e.id)||e).settles||[],z=S[+d.i];if(!z)return;
   const dt=z.byInv&&(()=>{const c=custs.find(q=>String(q.id)===String(z.byInv.cu)),t=c&&(c.txs||[]).find(q=>String(q.id)===String(z.byInv.tx)&&!q.del);return t?invTitle(t):''})();
-  cpOut('پرداخت از: '+Bo(z.name||'—')+'\nبه: '+Bo(accName(e))+'\nمبلغ: '+Bo(N(z.amount)+' تومان')+(e.iban?'\nشبا: '+Mo(ibanSp(e.iban)):'')+(e.card?'\nکارت: '+Mo(e.card):'')+(dt?'\nسند: '+dt:'')+(z.tn?'\nپیگیری: '+Mo(toEn(z.tn)):'')+(z.st==='wait'?'\nوضعیت: در انتظار تأیید':''),'تسویه '+fmt(z.amount)+' تومان کپی شد')};
+  return pyCopyPayment(e,z,dt)};
+// v138.5 خواسته صاحب اپ، اطلاعات کپی برای حوالهٔ سند و تسویهٔ فهرست با یک قالب.
+function pyCopyPayment(e,z,dt){
+  return cpOut('پرداخت از: '+Bo(z.name||'—')+'\nبه: '+Bo(accName(e))+'\nمبلغ: '+Bo(N(z.amount)+' تومان')+(e.iban?'\nشبا: '+Mo(ibanSp(e.iban)):'')+(e.card?'\nکارت: '+Mo(e.card):'')+(dt?'\nسند: '+dt:'')+(z.tn?'\nپیگیری: '+Mo(toEn(z.tn)):'')+(z.st==='wait'?'\nوضعیت: در انتظار تأیید':''),'تسویه '+fmt(z.amount)+' تومان کپی شد')}
 
 
 /* v77.8 (خواسته صاحب اپ): «کپی و ارسال» در جزئیات واریزی — متن همین بخش کپی و همین بخش ارسال می‌شود (بدون رفتن به لیست واریز) */
