@@ -5130,7 +5130,23 @@ html.kbo .ckw.cpos .sh-h .shsub{display:none}
 html.iosbr #sheet:has(>.ckw.cko.fix){padding-bottom:calc(8px + env(safe-area-inset-bottom,0px))!important}
 .ckw.cko>*{flex:none}
 .ckw.cko .sh-h{margin-bottom:8px}
-#sheet .ckw.cko .cko3{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;align-content:start;margin:0 -6px;padding:4px 6px 14px;touch-action:pan-y}
+/* v138.4 خواسته صاحب اپ، ترتیب دو ستونی و آیکون کنار نام حفظ شود. فقط ارتفاع ردیف‌ها با فضای موجود تنظیم شود. */
+#sheet .ckw.cko .ckt.cko3{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-auto-rows:minmax(0,58px);align-content:start;min-height:0;flex:1 0 calc(var(--ckRows)*50px + 6px);gap:6px 10px;margin:0 -6px;padding:6px;overflow:visible;touch-action:pinch-zoom}
+#sheet .ckw.cko .ckSummary{display:contents}
+#sheet .ckw.cko .ckInfo{flex:0 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;margin-inline:-3px;padding-inline:3px}
+#sheet .ckw.cko .ckInfo:empty{display:none}
+@media(max-height:755px) and (max-width:560px){
+ #sheet:has(>.ckw.cko.fix){height:calc(100dvh - 16px);max-height:calc(100dvh - 16px)}
+}
+@media(max-height:705px){
+ #sheet .ckw.cko .ckSummary{display:block;flex:0 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;margin-inline:-6px;padding-inline:6px}
+ #sheet .ckw.cko .ckInfo{overflow:visible}
+}
+#sheet .ckw.cko .ckobc{flex-wrap:nowrap;justify-content:safe center;overflow-x:auto}
+#sheet .ckw.cko .ckoc{flex:none}
+#sheet .ckw.cko .ckPages{display:flex;align-items:center;justify-content:space-between;font-size:12px}
+#sheet .ckPages button{background:var(--card);color:var(--blu);border:none;min-height:36px;min-width:64px;border-radius:12px;font:inherit;font-weight:800}
+#sheet .ckPages button:disabled{opacity:.42}
 .ckob{position:relative;overflow:hidden;border-radius:24px;padding:12px 14px 10px;margin:0 0 10px;color:#fff;background:linear-gradient(140deg,var(--o1),var(--o2));box-shadow:0 16px 30px -18px var(--o2),inset 0 1px 0 rgb(255 255 255/.25);animation:bf3Up .45s cubic-bezier(.2,.9,.25,1.1) backwards}
 .ckob::before{content:'';position:absolute;inset:-40% -25% auto auto;width:62%;aspect-ratio:1;border-radius:50%;background:rgb(255 255 255/.1);pointer-events:none}
 .ckob.d{--o1:#ea4b5b;--o2:#a3123f}.ckob.c{--o1:#3d7bf5;--o2:#1c3fae}.ckob.z{--o1:#2fb36b;--o2:#11784a}.ckob.w{--o1:#e6a817;--o2:#9a6300}
@@ -5248,8 +5264,6 @@ button.ptm-tn{border:0;font:inherit;text-align:start;cursor:pointer}
 /* جستجو و «حساب بانکی تازه» روی صفحه دستگاه */
 #posL .ptm-sq{flex:none;margin:0 0 6px}
 #posLr{display:flex;flex-direction:column;gap:inherit}
-/* نمای کلی تسویه: کاشی‌ها در فضای باقی‌مانده جا شوند؛ لبه‌های ناحیه اسکرول نرم (نه بریده) */
-#sheet .ckw.cko .cko3{grid-auto-rows:minmax(50px,auto);-webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 8px,#000 calc(100% - 12px),transparent);mask-image:linear-gradient(to bottom,transparent 0,#000 8px,#000 calc(100% - 12px),transparent)}
 @media (max-height:760px){#sheet .cko .ckti.an{min-height:52px;padding:6px 9px!important;gap:8px}#sheet .cko .ckti.an i{width:38px;height:38px;border-radius:12px}#sheet .cko .ckti.an i svg.cka{width:31px;height:31px}
  .ckob{padding:9px 12px 8px;margin-bottom:8px}.ckobv{margin:2px 0 5px}.ckobv b{font-size:30px}.ckos button{padding:4px 3px}.ckw.cko .sh-h{margin-bottom:6px}}
 .ptm:not(.lt) .ckgh{color:#14532d}.ptm:not(.lt) .ckgh em{color:#166534;background:rgb(20 83 45/.12)}
@@ -8003,17 +8017,13 @@ button.ibfr{cursor:pointer}
 #sheet #posD.transfer #ckA{height:48px;letter-spacing:0;font-size:min(40px,calc((100cqi - 4px)/var(--ckUnits,7)))!important}
 #sheet #posD.transfer .ptm-k[data-ck]:not(.ky,.bs,.z3){font-size:28px}
 #sheet #posD.transfer .ptm-k.z3{font-size:20px}
-#posD.transfer:has(.ptm-ibc) .ptm-body{overflow-y:auto;overscroll-behavior:contain}
-#posD.transfer:has(.ptm-ibc) .ptm-keys{min-height:222px;gap:9px;padding:8px}
 @container ptmc (max-height:600px){
  #sheet #posD.transfer #ckA{height:40px;font-size:min(34px,calc((100cqi - 4px)/var(--ckUnits,7)))!important}
  #sheet #posD.transfer .ptm-k[data-ck]:not(.ky,.bs,.z3){font-size:25px}
- #posD.transfer:has(.ptm-ibc){margin-top:9px;margin-bottom:11px}
  #posD.transfer:has(.ptm-ibc) .ptm-body{padding-block:5px 7px}
  #sheet #posD.transfer:has(.ptm-ibc) button.ptm-hd{margin-bottom:1px;padding-block:4px}
  #posD.transfer .ptm-ibc{margin:3px 0;padding:3px 5px;gap:3px}
  #posD.transfer:has(.ptm-ibc) .ptm-lcd{padding-block:0 3px}
- #posD.transfer:has(.ptm-ibc) .ptm-keys{min-height:211px;gap:7px;padding:6px;margin-top:6px}
 }
 
 @container ptmc (max-height:500px){#posD:has(.ptm-ibc){margin-bottom:11px}#posD:has(.ptm-ibc) .ptm-body{padding-bottom:7px}}
@@ -9080,13 +9090,34 @@ html[data-theme=dark] .sqhero{background:linear-gradient(125deg,#1d47a9,#112d6b)
 .shopField:has([data-copy-field="iban"]){gap:6px}
 .shopField:has([data-copy-field="iban"]) bdi{font-size:clamp(11px,calc((100vw - 124px)/19.5),16px)}
 
-/* v131.8 خواسته صاحب اپ، ارتفاع هر ردیف روش‌های تسویه را بلندترین دکمه تعیین کند. */
-#sheet .ckw.cko .ckt.cko3{grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-auto-rows:max-content;gap:10px;padding-block:8px 16px}
-#sheet .ckw.cko .cko3 .ckti.mi{min-width:0;height:auto}
+/* v138.4 خواسته صاحب اپ، جای روش‌های تسویه هنگام لمس و کشیدن ثابت بماند. */
+#sheet .ckw.cko .cko3 .ckti.mi{animation:none;min-width:0;min-height:44px;height:auto;padding-block:2px!important}
 #sheet .ckw.cko .cko3 .ckti.mi span{min-width:0;white-space:normal;overflow-wrap:anywhere}
-@media(max-height:700px){
-  #sheet>.ckw.cko.fix{overflow-y:auto;overscroll-behavior:contain}
-  #sheet .ckw.cko .ckt.cko3{min-height:110px}
+@media(max-height:865px){
+ #sheet .ckw.cko .ckob{padding-block:7px;margin-bottom:6px}
+ #sheet .ckw.cko .ckobv{margin:2px 0 4px}
+ #sheet .ckw.cko .ckobc{margin:0 0 4px}
+ #sheet .ckw.cko .ckos button{padding-block:3px}
+ #sheet .ckw.cko .baldate{padding-block:4px}
+ #sheet .ckw.cko .ckoz{margin-bottom:3px}
+ #sheet .ckw.cko .ckDiscard.docTrash{margin-top:4px}
+}
+@media(max-height:820px){
+ #sheet .ckw.cko .sh-h{margin-bottom:3px;padding-bottom:4px}
+ #sheet .ckw.cko .ckob{padding-block:4px}
+ #sheet .ckw.cko .ckobv b{font-size:27px}
+ #sheet .ckw.cko .ckos{padding:2px}
+ #sheet .ckw.cko .ckos button{padding-block:2px}
+ #sheet .ckw.cko .baldates{gap:4px;margin:1px 0 3px}
+ #sheet .ckw.cko .baldate{padding-block:2px}
+ #sheet .ckw.cko .baldate :is(b,small){line-height:1.28}
+ #sheet .ckw.cko .baldate i{width:32px;height:32px}
+ #sheet .ckw.cko .ckoi{padding-block:3px}
+ #sheet .ckw.cko .ckoz{padding-block:2px 4px;margin:0}
+}
+@media(max-width:365px){
+ #sheet .ckw.cko .cko3 .ckti.mi{padding-inline:6px!important;gap:6px;font-size:12.5px!important}
+ #sheet .ckw.cko .cko3 .ckti.mi i{width:32px;height:32px;min-width:32px}
 }
 /* v131.8 خواسته صاحب اپ، ماندهٔ سند از ماندهٔ بانک و وضعیت تأیید جدا باشد. */
 .pyRest{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 8px;padding:6px 9px;border-radius:10px;background:var(--seg);font-size:12px;color:var(--mut);font-weight:700}
@@ -10229,8 +10260,9 @@ html[data-theme=dark] .revBalance p{color:#65dfb0}
 #sheet .sh-h #tkApply:not(.restore){position:relative;min-width:46px;width:46px;min-height:46px;flex:0 0 46px;padding:0;overflow:visible}
 #sheet .sh-h #tkApply:not(.restore) em{position:absolute;inset-inline-end:-5px;top:-5px;min-width:20px;line-height:20px;padding:0 4px;border-radius:12px;background:var(--card);color:var(--red);font-size:12px;font-style:normal;box-shadow:0 0 0 1px currentColor}
 /* v138.0 خواسته صاحب اپ، شرح خرید متفرقه در آیفون. سربرگِ بیرون از دید را در حالت سنجاق‌شده از جریان صفحه بردار تا متن و نشانگر موقع فوکوس از هم جدا نشوند. */
-html.qapn #view .d6:has(> #qa .tkQuery)>:has(~ #qa){display:none!important}
-html.qapn #view .d6:has(> #qa .tkQuery){padding-top:4px}
-#qa.d6q:has(.tkQuery),#qa .st3.tkQuery{animation:none;transition:none;transform:none}
+/* v138.4 خواسته صاحب اپ، نوار نرخ بین شرح، عیار و قیمت بیرون از فرم بماند. */
+html.qapn #view .d6:has(> #qa .tkSteps)>:has(~ #qa){display:none!important}
+html.qapn #view .d6:has(> #qa .tkSteps){padding-top:4px}
+#qa.d6q:has(.tkSteps),#qa .tkSteps .st3{animation:none;transition:none;transform:none}
 #qa .tkQuery #stI{height:44px;min-height:44px;line-height:24px;padding-block:8px;caret-color:var(--blu);-webkit-user-select:text;user-select:text}
 #qa #stTk .tkStable .stlbc *{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}

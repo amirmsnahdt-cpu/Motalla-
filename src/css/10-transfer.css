@@ -27,3 +27,47 @@
 .trLive .trButtons{display:flex;gap:6px}
 .trLive .trCancel{background:var(--card);color:var(--red);max-width:30%}
 .trLiveBox:empty{display:none}
+/* v138.4 صفحه حواله بعد از انتخاب شخص. ظرفیت باقی‌مانده به کلیدها می‌رسد.
+   جزئیات لیست روی همین صفحه باز می‌شود و فقط محتوای خودش می‌لغزد. */
+#posD.transfer:not(.pbl,.ibf) .ptm-body{overflow:hidden;padding:5px 9px 10px}
+#posD.transfer:not(.pbl,.ibf) .ptm-keys{min-height:0;gap:8px;padding:7px;margin-top:6px}
+#posD.transfer:not(.pbl,.ibf){margin:12px 6px 15px}
+#sheet #posD.transfer button.ptm-hd{margin-bottom:2px;padding:4px 6px}
+#posD.transfer .ptm-ibc{margin:3px 0;padding:4px 5px;gap:3px}
+#posD.transfer .ptm-ibc .ibch .t :is(small,b),#posD.transfer #posH .tx :is(b,small){overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
+#posD.transfer .ptm-lcd{padding:3px 6px 5px}
+#posD.transfer #trCheckout{flex:none;height:46px;margin-top:5px}
+#posD.transfer .trLive{margin:0}
+#posD.transfer .trLive[open]{position:absolute;inset:4px 8px;z-index:4;overflow-y:auto;overscroll-behavior:contain;width:auto;box-shadow:var(--bfr)}
+#posD.transfer .trLive[open] summary{position:sticky;top:0;background:var(--card);z-index:1}
+@container ptmc (max-height:660px){
+ #posD.transfer .ptm-v small{display:none}
+ #sheet #posD.transfer #ckA{height:39px;font-size:min(34px,calc((100cqi - 4px)/var(--ckUnits,7)))!important}
+ #posD.transfer .ptm-ibc .ckDigits{font-size:15px}
+ #posD.transfer .ptm-keys.lt{gap:6px}
+ #posD.transfer .ptm-rm{margin-top:0;padding:3px 6px}
+}
+@container ptmc (max-height:565px){
+ #posD.transfer:not(.pbl,.ibf){margin:4px 2px 9px}
+ #posD.transfer .ptm-st{display:none}
+ #posD.transfer .ptm-ibc .ibvr{display:none}
+ #posD.transfer .ptm-ibc .ibch .t small{font-size:11px}
+ #posD.transfer .ptm-ibc{margin:2px 0;padding:1px 5px}
+ #sheet #posD.transfer #ckA{height:35px;font-size:min(29px,calc((100cqi - 4px)/var(--ckUnits,7)))!important}
+ #posD.transfer:not(.pbl,.ibf) .ptm-keys{padding:5px;gap:6px}
+ #posD.transfer .ptm-lcd{padding:0 6px 3px}
+ #posD.transfer .ptm-ibc .ibmo{height:38px;min-width:34px}
+ #posD.transfer .ptm-hd .tx small{display:none!important}
+ #posD.transfer .ptm-rm{padding-block:1px}
+}
+@container ptmc (max-height:465px){
+ #sheet #posD.transfer #ckA{height:33px}
+ #posD.transfer #posS{display:flex;align-items:center;gap:4px}
+ #posD.transfer .ptm-v{flex:1;min-width:0}
+ #posD.transfer .ptm-rm :is(small,em){display:none}
+ #posD.transfer #trCheckout{margin-top:2px;height:36px}
+ #posD.transfer .trLive summary{min-height:34px}
+ #posD.transfer .ptm-ibc .ibch .t b{font-size:11px}
+ #sheet #posD.transfer .ptm-k[data-ck]:not(.ky,.bs,.z3){font-size:20px}
+}
+#posD.transfer:has(.ptm-ibc) #trCheckout:empty{display:block}

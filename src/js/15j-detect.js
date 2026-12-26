@@ -54,7 +54,9 @@ function dkFixed(d){const R=[];const fx=(id,t,ico,sub,cls,g)=>R.push({id,t,ico,s
   if(d==='in'||d==='out'){/* v128.7 خواسته صاحب اپ: حواله پولی و طلایی کنار هم در دریافت و پرداخت */ const route=d==='in'?'از مشتری سند به حساب دیگر':'از حساب دیگر به مشتری سند';
     fx('m:cust',d==='in'?'حواله پولی از مشتری':'حواله پولی به مشتری','cash',route,'','m');
     if(!dkBk())fx('h:g',d==='in'?'حواله طلا از مشتری':'حواله طلا به مشتری','coin',route,'','m');
-    fx('m:hav',d==='in'?'حواله به بانک':'حواله از بانک','bank',d==='in'?'به حساب‌های ما':'از حساب‌های ما','','m');if(d==='in')fx('m:pos','کارتخوان','card','پوزهای مغازه','','m');fx('m:cash','نقد','cash','پول نقد','','m');/* v121.6 چک */fx('m:chk','چک','cheq',d==='in'?'دیگران، امانی · تاریخ، شماره، بانک':'از چک‌های در دست یا دسته‌چک خودمان','','m');fx('j:adj',d==='in'?'اضافه':'کسر','tag','تومان یا گرم طلا · انتخاب علت','adjf '+(dkRed(d)?'kr':'kb'),'m');
+    fx('m:hav',d==='in'?'حواله به بانک':'حواله از بانک','bank',d==='in'?'به حساب‌های ما':'از حساب‌های ما','','m');// v138.4 خواسته صاحب اپ، جهت کارتخوان در پرداخت و دریافت سند جداست.
+    if(d==='in'||!dkBk())fx('m:pos',d==='in'?'کارتخوان':POS_PAY,'card',d==='in'?'پوزهای مغازه':'پرداخت با کارت مغازه','','m');
+    fx('m:cash','نقد','cash','پول نقد','','m');/* v121.6 چک */fx('m:chk','چک','cheq',d==='in'?'دیگران، امانی · تاریخ، شماره، بانک':'از چک‌های در دست یا دسته‌چک خودمان','','m');fx('j:adj',d==='in'?'اضافه':'کسر','tag','تومان یا گرم طلا · انتخاب علت','adjf '+(dkRed(d)?'kr':'kb'),'m');
     /* v61.61: مانده قبلی فقط در دریافت و پرداخت، و یک واحد: تومان و طلا با هم (دلار، سکه… هم اضافه می‌شود) */
     fx('v:prev','مانده قبلی','clock',d==='out'?'تومان، طلا، دلار، سکه · طلبکاریم':'تومان، طلا، دلار، سکه · بدهکاریم','','m')}
   fx('g:ab','آبشده','coin',d==='sell'?'وزن، عیار، انگ، سود':'وزن و عیار','gd');
@@ -64,7 +66,8 @@ function dkFixed(d){const R=[];const fx=(id,t,ico,sub,cls,g)=>R.push({id,t,ico,s
   /* v61.62 (خواسته صاحب اپ): قلک — دقیقاً مثل پولی (طلا تحویل نمی‌شود، مبلغ و مانده طلا در حساب)، فقط با عنوان قلک */
   if(d==='sell'||d==='buy')fx('g:qlk','قلک','coin',d==='sell'?'فروش قلک · طلا تحویل نمی‌شود':'خرید قلک · طلا تحویل گرفته نمی‌شود','gd');
   xaSync();COINS().forEach(k=>fx('a:'+k,XA[k].t,'coin','سکه','gd','c'));
-  if(['sell','buy','swap','in','out'].includes(d))fx('g:pz','سکه پارسیان','coin',d!=='buy'&&d!=='swap'?'تعداد، وزن، اجرت و سود':'تعداد، وزن و مظنه خرید','gd','c');
+  // v138.4 خواسته صاحب اپ، عیار تعویض در فهرست پارسیان هم مشخص باشد.
+  if(['sell','buy','swap','in','out'].includes(d))fx('g:pz','سکه پارسیان','coin',d==='swap'?'تعداد، وزن و عیار ۷۴۰':d!=='buy'?'تعداد، وزن، اجرت و سود':'تعداد، وزن و مظنه خرید','gd','c');
   /* v61.60 (خواسته صاحب اپ): پولی کردن سکه و ارز — جنس تحویل نمی‌شود؛ نرخ می‌گیرد، مبلغ و مانده همان جنس در حساب می‌ماند */
   if(d==='sell'||d==='buy')fx('p:c','پولی سکه','swap',d==='sell'?'سکه تحویل نمی‌شود · مبلغ و مانده سکه':'سکه تحویل گرفته نمی‌شود · مبلغ و مانده سکه','gd','c');
   FXS().forEach(k=>fx('a:'+k,XA[k].t,'usd','ارز','','f'));
@@ -78,8 +81,9 @@ function dkHTML(){const a=sv.qa,D=a.d&&(DKA().find(z=>z[0]===a.d)||DK.find(z=>z[
   /* v61.7: بالای نوار می‌نویسد چه عملیاتی است (بیرون از فیلد)، خود نوار فقط جستجوی کالا */
   dkOpen=false;return h+`<div class="dkf dkbox open">${stHead(D,'',0)}<div class="fsearch sm">${ic('search')}<input id="qK" readonly value="${esc(a.q||'')}" placeholder="${a.d==='sell'?'چه می‌فروشید؟ آبشده، النگو، نیم سکه، دلار…':a.d==='buy'?'چه می‌خرید؟ متفرقه، آبشده، سکه، دلار…':a.d==='swap'?'متفرقه، آبشده، سکه، دلار…':dkBk()?(a.d==='out'?'نقدی، چک، حواله، کسر…':'نقدی، چک، حواله، اضافه…'):'حواله، نقد، آبشده، سکه…'}" autocomplete="off" enterkeyhint="next"></div><div id="qKs">${dkList()}</div></div>`}
 /* v128.0 خواسته صاحب اپ: جستجو روی همه نام‌ها، ساخت ردیف‌های سنگین فقط نزدیک دید */ let dkBatchId=0;
-function dkGoodsRows(rows){
-  const size=10,render=i=>rows.slice(i,i+size).map(make=>make()).join('');
+// v138.4 خواسته صاحب اپ، با افزودن کارتخوان مشتری اولین موجودی هم در بارگذاری اولیه بماند.
+function dkGoodsRows(rows,size=10){
+  const render=i=>rows.slice(i,i+size).map(make=>make()).join('');
   if(rows.length<=size||!window.IntersectionObserver)return rows.map(make=>make()).join('');
   const id=++dkBatchId;
   let html=render(0);
@@ -172,7 +176,7 @@ function dkList(){const a=sv.qa,delta=docShowsStock(a.d)?saleStockDelta():null,q
     if(ex.length&&L.length)rows.push(()=>'<div class="stsh dksh2">کالاهای مغازه</div>');
     for(const k of ex)rows.push(()=>renderGood(k))
   }
-  let out=bkL?F0.map(fRow).join(''):dkGoodsRows(rows);
+  let out=bkL?F0.map(fRow).join(''):dkGoodsRows(rows,a.d==='out'&&F0.some(z=>z.id==='m:pos')?11:10);
   /* v121.3: شرح‌های قبلی کالاهای همین کار */if(Q&&!bkL&&!a.pk)out+=srDsRows(Q,a.d);
   out+=N;
   {const bR=(!a.d||a.d==='sell')&&typeof bcDkRow==='function'?bcDkRow(q0):'';if(bR)out=bR+out}
@@ -264,10 +268,11 @@ ACT.dkF=d=>{
     if(v==='ab'&&D==='sell'){qaNewCharges(a);delete a.sh;a.k='آبشده';a.ab=1;a.ay=750;a.pp=PROFIT_AB;a.mz='';a.mzk='';a.lab='';a.ang='';a.i=null;svKeep();qaRe('qW');return}
     if(v==='misc'&&D==='sell'){ACT.qaK({k:'متفرقه'});return}
     if(v==='pz'){if(D==='sell'){ACT.qaK({k:'سکه پارسیان'});Object.assign(sv.qa,{pz:1,cnt:'',ajP:'',ajT:''});sv.qa.choice=docChoice(sv.qa);svKeep();qaRe();return}
-      if(BUY&&!dkRateOk())return;xrStart(xrNew(T,'gold',{cat:'پارسیان',pz:1,cnt:'',ay:BUY?735:750,fl:'gold',fd:D,...X}))/* v61.60: خرید پارسیان عیار ۷۳۵، مظنه خرید */;return}
+      // v138.4 خواسته صاحب اپ، خرید و تعویض پارسیان عیار را از همان قاعدهٔ ردیف می‌گیرند.
+      if(BUY&&!dkRateOk())return;xrStart(xrNew(T,'gold',{cat:'پارسیان',pz:1,cnt:'',fl:'gold',fd:D,...X}));return}
     if(v==='pul'){if(!dkRateOk())return;xrStart(xrNew(D,'gold',{pul:true,pp:D==='sell'?PROFIT_AB:'',ay:750,fl:'gold',fd:D,cat:''}));return}
     if(v==='qlk'){if(!dkRateOk())return;xrStart(xrNew(D,'gold',{pul:true,pp:D==='sell'?PROFIT_AB:'',ay:750,fl:'gold',fd:D,cat:'قلک'}));return}
-    if(BUY&&!dkRateOk())return;if(SW&&v==='misc'){xrStart(xrNew('buy','gold',{cat:'تعویض',ay:740,fl:'gold',fd:'swap'}));return}
+    if(BUY&&!dkRateOk())return;if(SW&&v==='misc'){xrStart(xrNew('buy','gold',{cat:'تعویض',fl:'gold',fd:'swap'}));return}
     xrStart(xrNew(T,'gold',{cat:v==='ab'?'آبشده':'متفرقه',ay:v==='ab'?750:xrAy(T,false,'متفرقه'),fl:'gold',fd:D,...X}));return}};
 const dkRateOk=()=>{if(sv.rate)return true;toast('اول مظنه یا نرخ گرم را بالای سند بزنید',true);const m=$('svM');if(m)m.focus();return false};
 /* v128.0 خواسته صاحب اپ: حرکت از خود لمس شروع شود، فهرست بعد از پرواز وارد شود */ function dkFly(btn,open){

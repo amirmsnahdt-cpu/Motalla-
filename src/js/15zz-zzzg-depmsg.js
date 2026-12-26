@@ -17,9 +17,11 @@ function dpmTxt(e,a,c,no){const bk=(e.bankShow||e.bank||ibanBank(e.iban)||'').re
   /* v114.3 (صاحب اپ: «عددها انگلیسی باشد؛ رسید به شماره پیگیری واریزی‌ها فرستاده شود و شماره نوشته شود»): همه رقم‌ها لاتین (en)؛
      شماره پیگیری = «شماره پیگیری واریزی‌ها» در تنظیمات فاکتور (wdt)، وگرنه تلفن فروشگاه */
   const en=v=>toEn(String(v==null?'':v)),cd=en(e.card||'').replace(/\D/g,''),cg=cd.length===16?cd.replace(/(\d{4})(?=\d)/g,'$1 '):en(e.card||'');
-  let tr='';try{tr=en(invCfg('sale').wdt||'')}catch(_){}if(!tr)tr=en(((cfgRec()||{}).shop||{}).tel||'');tr=telL(tr.trim()).join(', ');
+  let tr='';try{tr=en(invCfg('sale').wdt||'')}catch(_){}if(!tr.trim())tr=en(((cfgRec()||{}).shop||{}).tel||'');
+  // در پیام ساده خط تیره و شکست سطر ترتیب گروه‌های شماره را عوض می‌کند.
+  tr=telL(tr.trim()).filter(telOk).map(t=>t.replace(/-/g,'')).join('\n');
   const A=['به نام: '+accName(e),bk?'بانک: '+bk:'',e.iban?'شبا: '+en(ibanSp(e.iban)):'',e.card?'کارت: '+cg:'',no!=null&&no!==''?'بابت: سند '+en(no):''].filter(Boolean);
-  return [(nm?'سلام '+nm+' عزیز':'سلام')+'،','لطفاً مبلغ '+en(fmt(a))+' تومان ('+dpmWords(a)+' تومان) را به حساب زیر واریز کنید:','',...A,'',tr?'لطفاً پس از واریز، عکس رسید را به شماره '+tr+' بفرستید.':'لطفاً پس از واریز، عکس رسید را بفرستید.','با سپاس، '+shop].join('\n')}
+  return [(nm?'سلام '+nm+' عزیز':'سلام')+'،','لطفاً مبلغ '+en(fmt(a))+' تومان ('+dpmWords(a)+' تومان) را به حساب زیر واریز کنید:','',...A,'',tr?'لطفاً پس از واریز، عکس رسید را به '+(tr.includes('\n')?'یکی از شماره‌های زیر':'شمارهٔ زیر')+' بفرستید:\n'+tr:'لطفاً پس از واریز، عکس رسید را بفرستید.','با سپاس، '+shop].join('\n')}
 ACT.dpMsg=d=>{const e=entries.find(z=>String(z.id)===String(d.e));if(!e){toast('واریزی پیدا نشد',true);return}const a=+d.a||depAmt(d);if(!(a>0)){toast('اول مبلغ را بنویسید',true);return}
   const c=d.cu!=null&&d.cu!==''?custs.find(z=>String(z.id)===String(d.cu)):(typeof svCu==='function'&&sv?svCu():null);
   const mv=String(d.i||'').match(/^v(.+)\.(\d+)$/),tv=mv&&c?(c.txs||[]).find(x=>String(x.id)===mv[1]):null;

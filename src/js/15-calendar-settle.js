@@ -231,7 +231,8 @@ ACT.stlUnok=d=>{
 ACT.stlDelI=d=>{const e=stlE();if(!e)return;const z0=(e.settles||[])[+d.i];if(!z0)return;if(depBkFix(e)&&!remCan()){toast(REMNO,true);return}askConfirm((z0.st==='wait'?'این تسویه رد شود؟':'این تسویه حذف شود؟')+' مبلغ '+fmt(z0.amount)+(depBkFix(e)?' «مانده» می‌شود (واریز بانکیِ ثبت‌شده «'+fullName(e)+'» عوض نمی‌شود) و بانکش را خودتان انتخاب می‌کنید.':' دوباره به مانده «'+fullName(e)+'» برمی‌گردد.'),z0.st==='wait'?'رد':'حذف',()=>{const S=e.settles=(e.settles||[]).slice(),z=S[+d.i];if(!z)return;stlUntx(z);stlDocOff(z);S.splice(+d.i,1);stlDone(e,'مبلغ به مانده برگشت')})};
 ACT.entTkF=d=>ACT.entTkQ({id:d.id,st:'fail'});
 ACT.rcEntAll=d=>{const x=validated().find(z=>String(z.id)===String(d.id))||trClosed(d.id);if(!x)return;// v137.2 خواسته صاحب اپ، فهرست رسیدها مطابق کارت‌های پرداخت همان واریزی
-  openRcpts(d.pay==='1'?depReceipts(x,depDocPay(x)):rcOfEnt(x),'رسیدهای '+fullName(x))};
+  // v138.4 خواسته صاحب اپ، رسیدهای همین تفکیک هم با ردیف‌های آن یکی باشند.
+  openRcpts(d.pay==='1'?depReceipts(x,depPayoutRows(depDocPay(x))):rcOfEnt(x),'رسیدهای '+fullName(x))};
 ACT.fV=d=>{fV=d.v;fN=120;render()};
 ACT.fG=d=>{fG=d.g;fN=120;render()};
 ACT.fCal=()=>{const M=new Set(validated().map(fTK));const tg=k=>`<button class="${fG===k?'on':''}" data-act="fCalG" data-g="${k}">${k==='pay'?'تاریخ واریز':'تاریخ ثبت'}</button>`;

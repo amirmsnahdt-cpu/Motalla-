@@ -33,6 +33,92 @@ try {
   page.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|net::ERR/.test(m.text())) fail.push('console: ' + m.text()); });
   await page.addInitScript(([t, u]) => { if (!localStorage.getItem('m_token')) { localStorage.setItem('m_token', t); localStorage.setItem('m_me', JSON.stringify(u)); } }, [s.token, s.user]);
   await page.goto(BASE + '/index.html'); await page.waitForTimeout(1500);
+  // v138.4 خواسته صاحب اپ، جهت کارتخوان، جدایی از واریز و تجمیع امن منبع
+  if(!STYLES)await page.evaluate(()=>{
+    const saved={custs,sources,entries,batches,drafts,ldKey,ldQ,sv,CK};
+    const ok=(v,n)=>{if(!v)throw Error('تسویه · '+n)};
+    try{
+      const day='2025-03-22',iban='IR800120000000000000000111';
+      const c={id:1001,name:'مشتری آزمایشی',grp:'مشتری',txs:[]};
+      const b={id:1002,name:'بانک آزمایشی',grp:'بانک',srcId:'4',txs:[]};
+      const so={id:4,name:'منبع نمونه',own:1};
+      custs=[c,b];entries=[];batches=[];drafts={};sources=[so];ldKey=day;ldQ='';memoClear();
+      const t={id:1101,type:'inv',no:1001,total:-200000000,items:[],xr:[],pays:[],date:day};
+      c.txs=[t];sv=invSv(c,t);
+      const card=pyNew('pos',{dir:'out'}),receipt=pyNew('pos',{dir:'in'});
+      ok(card.m==='hav'&&payOnCustomerPos(card)&&card.cuId===b.id&&receipt.m==='pos'&&!payOnCustomerPos(receipt),'حساب پایانه');
+      const p={...card,amount:-200000000};
+      ok(txD({...t,pays:[p]}).r===0&&txD({...t,pays:[{...receipt,amount:200000000}]}).r===400000000,'علامت برداشت و دریافت');
+      ok(txD({...t,pays:[{...p,amount:-120000000},{m:'cash',amount:-80000000}]}).r===0,'پرداخت ترکیبی');
+      const D={c,t,L:[p,{m:'cash',amount:-80},{m:'adj',why:'تخفیف',amount:-1},{...receipt,amount:115500000}].map(p=>({p,v:p.amount}))};
+      const out=depPayoutRows(D);
+      ok(out?.paid===200000081&&out.L.length===3&&out.L[0].p===p&&out.L.every(o=>o.v<0),'نقد، کارتخوان مشتری و کسر، بدون دریافت');
+      ok(!depPayoutRows({...D,L:[D.L[3]]})&&D.L.length===4,'دریافت فقط از نمایش واریزی خارج شود');
+      D.L.push({p:{m:'nm',cuName:'آزمایش',amount:-100},v:-100});
+      ok(depPayoutRows(D)?.paid===200000181&&depPayoutRows(D).L.length===4,'حفظ حواله و رسید');
+      const e={id:301,name:'آزمایشی',amount:10000000,entryDate:day,payDate:day,iban,sentBid:501};
+      const z={id:401,cuId:b.id,name:b.name,st:'ok',amount:32200000,byInv:{cu:b.id,tx:1201}};
+      const r={...e,id:302,amount:z.amount,settles:[z]};delete r.sentBid;
+      entries=[e,r];batches=[{id:501,pay:day,items:[{id:e.id,amount:e.amount,src:so.name,pid:601,st:'ok'}]}];
+      drafts[day]=[{id:601,src:so,ids:[e.id],sent:true,bid:501}];
+      b.txs=[{id:1201,type:'inv',no:1201,dk:'in',total:0,date:day,pays:[{m:'dep',amount:z.amount,entId:r.id,stlId:z.id}]}];
+      sv=null;CK=null;
+      // v138.4 خواسته صاحب اپ، دو مسیر از یک حساب، هر کدام دقیقاً یک بار در مانده.
+      bkDepSync(b,1);memoClear();
+      ok(srcBk(so)===b&&bkSrcOf(b)===so&&b.txs.length===2&&!bkDepSync(b,1),'اتصال لیست و سند به یک حساب بانکی');
+      ok(bkCuBal(b)===-42200000&&srcBal(so)===-42200000,'ماندهٔ یک حساب پس از دو پرداخت');
+      const renderList=()=>{memoClear();const h=document.createElement('div');h.innerHTML=vLday();return h};
+      const state=()=>JSON.stringify([custs,sources,entries,batches,drafts]);
+      const prev=state(),h=renderList();
+      ok(h.querySelectorAll('.hubg').length===1&&h.querySelector('.hubg .v b')?.textContent===fmt(42200000),'یک کارت برای دو مسیر');
+      ok(state()===prev&&hubData(day).tot===42200000&&ldData(day).G[0].rows.length===1,'بدون ارسال یا شمارش مضاعف');
+      z.st='wait';const pending=renderList();
+      ok(pending.querySelector('.hubg.gpe')&&!pending.querySelector('[data-act=hubOkAll]'),'انتظار تأیید سند');
+      b.srcId=7;ok(renderList().querySelectorAll('.hubg').length===2,'منبع دیگر');
+      delete b.srcId;b.bk={iban};so.iban=iban;
+      ok(renderList().querySelectorAll('.hubg').length===1,'شبای یکتا');
+      sources.push({...so,id:8,name:'منبع دیگر'});
+      ok(renderList().querySelectorAll('.hubg').length===2,'شبای مشترک منبع');
+      const coin={a:'gold',t:'sell',cat:'سکه پارسیان',pz:1,cnt:1};
+      ok(tkFixed(coin)&&tkFixed({t:'buy',a:'gold',cat:'متفرقه'})&&!tkFixed({a:'gold',cat:'حواله'}),'محدودهٔ ثبات فرم')
+    }finally{({custs,sources,entries,batches,drafts,ldKey,ldQ,sv,CK}=saved);memoClear()}
+  });
+  // v138.4 نمایش قیمت نهایی ردیف پولی، شمارهٔ رسید در متن ساده و ثابت ماندن صفحه‌کلید حواله
+  if(!STYLES)await page.evaluate(()=>{
+    const saved={custs,entries,sv,CK};
+    const ok=(v,n)=>{if(!v)throw Error('فرم تسویه · '+n)};
+    try{
+      const inv={all:{wdt:'۰۹۱۲-۰۰۰-۰۰۰۰'}},c={id:1001,name:'مشتری نمونه',grp:'مشتری',txs:[]};
+      const day=todayISO(),e={id:99,name:'مقصد نمونه',amount:765000000,iban:'IR800120000000000000000111',bank:'ملت',entryDate:day,payDate:day,settles:[]};
+      custs=[c,{id:1002,sys:'cfg',inv,shop:{tel:'021-0000-0000'}}];entries=[e];memoClear();
+      const message=()=>dpmTxt(e,e.amount,c,1);
+      for(const value of ['۰۹۱۲-۰۰۰-۰۰۰۰','+98 912 000 0000','٠٠٩٨٩١٢٠٠٠٠٠٠٠','09120000000']){
+        inv.all.wdt=value;
+        ok(message().includes('\n09120000000\n')&&dpmPh(value)==='989120000000','شمارهٔ یکپارچه');
+      }
+      inv.all.wdt='09120000000، 09120000001';
+      ok(message().includes('\n09120000000\n09120000001\n'),'چند شمارهٔ پیگیری');
+      inv.all.wdt='';ok(message().includes('\n02100000000\n'),'شمارهٔ فروشگاه');
+      sv=svBlank(c.id);sv.rate=24867000;sv.mz=mzOf(sv.rate);
+      for(const t of ['sell','buy']){
+        const x=xrNew(t,'gold',{cat:'متفرقه',ay:750,pul:true,w:'60',pp:.5,amT:1500000000});
+        sv.qa={x};const C=xrCalc(x,sv.rate),stored={...x,...C,q750:C.q},before=JSON.stringify(stored);
+        for(const row of [stLive(),xrDet(x,C,sv.rate),xrDet(stored,stored,sv.rate)])
+          ok(row.includes(fmt(25000000)),t+' فی دستی در فرم و ردیف');
+        ok(JSON.stringify(stored)===before&&C.amount===1500000000&&C.q===60,'تغییر نکردن مبلغ و وزن');
+        if(t==='sell')sv.xr=[x];
+      }
+      delete sv.qa;
+      CK={m:'dep',tg:'f',sel:{k:'dep',id:e.id},amount:e.amount};
+      sheet(ckHTML());ckBind();
+      const body=$('posD').querySelector('.ptm-body'),keys=body.querySelector('.ptm-keys');
+      ok(body.scrollHeight<=body.clientHeight+1&&keys.offsetHeight>170&&keys.offsetTop+keys.offsetHeight<=body.clientHeight+1,'کلیدهای حواله');
+      const top=keys.offsetTop;
+      const panel=$('trCheckout').querySelector('details');ok(panel,'پیش‌نمایش بانک');panel.open=true;
+      ok(keys.offsetTop===top&&body.scrollHeight<=body.clientHeight+1,'ریز حواله');
+      panel.open=false;ACT.ckK({k:'c'});ok(keys.offsetTop===top,'پاک کردن مبلغ');
+    }finally{closeSheet();({custs,entries,sv,CK}=saved);memoClear()}
+  });
   // v138.3 خواسته صاحب اپ، جلوگیری از دوباره‌شماری خرید، به‌ویژه پس از تخصیص و اصلاح مبلغ
   if (!STYLES) await page.evaluate(() => {
     const saved={entries,custs,drafts,batches};
@@ -148,6 +234,12 @@ try {
             if(before!==JSON.stringify([custs,entries,batches,drafts]))throw Error('تغییر بی‌اجازه در بازخوانی سند')
           };
           check(true,'سند قبلی با طلب در سند دیگر');
+          // v138.4 خواسته صاحب اپ، واریزی آزاد با پرداخت قطعی روی کارتخوان مشتری نیز صفر می‌شود.
+          const card={m:'hav',why:POS_PAY,amount:-amount,cuId:901,bk:1};
+          check(true,'کارتخوان مشتری',(r,t)=>t.pays[1]=card);
+          check(false,'کارتخوان بدون مبدأ',(r,t)=>t.pays[1]={...card,cuId:null});
+          check(false,'کارتخوان در انتظار',(r,t)=>t.pays[1]={...card,wt:1});
+          check(false,'کارتخوان و تخصیص قبلی',(r,t)=>{t.pays[1]=card;drafts[day]=[{ids:[r.id],src:{id:5}}]});
           check(true,'دو پرداخت نقدی',(r,t)=>t.pays.splice(1,1,{m:'cash',amount:-2900000},{m:'cash',amount:-3000000}));
           check(true,'هم‌مبلغ در دو سند',(r,t)=>{
             entries.push({...r,id:72,wd:{...r.wd,no:other.no}});memoClear();
@@ -591,7 +683,13 @@ try {
       }
       const tiles=[...$('sheet').querySelectorAll('.cko3 .ckti')];
       ok(tiles.length>=8&&ckRest()===110000000,'checkout');
-      for(let i=2;i<tiles.length;i++)ok(tiles[i].offsetTop-tiles[i-2].offsetTop-tiles[i-2].offsetHeight>=6,'overlap');
+      const grid=tiles[0].parentNode;
+      ok(getComputedStyle(grid).gridTemplateColumns.split(' ').length===2&&tiles.every(t=>getComputedStyle(t).flexDirection==='row'),'دو ستون و آیکون کنار نام روش');
+      ok(grid.scrollHeight<=grid.clientHeight+1&&grid.scrollWidth<=grid.clientWidth+1,'fixed settlement grid');
+      for(const t of tiles){
+        ok(t.offsetHeight>=44,'touch size');
+        for(const u of tiles)if(t!==u)ok(Math.abs(t.offsetLeft-u.offsetLeft)>=t.offsetWidth+5||Math.abs(t.offsetTop-u.offsetTop)>=t.offsetHeight+5,'overlap');
+      }
       // v131.9 خواسته صاحب اپ، فقط ماندهٔ همین سند به مقصد دیگر
       const next={e:e.id,sid:z.id,tx:t.id,amount:110000000};
       const dest={...e,id:903,name:'مقصد دوم',amount:135000000,settles:[]};
@@ -2023,6 +2121,36 @@ try {
       ok(stKind()===kind&&stTag().D[0]===d&&stTag().it===label&&!sv.qa.editRow&&!sv.qa.w,'انتخاب '+d+' '+choice);
       ACT.qaCancel();
     }
+    // v138.4 خواسته صاحب اپ، تعویض با عیار و فی ۷۴۰، بدون تغییر خرید عادی یا نرخ دستی.
+    const quoteBefore=[sv.rate,sv.mz,sv.rk];
+    sv.rate=24867000;sv.mz=mzOf(sv.rate);sv.rk='g';
+    for(const [id,w,amount] of [['g:pz','1.5',36803160],['g:misc','0.94',23063314]]){
+      ACT.dkD({d:'swap'});ACT.dkF({id});
+      const x=sv.qa.x;
+      x.w=w;if(x.pz)x.cnt=2;
+      const C=xrCalc(x,sv.rate),price=docGoldRate(x,C,sv.rate);
+      ok(x.ay===740&&dkOfX(x)==='swap'&&C.pg===24535440&&C.amount===amount,'عیار و مبلغ تعویض '+id);
+      ok(stSteps().find(s=>s.k==='mz').get()===C.pg&&price.final===C.pg&&price.basis===+w&&
+        xrDet(x,C,sv.rate).includes(price.label+': '+dtT(C.pg))&&stLive().includes(fmt(C.pg)),'فی ردیف تعویض '+id);
+      const row={...x,n:C.n,q750:C.q,pg:C.pg,amount:C.amount},dom=document.createElement('div');
+      dom.innerHTML=d6Spec(xrDet(row,{n:C.n,pg:C.pg,amount:C.amount},sv.rate));
+      ok(dom.querySelector('.gramFinal')?.textContent.includes(fmt(C.pg))&&dom.textContent.includes('فی تعویض گرم ۷۴۰'),'فی ذخیره شدهٔ تعویض '+id);
+      ok(invSwapPrice(row,{...INVD,swapRate:'750'}).basis===C.q&&invSwapPrice(row,{...INVD,swapRate:'off'})===null,'حفظ تنظیم چاپ');
+      const tiny={...x,w:0.1},calc=xrCalc(tiny,24867003);
+      ok(docGoldRate(tiny,calc,24867003).final===24535443&&calc.amount===2453544,'فی تعویض پیش از گرد شدن');
+      const typed={...x,amT:+w*24000000};
+      ok(docGoldRate(typed,xrCalc(typed,sv.rate),sv.rate).final===24000000,'مبلغ دستی تعویض');
+      const old={...x,ay:735};
+      ok(xrCalc(old,sv.rate).pg===24369660,'حفظ عیار قبلی');
+      ok(xrCalc({...x,ayw:1},sv.rate).pg===sv.rate,'اثر اختیاری روی وزن');
+      ACT.qaCancel();
+      ACT.dkD({d:'buy'});ACT.dkF({id});
+      ok(sv.qa.x.ay===735&&xrCalc(sv.qa.x,sv.rate).pg===24369660,'خرید عادی '+id);
+      ACT.qaCancel()
+    }
+    ACT.dkD({d:'swap'});ACT.dkF({id:'g:ab'});
+    ok(sv.qa.x.ay===750,'حفظ عیار آبشده');ACT.qaCancel();
+    [sv.rate,sv.mz,sv.rk]=quoteBefore;
     ACT.svItEdit({i:0});sv.qa.st=2;ACT.svXrEdit({i:0});ok(!sv.qa.k&&sv.qa.i==null&&!sv.qa.st&&stTag().D[0]==='buy','خرید');
     ACT.svPayEdit({i:1});ok(!sv.qa.x&&!sv.qa.k&&stTag().D[0]==='out','پرداخت');ACT.qaCancel();
     ACT.svItEdit({i:1});const old=sv.items.shift();ACT.qaDel();ok(sv.items[1].k==='انگشتر','حذف اشتباه');sv.qa.w='3';ok(!svFlush()&&sv.items[1].w===4,'ویرایش اشتباه');
@@ -2294,6 +2422,12 @@ try {
     const input=page.locator('#stI');
     if(await page.locator('#qa .tkConfirm').count())throw Error('شرح خرید متفرقه · تیک جدا');
     await input.fill('انگش');
+    // v138.4 خواسته صاحب اپ، شرح بدون کادر جدید و با نشانگر در خود ورودی.
+    await input.evaluate(i=>{
+      const css=getComputedStyle(i),r=i.getBoundingClientRect(),tick=$('stTk').querySelector('[data-act="stTk"] i');
+      if(!i.closest('.tkQuery')||css.boxShadow!=='none'||parseFloat(css.borderTopWidth)||css.backgroundColor!=='rgba(0, 0, 0, 0)'||i.dir!=='rtl'||document.activeElement!==i||r.bottom>tick.getBoundingClientRect().top)
+        throw Error('قاب اضافه یا همپوشانی شرح و اولین تیک')
+    });
     const ring=page.locator('#stTk [data-v="انگشتر"]').first();
     // v138.0 خواسته صاحب اپ، تغییر تایپ در حین لمس مربع اول هم باید یک‌بار انتخاب کند
     await ring.locator('i').click({timeout:3500});

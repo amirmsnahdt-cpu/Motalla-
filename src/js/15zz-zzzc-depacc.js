@@ -76,14 +76,21 @@ function depReceipts(x,D){
   }
   return out
 }
+// v138.4 خواسته صاحب اپ، همهٔ پرداخت‌های ما به مشتری، از جمله نقد و کارتخوان مشتری، دیده شوند.
+// جهت را از اثر واقعی ردیف روی مانده می‌گیریم. دریافت‌ها فقط از این نمایش و رسیدهایش خارج می‌شوند.
+function depPayoutRows(D){
+  if(!D)return null;
+  const L=D.L.filter(({p,v})=>v<0&&!p.del);
+  return L.length?{...D,L,paid:L.reduce((sum,o)=>sum-o.v,0)}:null
+}
 function depDocPayRows(D){
   return D.L.map(({p,v})=>{
     // v137.9 خواسته صاحب اپ، برای ثبت دستی حتی پیش از پیوست عکس، رسید و تأیید در دسترس باشند.
-    const manual=trManual(p),M=PM[p.m]||PM.cash,pd=v<0,cross=p.m==='wd'&&!!p.nm,wait=manual?!trApproved(p):p.m==='wd'&&p.w;
+    const manual=trManual(p),M=payOnCustomerPos(p)?PM.pos:PM[p.m]||PM.cash,pd=v<0,cross=p.m==='wd'&&!!p.nm,wait=manual?!trApproved(p):p.m==='wd'&&p.w;
     const attr=manual?trAttr(D.c,D.t,p):'';
     const label=cross?'تسویه از «'+p.nm+'»':String(pyLab(p,1)).replace(/ · (طلبکاریم|بدهکاریم)$/,'');
     const sub=['سند '+toFa(String(D.t.no)),p.pat?pyAtD(p).replace(/\s\S+$/,'')+' '+hm(p.pat):'',p.tn?'پیگیری '+toFa(p.tn):''].filter(Boolean).join(' · ');
-    const status=wait?'در انتظار تأیید':manual?'تأیید شد':!pd?'به بدهی اضافه شد':cross||p.rv?.t==='ok'?'تأیید شد':'پرداخت شد';
+    const status=wait?'در انتظار تأیید':manual?'تأیید شد':!pd?'به بدهی اضافه شد':cross||p.rv?.t==='ok'?'تأیید شد':p.m==='adj'?'کسر شد':'پرداخت شد';
     const keys=depRowPhotos(D,p);
     // v138.1 خواسته صاحب اپ، دکمهٔ افزودن عکس همین ردیف.
     const photo=manual&&can('debt')&&cuSeen(D.c)?trPhotoButton(attr,keys,label,true):keys.length?`<button type="button" class="py7c on" data-act="rowPhS" data-ks="${esc(keys.join(','))}" data-n="${esc(label)}" aria-label="دیدن رسید ${esc(label)}">${ic('cam')}${keys.length>1?`<em>${toFa(keys.length)}</em>`:''}</button>`:'';

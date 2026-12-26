@@ -261,13 +261,20 @@ function ajExpr(o,total){
 }
 // معادل تومانی فقط برای نمایش با نرخ همان سند است و به مانده اضافه نمی‌شود.
 function xrCost(x,C,rate){
-  if(!xrAjOn(x)||!(+x.cnt>0||+x.ajP||+x.ajT||+x.pp))return null;
+  if(!xrAjOn(x)||!(+x.cnt>0||+x.ajP||+x.ajT||+x.pp||+rate>0))return null;
   const w=xrWt(x),g=+(x.q750??C.q??Math.abs(C.e)),sum=Math.round(g*rate)+(+C.amount||0);
   if(!(w>0&&g>0))return null;
   return +rate>0&&Number.isSafeInteger(sum)?{g,sum}:{g}
 }
 // v134.8 خواسته صاحب اپ، وزن مبنای فی با همان گرد کردن وزن ۷۵۰ سند
 const costWeight750=(w,ay)=>Math.round(+w*(+ay||750)/750*1000)/1000;
+// فی در فرم و ردیف سند از مبلغ همان ردیف است. نرخ چاپی قلک و تنظیمات برگه مستقل‌اند.
+function docGoldRate(x,C,rate){
+  const rates=xrGramRates(x,C,rate);
+  if(rates||x.a!=='gold'||x.t!=='sell'||x.pv||x.ga||!(C.amount>0))return rates;
+  const basis=costWeight750(C.n??x.w,x.ay);
+  return basis>0?{basis,final:Math.round(C.amount/basis)}:null
+}
 function ajCostText(sum,w,cnt){
   if(!(sum>0&&w>0))return '';
   return ['فی تمام‌شده هر گرم: '+fmt(Math.round(sum/w))+' تومان',+cnt>0?'تمام‌شده هر عدد: '+fmt(Math.round(sum/cnt))+' تومان':''].filter(Boolean).join(' · ')
@@ -311,10 +318,13 @@ function tradeMeasureError(o){
   if(ayValid(o.ay??750)&&!costWeight750(o.w,o.ay))return {field:'w',msg:'وزن معادل ۷۵۰ کمتر از یک سوت است'};
   return null
 }
-const xrAy=(t,pul,cat)=>pul||cat==='آبشده'?750:cat==='تعویض'?740:cat==='مرجوعی'?750:t==='buy'?735:t==='out'&&cat==='متفرقه'&&!xrMelt()?740:750;
+// v138.4 خواسته صاحب اپ، تعویض متفرقه و پارسیان هر دو با ۷۴۰ شروع می‌شوند. عیار ثبت‌شدهٔ ردیف مقدم است.
+const xrSwapItem=(cat,sw)=>cat==='تعویض'||(sw&&['متفرقه','پارسیان','سکه پارسیان'].includes(cat));
+const xrSwap740=x=>x.a==='gold'&&x.t==='buy'&&!x.pul&&!x.ayw&&+x.ay===740&&xrSwapItem(x.cat,x.sw);
+const xrAy=(t,pul,cat,sw)=>pul||cat==='آبشده'?750:xrSwapItem(cat,t==='buy'&&sw)?740:cat==='مرجوعی'?750:t==='buy'?735:t==='out'&&cat==='متفرقه'&&!xrMelt()?740:750;
 /* v115.5 (صاحب اپ: «در حساب ذوب وزنی که کامل خارج شده باید باشد؛ ۱٫۵۶۰ خارج شده و بعد آبشده شرطی وارد مغازه می‌شود»): خروج متفرقه به حساب نوع «ذوب» با عیار ۷۵۰ = همان وزن کامل در حساب ذوب؛ عیار واقعی با برگشت «آبشده شرطی» معلوم می‌شود */
 const xrMelt=()=>{try{const c=typeof sv!=='undefined'&&sv&&svCu();return !!(c&&c.grp==='ذوب')}catch(_){return false}};
-function xrNew(t,a,o){const g=a==='gold',x={t,a,pul:false,w:'',q:'',ay:g?xrAy(t,o&&o.pul,o&&o.cat):0,pg:0,pgM:false,cat:g?(t==='in'||t==='out'?'آبشده':'متفرقه'):'',...(o||{})};if(xrAjOn(x))x.ajEach=ajByCount(x);if(!g&&!x.pg){x.pg=xrPg0(a,t);if(x.pg)x.pgA=1}return x}
+function xrNew(t,a,o){const g=a==='gold',x={t,a,pul:false,w:'',q:'',ay:g?xrAy(t,o?.pul,o?.cat,o?.sw):0,pg:0,pgM:false,cat:g?(t==='in'||t==='out'?'آبشده':'متفرقه'):'',...(o||{})};if(xrAjOn(x))x.ajEach=ajByCount(x);if(!g&&!x.pg){x.pg=xrPg0(a,t);if(x.pg)x.pgA=1}return x}
 /* خرید متفرقه = نرخ روز با عیار ۷۳۵، فروش متفرقه = عیار ۷۴۰؛ نرخ هر گرم با تغییر مظنه خودکار عوض می‌شود مگر دستی زده شده باشد */
 const fcs=id=>{const e=$(id);if(e)e.focus()};
 function xrCalc(x,rate){const g=x.a==='gold',money=x.t==='sell'||x.t==='buy';
@@ -365,7 +375,9 @@ function buyUnitPrice(x,C,S){
   const cfg=S||invCfg(x.cat==='آبشده'?'ab':'buy');
   const rule=buyPriceRule(cfg,k),byWeight=!gold&&(weighedCoin(x.a)||x.coinW!=null);
   // سند قدیمی سکه بدون وزن کل و عیار، فی گرمیِ ساختگی نگیرد.
-  const mode=byWeight&&x.coinW==null&&!rule.weight?'unit':rule.mode;
+  // v138.4 خواسته صاحب اپ، فی تعویض در سند با وزن ترازو است. چاپ و پیش‌نمایش تنظیمات، مبنای صریح خود را دارند.
+  const swap=!S&&xrSwap740(x);
+  const mode=swap?'scale':byWeight&&x.coinW==null&&!rule.weight?'unit':rule.mode;
   // سکه‌ای که تنها تعداد دارد، فقط با وزن هر عددِ ثبت‌شده در تنظیمات به گرم تبدیل می‌شود.
   // در سند ذخیره شده q تعداد است. فقط خروجی تازهٔ xrCalc وزن معادل را در q دارد.
   const converted=C!==x&&C.q!=null?+C.q:x.q750!=null?+x.q750:costWeight750(qty,x.ay);
@@ -379,8 +391,10 @@ function buyUnitPrice(x,C,S){
   }
   if(!(basis>0&&Number.isFinite(basis)))return null;
   const unit=mode==='unit'?XA[x.a]?.u||'عدد':mode==='750'?'گرم ۷۵۰':'گرم';
-  const label=mode==='scale'?BUY_GRAM_LABEL:mode==='750'?'فی خرید گرم ۷۵۰':'فی خرید هر '+unit;
-  return {basis,unit,label,mode,view:rule.view,final:Math.round(amount/basis)}
+  const label=swap?'فی تعویض گرم ۷۴۰':mode==='scale'?BUY_GRAM_LABEL:mode==='750'?'فی خرید گرم ۷۵۰':'فی خرید هر '+unit;
+  // مبلغ ردیف تا تومان گرد می‌شود. در وزن‌های کوچک همان نرخِ پیش از گرد کردن را نشان بده.
+  const final=swap&&+C.pg>0&&Math.round(qty*C.pg)===amount?+C.pg:Math.round(amount/basis);
+  return {basis,unit,label,mode,view:rule.view,final}
 }
 /* v129.3 خواسته صاحب اپ: فی خام، با سود و نهایی قلک و خرید؛ مبلغ دستی جای نرخ خام نمی‌نشیند. */ function xrGramRates(x,C,rate,S){
   if(x.a!=='gold'||!(x.t==='buy'||x.t==='sell'&&x.pul&&x.cat==='قلک')||x.pv||x.ga)return null;
@@ -506,8 +520,11 @@ function orderedDocPays(pays){
   return rows
 }
 const srcName=id=>{const s=sources.find(z=>String(z.id)===String(id));return s?s.name:''};
+// v138.4 خواسته صاحب اپ، کشیدن کارت ما روی پایانهٔ مشتری برداشت از حساب ماست. فقط دریافت‌های مغازه وارد سند کارتخوان روز می‌شوند.
+const POS_PAY='کارتخوان مشتری';
+const payOnCustomerPos=p=>p?.m==='hav'&&p.why===POS_PAY&&(p.dir==='out'||+p.amount<0);
 function pyLab(p,long){const ch=p.chId&&custs.find(z=>String(z.id)===String(p.chId)),acc=p.bk?(p.cuName||((CU().find(z=>String(z.id)===String(p.cuId))||{}).name)||''):p.srcId!=null?srcName(p.srcId):ch?ch.name:'',out=pAmt(p)<0,nm=p.cuName||((p.cuId&&custs.find(z=>String(z.id)===String(p.cuId)))||{}).name||'';
-  switch(p.m){case 'chk':return chkLab(p,long);case 'cash':return out?'پرداخت نقد':'دریافت نقد';case 'pos':return 'کارتخوان'+(acc?' · '+acc:'');case 'hav':return (out?'پرداخت حواله':'دریافت حواله')+(acc?' · '+acc:'');
+  switch(p.m){case 'chk':return chkLab(p,long);case 'cash':return out?'پرداخت نقد':'دریافت نقد';case 'pos':return 'کارتخوان'+(acc?' · '+acc:'');case 'hav':return (payOnCustomerPos(p)?POS_PAY:out?'پرداخت حواله':'دریافت حواله')+(acc?' · '+acc:'');
     case 'gold':return 'طلای مشتری · '+wFmt(p.w)+' گرم'+(long?' عیار '+toFa(p.ay||750):'');case 'dep':return long?'حواله به «'+depName(p)+'»':'حواله · '+depName(p);case 'cust':return (out?'حواله از ':'حواله به ')+(long?'حساب «'+nm+'»':nm);/* v75.1: در ردیف کوتاه — جهت را برچسب دریافت/پرداخت و رنگ می‌گوید، نام کامل دیده شود */case 'nm':return (out?'حواله از «':'حواله به «')+(p.cuName||'')+'» · دستی';case 'off':return out?'پرداخت تخفیف':'دریافت تخفیف';case 'adj':return (out?'کسر':'اضافه')+(p.why?' · '+p.why:'');case 'bkx':return bkxLab(p)+(p.why?' · '+p.why:'');case 'blg':return p.lab||'سند بانکی قبلی';case 'lnk':return lnkLab(p)+(p.why?' · '+p.why:'');case 'dls':return p.nm?'واریز به «'+p.nm+'»':'لیست واریز «'+(p.src||'')+'» · '+toFa(p.n||0)+' واریزی';case 'prev':return 'مانده قبلی تومان · '+(out?'طلبکاریم':'بدهکاریم');case 'wd':return p.nm?'تسویه از «'+p.nm+'» · '+(wdSetDoc(p)||'روی واریزی')+(p.w?' · در انتظار تأیید':''):(out?'پرداخت حواله از «':'دریافت حواله از «')+(p.src||'بانک')+'»';default:return (PM[p.m]||{}).t||''}}
 const numV=(v,dec)=>v===''||v==null||(!dec&&!+v)?'':dec?esc(v):Number(v).toLocaleString('en-US');
 const cell=(id,lab,val,o={})=>`<label class="d6c${o.cls?' '+o.cls:''}"><small>${lab}</small><input id="${id}" class="ltr" inputmode="${o.im||'decimal'}" value="${val}" placeholder="${o.ph||''}" autocomplete="off" enterkeyhint="done"${o.ro?' readonly':''}></label>`;
@@ -663,7 +680,7 @@ ACT.xrDel=()=>docRowRemove('xr',sv.qa.x);
 ACT.svXrEdit=d=>{const o=sv.xr[+d.i];if(!o)return;qaRead();xrStart({...o,...(xrAjOn(o)?{...ajEditFields(o),ajUnit:undefined}:{}),w:o.w?String(o.w):'',q:o.q?String(o.q):'',i:+d.i});const q=$('qa');if(q)q.scrollIntoView({behavior:'smooth',block:'center'})};
 /* ----- ردیف پول: دریافت یا پرداخت · نقد، کارتخوان، حواله (حساب‌های ما) یا حساب مشتری دیگر ----- */
 function pyLeft(p){const T=svTot(),r=T.total-svPaid(p.i),c=svCu();if(!r&&c&&!sv.items.length&&!(sv.xr||[]).length){const b=svCuBal(c).R-svPaid(p.i);return p.dir==='out'?Math.max(0,b):Math.max(0,-b)}return p.dir==='out'?Math.max(0,-r):Math.max(0,r)}
-function pyNew(m,o){const p={m,dir:'in',amount:0,q:'',tn:'',...(o||{})};if(m==='pos')p.dir='in';pyAcc(p);
+function pyNew(m,o){const p={m,dir:'in',amount:0,q:'',tn:'',...(o||{})};if(m==='pos'&&p.dir==='out'){p.m=m='hav';p.why=POS_PAY}pyAcc(p);
   if(m==='disc')p.amount=+sv.disc||0;else if(m==='off')p.amount=offLeft(p);else if(m==='prev'||m==='adj'||m==='bkx')p.amount='';else{p.amount=pyLeft(p);if(m==='cust')pyCuCap(p)}return p}
 /* v61.29: تخفیف = یک ردیف دریافت/پرداخت (m:'off') که فقط مانده مبلغ را صفر می‌کند (هیچ حساب بانک، کارتخوان یا نقدی را جابه‌جا نمی‌کند).
    طلبکاریم (مشتری بدهکار) → «دریافت تخفیف»؛ بدهکاریم → «پرداخت تخفیف». مانده همان خانه «مبلغ» پایین سند است (حساب مشتری یا این سند). */
@@ -774,7 +791,7 @@ ACT.pySave=()=>{pyRead();const p=sv.qa.p;if(!p||!docRowOK('py',p))return;const a
   if(p.m==='chk'){const e=chkErr(p);if(e){toast(e,true);return}}
   /* v120.4: همه بررسی‌ها پیش از دروازه عکس (اجرای آزمایشی پیش از باز شدن دوربین هیچ چیز را عوض نمی‌کند) */if((p.m==='pos'||p.m==='hav')&&p.bk&&p.cuId&&String(p.cuId)===String(sv.cuId)){toast('حساب دیگری انتخاب کنید',true);return}if(p.m==='dep'&&!p.entId){toast('واریزی این حواله پیدا نشد؛ ردیف را حذف و دوباره اضافه کنید',true);return}
   if(bphGate(p,'py'))return;
-  const sg=p.dir==='out'&&p.m!=='pos'?-1:1,o={m:p.m,amount:sg*amt};if(p.ds)o.ds=p.ds;if(p.pv&&p.m==='prev')o.pv=p.pv;if(p.m==='chk')chkPut(o,p,amt);
+  const sg=p.dir==='out'&&p.m!=='pos'?-1:1,o={m:p.m,amount:sg*amt};if(payOnCustomerPos(p))o.why=POS_PAY;if(p.ds)o.ds=p.ds;if(p.pv&&p.m==='prev')o.pv=p.pv;if(p.m==='chk')chkPut(o,p,amt);
   if((p.m==='pos'||p.m==='hav')&&p.bk&&p.cuId){Object.assign(o,{cuId:p.cuId,cuName:p.cuName||'',bk:1});if(p.m==='hav')o.tn=p.tn||'';ls.set('m_bk_cu',p.cuId)}
   else if(p.m==='pos'){if(p.srcId!=null&&p.srcId!==''){o.srcId=p.srcId;ls.set('m_src_pos',p.srcId)}else o.chId=p.chId}
   else if(p.m==='hav'){if(p.srcId!=null&&p.srcId!==''){o.srcId=p.srcId;ls.set('m_src_hav',p.srcId)}else o.chId=p.chId;o.tn=p.tn||''}
@@ -823,7 +840,8 @@ const d6Cell=x=>{if(/مبلغ دستی/.test(x))return `<span class="d8c own">${
   else if((m=x.match(/^(.*?)\s*([0-9۰-۹].*)$/))){l=m[1];v=m[2];if(!l)l=/عدد$/.test(v)?'تعداد':/گرم/.test(v)?'وزن':'مقدار'}
   else if((m=x.match(/^(آزمایشگاه|انگ|پیگیری)\s+(.+)$/))){l=m[1];v=m[2]}
   else return `<span class="d8c nt">${rowSpecIcon(x)}<b>${x}</b></span>`;
-  return `<span class="d8c${l.includes('تمام‌شده')||l.startsWith('فی خرید ')?' gramFinal':''}${String(v).replace(/<[^>]*>/g,'').length>10?' w2':''}">${l?`<small>${rowSpecIcon(l)}${l}</small>`:''}<b>${v}</b></span>`};
+  // v138.4 خواسته صاحب اپ، رنگ فی تعویض مانند فی نهایی خرید باقی بماند.
+  return `<span class="d8c${l.includes('تمام‌شده')||l.startsWith('فی خرید ')||l.startsWith('فی تعویض ')?' gramFinal':''}${String(v).replace(/<[^>]*>/g,'').length>10?' w2':''}">${l?`<small>${rowSpecIcon(l)}${l}</small>`:''}<b>${v}</b></span>`};
 const d6Spec=sub=>String(sub||'').split(' · ').map(x=>x.trim()).filter(Boolean).map(d6Cell).join('');
 /* اثر ردیف در یک قاب: برچسب طلبکاریم/بدهکاریم، عدد (در قاب جا می‌شود) و واحد */
 const d6Eff=(v,k)=>{if(!v)return '';k=k||'r';const n=balV(k,v);return `<span class="d6e ${v<0?'d':'c'}"><small>${ourLab(v)}</small><span class="fz"><b${fitS(n)}>${n}</b></span><i>${esc(k==='r'?'تومان':balU(k))}</i></span>`};
@@ -871,7 +889,7 @@ function svRowsHTML(){const R=[],eff=d6Eff;
   sv.items.forEach((it,i)=>{const c=itCalc(it,sv.rate,sv.tax);R.push(row('it',i,'svItEdit',d6Ico('sell'),amnTagW(dkTag('sell'),it),esc(it.k)+(it.sh===1?' شرطی':'')+dsH(it),itDet(it,sv.rate,sv.tax),sv.rate?eff(-c.tot):'<small class="d6nr">نرخ را بزنید</small>',xrPh(it),amnBarH(it,'it',i,'s')))});
   (sv.xr||[]).forEach((x,i)=>{if(PG.sx.has(i))return;const C=xrCalc(x,sv.rate),R0=xrR(x,C.amount),k=dkOfX(x);R.push(row('xr',i,'svXrEdit',d6Ico(k,'coin'),amnTagW(dkTag(k),x),esc(xrLab(x))+dsH(x)+n7H(x,C),xrDet(x,C,sv.rate),eff(R0)+eff(C.e,x.a==='gold'?'g':x.a),xrPh(x),amnBarH(x,'xr',i,'s')))});
   // v133.5 خواسته صاحب اپ، تخفیف قدیمی سند هم پس از ردیف‌های تسویه می‌آید.
-  eachDocPay(sv.pays,(p,i)=>{if(PG.sp.has(i))return;const out=pAmt(p)<0,M=PM[p.m]||PM.cash;R.push(row('py',i,p.m==='wd'?'svWdRow':'svPayEdit',M.i,dkTag(pyTagK(p)),esc(pyLab(p)),pyDet(p,sv.edit&&sv.edit.tx),p.m==='chk'&&!pAmt(p)?chkAmH(p):eff(pAmt(p)),pyPhs(p),p.m==='dep'?depActs(p,'s'+i):pyActs(p,svCu(),sv.edit&&sv.edit.tx,sv.edit?sv.edit.no:'')))},()=>{
+  eachDocPay(sv.pays,(p,i)=>{if(PG.sp.has(i))return;const out=pAmt(p)<0,M=payOnCustomerPos(p)?PM.pos:PM[p.m]||PM.cash;R.push(row('py',i,p.m==='wd'?'svWdRow':'svPayEdit',M.i,dkTag(pyTagK(p)),esc(pyLab(p)),pyDet(p,sv.edit&&sv.edit.tx),p.m==='chk'&&!pAmt(p)?chkAmH(p):eff(pAmt(p)),pyPhs(p),p.m==='dep'?depActs(p,'s'+i):pyActs(p,svCu(),sv.edit&&sv.edit.tx,sv.edit?sv.edit.no:'')))},()=>{
     wdRowsHTML(svCu(),sv.edit?sv.edit.no:null).forEach(h=>R.push(h));
     PG.L.forEach(G=>R.push(row('pv',G.id,'svPvEdit','clock',dkTag(G.dir),'مانده قبلی',pvSub(G,sv.pays,sv.xr||[]),pvEffs(G,sv.pays,sv.xr||[],x=>xrCalc(x,sv.rate).e),pvPh(G,sv.pays,sv.xr||[]),'',rowPrev(G,sv))));
   });
@@ -1354,7 +1372,7 @@ function ivDet(c,t){const D=dates(t.date),eff=d6Eff,R=[];
   (t.xr||[]).forEach((x,xi)=>{if(PG.sx.has(xi))return;const C={n:x.n!=null?x.n:(x.a==='gold'?x.w:x.q),pg:x.pg,amount:+x.amount||0,e:+x.e||0,...(x.q0!=null?{q0:+x.q0,ajg:+x.ajg||0,prg:+x.prg||0}:{})},R0=xrR(x,C.amount),k=dkOfX(x);R.push(row(d6Ico(k,'coin'),k,esc(xrLab(x))+dsH(x)+n7H(x,C),xrDet(x,C,t.rate),eff(R0)+eff(C.e,x.a==='gold'?'g':x.a),xrPh(x),t.del||!c?'':amnBarH(x,'xr',xi,'v',c.id,t.id,t)+ghvBarH(x,c,t),x))});
 /* v103.4: کارت «مبلغ خرید با مبلغ واریزی یکی نیست» بالای ردیف‌ها */const GP=t.del?'':entries.filter(e=>!e.del&&e.splitOf==null&&e.wd&&String(e.wd.cu)===String(c.id)&&String(e.wd.no)===String(t.no)).map(depGapHTML).join('');
   // v133.5 خواسته صاحب اپ، تخفیف قدیمی سند هم پس از ردیف‌های تسویه می‌آید.
-  eachDocPay(t.pays,(p,pi)=>{if(PG.sp.has(pi))return;const out=pAmt(p)<0,M=PM[p.m]||PM.cash;R.push(row(M.i,pyTagK(p),esc(pyLab(p)),pyDet(p,t.id),p.m==='chk'&&!pAmt(p)?chkAmH(p):eff(pAmt(p)),pyPhs(p),p.m==='dep'?depActs(p,'v'+t.id+'.'+pi,c):pyActs(p,c,t.id,t.no),p,pyOkP(p,'v'+t.id+'.'+pi,c)));
+  eachDocPay(t.pays,(p,pi)=>{if(PG.sp.has(pi))return;const out=pAmt(p)<0,M=payOnCustomerPos(p)?PM.pos:PM[p.m]||PM.cash;R.push(row(M.i,pyTagK(p),esc(pyLab(p)),pyDet(p,t.id),p.m==='chk'&&!pAmt(p)?chkAmH(p):eff(pAmt(p)),pyPhs(p),p.m==='dep'?depActs(p,'v'+t.id+'.'+pi,c):pyActs(p,c,t.id,t.no),p,pyOkP(p,'v'+t.id+'.'+pi,c)));
     if(c&&!t.del&&p.m==='dep'&&p.allocBase&&cuSeen(c))R[R.length-1]+=pyReceipts(c,pyChildren(c,p.entId,p.stlId))
   },()=>{
     wdRowsHTML(c,t.no,t.id).forEach(h=>R.push(h));

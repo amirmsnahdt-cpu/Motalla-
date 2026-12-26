@@ -27,6 +27,34 @@ const hubIsOpen=g=>hubOpen.has(g.name)?hubOpen.get(g.name):false;
    «+ تخصیص» (قرص آبی)؛ هم‌قد و هم‌تراز. «ارسال» (hdGo) جدا کنارش می‌آید */
 function ldHdr(){const d=hubData(ldKey);if(!d.rows.length)return '';const al=d.un.length&&can('split');
   return `<span class="ldhb">${can('export')?`<button class="ldb0" data-act="ldExp" aria-label="خروجی" title="خروجی">${ic('open')}</button>`:''}${al?`<button class="ldb0 v" data-act="aaOpen" aria-label="تخصیص خودکار" title="تخصیص خودکار">${ic('split')}</button><button class="ldb1" data-act="allocNew" aria-label="تخصیص به منبع">${ic('plus')}<span>تخصیص</span></button>`:''}</span>`}
+// v138.4 خواسته صاحب اپ، نام و لوگوی مشترک برای تشخیص حساب کافی نیست.
+// پیوند قطعی منبع یا شبای معتبر و یکتای خود حساب مغازه ملاک است، بدون تغییر پیوند و سابقه.
+function hubBankLinks(groups,banks){
+  const joined=new Map(),owners=bkCus(),available=sources.filter(s=>!s.cash&&!s.del);
+  const same=(a,b)=>a!=null&&b!=null&&String(a)===String(b);
+  const iban=s=>{const n='IR'+ibD(s?.iban);return ibanOk(n)?n:''};
+  const sourceIds=new Map(allParts().map(p=>[String(p.id),p.src?.id]));
+  for(const g of groups){
+    const so=g.so;
+    if(!so||so.id==null||!available.includes(so)||sources.filter(s=>s.name===g.name).length!==1)continue;
+    if(g.rows.some(o=>{
+      const id=o.p?.src?.id??sourceIds.get(String(o.bi?.x.pid));
+      return id!=null&&!same(id,so.id)
+    }))continue;
+    const direct=owners.filter(c=>same(c.srcId,so.id));
+    const key=iban(so),matches=c=>[c,c.bk].some(z=>iban(z)===key);
+    const candidates=direct.length?direct:key&&available.filter(s=>iban(s)===key).length===1?owners.filter(matches):[];
+    if(candidates.length!==1)continue;
+    const c=candidates[0],b=banks.get(String(c.id));
+    if(!b||b.group||c.srcNo||c.srcId!=null&&c.srcId!==''&&!same(c.srcId,so.id)||
+       key&&[c,c.bk].some(z=>iban(z)&&iban(z)!==key))continue;
+    b.group=g;
+    b.sum=b.rows.reduce((s,o)=>s+Number(o.z.amount),0);
+    b.wait=b.rows.filter(o=>o.z.st==='wait').length;
+    joined.set(g,b)
+  }
+  return joined
+}
 function vLday(){const live=trDraftList();let d=hubData(ldKey,live);ldX=null;
   // v137.6 خواسته صاحب اپ، سند یک بار در خلاصهٔ نمایشی و هر حواله یک ردیف در مشتری به مشتری.
   const closedHere=wdClosedList(ldKey);
@@ -58,14 +86,6 @@ function vLday(){const live=trDraftList();let d=hubData(ldKey,live);ldX=null;
   if(B.length)h+=`<div class="spsec bad"><div><b>${fmt(B.length)} واریزی خطادار</b><small>تا اصلاح نشوند تخصیص داده نمی‌شوند؛ برای اصلاح بزنید</small></div></div><div class="blist fcard">${rowsHTML(B)}</div>`;
   const U=d.un.filter(r=>hit(r));hits+=U.length;
   if(U.length)h+=`<div class="spsec hubs"><div><b>تخصیص‌نیافته</b><small>${fmt(wdDisplayGroups(U).length)} ردیف · ${fmt(sum(U))} تومان · کشیدن به چپ: انتقال به یک منبع</small></div></div><div class="blist fcard">${rowsHTML(U)}</div>`;
-  if(d.G.length)h+=`<div class="spsec"><div><b>منبع‌ها</b><small>برای باز و بسته شدن بزنید · «⋯» خروجی همان منبع</small></div></div>`;
-  /* منبع‌هایی که هنوز کار دارند بالا، منبع‌های کاملاً تسویه‌شده پایین؛ داخل هر منبع هم تسویه‌شده‌ها پایین */
-  const gDone=g=>g.c.ok===g.rows.length,RO={fail:0,pending:1,none:2,ok:3};
-  d.G.slice().sort((a,b)=>gDone(a)-gDone(b)).forEach(g=>{const R=g.rows.filter(z=>hit(z.r,z)).sort((a,b)=>(RO[a.st]??2)-(RO[b.st]??2));if(lq&&!R.length)return;hits+=R.length;const n=g.rows.length,c=g.c,op=hubIsOpen(g)||!!lq,pc2=n?c.ok/n*100:0,pf=n?c.fail/n*100:0,bk=g.so?acBank(g.so):'';
-    const tag=c.none===n?'<span class="d">آماده ارسال</span>':c.ok===n?'<span class="k">تسویه کامل ✓</span>':[c.ok?`<span class="k">${fmt(c.ok)} تسویه</span>`:'',c.pending?`<span class="w">${fmt(c.pending)} در انتظار</span>`:'',c.fail?`<span class="f">${fmt(c.fail)} ناموفق</span>`:'',c.none?`<span class="d">${fmt(c.none)} ارسال نشده</span>`:''].filter(Boolean).join(' · ');
-    const pid=[...g.pids][0];
-    h+=`<div class="ldg hubg${op?' open':''} ${c.ok===n?'gok':c.none===n?'gdr':'gpe'}" data-fk="g:${esc(g.name)}"><div class="ldh"><button class="ldm" data-act="hubTog" data-k="${esc(g.name)}" aria-expanded="${op}">${bk?bankBadge(bk,'lg'):`<span class="bkb lg" style="--bc:#64748b">${esc(userInit(g.name))}</span>`}<span class="tx"><b>${esc(g.name)}</b><small>${fmt(n)} واریزی · ${tag}</small>${c.none<n?`<span class="pb2"><i class="ok" style="width:${pc2}%"></i><i class="no" style="width:${pf}%"></i></span>`:''}</span><span class="v"><b>${fmt(g.sum)}</b><small>تومان</small></span>${chevI()}</button>${pid!=null&&findPart(pid)?`<button class="hmore2" data-act="ldSrc" data-k="${esc(g.name)}" aria-label="خروجی ${esc(g.name)}" aria-haspopup="menu">⋯</button>`:''}</div>
-    <div class="ldb"><div class="ldbi">${g.dr.length&&can('split')?`<div class="hsendr"><span>${fmt(c.none)} واریزی هنوز برای این منبع ارسال نشده</span><button class="hsend" data-act="hubSend" data-k="${esc(g.name)}">${ic('copy')} کپی و ارسال</button></div>`:''}<div class="blist">${rowsHTML(R.map(z=>z.r))}</div>${c.pending&&can('track')?`<button class="okall" data-act="hubOkAll" data-k="${esc(g.name)}">${ic('check')} همه ${fmt(c.pending)} واریز در انتظار، موفق</button>`:''}</div></div></div>`});
   /* v71.5 (خواسته صاحب اپ: «یک لیست از واریزی‌های مشتری به مشتری مثل بانک — همه پرداختی‌ها از مشتری»):
      گروه «مشتری به مشتری» = هر تسویه از مشتری روی هر واریزی این لیست (کامل یا بخشی)، یک ردیف برای هر پرداخت:
      پرداخت‌کننده → فروشنده، مبلغ، سند دریافت و وضعیت (سبز تأییدشده، زرد در انتظار)؛ زدن ردیف = جزئیات واریزی. جمع مثل منبع‌های بانکی. */
@@ -79,10 +99,6 @@ function vLday(){const live=trDraftList();let d=hubData(ldKey,live);ldX=null;
     [z.name,fullName(r),r.code,z.inv,manual&&cuName(manual.c),manual&&'ثبت دستی حواله'].filter(Boolean).map(s=>toEn(String(s))).join(' ').toLowerCase().includes(lq)||
     lqd.length>=2&&[z.amount,z.tn].some(v=>v&&String(v).includes(lqd)));
   hits+=CF.length;
-  const grpS=(CS,CF,K,T,bk)=>{if(!CF.length)return;const op=hubOpen.get(K)||!!lq,nW=CS.filter(o=>o.z.st==='wait').length,nO=CS.length-nW,sm=CS.reduce((a,o)=>a+(+o.z.amount||0),0),pcO=CS.length?nO/CS.length*100:0;
-    const nM=CS.filter(o=>o.manual||o.z.manual).length;
-    const tag=[nW?(nO?'<span class="k">'+fmt(nO)+' تأیید</span>':''):'<span class="k">همه تأیید ✓</span>',
-      nW?'<span class="w">'+fmt(nW)+' در انتظار</span>':'',nM?fmt(nM)+' دستی':''].filter(Boolean).join(' · ');
     const docOf=z=>{if(!z.byInv)return '';const c=custs.find(q=>String(q.id)===String(z.byInv.cu)),t=c&&(c.txs||[]).find(q=>String(q.id)===String(z.byInv.tx)&&!q.del);return t?invTitle(t):''};
     const row=({r,z,manual})=>{
       const w=z.st==='wait',from=z.name||'مشتری',to=manual?cuName(manual.c):fullName(r);
@@ -100,11 +116,40 @@ function vLday(){const live=trDraftList();let d=hubData(ldKey,live);ldX=null;
         <span class="tx"><b>${title}</b><small>${sub}</small></span>
         <span class="txv txv2"><b class="${w?'w':'b'}"><span><bdi dir="ltr">${fmt(+z.amount||0)}</bdi> <i>تومان</i></span><small>${w?'در انتظار تأیید':'تأیید شد'}</small></b></span></button>${photo}${!bank&&(manual||z.id!=null)?trOkButton(attrs,w):''}</div>`
     };
+  // v138.4 خواسته صاحب اپ، دو مسیر پرداخت یک حساب فقط در نمایش یک گروه‌اند.
+  // ارسال، تأیید گروهی، خروجی و مبلغ قابل پرداخت همچنان فقط با ردیف‌های تخصیص کار می‌کنند.
+  const banks=new Map(),peers=[],matched=new Set(CF);
+  for(const item of CS){
+    const c=stlBkC(item.z);
+    if(!c){peers.push(item);continue}
+    const id=String(c.id);
+    if(!banks.has(id))banks.set(id,{c,rows:[]});
+    banks.get(id).rows.push(item)
+  }
+  const combined=banks.size?hubBankLinks(d.G,banks):new Map();
+  if(d.G.length||banks.size)h+=`<div class="spsec"><div><b>منبع‌ها</b><small>برای باز و بسته شدن بزنید · «⋯» خروجی ${combined.size?'ردیف‌های لیست':'همان منبع'}</small></div></div>`;
+  // v138.4 خواسته صاحب اپ، وضعیت همهٔ ردیف‌های نمایشی در ترتیب منبع‌ها لحاظ شود.
+  const gDone=g=>g.c.ok===g.rows.length&&!combined.get(g)?.wait,RO={fail:0,pending:1,none:2,ok:3};
+  d.G.slice().sort((a,b)=>gDone(a)-gDone(b)).forEach(g=>{
+    const docs=combined.get(g),found=docs?docs.rows.filter(o=>matched.has(o)):[];
+    const R=g.rows.filter(z=>hit(z.r,z)).sort((a,b)=>(RO[a.st]??2)-(RO[b.st]??2));
+    if(lq&&!R.length&&!found.length)return;
+    hits+=R.length;
+    const n=g.rows.length+(docs?.rows.length||0),c={...g.c,ok:g.c.ok+(docs?docs.rows.length-docs.wait:0),pending:g.c.pending+(docs?.wait||0)};
+    const op=hubIsOpen(g)||!!lq,pc2=n?c.ok/n*100:0,pf=n?c.fail/n*100:0,bk=g.so?acBank(g.so):'';
+    const extra=found.length?`<div class="ldcul">${found.slice().sort((a,b)=>(b.z.st==='wait')-(a.z.st==='wait')).map(row).join('')}</div>`:'';
+    const tag=c.none===n?'<span class="d">آماده ارسال</span>':c.ok===n?'<span class="k">تسویه کامل ✓</span>':[c.ok?`<span class="k">${fmt(c.ok)} تسویه</span>`:'',c.pending?`<span class="w">${fmt(c.pending)} در انتظار</span>`:'',c.fail?`<span class="f">${fmt(c.fail)} ناموفق</span>`:'',c.none?`<span class="d">${fmt(c.none)} ارسال نشده</span>`:''].filter(Boolean).join(' · ');
+    const pid=[...g.pids][0];
+    h+=`<div class="ldg hubg${op?' open':''} ${c.ok===n?'gok':c.none===n?'gdr':'gpe'}" data-fk="g:${esc(g.name)}"><div class="ldh"><button class="ldm" data-act="hubTog" data-k="${esc(g.name)}" aria-expanded="${op}">${bk?bankBadge(bk,'lg'):`<span class="bkb lg" style="--bc:#64748b">${esc(userInit(g.name))}</span>`}<span class="tx"><b>${esc(g.name)}</b><small>${fmt(n)} ${docs?'پرداخت':'واریزی'} · ${tag}</small>${c.none<n?`<span class="pb2"><i class="ok" style="width:${pc2}%"></i><i class="no" style="width:${pf}%"></i></span>`:''}</span><span class="v"><b>${fmt(g.sum+(docs?.sum||0))}</b><small>تومان</small></span>${chevI()}</button>${pid!=null&&findPart(pid)?`<button class="hmore2" data-act="ldSrc" data-k="${esc(g.name)}" aria-label="خروجی ${esc(g.name)}" aria-haspopup="menu">⋯</button>`:''}</div>
+    <div class="ldb"><div class="ldbi">${g.dr.length&&can('split')?`<div class="hsendr"><span>${fmt(c.none)} واریزی هنوز برای این منبع ارسال نشده</span><button class="hsend" data-act="hubSend" data-k="${esc(g.name)}">${ic('copy')} کپی و ارسال</button></div>`:''}${R.length?`<div class="blist">${rowsHTML(R.map(z=>z.r))}</div>`:''}${g.c.pending&&can('track')?`<button class="okall" data-act="hubOkAll" data-k="${esc(g.name)}">${ic('check')} همه ${fmt(g.c.pending)} واریز در انتظار، موفق</button>`:''}${extra}</div></div></div>`});
+  const grpS=(CS,CF,K,T,bk)=>{if(!CF.length)return;const op=hubOpen.get(K)||!!lq,nW=CS.filter(o=>o.z.st==='wait').length,nO=CS.length-nW,sm=CS.reduce((a,o)=>a+(+o.z.amount||0),0),pcO=CS.length?nO/CS.length*100:0;
+    const nM=CS.filter(o=>o.manual||o.z.manual).length;
+    const tag=[nW?(nO?'<span class="k">'+fmt(nO)+' تأیید</span>':''):'<span class="k">همه تأیید ✓</span>',
+      nW?'<span class="w">'+fmt(nW)+' در انتظار</span>':'',nM?fmt(nM)+' دستی':''].filter(Boolean).join(' · ');
     h+=`<div class="ldg hubg ${nW?'gpe':'gok'}${op?' open':''}" data-fk="g:${K}"><div class="ldh"><button class="ldm" data-act="hubTog" data-k="${K}" aria-expanded="${op}">${bk?(bkAvH(bk)||`<span class="bkb lg" style="--bc:#2563eb">${ic('bank')}</span>`):'<span class="bkb lg" style="--bc:#15803d">م</span>'}<span class="tx"><b>${T}</b><small>${fmt(CS.length)} پرداخت${bk?' با سند بانک':''} · ${tag}</small><span class="pb2"><i class="ok" style="width:${pcO}%"></i></span></span><span class="v"><b>${fmt(sm)}</b><small>تومان</small></span>${chevI()}</button></div><div class="ldb"><div class="ldbi"><div class="ldcul">${CF.slice().sort((a,b)=>(b.z.st==='wait')-(a.z.st==='wait')).map(row).join('')}</div></div></div></div>`};
-  /* v93.3 (خواسته صاحب اپ: «واریز از بانک‌های دیگر مغازه منبع خودش باشد، نه اینکه همه در یک منبع لیست شود»): هر حساب بانکیِ پرداخت‌کننده گروه (منبع) خودش را دارد، با نام و لوگوی همان بانک */
-  {const isB=o=>!!stlBkC(o.z),BK=new Map();CS.filter(isB).forEach(o=>{const c=stlBkC(o.z),k=String(c.id);if(!BK.has(k))BK.set(k,c)});
-    BK.forEach((c,k)=>{const f=o=>{const b=stlBkC(o.z);return !!b&&String(b.id)===k};grpS(CS.filter(f),CF.filter(f),'__bk'+k,esc(cuName(c)),c)});
-    grpS(CS.filter(o=>!isB(o)),CF.filter(o=>!isB(o)),'__cu','مشتری به مشتری',0)}
+  for(const [id,b] of banks)if(!b.group)
+    grpS(b.rows,b.rows.filter(o=>matched.has(o)),'__bk'+id,esc(cuName(b.c)),b.c);
+  grpS(peers,peers.filter(o=>matched.has(o)),'__cu','مشتری به مشتری',0);
   if(lq&&!hits)h+='<div class="spempty" style="padding:20px 8px"><b>در این لیست پیدا نشد</b></div>';
   if(d.closed&&can('close'))h+=`<div class="row"><button class="link" data-act="hubReopen">بازگشایی لیست برای تغییر وضعیت‌ها</button></div>`;
   return h}

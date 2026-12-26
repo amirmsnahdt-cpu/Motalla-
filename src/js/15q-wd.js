@@ -157,8 +157,10 @@ function wdManualPreview(c){
   return r&&e?trLiveHTML(e,r.amount,wdManualNet(match)+r.amount,r.name,true):''
 }
 // v138.2 خواسته صاحب اپ، پیش از ذخیره فقط اثر پرداخت نقدیِ همین ویرایش را نشان بده.
+// v138.4 خواسته صاحب اپ، تسویه قطعی با کارت ما روی دستگاه طرف مقابل نیز پرداخت همین سند است.
+const wdDirectPay=p=>p?.m==='cash'||payOnCustomerPos(p)&&p.bk&&p.cuId!=null&&p.cuId!=='';
 function wdCashPreview(c){
-  if(!c||!sv?.edit||svCu()!==c||sv.gconv||!sv.pays?.length||!sv.pays.every(p=>p?.m==='cash'))return null;
+  if(!c||!sv?.edit||svCu()!==c||sv.gconv||!sv.pays?.length||!sv.pays.every(wdDirectPay))return null;
   const docs=(c.txs||[]).filter(t=>!t.del&&t.type==='inv'&&String(t.no)===String(sv.edit.no));
   const old=docs[0];
   if(docs.length!==1||old.draft||old.id!==sv.edit.tx||sv.edit.source&&sv.edit.source!==svEditSource(old))return null;
@@ -314,7 +316,7 @@ const wdOwe=c=>{memoClear();return Math.max(0,Math.round(cuBal(c).R||0))};
 function wdFit(c,no,R0,D0,o){o=o||{};if(!c||c.grp==='بانک')return '';const L=wdPendL(c);if(!L.length)return '';const R1=wdOwe(c),D=L.reduce((s,o)=>s+o.S.pend,0);let msg='';
   // v138.2 خواسته صاحب اپ، ردیف آزادِ تسویه‌شده قبلاً از جمع کنار رفته؛ با کاهش ماندهٔ حساب، ردیف محافظت‌شده را پاک نکن.
   if(D>R1&&no!=null&&o.own===0&&L.some(q=>String(q.e.wd.no)===String(no))&&
-    c.txs?.some(t=>!t.del&&t.type==='inv'&&String(t.no)===String(no)&&t.pays?.some(p=>p?.m==='cash'&&+p.amount<0)&&txD(t).r===0))
+    c.txs?.some(t=>!t.del&&t.type==='inv'&&String(t.no)===String(no)&&t.pays?.some(p=>wdDirectPay(p)&&+p.amount<0)&&txD(t).r===0))
     return 'واریزی این سند نیاز به بررسی دارد. مبلغ فهرست تغییر نکرد';
   // مغایرت از قبل موجود را با کم کردن یا حذف واریزی دیگری اصلاح نکن.
   if(D>R1&&D0>Math.max(0,R0))return 'مغایرت قبلی حساب و لیست واریز باقی است. مبلغ واریزی تغییر نکرد';
@@ -571,7 +573,7 @@ function wdCashSettled(e,t){
     e.settles!=null&&(!Array.isArray(e.settles)||e.settles.length)||t.wdMatch||t.auto||
     !Number.isSafeInteger(amount)||amount<=0||e.wd.amt!=null&&+e.wd.amt!==amount||
     !Number.isSafeInteger(principal)||principal<amount)return false;
-  if(!t.pays.every(p=>p?.m==='cash'&&!p.del&&!p.w&&(!p.wt||p.okAt)&&
+  if(!t.pays.every(p=>wdDirectPay(p)&&!p.del&&!p.w&&(!p.wt||p.okAt)&&
     Number.isSafeInteger(+p.amount)&&+p.amount<0))return false;
   return txD(t).r===0
 }

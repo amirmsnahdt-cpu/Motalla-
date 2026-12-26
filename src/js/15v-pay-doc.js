@@ -352,7 +352,8 @@ function entPay(x){const F=famOf(x),e=entries.find(z=>z.id===x.id)||x,S=e.settle
   const open=!x.full&&x.amount>0&&!(x.sentBid&&stOf(x.id)==='ok'),canAdd=ed&&open;if(!S.length&&!tot&&!x.manualOnly)return '';
   const SC=S.filter(z=>!stlBkC(z)),cOk=SC.filter(z=>z.st!=='wait').reduce((a,z)=>a+(+z.amount||0),0),cW=SC.filter(z=>z.st==='wait').reduce((a,z)=>a+(+z.amount||0),0);
   const bk=F.length>1?F.map(r=>({r,s:famSrc(r,A)})):[{r:x,s:famSrc(x,A)}],bOk=bk.filter(o=>o.s&&o.s.sent&&o.s.st==='ok').reduce((a,o)=>a+(+o.r.amount||0),0),bAll=Math.max(0,tot-cOk-cW);/* bAll شامل تسویه‌های بانکی هم هست (SC فقط مشتری) */
-  const DP=depDocPay(x),T2=DP?DP.G:tot;
+  // v138.4 خواسته صاحب اپ، نمودار فقط سهم‌های واقعی همین واریزی را می‌شمارد.
+  const doc=depDocPay(x),DP=depPayoutRows(doc),T2=tot+(DP?.paid||0);
   // نمایش سهم پرداخت‌کنندهٔ قبلی بدون تغییر مبلغ واریزی یا افزودن پرداخت
   const prior=DP?DP.L.filter(({p,v})=>p.m==='wd'&&p.nm&&v<0):[];
   const posted=prior.reduce((a,{v})=>a-v,0),queued=prior.reduce((a,{v,p})=>p.w?a-v:a,0);
@@ -362,10 +363,10 @@ function entPay(x){const F=famOf(x),e=entries.find(z=>z.id===x.id)||x,S=e.settle
   const rv=wdReviewOf(x);
   if(rv?.missing)return '<div class="esec py7" id="py7">'+wdReviewCard(rv)+'</div>';
   if(rv){
-    const src=DP||{c:rv.c,t:rv.t,L:rv.t.pays.filter(p=>p.m!=='wd').map(p=>({p,v:pAmt(p)})).filter(o=>o.v)};
+    const src=doc?DP:depPayoutRows({c:rv.c,t:rv.t,L:rv.t.pays.filter(p=>p.m!=='wd').map(p=>({p,v:pAmt(p)}))});
     return `<div class="esec py7" id="py7"><b class="py7t">پرداخت‌های سند</b>
       <small class="py7sb">${rv.gross>0?'خرید سند '+fmt(rv.gross)+' تومان · ':''}سند ${toFa(rv.t.no)}</small>
-      <div class="py7l">${depDocPayRows(src)}</div>${wdReviewCard(rv)}
+      <div class="py7l">${src?depDocPayRows(src):''}</div>${wdReviewCard(rv)}
       <button class="rvLink" data-act="depDocGo" data-id="${rv.root.id}">${ic('inv')} بررسی اصل سند ${toFa(rv.t.no)}</button></div>`
   }
   const pc=v=>T2?Math.max(0,Math.min(100,v/T2*100)).toFixed(2)+'%':'0%';
@@ -433,13 +434,13 @@ function entPay(x){const F=famOf(x),e=entries.find(z=>z.id===x.id)||x,S=e.settle
   const head=shownWait?'<em class="py7st w">در انتظار تأیید</em>':x.full?'<em class="py7st ok">تسویه کامل</em>':'';
   const xr=validated().find(z=>z.id===rootId)||x,addOk=pyAddOk(x),rc=depReceipts(x,DP);
   return `<div class="esec py7" id="py7"><div class="py7h"><b class="py7t">پرداخت این واریزی</b>${head||rc.length?`<span class="py7hc">${head}${rc.length?`<button class="stladd sh" data-act="rcEntAll" data-pay="1" data-id="${x.id}">${ic('open')} رسیدها <i>${toFa(rc.length)}</i></button>`:''}</span>`:''}</div>
-  <small class="py7sb">${DP?'خرید سند '+fmt(T2)+' تومان، '+toFa(DP.L.length)+' پرداخت در سند':'جمع '+fmt(tot)+' تومان'}${SC.length?'، '+toFa(SC.length)+' تسویه از مشتری':''}${S.length>SC.length?'، '+toFa(S.length-SC.length)+' تسویه از حساب بانکی':''}</small>
+  <small class="py7sb">${DP?'جمع '+fmt(T2)+' تومان، '+toFa(DP.L.length)+' ردیف پرداخت در سند':'جمع '+fmt(tot)+' تومان'}${SC.length?'، '+toFa(SC.length)+' تسویه از مشتری':''}${S.length>SC.length?'، '+toFa(S.length-SC.length)+' تسویه از حساب بانکی':''}</small>
   <div class="py7bar" role="img" aria-label="${esc((dp?'در سند '+fmt(dp)+' تومان، ':'')+'از مشتری '+fmt(shownConfirmed+shownWait)+' تومان، '+(bOk===bBank?'از بانک ':'برای بانک ')+fmt(bBank)+' تومان'+(bFree?'، مانده '+fmt(bFree)+' تومان':''))}">${dp>0?`<i class="d" style="--w:${pc(dp)}"></i>`:''}<i class="k" style="--w:${pc(shownConfirmed)}"></i><i class="w" style="--w:${pc(shownWait)}"></i><i class="b${bOk>=bBank&&bBank?' ok':''}" style="--w:${pc(bBank)}"></i>${bFree?`<i class="r" style="--w:${pc(bFree)}"></i>`:''}</div>
   ${shownWait?`<div class="py7k">${dp?'<span class="d">در سند '+fmt(dp)+'</span>':''}${shownConfirmed?'<span class="k">از مشتری '+fmt(shownConfirmed)+'</span>':''}<span class="w">در انتظار ${fmt(shownWait)}</span><span class="b">برای بانک ${fmt(bBank)}</span>${bFree?'<span class="r">مانده '+fmt(bFree)+'</span>':''}</div>`:prior.length&&dp>0&&bBank>0&&!bFree?`<div class="py7k priorBreakdown">
    <span class="d">${DP.L.filter(o=>!prior.includes(o)).every(o=>o.p.m==='cash')?'نقدی':'در سند'}<b>${fmt(dp)}</b></span>
    <span class="k${shownWait&&!shownConfirmed?' w':''}">از مشتری<b>${fmt(shownConfirmed+shownWait)}</b></span>
    <span class="b">${bOk===bBank?'از بانک':'برای بانک'}<b>${fmt(bBank)}</b></span>
-  </div>`:`<div class="py7k">${dp?`<span class="d">در سند ${fmt(dp)}</span>`:''}<span class="k${shownWait&&!shownConfirmed?' w':''}">از مشتری ${fmt(shownConfirmed+shownWait)}</span><span class="b">${bOk===bBank?'از بانک':'برای بانک'} ${fmt(bBank)}</span>${bFree?`<span class="r">مانده ${fmt(bFree)}</span>`:''}</div>`}
+  </div>`:`<div class="py7k">${dp?`<span class="d">در سند ${fmt(dp)}</span>`:''}${shownConfirmed+shownWait?`<span class="k${shownWait&&!shownConfirmed?' w':''}">از مشتری ${fmt(shownConfirmed+shownWait)}</span>`:''}<span class="b">${bOk===bBank?'از بانک':'برای بانک'} ${fmt(bBank)}</span>${bFree?`<span class="r">مانده ${fmt(bFree)}</span>`:''}</div>`}
   <div class="py7l">${DP?depDocPayRows(DP):''}${S.map(cuRow).join('')}${!x.manualOnly&&(bAll||!S.length)?bkS.map(bkRow).join(''):''}</div>
   ${(()=>{/* v127.4 قانون صاحب اپ: کارت بزرگ «افزودن پرداخت» → آیکون‌های کوچک (از حساب مشتری · از بانک مغازه · یکی کردن بخش‌ها) */
     const T=[addOk&&EQT('pyAdd','users','از حساب مشتری','b',' data-t="cu"'),addOk&&can('split')&&EQT('pyAdd','bank','از بانک مغازه','v',' data-t="bk"'),

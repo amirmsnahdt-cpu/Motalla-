@@ -18,6 +18,8 @@ function tkSource(o){const I=dsIx(),k=dsKey(o)+(tkPz(o)?'|pz':'');if(!TKC||TKC.i
   L=[...M.values()].sort((a,b)=>b.c-a.c||String(b.t).localeCompare(String(a.t))||a.o-b.o).map(e=>e.n);TKC.m.set(k,L);return L}
 // v137.6 خواسته صاحب اپ، در خرید متفرقه فقط خود گزینه‌ها تیک می‌خورند.
 const tkMisc=o=>o?.t==='buy'&&o.a==='gold'&&!o.pul&&o.cat==='متفرقه';
+// v138.4 خواسته صاحب اپ، جای تایپ و هدف لمس در شرح پارسیان و خرید متفرقه یکسان بماند.
+const tkFixed=o=>tkMisc(o)||tkPz(o);
 // v137.6 خواسته صاحب اپ، کلید جستجو انتخاب دقیق یا نام تازه را در همین پله نگه می‌دارد.
 function tkMiscEnter(o){
   const q=clean($('stI')?.value||'');
@@ -33,10 +35,10 @@ function tkMiscEnter(o){
   const add=Q&&!sel.has(Q.s)&&!L.some(n=>srN(n)===Q.s);
   // v136.4 خواسته صاحب اپ، هنگام جستجوی نام بعدی تیک‌های انتخاب قبلی در دید بمانند.
   const C=(n,on)=>`<button type="button" class="stlbc${on?' on':''}" aria-pressed="${!!on}" data-act="stTk" data-v="${esc(n)}"><i>${on?ic('check'):''}</i><span>${srHl(n,Q)}</span></button>`;
-  return `<div class="stlbs${tkMisc(o)?' tkStable':''}">${tkManageH(o,L)}${T.map(n=>C(n,1)).join('')}${rest.slice(0,60).map(n=>C(n,0)).join('')}${add?`<button type="button" class="stlbc nw" data-act="stTkAdd">${ic('plus')}<span>افزودن «${esc(qc)}»</span></button>`:''}${!L.length&&!T.length&&!Q?'<span class="stlbe">شرح تازه بنویسید و بعدی بزنید</span>':''}</div>`}
+  return `<div class="stlbs${tkFixed(o)?' tkStable':''}">${tkManageH(o,L)}${T.map(n=>C(n,1)).join('')}${rest.slice(0,60).map(n=>C(n,0)).join('')}${add?`<button type="button" class="stlbc nw" data-act="stTkAdd">${ic('plus')}<span>افزودن «${esc(qc)}»</span></button>`:''}${!L.length&&!T.length&&!Q?'<span class="stlbe">شرح تازه بنویسید و بعدی بزنید</span>':''}</div>`}
 // v138.0 خواسته صاحب اپ، لمس گزینه‌های شرح و دکمه‌های همین پله در سافاری
 function tkNativeTap(e,b){
-  return e.pointerType==='touch'&&(b.matches('.stdel.docTrash')||tkMisc(sv?.qa?.x)&&b.matches('.stnx,.stp,.stlbc,.tkTools'))
+  return e.pointerType==='touch'&&(b.matches('.stdel.docTrash')||tkFixed(sv?.qa?.x||sv?.qa)&&b.matches('.stnx,.stp,.stlbc,.tkTools'))
 }
 function tkPaint(o,q){const G=$('stTk');if(!G)return;
   if(G._tkPress){G._tkPress.repaint=true;return}
@@ -49,7 +51,7 @@ function tkTouchStart(e){
   const start=e.touches[0],current=docFormGuard(),o=tkCur()?.tko;
   const input=$('stI'),query=input?.value,act=b.dataset.act,name=b.dataset.v,pressed=b.getAttribute('aria-pressed');
   // v137.6 خواسته صاحب اپ، تا پایان لمس، تکمیل کلمه توسط کیبورد نام زیر انگشت را عوض نکند.
-  const list=tkMisc(o)?b.closest('#stTk'):null;
+  const list=tkFixed(o)?b.closest('#stTk'):null;
   if(list?._tkPress){list._tkPress.multi=true;return}
   const press=list?(list._tkPress={}):null;
   // v138.0 خواسته صاحب اپ، با شروع لمس تازه، محافظ کلیک تکراری قبلی برداشته شود.
@@ -105,7 +107,7 @@ function stTkC(){const s=tkCur();if(!s)return;const I=$('stI'),q=clean(I?I.value
 function tkAfter(s,keepList=false){const I=$('stI');sv.qa.dq='';if(I){I.value='';try{I.focus({preventScroll:true})}catch(_){}}svKeep();stPaint();if(!keepList)tkPaint(s.tko,'');try{navigator.vibrate&&navigator.vibrate(6)}catch(_){}}
 ACT.stTk=(d,e)=>{const s=tkCur();if(!s)return;const o=s.tko,n=clean(d.v||''),T=tkSplit(o.ds),i=T.findIndex(z=>srN(z)===srN(n));if(i>=0)T.splice(i,1);else T.push(n);o.ds=tkJoin(T);
   // v137.6 خواسته صاحب اپ، پس از انتخاب، جستجو خالی و آمادهٔ نام بعدی است. بدون جستجو جای گزینه ثابت می‌ماند.
-  const button=tkMisc(o)&&!$('stI')?.value&&e?.target?.closest('#stTk [data-act=stTk]');
+  const button=tkFixed(o)&&!$('stI')?.value&&e?.target?.closest('#stTk [data-act=stTk]');
   if(button){
     const on=i<0;
     button.classList.toggle('on',on);button.setAttribute('aria-pressed',String(on));

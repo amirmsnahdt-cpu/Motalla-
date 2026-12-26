@@ -18,7 +18,8 @@ const stMzV=(o,k)=>{const m=mzX(o);return k==='g'?(m?m/MZK:+sv.rate||0):(m||sv.m
    نرخ همان مظنه/هر گرم ۱۸ است و مبلغ = وزن × هر گرم ۱۸ × عیار/۷۵۰ (xrCalc) */
 const stBuyF=x=>{if(!(x&&x.a==='gold'&&x.t==='buy'&&!x.pul&&x.cat!=='آبشده')||x.ayw)return 1;const a=+x.ay||750;return a>=700&&a<750?a/750:1};
 // v130.3 خواسته صاحب اپ: بازخوانی وزن گرد شده یا نرخ نمایشی نباید مبلغ دقیق را پاک کند.
-const stMz=(o,f)=>{f=f||1;const B=f!==1,k0=stMzK(o);return stS('mz',(k0==='g'?'هر گرم ':'مظنه ')+(B?'خرید':(k0==='g'?'۱۸':'')),'تومان','num',()=>Math.round((stMzV(o,stMzK(o))||0)*f)||'',v0=>{if(+v0===Math.round((stMzV(o,stMzK(o))||0)*f))return;const v=Math.round((+v0||0)/f);
+// v138.4 خواسته صاحب اپ، مبنای ۷۴۰ کنار فی یا مظنهٔ همان پلهٔ تعویض دیده شود.
+const stMz=(o,f)=>{f=f||1;const B=f!==1,k0=stMzK(o);return stS('mz',(k0==='g'?'هر گرم ':'مظنه ')+(B?(xrSwap740(o)?'۷۴۰':'خرید'):(k0==='g'?'۱۸':'')),'تومان','num',()=>Math.round((stMzV(o,stMzK(o))||0)*f)||'',v0=>{if(+v0===Math.round((stMzV(o,stMzK(o))||0)*f))return;const v=Math.round((+v0||0)/f);
   const k=v?rtDetect(v,+sv.rate||+ls.get('m_rate',0)||0):stMzK(o);o.mzk=k;const m=v?(k==='mz'?v:mzOf(v)):0,base=stMzV({},k);const old=mzX(o);
   o.mz=!m||+v0===Math.round(base*f)?'':m;/* v106.2: نرخ دقیقِ تایپ‌شده (بی‌گرد کردن) — ۱ گرم × ۲۴٬۸۰۰٬۰۰۰ دقیقاً همان مبلغ شود، نه ۲۴٬۷۹۹٬۹۹۹ */o.mzE=o.mz&&v0?(k==='mz'?(+v0)/f:(+v0)/f*MZK):'';if(mzX(o)!==old)o.amT=''},{mz:1})};
 /* v61.25: پله «مبلغ» برای همه ردیف‌های پولی — پیش‌فرض مبلغ حساب‌شده؛ اگر عوض شود مبلغ ثابت می‌ماند و نرخ نهایی هر گرم/عدد از آن درمی‌آید */
@@ -195,7 +196,7 @@ function stFields(){const a=sv.qa,K=stKind();
   if(K==='py'){const p=a.p,R=[];if(p.m==='chk')return chkSteps(p);/* v121.6 چک */
     if(p.m==='adj'||p.m==='bkx'&&(BKX[p.k]||[])[2])R.push(adjReason(p));
     /* v83.2 (خواسته صاحب اپ): کارتخوان و حواله بانکی = یکی از حساب‌های نوع «بانک» (در حساب‌های مشتری)؛ سند دوطرفه در همان حساب بانک (xf) */
-    if(p.m==='pos'||p.m==='hav')R.push(stS('cuId',p.m==='pos'?'حساب کارتخوان':'حساب بانک','','pick',()=>p.bk?p.cuId:(p.srcId!=null&&p.srcId!==''?'s'+p.srcId:p.chId?'c'+p.chId:''),v=>{const c=bkCus().find(z=>String(z.id)===String(v));if(!c){toast('حساب بانک را دوباره انتخاب کنید',true);return false}p.cuId=c.id;p.cuName=cuName(c);p.bk=1;delete p.srcId;p.chId=''},{search:1,opts:q=>bkCuOpts(q),lab0:v=>{v=String(v||'');if(v[0]==='s')return (sources.find(z=>String(z.id)===v.slice(1))||{}).name||'';if(v[0]==='c')return (CH('pos').find(z=>String(z.id)===v.slice(1))||{}).name||'';return cuName(CU().find(z=>String(z.id)===v)||{})},add:{t:'حساب بانک',fn:n=>bkCuNew(n)}}));
+    if(p.m==='pos'||p.m==='hav')R.push(stS('cuId',payOnCustomerPos(p)?'حساب مبدأ':p.m==='pos'?'حساب کارتخوان':'حساب بانک','','pick',()=>p.bk?p.cuId:(p.srcId!=null&&p.srcId!==''?'s'+p.srcId:p.chId?'c'+p.chId:''),v=>{const c=bkCus().find(z=>String(z.id)===String(v));if(!c){toast('حساب بانک را دوباره انتخاب کنید',true);return false}p.cuId=c.id;p.cuName=cuName(c);p.bk=1;delete p.srcId;p.chId=''},{search:1,opts:q=>bkCuOpts(q),lab0:v=>{v=String(v||'');if(v[0]==='s')return (sources.find(z=>String(z.id)===v.slice(1))||{}).name||'';if(v[0]==='c')return (CH('pos').find(z=>String(z.id)===v.slice(1))||{}).name||'';return cuName(CU().find(z=>String(z.id)===v)||{})},add:{t:'حساب بانک',fn:n=>bkCuNew(n)}}));
     /* v61.47 (خواسته صاحب اپ): مانده هر مشتری با رنگ (قرمز طلبکاریم، آبی بدهکاریم)؛ مبلغ خودکار = مانده سند/حساب،
        اگر صفر بود مانده همان مشتری انتخاب‌شده؛ عدد دلخواه که زده شود همان کسر می‌شود */
     if((p.m==='cust'||p.m==='dep')&&p.dir==='in'&&!dkBk())R.push(stS('cuId','حواله به','','pick',()=>p.m==='dep'?'d'+p.entId:p.cuId,v=>peerInSet(p,v),{search:1,opts:q=>peerInOpts(q,p.i),lab0:v=>String(v||'')[0]==='d'?(p.entName||depName(p)):((CU().find(c=>String(c.id)===String(v))||{}).name),add:{t:'مشتری',form:1}}));
@@ -217,12 +218,13 @@ const stFmt=(s,v)=>s.fm&&s.fm(v)!=null?s.fm(v):s.type==='wam'?(+v>=1000?fmt(+v)+
    «انصراف» در همه حالت‌ها همان دکمه خاکستری انتهای ردیف (در مرحله‌ها کنار ✓) */
 function stHead(D,it,canBack,ok){return `<div class="sthd k-${D[0]}"><button type="button" class="sthb" data-act="stUp" aria-label="برگشت" title="برگشت">${ic('back')}</button><button type="button" class="sthk${it?' two':''}" data-act="${it?'stBack0':'stUp'}" aria-label="تغییر نوع"><span class="sthi">${ic(D[2])}</span>${it?`<span class="stht"><small>${D[1]}</small><b>${esc(it)}</b></span>`:`<b>${D[1]}</b>`}</button>${ok?`<button type="button" class="sthx" data-act="stCancel">انصراف</button><button type="button" class="sthok${ok.cam?' cam':''}" data-act="stFin" aria-label="${ok.cam?'عکس و ثبت':ok.ed?'ذخیره تغییرات':'افزودن به سند'}">${/* v120.4: عکس لازم = دوربین */ok.cam?ic('cam'):DOC_TICK}</button>`:'<button type="button" class="sthx" data-act="qaCancel">انصراف</button>'}</div>`}
 const stTag=()=>{const a=sv.qa,K=stKind(),d=a.pv?a.pv.dir:a.d||(a.x&&a.x.fd)||(a.p&&a.p.dir)||(a.x?(a.x.cat==='تعویض'||(a.x.sw&&a.x.t==='buy')?'swap':a.x.cat==='مرجوعی'?'ret':a.x.t):'sell');
-  const D=DKA().find(z=>z[0]===d)||DK.find(z=>z[0]===d)||DK[0];let it='';if(K==='it')it=a.k;else if(K==='ab')it=a.sh===1?'آبشده شرطی':'آبشده';else if(K==='xr'){const x=a.x;it=x.cat==='تعویض'?'متفرقه':x.cat==='مرجوعی'?'طلای برگشتی':x.a==='gold'?(x.hv?'حواله طلا':x.pz?'سکه پارسیان':x.cat==='مانده قبلی'?'مانده قبلی طلا':x.sh===1&&x.cat==='آبشده'?'آبشده شرطی':x.pul&&x.cat==='قلک'?'قلک':x.pul?'پولی':x.cat||'طلا'):((x.pul?'پولی ':'')+(x.nt||(XA[x.a]||{}).t||x.a))}else if(K==='pv')it='مانده قبلی';else if(K==='py')it=a.p.m==='bkx'?(a.p.why||bkxLab(a.p)):dkBk()&&a.p.m==='cust'?'حواله':dkBk()&&a.p.m==='cash'?'نقدی':a.p.m==='cust'?'حواله پولی':a.p.m==='adj'?((a.p.dir==='out'?'کسر':'اضافه')+(a.p.why?' · '+a.p.why:'')):dkST(d==='out'?'out':'in',a.p.m)||(PM[a.p.m]||{}).t||'';
+  const D=DKA().find(z=>z[0]===d)||DK.find(z=>z[0]===d)||DK[0];let it='';if(K==='it')it=a.k;else if(K==='ab')it=a.sh===1?'آبشده شرطی':'آبشده';else if(K==='xr'){const x=a.x;it=x.cat==='تعویض'?'متفرقه':x.cat==='مرجوعی'?'طلای برگشتی':x.a==='gold'?(x.hv?'حواله طلا':x.pz?'سکه پارسیان':x.cat==='مانده قبلی'?'مانده قبلی طلا':x.sh===1&&x.cat==='آبشده'?'آبشده شرطی':x.pul&&x.cat==='قلک'?'قلک':x.pul?'پولی':x.cat||'طلا'):((x.pul?'پولی ':'')+(x.nt||(XA[x.a]||{}).t||x.a))}else if(K==='pv')it='مانده قبلی';else if(K==='py')it=payOnCustomerPos(a.p)?POS_PAY:a.p.m==='bkx'?(a.p.why||bkxLab(a.p)):dkBk()&&a.p.m==='cust'?'حواله':dkBk()&&a.p.m==='cash'?'نقدی':a.p.m==='cust'?'حواله پولی':a.p.m==='adj'?((a.p.dir==='out'?'کسر':'اضافه')+(a.p.why?' · '+a.p.why:'')):dkST(d==='out'?'out':'in',a.p.m)||(PM[a.p.m]||{}).t||'';
   return {D,it}};
 /* v61.11: زیر نوار یک کادر مبلغ مثل پنجره تسویه: مبلغ بزرگ با رنگ اثرش (قرمز = طلبکار می‌شویم، آبی = بدهکار می‌شویم)
    و مشخصات (وزن، مظنه، عیار…) فقط یک خط کوچک زیرش؛ خانه‌های جدا برای مشخصات حذف شد (در ردیف پله‌ها هست) */
 const stDir=()=>{const a=sv.qa,K=stKind();if(K==='it'||K==='ab')return -1;if(K==='xr'){const t=a.x.t;return t==='sell'||t==='out'?-1:1}if(K==='py')return a.p.dir==='out'?-1:1;if(K==='pv')return a.pv.dir==='out'?-1:1;return 0};
-const stMzTx=(o,f)=>{f=f||1;const B=f!==1?' خرید':'',k=stMzK(o),v=Math.round(stMzV(o,k)*f),w=Math.round(stMzV(o,k==='g'?'mz':'g')*f);return v?(k==='g'?'هر گرم'+B+' ':'مظنه'+B+' ')+fmt(v)+(w?' ('+(k==='g'?'مظنه'+B+' ':'هر گرم'+B+' ')+fmt(w)+')':'')+(+o.mz?' <b class="own">این ردیف</b>':''):''};
+// v138.4 خواسته صاحب اپ، عنوان نرخ تعویض با خانهٔ هر گرم یکی باشد.
+const stMzTx=(o,f)=>{f=f||1;const B=f!==1?(xrSwap740(o)?' ۷۴۰':' خرید'):'',k=stMzK(o),v=Math.round(stMzV(o,k)*f),w=Math.round(stMzV(o,k==='g'?'mz':'g')*f);return v?(k==='g'?'هر گرم'+B+' ':'مظنه'+B+' ')+fmt(v)+(w?' ('+(k==='g'?'مظنه'+B+' ':'هر گرم'+B+' ')+fmt(w)+')':'')+(+o.mz?' <b class="own">این ردیف</b>':''):''};
 /* v61.98 (خواسته صاحب اپ): هنگام ویرایش مبلغ یا مظنه/نرخ، مبنا دیده شود تا خطا کم شود — مبلغ حساب‌شده (و اختلاف مبلغ دستی با آن)،
    قیمت لحظه‌ای بازار و نرخ سند؛ زدن روی هر مبنا همان عدد را در فیلد می‌گذارد */
 function stRefHTML(){const a=sv.qa,S=stSteps(),cur=S[Math.min(a.st||0,S.length-1)];if(!cur)return '';const K=stKind(),R=[];
@@ -237,10 +239,10 @@ function stRefHTML(){const a=sv.qa,S=stSteps(),cur=S[Math.min(a.st||0,S.length-1
     if(l&&R.length<2&&!R.some(h=>h.includes('data-v="'+l+'"')))R.push(chip('آخرین نرخ شما',l,cv===l))}
   return R.length?`<div class="strs">${R.join('')}</div>`:''}
 ACT.stRefSet=d=>{const I=$('stI');if(!I)return;const v=+d.v||0;I.value=v?v.toLocaleString('en-US'):'';if(I.oninput)I.oninput();try{I.focus({preventScroll:true});const n=I.value.length;I.setSelectionRange(n,n)}catch(_){}};
-function stAjCost(sum,w,cnt,ay,title){
+function stAjCost(sum,w,cnt,ay,title,final){
   if(!(sum>0&&w>0))return '';
-  const cell=(title,n)=>`<span><small>${title}</small><b>${fmt(Math.round(sum/n))} <small>تومان</small></b></span>`;
-  return `<div class="ajCost">${ic('tag')}${cell(title||(+ay&&+ay!==750?'تمام‌شده گرم ۷۵۰':'تمام‌شده هر گرم'),w)}${+cnt?cell('تمام‌شده هر عدد',cnt):''}</div>`
+  const cell=(title,n,unit)=>`<span><small>${title}</small><b>${fmt(unit??Math.round(sum/n))} <small>تومان</small></b></span>`;
+  return `<div class="ajCost">${ic('tag')}${cell(title||(+ay&&+ay!==750?'تمام‌شده گرم ۷۵۰':'تمام‌شده هر گرم'),w,final)}${+cnt?cell('تمام‌شده هر عدد',cnt):''}</div>`
 }
 function stLive(){const a=sv.qa,K=stKind(),D=[];let am=0,finalCost='';stLive.bk='';
   // v135.7 خواسته صاحب اپ، تنظیمات فروش فقط روی اطلاعات نمایشی اثر دارند
@@ -248,7 +250,7 @@ function stLive(){const a=sv.qa,K=stKind(),D=[];let am=0,finalCost='';stLive.bk=
     if(it.w)D.push(wFmt(it.w)+' گرم'+(S.sellWeight&&it.ay!=750?' (۷۵۰: '+wFmt(Math.round(it.w*it.ay/750*1000)/1000)+')':''));D.push(c&&c.fx?'<b class="own">مبلغ دستی</b>':S.sellRaw?stMzTx(a):'');
     if(S.sellFees&&+it.ajUnit)D.push('اجرت '+ajExpr(it,it.ajT));
     if(S.sellFees&&+it.ppUnit)D.push('سود '+ppExpr(it));
-    if(S.sellFinal&&+it.cnt&&c&&it.w)finalCost=stAjCost(c.tot,costWeight750(it.w,it.ay),it.cnt,it.ay);
+    if(S.sellFinal&&c&&it.w)finalCost=stAjCost(c.tot,costWeight750(it.w,it.ay),it.cnt,it.ay);
     /* v115.3: بهای طلا، اجرت و سود هر کدام جدا (درصد و تومان جدا) */if(S.sellFees&&c&&c.gold&&K==='it'){const J=ajPT(it),f=v=>fmt(Math.round(v)),P=[];P.push(`<span class="stbg"><i>طلا</i>${f(c.gold)}</span>`);
       if(c.aj)P.push(`<span class="stbg aj"><i>${J.P?'اجرت '+toFa(String(Math.round(J.P*100)/100))+'٪'+(J.T?' + '+fmt(Math.round(J.T))+' ت':''):'اجرت تومانی'}</i>${f(c.aj)}</span>`);
       if(c.pr)P.push(`<span class="stbg pp"><i>${+it.pp?'سود '+toFa(String(Math.round(it.pp*100)/100))+'٪'+(+it.ppT?' + '+fmt(Math.round(+it.ppT))+' ت':''):'سود تومانی'}</i>${f(c.pr)}</span>`);
@@ -262,7 +264,12 @@ function stLive(){const a=sv.qa,K=stKind(),D=[];let am=0,finalCost='';stLive.bk=
       if(opts.weight&&(!x.ayw||C.fx)&&x.cat!=='آبشده')D.push('وزن ۷۵۰ <b>'+wFmt(costWeight750(C.n,x.ay))+' گرم</b>');
       // v135.6 خواسته صاحب اپ، فی نمایش‌داده‌شده با همان مبنای انتخابی فاکتور
       const price=opts.final&&buyUnitPrice(x,C);
-      if(price)finalCost=stAjCost(C.amount,price.basis,x.cnt,null,price.label)
+      // v138.4 خواسته صاحب اپ، نرخ پله و جزئیات ردیف حتی در وزن کسری یکی بماند.
+      if(price)finalCost=stAjCost(C.amount,price.basis,x.cnt,null,price.label,price.final)
+    }
+    else if(g&&m&&(!sell||sell.sellFinal)){
+      const price=docGoldRate(x,C,sv.rate);
+      if(price&&price.view!=='off')finalCost=stAjCost(C.amount,price.basis,x.cnt,x.ay,price.label,price.final)
     }
     else if(g&&!m){if(C.n)D.push(wFmt(C.n)+' گرم');if(C.q)D.push('معادل ۷۵۰: '+wFmt(C.q0!=null?C.q0:C.q));if(x.t==='out'&&(x.cat||'متفرقه')==='متفرقه'&&(+x.ay||750)===750&&C.n)D.push('با عیار ۷۴۰: '+wFmt(Math.round(C.n*740/750*1000)/1000));const J=xrAjTx(x,C);if(J)D.push(J);
       const cost=xrCost(x,C,sv.rate);if(cost?.sum)finalCost=stAjCost(cost.sum,costWeight750(C.n,x.ay),x.cnt,x.ay);
@@ -293,10 +300,11 @@ function stHTML(){const a=sv.qa,S=stSteps(),n=S.length;
   /* v119.6 (صاحب اپ: شبکه v119.1 جای زیاد می‌گیرد، «ردیف باشد»): پله‌ها یک ردیف کوچک‌اند که داخل خود قاب اسکرول می‌شود (`strw`)؛ پله فعلی همیشه در دید است (stStrip)
      v120.2 (صاحب اپ، عکس: «این قسمت‌ها نباید از کادر بزند بیرون»): هم‌پهنا؛ `--k` خانه کامل در دید (پهن‌تر `--k2`)، اسکرول فقط خانه‌به‌خانه، متن داخل خانه کوتاه یا ریز می‌شود */
   const val=cur.get(),ph=cur.ph?cur.ph:cur.type==='wam'?'وزن (گرم) یا مبلغ (تومان)':cur.mz?(stBuyF(sv.qa.x)!==1?'مظنه خرید یا هر گرم خرید (تومان)':'مظنه یا هر گرم ۱۸ (تومان)'):cur.lab+(cur.u?' ('+cur.u+')':'')+(cur.opt?' · اختیاری':''),
-    inp=cur.type==='pick'?`<input id="stI" class="stin" type="search" placeholder="${esc(cur.ph||'جستجوی '+cur.lab+'…')}" autocomplete="off" enterkeyhint="search" value="${esc(a.sq||'')}">`:`<input class="stkb" data-kbn="-1" aria-hidden="true" tabindex="-1" ${cur.type==='text'?'':cur.k==='ay'?'inputmode="numeric"':'inputmode="decimal"'} autocomplete="off"><input id="stI" data-kb="${stKbT(cur)}" ${cur.type==='num'?'data-z3 ':''}${tkMisc(cur.tko)?'dir="rtl" aria-label="جستجو یا شرح تازه" spellcheck="false" autocorrect="off" autocapitalize="off" ':''}class="stin${cur.type==='text'?'':' ltr'}" ${cur.type==='text'?'':cur.k==='ay'?'inputmode="numeric"':'inputmode="decimal"'} value="${cur.tko?esc(a.dq||''):cur.type==='wam'?(+val>=1000?Number(val).toLocaleString('en-US'):esc(val||'')):cur.type==='num'?(+val?Number(val).toLocaleString('en-US'):''):cur.grp?esc(grpIn(val)):esc(val==null?'':String(val))}" placeholder="${esc(ph)}" autocomplete="off" enterkeyhint="${tkMisc(cur.tko)?'search':last?'done':'next'}"><input class="stkb" data-kbn="1" aria-hidden="true" tabindex="-1" ${cur.type==='text'?'':cur.k==='ay'?'inputmode="numeric"':'inputmode="decimal"'} autocomplete="off">`;
+    inp=cur.type==='pick'?`<input id="stI" class="stin" type="search" placeholder="${esc(cur.ph||'جستجوی '+cur.lab+'…')}" autocomplete="off" enterkeyhint="search" value="${esc(a.sq||'')}">`:`<input class="stkb" data-kbn="-1" aria-hidden="true" tabindex="-1" ${cur.type==='text'?'':cur.k==='ay'?'inputmode="numeric"':'inputmode="decimal"'} autocomplete="off"><input id="stI" data-kb="${stKbT(cur)}" ${cur.type==='num'?'data-z3 ':''}${tkFixed(cur.tko)?'dir="rtl" aria-label="جستجو یا شرح تازه" spellcheck="false" autocorrect="off" autocapitalize="off" ':''}class="stin${cur.type==='text'?'':' ltr'}" ${cur.type==='text'?'':cur.k==='ay'?'inputmode="numeric"':'inputmode="decimal"'} value="${cur.tko?esc(a.dq||''):cur.type==='wam'?(+val>=1000?Number(val).toLocaleString('en-US'):esc(val||'')):cur.type==='num'?(+val?Number(val).toLocaleString('en-US'):''):cur.grp?esc(grpIn(val)):esc(val==null?'':String(val))}" placeholder="${esc(ph)}" autocomplete="off" enterkeyhint="${tkMisc(cur.tko)?'search':last?'done':'next'}"><input class="stkb" data-kbn="1" aria-hidden="true" tabindex="-1" ${cur.type==='text'?'':cur.k==='ay'?'inputmode="numeric"':'inputmode="decimal"'} autocomplete="off">`;
   const canFin=S.every(s=>s.need&&s.need()?false:s.wOr||s.opt||s.type==='int'||stFmt(s,s.get()));
-  return `<div class="stw">${stHead(T.D,T.it,1,{ed,cam:bphNeed(bphCur())})}${adjTabs(a)}<div class="stps strw" style="--k:${Math.min(n,4)};--k2:${Math.min(n,6)};--k3:${Math.min(n,3)}">${seg}</div>
-    <div class="fsearch sm st3${tkMisc(cur.tko)?' tkQuery':''}">${cur.type==='pick'?ic('search'):''}${inp}${cur.pzc?pzcBtnH():''}${/* v119.2 (صاحب اپ، عکس «آبشده موجود»): پله انتخابی هم دکمه «بعدی» دارد — بدون انتخاب از فهرست هم می‌شود رفت */''}${last&&typeof bphNeed==='function'&&bphNeed(bphCur())?bphBtn(ed,bphCur()):`<button type="button" class="stnx${last?' go':''}" data-act="stNext">${last?ic('check')+'<span>'+(ed?'ذخیره':'افزودن')+'</span>':'<span>بعدی</span>'+ic('back').replace('class="i"','class="i flip"')}</button>`}${stPhIn()}</div>
+  // v138.4 خواسته صاحب اپ، جای ردیف را از ابتدا تا پایان ویرایش ثابت نگه دار، از جمله هنگام تعویض صفحه‌کلید عیار.
+  return `<div class="stw${S.some(z=>tkFixed(z.tko))?' tkSteps':''}">${stHead(T.D,T.it,1,{ed,cam:bphNeed(bphCur())})}${adjTabs(a)}<div class="stps strw" style="--k:${Math.min(n,4)};--k2:${Math.min(n,6)};--k3:${Math.min(n,3)}">${seg}</div>
+    <div class="fsearch sm st3${tkFixed(cur.tko)?' tkQuery':''}">${cur.type==='pick'?ic('search'):''}${inp}${cur.pzc?pzcBtnH():''}${/* v119.2 (صاحب اپ، عکس «آبشده موجود»): پله انتخابی هم دکمه «بعدی» دارد — بدون انتخاب از فهرست هم می‌شود رفت */''}${last&&typeof bphNeed==='function'&&bphNeed(bphCur())?bphBtn(ed,bphCur()):`<button type="button" class="stnx${last?' go':''}" data-act="stNext">${last?ic('check')+'<span>'+(ed?'ذخیره':'افزودن')+'</span>':'<span>بعدی</span>'+ic('back').replace('class="i"','class="i flip"')}</button>`}${stPhIn()}</div>
     <div id="quoteAlert" role="alert"></div>
     ${cur.type==='pick'?`<div id="stPk"${cur.goldPeer?' class="goldPeer"':''}>${stPick(cur)}</div>`:''}${cur.tko?`<div class="stlb" id="stTk">${tkH(cur.tko,a.dq||'')}</div>`:''}${cur.lbo?`<div class="stlb" id="stLb">${labH(cur,val)}</div>`:''}${cur.asy&&typeof asyH==='function'?`<div class="stas" id="stAs">${asyH(val)}</div>`:''}${cur.ayo?ayoH(cur.ayo):''}${cur.k==='ajT'?stAjEachH(a.x||a):cur.k==='ppT'?stPpEachH(a):''}
     <div class="stlv" id="stPv">${scrapH()}${stLive()}${stRefHTML()}</div>
@@ -339,10 +347,14 @@ function stSel(I,s){try{const n=I.value.length;if(s&&/^(int|num|dec|wam|dig)$/.t
 function stBind(){phPaint($('qa'));const I=$('stI'),a=sv.qa;if(!I)return;const S=stSteps(),s=S[Math.min(a.st||0,S.length-1)];quotePaint(S);
   if(s.type==='pick'){I.oninput=()=>{a.sq=I.value;const P=$('stPk');if(P)P.innerHTML=stPick(s)};/* v121.6: پله انتخابی با ent (تاریخ چک، بانک): Enter = همان متن نوشته‌شده */if(s.ent)I.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();ACT.stNext()}};return}
   // v138.0 خواسته صاحب اپ، جای فیلد شرح پیش از گرفتن فوکوس و باز شدن کیبورد نهایی شود.
-  if(tkMisc(s.tko))qaPin();
+  if(I.closest(".tkSteps"))qaPin();
   I._stKey=s.k;I._stInitial=I.value;
-  I.onfocus=()=>setTimeout(()=>stSel(I,s),0);I.oninput=()=>{if(s.type==='num'){const pos=I.selectionStart||0,b=toEn(I.value.slice(0,pos)).replace(/\D/g,'').length,v=num(I.value);I.value=v?v.toLocaleString('en-US'):'';let p=0,d=0;while(p<I.value.length&&d<b){if(/\d/.test(I.value[p]))d++;p++}try{I.setSelectionRange(p,p)}catch(_){}}
-    else if(s.type==='wam'){const v=toEn(I.value).replace(/,/g,'');if(+v>=1000&&/^\d+$/.test(v))I.value=(+v).toLocaleString('en-US');else I.value=decIn(I.value)}else if(s.type==='dec')I.value=stDecimal(s,I.value);else if(s.type==='int')I.value=toEn(I.value).replace(/\D/g,'').slice(0,3);else if(s.type==='dig')I.value=toEn(I.value).replace(/\D/g,'');stRead();svKeep();stPaint();if(s.tko)tkPaint(s.tko,I.value);if(s.lbo)labPaint(s,I.value);if(s.asy&&typeof asyPaint==='function')asyPaint(I.value)};
+  // v138.4 خواسته صاحب اپ، انتخاب دستی محل نشانگر در شرح را بازنویسی نکن.
+  I.onfocus=tkFixed(s.tko)?null:()=>setTimeout(()=>{if(I===document.activeElement&&I._stKey===s.k)stSel(I,s)},0);I.oninput=()=>{if(s.type==='num'){const pos=I.selectionStart||0,b=toEn(I.value.slice(0,pos)).replace(/\D/g,'').length,v=num(I.value);I.value=v?v.toLocaleString('en-US'):'';let p=0,d=0;while(p<I.value.length&&d<b){if(/\d/.test(I.value[p]))d++;p++}try{I.setSelectionRange(p,p)}catch(_){}}
+    else if(s.type==='wam'){const v=toEn(I.value).replace(/,/g,'');if(+v>=1000&&/^\d+$/.test(v))I.value=(+v).toLocaleString('en-US');else I.value=decIn(I.value)}else if(s.type==='dec')I.value=stDecimal(s,I.value);else if(s.type==='int')I.value=toEn(I.value).replace(/\D/g,'').slice(0,3);else if(s.type==='dig')I.value=toEn(I.value).replace(/\D/g,'');stRead();svKeep();
+    // v138.4 خواسته صاحب اپ، تایپ عبارت جستجو مبلغ یا شرح منتخب را تغییر نمی‌دهد.
+    if(!tkFixed(s.tko))stPaint();
+    if(s.tko)tkPaint(s.tko,I.value);if(s.lbo)labPaint(s,I.value);if(s.asy&&typeof asyPaint==='function')asyPaint(I.value)};
   // v136.4 خواسته صاحب اپ، تأیید واژهٔ در حال تایپ اندروید از پلهٔ شرح خارج نشود.
   if(s.tko)$('stTk')?.addEventListener('touchstart',tkTouchStart,{passive:true});
   I.onkeydown=e=>{
@@ -389,7 +401,7 @@ function stRe(){const sp=document.querySelector('#qa .stps'),sl=sp?sp.scrollLeft
    ۱) تصویر فیلد قبلی داخل خود پنل (#qa، absolute) و با محو + تاری کم‌کم کنار می‌رود؛ فیلد تازه از تاری روشن می‌شود (بدون پرش جا).
    ۲) پله فعال در ردیف بالا: یک «عدسی شیشه‌ای» از پله قبلی تا پله تازه با فنر می‌لغزد و کمی کش می‌آید (حس مایع)، بعد در همان پله می‌نشیند.
    ۳) کادر مبلغ جابه‌جا نمی‌شود؛ فقط عددش می‌شمارد (numMorph). */
-function stGhost(){const q=$('qa'),c=q&&q.querySelector('.st3');if(!c||RM()||tkMisc(tkCur()?.tko))return null;const Q=q.getBoundingClientRect(),r=c.getBoundingClientRect(),g=c.cloneNode(true);
+function stGhost(){const q=$('qa'),c=q&&q.querySelector('.st3');if(!c||RM()||c.closest('.tkSteps'))return null;const Q=q.getBoundingClientRect(),r=c.getBoundingClientRect(),g=c.cloneNode(true);
   g.removeAttribute('id');g.querySelectorAll('[id]').forEach(e=>e.removeAttribute('id'));const I=$('stI'),gi=g.querySelector('.stin');if(gi&&I)gi.value=I.value;
   g.classList.add('stgh');g.style.cssText=`position:absolute;left:${r.left-Q.left}px;top:${r.top-Q.top}px;width:${r.width}px;height:${r.height}px;margin:0;pointer-events:none;z-index:6`;
   const o=q.querySelector('.stp.on');g._k=o?[...o.parentNode.children].indexOf(o):-1;q.appendChild(g);return g}
@@ -397,7 +409,7 @@ const STE='cubic-bezier(.32,.72,0,1)';
 function stSlide(bw,gh){const q=$('qa');if(q)q.classList.remove('swap','bw');if(gh&&q&&!gh.isConnected)q.appendChild(gh);const d=bw?-1:1,k0=gh?gh._k:-1;
   if(gh&&gh.animate){gh.animate([{opacity:1,filter:'blur(0)',transform:'none'},{opacity:0,filter:'blur(6px)',transform:`translateX(${d*22}px) scale(.97)`}],{duration:240,easing:'ease-out',fill:'forwards'}).onfinish=()=>gh.remove();setTimeout(()=>{if(gh.isConnected)gh.remove()},420)}else if(gh)gh.remove();if(RM())return;
   // v138.0 خواسته صاحب اپ، لایهٔ نشانگر آیفون نباید از کادر ورودی جا بماند.
-  const c=q&&q.querySelector('.st3:not(.tkQuery)');if(c&&c.animate)c.animate([{opacity:0,filter:'blur(8px)',transform:`translateX(${-d*18}px) scale(.985)`},{opacity:1,filter:'blur(0)',transform:'none'}],{duration:420,delay:40,easing:STE,fill:'backwards'});
+  const c=q&&!q.querySelector('.tkSteps')&&q.querySelector('.st3:not(.tkQuery)');if(c&&c.animate)c.animate([{opacity:0,filter:'blur(8px)',transform:`translateX(${-d*18}px) scale(.985)`},{opacity:1,filter:'blur(0)',transform:'none'}],{duration:420,delay:40,easing:STE,fill:'backwards'});
   const v=q&&q.querySelector('#stPv');if(v&&v.animate)v.animate([{opacity:.6},{opacity:1}],{duration:300,easing:'ease-out'});
   stLens(k0)}
 /* عدسی شیشه‌ای ردیف پله‌ها: داخل خود ردیف (absolute) تا با اسکرول افقی همراه باشد */
