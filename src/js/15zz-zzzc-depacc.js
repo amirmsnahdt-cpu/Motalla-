@@ -124,6 +124,8 @@ ACT.depTrUndo=d=>{
     trRefresh();toast('حواله در انتظار تأیید است')
   })
 };
+// v138.5 خواسته صاحب اپ، فقط ویرایش بازشده از کشیدن حواله، بدون ذخیرهٔ نشان روی سند.
+const depTransferEditors=new WeakSet();
 function depTransferEdit(d,remove){
   const ref=depTransferLive(d);
   if(!ref||!depTransferEditable(ref.t)||remove&&!can('edit'))return trChanged();
@@ -135,7 +137,10 @@ function depTransferEdit(d,remove){
   invOpen(c.id,t.id);ACT.invEdit();
   if(cur!=='sell'||!same(sv)||sv.cuId!==c.id||sv.pays[i]?.m!==p.m||sv.pays[i].cuId!==p.cuId||pAmt(sv.pays[i])!==pAmt(p)||sv.pays[i].cuName!==p.cuName)return trChanged();
   if(remove)ACT.svRowDel({k:'py',i});
-  else ACT.svPayEdit({i})
+  else{
+    ACT.svPayEdit({i});
+    if(sv.qa?.p?.i===i)depTransferEditors.add(sv.qa.p)
+  }
 }
 ACT.depTrEdit=d=>depTransferEdit(d,false);
 ACT.depTrRemove=d=>{
@@ -163,6 +168,8 @@ function depDocPayRows(D){
     const row=`<div class="py7r dd ${wait?'w':pd?'k':'up'}">${link?`<button type="button" class="py7b" data-act="xfInv" data-cu="${esc(D.c.id)}" data-tx="${esc(D.t.id)}">${body}</button>`:`<div class="py7b">${body}</div>`}${photo}</div>`;
     if(!link)return row;
     const swipe=(manual||p.m==='cust')&&pd&&pAmt(p)<0&&D.G!=null;
-    return (swipe?depTransferSwipe(row,D,p,wait):row)+(manual?trOkButton(attr,wait):'')
+    // v138.5 خواسته صاحب اپ، تأیید حوالهٔ قابل کشیدن فقط در منوی همان ردیف باشد.
+    if(swipe)return depTransferSwipe(row,D,p,wait);
+    return row+(manual?trOkButton(attr,wait):'')
   }).join('')
 }

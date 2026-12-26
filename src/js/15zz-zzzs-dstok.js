@@ -38,6 +38,8 @@ function tkMiscEnter(o){
   return `<div class="stlbs${tkFixed(o)?' tkStable':''}">${tkManageH(o,L)}${T.map(n=>C(n,1)).join('')}${rest.slice(0,60).map(n=>C(n,0)).join('')}${add?`<button type="button" class="stlbc nw" data-act="stTkAdd">${ic('plus')}<span>افزودن «${esc(qc)}»</span></button>`:''}${!L.length&&!T.length&&!Q?'<span class="stlbe">شرح تازه بنویسید و بعدی بزنید</span>':''}</div>`}
 // v138.0 خواسته صاحب اپ، لمس گزینه‌های شرح و دکمه‌های همین پله در سافاری
 function tkNativeTap(e,b){
+  // v138.5 خواسته صاحب اپ، در ویرایش حواله هم لمس بعدی و ذخیره در سافاری به کلیک برسد.
+  if(e.pointerType==='touch'&&b.matches('.stnx,.stp')&&depTransferEditors.has(sv?.qa?.p))return true;
   return e.pointerType==='touch'&&(b.matches('.stdel.docTrash')||tkFixed(sv?.qa?.x||sv?.qa)&&b.matches('.stnx,.stp,.stlbc,.tkTools'))
 }
 function tkPaint(o,q){const G=$('stTk');if(!G)return;

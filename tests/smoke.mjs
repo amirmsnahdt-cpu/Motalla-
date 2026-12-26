@@ -358,6 +358,12 @@ try {
           if(photo?.querySelector('em')?.textContent!=='۱'||!empty?.querySelector('svg')?.isEqualNode(svg)||empty.querySelector('em')||
              !empty.getAttribute('aria-label')?.includes('افزودن عکس')||trManualRef(empty.dataset)?.p!==transfers[1])
             throw Error('علامت افزودن عکس باید روی حوالهٔ دوم باشد');
+          // v138.5 خواسته صاحب اپ، حوالهٔ در انتظار فقط یک راه تأیید و همهٔ کارهای همان ردیف را دارد.
+          const pending={...transfers[1]};trStamp(pending,null);
+          const pay=depDocPay(e);
+          box.innerHTML=depDocPayRows({...pay,t:{...pay.t,pays:[pending]},L:[{p:pending,v:pAmt(pending)}]});
+          if(box.querySelector('.trOk,[data-act=trOk]')||['depTrOk','depTrCopy','depTrEdit','depTrRemove','trPhoto'].some(k=>box.querySelectorAll('[data-act="'+k+'"]').length!==1))
+            throw Error('تأیید تکراری یا گزینهٔ گمشده در حوالهٔ در انتظار');
           it.amount=445330000;it.total=631230000;it.settled=185900000;memoClear();
           if(!wdNeedsRefresh()||!wdReviewOf(e)||entItSync(e,false)||it.amount!==445330000)
             throw Error('ناهماهنگی واقعی فقط باید با سرور بررسی شود');
