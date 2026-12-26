@@ -112,7 +112,12 @@ function payDocTarget(c,a,e){try{if(!c||c.sys||c.grp==='بانک'||!(a>0))return
     const fit=L.filter(o=>o.rem>=a).sort((x,y)=>x.k<y.k?-1:1)[0];if(fit)return fit.t;return L.sort((x,y)=>y.rem-x.rem)[0].t}catch(_){return null}}
 /* واریزی تازه → حساب + سند؛ تسویه‌های همراهش → سند دریافت هر پرداخت‌کننده */
 function depLink(e,o){o=o||{};try{const S=(o.settles||[]).filter(s=>+s.amount>0);
-    /* v98.6: «مشتری هم‌نام دیگر» در خرید دستی = حساب تازه، حتی اگر حسابی با همین نام هست */const c=(o.nwCu?null:cuFindBy({cuId:o.cuId,name:e.name,phone:e.phone,nid:e.nid}))||cuMakeBy({cuId:o.cuId,name:e.name,title:e.title,phone:e.phone,nid:e.nid,iban:e.iban,card:e.card,holder:e.holder},'از واریزی');depDocMake(e,c);
+    // v98.6: «مشتری هم‌نام دیگر» در خرید دستی = حساب تازه، حتی اگر حسابی با همین نام هست
+    // v138.3 خواسته صاحب اپ، تلفن اشخاص دیگر در ساخت سند اولویت ندارد.
+    const choice=e.kind==='buy'?buyOwner({...e,cuId:o.cuId??e.cuId},o.nwCu):
+      {customer:o.nwCu?null:cuFindBy({cuId:o.cuId,name:e.name,phone:e.phone,nid:e.nid})};
+    if(choice.error)return buyOwnerNotice(choice.error);
+    const c=choice.customer||cuMakeBy({cuId:o.cuId,name:e.name,title:e.title,phone:e.phone,nid:e.nid,iban:e.iban,card:e.card,holder:e.holder},'از واریزی');depDocMake(e,c);
     for(const s of S){const pc=pyOf({cuId:s.cuId,name:s.name,phone:s.phone});payDocMake(e,pc,+s.amount,{tn:s.tn||'',note:s.note||'',imgs:stImgs(s),st:s.st||'wait'})}
     return c}catch(err){toast('واریزی ثبت شد، اما سند حساب مشتری ساخته نشد',true);return null}}
 /* حذف تسویه از سمت واریزی: سند خودکارش حذف، در سند دستی فقط همان ردیف */
@@ -128,7 +133,11 @@ function entDocLink(x){const e=entries.find(z=>z.id===famRoot(x))||x,D=depDoc(e)
   return can('edit')&&!x.splitOf?`<button class="py7doc nw" data-act="depDocNew" data-id="${e.id}"><span class="py7di">${ic('plus')}</span><span class="tx"><small>این واریزی هنوز سند ندارد</small><b>ساخت حساب و سند در حساب مشتری</b></span></button>`:''}
 ACT.depDocGo=d=>{const e=entries.find(z=>String(z.id)===String(d.id)),D=depDoc(e);if(D)invOpen(D.c.id,D.t.id)};
 ACT.depDocNew=d=>{const e=entries.find(z=>String(z.id)===String(d.id));if(!e||depDoc(e))return;
-  const c=cuFindBy({name:e.name,phone:e.phone});askConfirm((c?'سند خرید در حساب «'+cuName(c)+'» ثبت شود؟':'حساب «'+clean(e.name)+'» باز و سند خرید در آن ثبت شود؟')+' مبلغ '+fmt(+e.amount||0)+' تومان.','ثبت سند',()=>{
+  // v138.3 خواسته صاحب اپ، در ساخت مجدد سند خرید دستی هم همان مشتری بازبینی شود.
+  const owner=()=>e.kind==='buy'?buyOwner(e):{customer:cuFindBy({name:e.name,phone:e.phone})};
+  const match=owner();if(match.error)return buyOwnerNotice(match.error);
+  const c=match.customer;askConfirm((c?'سند خرید در حساب «'+cuName(c)+'» ثبت شود؟':'حساب «'+clean(e.name)+'» باز و سند خرید در آن ثبت شود؟')+' مبلغ '+fmt(+e.amount||0)+' تومان.','ثبت سند',()=>{
+    if(!entries.includes(e)||e.del||depDoc(e)||owner().customer!==c)return toast('اطلاعات واریزی تغییر کرد. دوباره بررسی کنید',true);
     const cc=c||cuMakeBy({name:e.name,title:e.title,phone:e.phone,nid:e.nid,iban:e.iban,card:e.card,holder:e.holder},'از واریزی');const R=depDocMake(e,cc);wdSync();
     logA('edit','ساخت سند برای واریزی',fullName(e)+' | '+invTitle(R.t));pyRe();toast(invTitle(R.t)+' در حساب «'+cuName(cc)+'» ثبت شد','','دیدن سند',()=>invOpen(cc.id,R.t.id))})};
 

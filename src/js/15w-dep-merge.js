@@ -8,15 +8,54 @@
 const mgCu=e=>e&&(e.cuId!=null&&e.cuId!==''?e.cuId:e.wd&&e.wd.cu!=null?e.wd.cu:null);
 const mgSent=e=>{let F;try{F=famOf(e)}catch(_){F=[e]}if(!F.length)F=[e];return !!e.sentBid||F.some(p=>p.sentBid||entBI(p))};
 const mgStl=e=>(e.settles||[]).filter(z=>+z.amount>0);
+// v138.3 خواسته صاحب اپ، پیش از ثبت خرید دستی، تطبیق با اصل واریزی و خریدهای قبلی آن.
+// تشابه مبلغ به تنهایی دلیل تکرار نیست. بخش بانکی، سند خرید مستقل نیست.
+function buyRepeatPlan(rows){
+  const found=new Map(),fresh=[],duplicates=[],parts=new Map();
+  const key=r=>{
+    const name=buyNameKey(r.name),code=toEn(String(r.code||'')).trim(),iban=dg(r.iban||'');
+    if(!name||!r.entryDate||!(+r.amount>0)||(!code&&!iban&&!phD(r.phone)&&mgCu(r)==null&&!dg(r.card||'')))return '';
+    return JSON.stringify([r.entryDate,r.payDate||r.entryDate,name,code,iban,+r.amount])
+  };
+  function add(row,parent){
+    const k=key(row);if(!k)return;
+    if(!found.has(k))found.set(k,[]);
+    found.get(k).push(parent)
+  }
+  const days=new Set(rows.map(r=>r.entryDate));
+  for(const e of entries)if(e&&!e.del&&e.splitOf!=null){
+    const id=String(e.splitOf);parts.set(id,(parts.get(id)||0)+(+e.amount||0))
+  }
+  for(const e of entries){
+    if(!e||e.del||e.splitOf!=null||!days.has(e.entryDate))continue;
+    const amount=+e.amount+(parts.get(String(e.id))||0);
+    add({...e,amount},e);
+    if(e.buys?.length&&sum(e.buys)===amount)for(const b of e.buys)add({...e,code:b.code,amount:b.amount},e)
+  }
+  for(const r of rows){
+    const hit=found.get(key(r))?.find(e=>{
+      if(mgCu(r)!=null&&mgCu(e)!=null)return String(mgCu(r))===String(mgCu(e));
+      if(!r.iban&&r.card&&e.card&&dg(e.card)!==dg(r.card))return false;
+      const a=phD(e.phone),b=phD(r.phone);
+      return !a||!b||a===b
+    });
+    if(hit)duplicates.push({row:r,hit});
+    else{fresh.push(r);add(r,r)}
+  }
+  return {fresh,duplicates}
+}
+// v138.3 خواسته صاحب اپ، باقیماندهٔ خریدهای قدیمی بعد از ویرایش مبلغ دوباره جمع نشود.
+const mgCurrent=e=>!e.buys?.length||sum(e.buys)===+e.amount;
 /* واریزی‌ای که می‌شود خرید دیگری را به آن اضافه کرد */
-function mgOk(e){if(!e||e.del||!entries.includes(e)||e.splitOf||mgSent(e))return false;let F;try{F=famOf(e)}catch(_){F=[e]}if(F.length>1)return false;
-  if(e.wd){const D=depDoc(e);if(!D||D.t.auto!=='dep'||String(D.t.entId)!==String(e.id))return false}/* واریزی مانده سند فروش (15q) جداست */
+function mgOk(e){if(!e||e.del||!entries.includes(e)||e.splitOf||!mgCurrent(e)||mgSent(e))return false;let F;try{F=famOf(e)}catch(_){F=[e]}if(F.length>1)return false;
+  if(e.wd){const D=depDoc(e);if(!D||!cuSeen(D.c)||String(mgCu(e))!==String(D.c.id)||buyNameKey(e.name)!==buyNameKey(D.c.name)||D.t.auto!=='dep'||String(D.t.entId)!==String(e.id))return false}// واریزی مانده سند فروش (15q) جداست
   return true}
 function mgSame(a,b){const ca=mgCu(a),cb=mgCu(b);if(ca!=null&&cb!=null)return String(ca)===String(cb);
   return !!a.iban&&a.iban===b.iban&&nzName(stripName(a.name||''))===nzName(stripName(b.name||''))}
 const mgIbanFit=(a,b)=>!a.iban||!b.iban||a.iban===b.iban;
 /* واریزی هم‌لیست همان مشتری که هنوز به بانک نرفته (قدیمی‌ترین) */
-function mgFind(o,skip){return entries.filter(t=>t!==skip&&t.id!==o.id&&(t.payDate||'')===(o.payDate||'')&&mgSame(t,o)&&mgIbanFit(t,o)&&mgOk(t)).sort((a,b)=>a.id-b.id)[0]||null}
+// v138.3 خواسته صاحب اپ، خرید جدید مبلغ تخصیص قطعی قبلی را پشت صحنه زیاد نکند.
+function mgFind(o,skip){const allocated=depAllocSet();return entries.filter(t=>!allocated.has(String(t.id))&&t!==skip&&t.id!==o.id&&(t.payDate||'')===(o.payDate||'')&&mgSame(t,o)&&mgIbanFit(t,o)&&mgOk(t)).sort((a,b)=>a.id-b.id)[0]||null}
 /* اقلام یک خرید؛ اگر جمع اقلام با مبلغ نمی‌خواند، یک ردیف طلا با وزن و مبلغ */
 function mgItems(p){const I=(p.items||[]).filter(z=>+z.amt);if(I.length&&Math.round(I.reduce((s,z)=>s+(+z.amt||0),0))===Math.round(+p.amount||0))return I.map(z=>({...z}));
   return [{k:'طلا',q:String(p.weight||''),amt:Math.round(+p.amount||0)}]}
@@ -32,8 +71,9 @@ function mgApply(t,p,o){o=o||{};const a0=+t.amount||0;if(!Array.isArray(t.buys)|
   if(!t.iban&&o.iban){t.iban=o.iban;t.bank=''}if(!t.card&&o.card)t.card=o.card;if(!t.holder&&o.holder)t.holder=o.holder;
   t.updatedBy=who();t.updatedAt=new Date().toISOString();saveE();if(t.wd)depDocFix(t,(+t.amount||0)-a0);alloc=null}
 /* پنجره خرید: اگر واریزی هم‌لیست هست، خرید را به آن اضافه می‌کند و همان را برمی‌گرداند؛ وگرنه null (واریزی تازه مثل قبل) */
-function mgBuy(ne,cuId,S){if(!can('edit'))return null;let c=null;try{c=cuFindBy({cuId,name:ne.name,phone:ne.phone,nid:ne.nid})}catch(_){}
-  const t=mgFind({...ne,cuId:c?c.id:cuId});if(!t)return null;
+// v138.3 خواسته صاحب اپ، یک شبای مشترک مجوز تجمیع خرید دو مشتری نیست.
+function mgBuy(ne,cuId,S){if(!can('edit')||cuId==null)return null;
+  const t=mgFind({...ne,cuId});if(!t?.wd||String(t.wd.cu)!==String(cuId))return null;
   const snap=mgSnap(t),s0=new Set((t.settles||[]).map(z=>String(z.id)));
   mgApply(t,mgPart({...ne,createdAt:ne.updatedAt}),{iban:ne.iban,card:ne.card,holder:ne.holder});
   for(const s of S||[]){try{const pc=pyOf({cuId:s.cuId,name:s.name,phone:s.phone});payDocMake(t,pc,+s.amount,{tn:s.tn||'',note:s.note||'',imgs:stImgs(s),st:s.st||'wait'})}catch(_){toast('تسویه «'+(s.name||'')+'» به سند وصل نشد',true)}}

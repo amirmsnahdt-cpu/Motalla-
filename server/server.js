@@ -1108,7 +1108,63 @@ function checkNewPayouts(changes, rejected) {
 }
 
 
-function doSync(user, body) {
+// v138.3 خواسته صاحب اپ، اصلاح پیوندِ یک خرید دستی ساده فقط با تأیید مدیر.
+// فقط شناسه‌های بازبینی‌شده دریافت می‌شوند. مبلغ، سند و نام را از دادهٔ سرور می‌خوانیم.
+function repairManualBuyer(user,b){
+  const stop=()=>{throw Object.assign(new Error('اطلاعات یا وضعیت سند تغییر کرده است. حساب مشتری را دوباره بررسی کنید.'),{code:409})};
+  if(user.role!=='admin')throw Object.assign(new Error('اصلاح حساب خرید فقط برای مدیر است'),{code:403});
+  if(!b||!Number.isSafeInteger(b.since)||b.since<=0||b.since!==VER||!Number.isSafeInteger(b.audit)||b.audit<=0||q.getDoc.get('audit',String(b.audit)))stop();
+  const read=(coll,id)=>{const r=q.getDoc.get(coll,String(id));if(!r||r.deleted)stop();const o=JSON.parse(r.data);if(o.del||o.sys||String(o.id)!==String(id))stop();return o};
+  const e=read('entries',b.entry),src=read('custs',b.from);
+  const same=(a,b)=>a!=null&&b!=null&&String(a)===String(b);
+  const key=s=>String(s||'').trim().replace(/^(آقای|آقا|خانم|سرکار خانم|جناب آقای)\s+/,'').replace(/ي/g,'ی').replace(/ك/g,'ک').replace(/[\u200c\s]+/g,' ').toLowerCase();
+  if(!key(e.name)||!key(src.name)||key(src.name)===key(e.name)||e.name!==b.name||src.name!==b.previous||
+     e.kind!=='buy'||e.splitOf!=null||e.sentBid!=null||e.closed||e.settles?.length||e.buys?.length||
+     !same(e.wd?.cu,src.id)||!same(e.cuId,src.id)||!same(e.wd?.no,b.no)||!Number.isSafeInteger(e.amount)||
+     e.amount<=0||e.amount!==b.amount||e.wd.amt!==e.amount||src.grp==='بانک')stop();
+  const docs=(src.txs||[]).filter(t=>!t.del&&t.type==='inv'&&same(t.no,b.no)),t=docs[0];
+  if(docs.length!==1||!same(t.id,b.tx)||t.auto!=='dep'||!same(t.entId,e.id)||!same(t.dep,e.id)||t.draft||t.edOf!=null||
+     t.printRef||printByNo.get(+t.no)||t.review||t.gc||t.lk||t.bd||t.pd||t.bl||t.pays?.length||t.items?.length||
+     t.total!==-e.amount||!t.xr?.length||!t.xr.every(x=>x.t==='buy'&&x.dpr&&x.amount>0&&!x.scrap&&!x.hm)||
+     t.xr.reduce((n,x)=>n+x.amount,0)!==e.amount||printConflict.get(+t.no,String(src.id),String(t.id)))stop();
+  let dst=null,max=0;
+  for(const row of q.allLive.iterate()){
+    if(!['custs','entries','drafts','batches'].includes(row.coll))continue;
+    const o=JSON.parse(row.data);
+    if(row.coll==='custs'&&!o.sys)max=Math.max(max,Number(o.cno)||0);
+    if(o.del)continue;
+    if(row.coll==='drafts'&&o.parts?.some(p=>p.ids?.some(id=>same(id,e.id))))stop();
+    if(row.coll==='batches'&&o.items?.some(i=>same(i.id,e.id)))stop();
+    if(row.coll==='entries'&&(same(o.splitOf,e.id)||!same(o.id,e.id)&&same(o.wd?.cu,src.id)&&same(o.wd?.no,t.no)))stop();
+    if(row.coll!=='custs'||o.sys)continue;
+    if(key(o.name)===key(e.name)){
+      if(dst||o.grp==='بانک'||!same(b.to,o.id))stop();
+      dst=o
+    }
+    for(const z of o.txs||[]){
+      if(same(z.id,t.id)&&!same(o.id,src.id))stop();
+      if(z.del||same(z.id,t.id))continue;
+      if(same(z.lk?.tx,t.id)||same(z.entId,e.id)||same(z.dep,e.id)||z.pays?.some(p=>same(p.entId,e.id)))stop()
+    }
+  }
+  const at=now(),to=dst?dst.id:b.create;
+  if(!dst&&(b.to!=null||!Number.isSafeInteger(to)||to<=0||q.getDoc.get('custs',String(to))))stop();
+  const person=dst||{id:to,cno:max+1,name:e.name,grp:'',phone:'',nid:'',title:'',av:'',idImgs:[],note:'',txs:[],by:user.name,createdAt:at};
+  const list=person.txs||[];
+  const cn=list.reduce((n,x)=>Math.max(n,Number(x.cn)||0),list.filter(x=>x.type==='inv'&&x.cn==null).length)+1;
+  const change=(coll,base,data)=>({coll,id:String(data.id),base,data});
+  const changes=[
+    change('entries',e,{...e,cuId:to,wd:{...e.wd,cu:to},phone:person.phone||'',nid:person.nid||'',updatedAt:at,updatedBy:user.name}),
+    change('custs',src,{...src,lastAt:at,txs:src.txs.filter(x=>x!==t)}),
+    change('custs',dst,{...person,lastAt:at,txs:[...list,{...t,cn}]}),
+    change('audit',null,{id:b.audit,ts:at,type:'cust',summary:'اصلاح حساب خرید دستی',ids:[e.id],
+      detail:'سند '+t.no+' · از «'+src.name+'» به «'+person.name+'» · '+e.amount+' تومان',from:src.id,to,tx:t.id})
+  ];
+  // مسیر همگام‌سازی معمول، بایگانی نسخهٔ قبل و کنترل همهٔ تغییرات در یک تراکنش
+  return doSync(user,{since:b.since,bankTargets:true,changes},true)
+}
+
+function doSync(user, body, allRequired=false) {
   const notices=new Map();
   const access = accountAccess(user);
   // تغییر مجوز، حتی بدون تغییر سند، باید نسخهٔ ذخیره‌شده روی گوشی را هم عوض کند.
@@ -1247,7 +1303,7 @@ function doSync(user, body) {
       touched.add(coll + '\u0000' + id);
     }
     payments.commit();
-    if(!checkNewPayouts(changes,rejected)){
+    if(allRequired&&rejected.length||!checkNewPayouts(changes,rejected)){
       db.exec('ROLLBACK TO wdVerify');VER=startVersion;notices.clear();
       const reported=new Set(rejected.map(x=>x.coll+'/'+x.id));
       for(const ch of changes){
@@ -1749,6 +1805,11 @@ async function handle(req, res) {
     if (!validPass(b.password)) return bad(res, 400, 'رمز جدید باید حداقل ۸ کاراکتر باشد');
     db.prepare('UPDATE users SET pass=? WHERE id=?').run(hashPass(b.password), me.id); q.delOtherSessions.run(me.id, a.tokenHash);
     PUSH.one(me,'user:edit'); return send(res, 200, { ok: true });
+  }
+  // v138.3 خواسته صاحب اپ، اصلاح جداگانه با مجوز مدیر و کنترل نسخهٔ سند
+  if (p === '/api/buy-account' && req.method === 'POST') {
+    const body=await readBody(req,8192);
+    return send(res,200,repairManualBuyer(me,body))
   }
   if (p === '/api/invoice-number' && req.method === 'POST') {
     if (!CUST_PERMS.some(k=>hasPerm(me,k))) return bad(res,403,'دسترسی سند ندارید');

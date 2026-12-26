@@ -2099,3 +2099,47 @@ test('ماندهٔ کهنه بعد از تأیید حواله‌ها فقط با
  const retry=await call([change('batches',inflated,batch(r))]);
  assert.ok(retry.rejected.length);assert.equal(batch(retry).items[0].amount,net)
 });
+
+// v138.3 خواسته صاحب اپ، مغایرت مشتری خرید دستی با نام صاحب شبا اشتباه گرفته نشود.
+for(const [i,mode] of ['new','existing','ambiguous','allocated','sent','paid','split','changed','wrongTarget','printed'].entries())
+test('اصلاح حساب خرید دستی · '+mode,async()=>{
+  const base=9462000+i*10,A=base+1,B=base+2,id=base+3,tid=base+4,no=base+5,amount=99320000;
+  const name='نمونه دوم '+i,previous='نمونه اول '+i,iban='IR800120000000000000000111';
+  const t={id:tid,type:'inv',dk:'buy',no,cn:1,auto:'dep',entId:id,dep:id,total:-amount,items:[],
+    date:'2026-01-02',at:'2026-01-02T10:00:00Z',pays:[],xr:[{t:'buy',a:'gold',w:4,dpr:1,amount}]};
+  const source={id:A,name:previous,phone:'09120000000',bk:{iban,holder:name},txs:[t]};
+  const e={id,amount,iban,name,kind:'buy',entryDate:t.date,payDate:t.date,phone:source.phone,cuId:A,wd:{cu:A,no,amt:amount}};
+  const entry=(coll,data,base=null)=>({coll,id:String(data.id),base,data});
+  const changes=[entry('custs',source),entry('entries',e)];
+  if(mode==='existing'||mode==='ambiguous')changes.push(entry('custs',{id:B,name,txs:[]}));
+  if(mode==='ambiguous')changes.push(entry('custs',{id:base+6,name,txs:[]}));
+  if(mode==='allocated')changes.push(entry('drafts',{id:'day'+i,parts:[{ids:[String(id)]}]}));
+  if(mode==='paid')e.settles=[{id:base+7,amount:500,st:'ok'}];
+  if(mode==='split')changes.push(entry('entries',{id:base+7,amount:50,splitOf:id,iban}));
+  if(mode==='printed')t.printRef='reserved';
+  const call=async(changes=[])=>{const r=await api('/api/sync',{method:'POST',token:admin,body:{changes,since:0}});
+    assert.equal(r.status,200);assert.deepEqual(r.j.rejected,[]);return r.j};
+  let old=await call(changes);
+  if(mode==='sent'){
+    const batch={id:base+7,date:t.date,items:[{id,amount,st:'pending',src:'آزمایش'}]};
+    old=await call([entry('entries',{...e,sentBid:batch.id},e),entry('batches',batch)]);
+  }
+  const body={since:old.ver,entry:id,from:A,previous,name,tx:tid,no,amount,audit:base+8,
+    to:mode==='existing'||mode==='ambiguous'?B:mode==='wrongTarget'?A:null,create:B};
+  const fix=token=>api('/api/buy-account',{method:'POST',token,body});
+  if(mode==='new')assert.equal((await fix(staff)).status,403);
+  if(mode==='changed')await call([entry('entries',{...e,note:'تازه'},e)]);
+  const result=await fix(admin),ok=mode==='new'||mode==='existing';
+  assert.equal(result.status,ok?200:409,JSON.stringify(result.j.error));
+  if(ok){assert.deepEqual(result.j.rejected,[]);assert.equal((await fix(admin)).status,409)}
+  const data=(await call()).changes;
+  const get=(coll,id)=>data.find(r=>r.coll===coll&&r.id===String(id))?.data;
+  const a=get('custs',A),b=get('custs',B),z=get('entries',id);
+  if(mode==='sent'){assert.equal(z.sentBid,base+7);assert.equal(get('batches',base+7).items[0].amount,amount)}
+  assert.deepEqual(a.bk,source.bk);assert.equal(z.amount,amount);assert.equal(z.iban,iban);
+  assert.equal(z.cuId,ok?B:A);assert.equal(z.wd.cu,z.cuId);assert.equal(z.wd.no,no);
+  assert.equal(z.phone,ok?'':source.phone);
+  assert.equal(a.txs.length,ok?0:1);assert.equal(b?.txs.length||0,ok?1:0);
+  assert.deepEqual((ok?b:a).txs[0],t);assert.equal(!!get('audit',body.audit),ok);
+  if(ok)assert.equal(get('audit',body.audit).actorId,1);
+});

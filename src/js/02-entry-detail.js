@@ -47,7 +47,7 @@ function vEnt(){const x=entRow();if(!x){setTimeout(()=>{if(cur==='ent')go('home'
     if(x.settled)return `<div class="eamw"><span>کل خرید</span><s>${fmt(gross)}</s><small>تومان</small></div><div class="erem${wy?' wy':''}"><small>${wy||'مانده برای واریز بانکی'}</small><b><span class="ermv" data-k="h" data-v="${x.total}" data-to="${x.amount}">${fmt(x.amount)}</span><i>تومان</i></b><em>${manual?'حوالهٔ دستی '+fmt(manual)+' تومان<br>':''}${fmt(x.settled)} تومان از مشتری${(e=>{const w=(e.settles||[]).filter(z=>z.st==='wait').length;return w?'، '+toFa(w)+' مورد در انتظار تأیید':''})(entries.find(z=>z.id===x.id)||x)}</em></div>`;
     {const DP=depDocPay(x);if(DP)return `<div class="eamw"><span>کل خرید</span><s>${fmt(DP.G)}</s><small>تومان</small></div><div class="erem${wy?' wy':''}"><small>${wy||'مبلغ واریز بانکی'}</small><b><span>${fmt(x.amount)}</span><i>تومان</i></b><em>${fmt(DP.paid)} تومان پرداخت در سند · ${pd}</em></div>`}
     return `<div class="erem${wy?' wy':''}"><small>${wy||'مبلغ واریز بانکی'}</small><b><span>${fmt(x.amount)}</span><i>تومان</i></b><em>${pd}</em></div>`})()}<span class="est ${st}">${review?'توقف ارسال':st==='bad'?'خطادار':t?t[0]:'ثبت شده'}</span></div>
-  ${st==='bad'&&x.issues&&x.issues.length?`<div class="msg bad">${esc(x.issues.join('، '))}</div>`:''}${entDocLink(x)}${mgPeerHTML(x)}
+  ${st==='bad'&&x.issues&&x.issues.length?`<div class="msg bad">${esc(x.issues.join('، '))}</div>`:''}${buyLinkNotice(x)}${entDocLink(x)}${mgPeerHTML(x)}
   <div class="kvh">حساب بانکی</div><div class="kvs">${rows}</div><div class="kvh">مبلغ</div><div class="kvs">${rows2}</div><div class="kvh">سایر</div><div class="kvs">${rows3}</div>${chgEntH(x)/* v120.8 سابقه تغییر شبا و مبلغ (مدیر) */}${mgBuysHTML(x)||entItems(x)}${review?'':depAccH(x)}${entPay(x)||entTrack(x)}
   <div class="esec enote"><b>یادداشت</b><textarea id="enote" rows="2" placeholder="یادداشت برای این واریزی…"${can('edit')?'':' disabled'}>${esc(eD&&eD.note!=null?eD.note:(x.note||''))}</textarea></div>`}
 /* ---- اقلام خرید در جزئیات ---- */
@@ -152,6 +152,8 @@ const eeTitles=()=>['خانم','آقا',''].map(t=>`<button class="tch${eeTitle=
 function eeIbanChk(){const el=$('eeI'),o=$('eeIv');if(!el||!o)return;const v=dg(el.value).slice(0,24);{const bb=$('eeIb'),b5=v.length>=5?BANKS[v.slice(2,5)]||'':'';if(bb)bb.innerHTML=b5?bankBadge(b5,'lg'):''}if(!v){o.textContent='';o.className='eh erh';return}
   if(v.length<24){o.className='eh erh';o.textContent=toFa(v.length)+' از ۲۴ رقم';return}if(!ibanOk('IR'+v)){o.className='eh erh bad';o.textContent='شماره شبا اشتباه است';return}const b=ibanBank('IR'+v);o.className='eh erh ok';o.textContent='شبا معتبر است'+(b?' · بانک '+b:'')}
 function bindEntEdit(){const A=$('eeA'),I=$('eeI'),K=$('eeK'),C=$('eeC');if(!A)return;
+  // v138.3 خواسته صاحب اپ، مبلغِ پیش از تغییر هم‌زمان یا تقسیم روی بخش فعلی ذخیره نشود.
+  A._purchase=buyEditStamp(entRow());
   A.oninput=()=>{const v=num(A.value);A.value=v?v.toLocaleString('en-US'):''};C.oninput=()=>{C.value=toEn(C.value).replace(/[^0-9A-Za-z\-\/]/g,'')};
   I.oninput=()=>{const v=dg(I.value).slice(0,24);I.value=ibanGroups(v);eeIbanChk()};
   K.oninput=()=>{const v=dg(K.value).slice(0,16);K.value=grp4(v);const o=$('eeKv');o.className='eh erh'+(v.length===16?(luhn(v)?' ok':' bad'):'');o.textContent=!v?'':v.length<16?toFa(v.length)+' از ۱۶ رقم':luhn(v)?'کارت معتبر است':'رقم کنترلی کارت نمی‌خواند'};
@@ -169,6 +171,11 @@ function entSave(){const x=entRow(),i=x?entries.findIndex(y=>y.id===x.id):-1;if(
   const hnv=$('eeHM')?toEn($('eeHM').value).replace(/\D/g,''):hnidOf(e0);if(hnv&&!nidOk(hnv)){toast(hnv.length<10?'کد ملی صاحب حساب ۱۰ رقم است':'کد ملی صاحب حساب معتبر نیست',true);$('eeHM').focus();return}
   if(!name){toast('نام را وارد کنید',true);$('eeN').focus();return}if(!amount){toast('مبلغ را وارد کنید',true);$('eeA').focus();return}
   if((e0.settles||[]).reduce((a,z)=>a+(+z.amount||0),0)>amount){toast('مبلغ از جمع واریز مستقیم مشتری کمتر است',true);return}
+  // v138.3 خواسته صاحب اپ، عوض کردن نام روی واریزی، تغییر شخص سند نیست.
+  if($('eeA')._purchase!==buyEditStamp(e0))return askWarn({kind:'warn',t:'واریزی تغییر کرد',h:'مبلغ یا پیوند خرید تغییر کرده است. ویرایش را ببندید و واریزی را دوباره باز کنید.'});
+  const owner=e0.kind==='buy'&&depDoc(e0)?.c;
+  if(owner?.name&&buyNameKey(name)!==buyNameKey(e0.name)&&buyNameKey(name)!==buyNameKey(owner.name))
+    return askWarn({kind:'warn',t:'نام مشتری با سند یکسان نیست',h:'برای پرداخت به شخص دیگر، نام او را در «صاحب حساب» بنویسید. نام مشتری باید با سند خرید مطابقت داشته باشد.'});
   const iban=dI?'IR'+dI:'',before=pick(e0);entries[i]={...e0,name,amount,code,iban,card,phone,nid:nidv,weight,ppg:ppgOf(amount,weight),holder:holder&&holder!==name?holder:'',hnid:hnv,title:'',payDate:fPay||e0.payDate||e0.entryDate,bank:iban===e0.iban?e0.bank:'',updatedBy:who(),updatedAt:new Date().toISOString()};
-  logA('edit','ویرایش واریزی',name+' | '+fmt(amount)+' تومان',{ids:[e0.id],before,after:pick(entries[i])});saveE();entItSync(entries[i],true)/* v72.0: ردیف بانکِ ارسال‌شده هم همراه ویرایش */;cuBkFollow(e0,entries[i])/* v121.2 پروفایل حساب همراه شبای تازه */;depDocFix(entries[i],amount-(+e0.amount||0));/* v103.4: حساب بی‌نامی که از واریزی ساخته شده (چسباندن لیست بدون نام) با اصلاح نام واریزی نام می‌گیرد */{const D=depDoc(entries[i]);if(D&&!clean(D.c.name||'')&&name){D.c.name=name;D.c.lastAt=new Date().toISOString();saveCu()}}alloc=null;entEdit=false;eD=null;back();
+  logA('edit','ویرایش واریزی',name+' | '+fmt(amount)+' تومان',{ids:[e0.id],before,after:pick(entries[i])});saveE();entItSync(entries[i],true)/* v72.0: ردیف بانکِ ارسال‌شده هم همراه ویرایش */;if(!owner||buyNameKey(name)===buyNameKey(owner.name))cuBkFollow(e0,entries[i])/* v121.2 پروفایل حساب همراه شبای تازه */;depDocFix(entries[i],amount-(+e0.amount||0));/* v103.4: حساب بی‌نامی که از واریزی ساخته شده (چسباندن لیست بدون نام) با اصلاح نام واریزی نام می‌گیرد */{const D=depDoc(entries[i]);if(D&&!clean(D.c.name||'')&&name){D.c.name=name;D.c.lastAt=new Date().toISOString();saveCu()}}alloc=null;entEdit=false;eD=null;back();
   const bad=iban&&!ibanOk(iban);toast(bad?'ذخیره شد، اما شماره شبا اشتباه است':'تغییرات ذخیره شد ✓',bad)}

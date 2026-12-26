@@ -33,6 +33,74 @@ try {
   page.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|net::ERR/.test(m.text())) fail.push('console: ' + m.text()); });
   await page.addInitScript(([t, u]) => { if (!localStorage.getItem('m_token')) { localStorage.setItem('m_token', t); localStorage.setItem('m_me', JSON.stringify(u)); } }, [s.token, s.user]);
   await page.goto(BASE + '/index.html'); await page.waitForTimeout(1500);
+  // v138.3 خواسته صاحب اپ، جلوگیری از دوباره‌شماری خرید، به‌ویژه پس از تخصیص و اصلاح مبلغ
+  if (!STYLES) await page.evaluate(() => {
+    const saved={entries,custs,drafts,batches};
+    const day='2025-03-22',iban='IR800120000000000000000111';
+    const ok=(v,why)=>{if(!v)throw Error('واریزی تکراری · '+why)};
+    try{
+      batches=[];drafts={};custs=[];
+      const values=[750000000,615000000,1330000000,1140000000];
+      const input=values.map((amount,i)=>({name:'نمونه '+i,entryDate:day,payDate:day,code:String(6001+i),iban,amount}));
+      entries=input.map((x,i)=>({...x,id:i+1,cuId:i+11,wd:{cu:i+11,no:50+i,amt:x.amount}}));
+      custs=entries.map(e=>({id:e.cuId,name:e.name,txs:[{id:201+e.id,no:e.wd.no,auto:'dep',entId:e.id,dep:e.id,
+        type:'inv',total:-e.amount,xr:[{t:'buy',a:'کالا',q:1,dpr:1,amount:e.amount}],pays:[]}]}));
+      // v138.3 خواسته صاحب اپ، شبا و تلفنِ مشتری اول حساب خرید مشتری دوم را تعیین نمی‌کنند.
+      const phone='09120000000';
+      const a=custs[0],b=custs[1];
+      a.phone=phone;a.bk={iban,holder:b.name};
+      ok(buyOwner({name:b.name,iban}).customer===b,'شبای استفاده‌شده در حساب دیگر');
+      ok(buyOwner({name:a.name,holder:b.name,iban}).customer===a,'صاحب حساب جدا از مشتری سند');
+      ok(buyOwner({name:b.name,phone,iban}).error,'تلفن مشتری اول');
+      ok(buyOwner({name:b.name,cuId:a.id}).error,'شناسه کهنه');
+      ok(buyOwner({name:'نمونه تازه',iban}).customer===null,'حساب تازه با شبای مشترک');
+      const twin={...b,id:590,txs:[]};custs.push(twin);
+      ok(buyOwner({name:b.name}).error,'هم‌نام بدون انتخاب');
+      ok(buyOwner({name:b.name,cuId:twin.id}).customer===twin,'شناسهٔ حساب هم‌نام');
+      ok(!buyOwner({name:b.name},true).customer,'افتتاح هم‌نام دیگر');
+      custs.pop();delete a.phone;delete a.bk;
+      const first=entries[0],again={...input[0],code:'۶۰۰۱',iban:'IR80 0120 0000 0000 0000 0001 11'};
+      memoClear();
+      ok(mgFind(input[0])===first,'خرید مستقل پیش از تخصیص');
+      // v138.3 خواسته صاحب اپ، خرید دستی قبل از تخصیص با یک شماره‌سند و بدون شماره‌فاکتور.
+      const manual={...input[0],code:'',cuId:first.cuId};
+      first.code='';
+      ok(buyRepeatPlan([manual]).duplicates[0]?.hit===first,'تکرار پیش از تخصیص با همان سند');
+      ok(cuBal(a).R===manual.amount&&wdSpl(a).al===0,'مبلغ قبل از تخصیص');
+      first.code=input[0].code;
+      const part={id:99,pay:day,src:{id:5,name:'نمونه بانک'},ids:entries.map(e=>e.id)};
+      drafts[day]=[part];memoClear();
+      const savedState=JSON.stringify([custs,entries,drafts]);
+      const added={...input[0],code:'7241'};
+      for(let n=0;n<3;n++){
+        const plan=buyRepeatPlan([...input,added,added]);
+        ok(plan.duplicates.length===5&&plan.fresh.length===1&&plan.fresh[0]===added,'فقط خرید تازه');
+        ok(!buyRepeatPlan([again]).fresh.length,'رقم فارسی و فاصلهٔ شبا');
+        ok(input.every(x=>!mgFind(x)),'افزوده نشدن به تخصیص');
+        const d=hubData(day);
+        ok(d.tot===3835000000&&d.G.length===1&&d.G[0].sum===d.tot,'جمع تخصیص و لیست');
+        ok(custs.every((c,i)=>cuBal(c).R===values[i]&&wdSpl(c).al===values[i]),'ماندهٔ هر مشتری');
+        memoClear();
+      }
+      ok(savedState===JSON.stringify([custs,entries,drafts]),'عدم تغییر سابقه');
+      for(const delta of [{cuId:15},{name:'نمونه دیگر'},{code:'7001'},{amount:100},{iban:'IR11'},{payDate:'2025-03-23'}])
+        ok(buyRepeatPlan([{...input[0],...delta}]).fresh.length===1,'خرید مستقل');
+      part.ids=['1'];ok(!mgFind(input[0]),'شناسهٔ متنی تخصیص');
+      drafts={};first.buys=[{code:'6901',amount:450000000},{code:'6902',amount:300000000}];
+      ok(buyRepeatPlan([{...input[0],...first.buys[1]}]).duplicates.length===1,'تشخیص جزء خرید تجمیعی');
+      first.amount=450000000;memoClear();
+      ok(!mgFind(input[0])&&!mgOk(first),'برنگشتن مبلغ پیش از ویرایش');
+      delete first.buys;entries.push({...input[0],id:9,amount:300000000,splitOf:1});memoClear();
+      ok(buyRepeatPlan([input[0]]).duplicates.length===1,'اصل خرید تقسیم‌شده');
+      ok(buyRepeatPlan([{...input[0],amount:300000000}]).fresh.length===1,'سهم بانک خرید تازه نیست');
+      const noIban={...input[0],code:'',iban:'',cuId:11};
+      entries=[{...noIban,id:1}];
+      ok(buyRepeatPlan([noIban]).duplicates.length===1,'شناسهٔ مشتری بدون شبا و فاکتور');
+      ok(buyRepeatPlan([{...noIban,cuId:22}]).duplicates.length===0,'هم‌نام با حساب دیگر');
+      entries=[{...input[0],id:1,del:true}];memoClear();
+      ok(!buyRepeatPlan([input[0]]).duplicates.length,'ردیف حذف‌شده');
+    }finally{({entries,custs,drafts,batches}=saved);memoClear()}
+  });
   // v137.6 خواسته صاحب اپ، سند ذخیره‌شدهٔ قدیمی با یک حواله و یک تسویه، بدون ویرایش یا ثبت دوباره
   if (!STYLES) await page.evaluate(() => {
     const saved={custs,entries,batches,drafts,cur,custId,entId,PX,sv};

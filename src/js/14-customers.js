@@ -792,7 +792,7 @@ ACT.bzPick=d=>{bz1Read();bz1Sum();const i=+d.i;sheet(`<div class="sh-h"><div><b>
 ACT.bzPkSel=d=>{const x=bz.d.items[+d.i];if(!x)return;if(x.k!==d.k){x.q='';x.r=0;x.rk='';x.rv=0;if(!x.amM)x.amt=0}x.k=d.k;x.t=d.t||'';if(d.k==='سایر'){if(d.n)x.n=d.n}else delete x.n;bz.ii=+d.i;bz.fs=0;closeSheet();bz1Sum();bz1Re(true)};
 ACT.buyNew=()=>{closeSheet();bz={step:1,d:{pay:payDef()},msg:''};go('buy')};
 function bzRead(){if(cur!=='buy')return;const g=id=>{const el=$(id);return el?el.value:undefined},d=bz.d;
-  if(bz.step===1){d.name=g('bzN');d.phone=g('bzP');d.nid=g('bzM');d.code=g('bzC');if(d.pk&&nzName(d.name)!==d.pk)['cuId','pk','prevIban','iban','card','holder'].forEach(k=>delete d[k])}
+  if(bz.step===1){d.name=g('bzN');d.phone=g('bzP');d.nid=g('bzM');d.code=g('bzC');bzClearPick(d,d.name)}
   if(bz.step===2){bz1Read();bz1Sum()}
   if(bz.step===3){d.iban=g('bzI');d.card=g('bzK');d.holder=g('bzH')}
   Object.keys(d).forEach(k=>{if(d[k]===undefined)delete d[k]})}
@@ -839,7 +839,8 @@ function bindBuy(){const st=bz.step,hint=(id,t,c)=>{const o=$(id+'v');if(o){o.te
     const hero=()=>{const n=clean(N.value),v=toEn(P.value).replace(/\D/g,''),a=document.querySelector('.bzhero .bzav'),hn=$('bzHn'),hm=$('bzHm'),hb=$('bzHb'),HE=$('bzHero'),H=bzHS(n,v);if(hn)hn.textContent=n||'مشتری';if(a)a.textContent=userInit(n||'؟');if(hm)hm.innerHTML=H.m;if(hb)hb.innerHTML=H.b;
       if(HE){const was=HE.classList.contains('nw')?'nw':HE.classList.contains('old')?'old':'';HE.classList.toggle('nw',H.c==='nw');HE.classList.toggle('old',H.c==='old');
         /* تازه اضافه/انتخاب شد: کارت می‌پرد، تیک دایره و برچسب پاپ می‌خورند */if(H.c&&H.c!==was&&!RM()&&HE.animate){HE.animate([{transform:'scale(.97)'},{transform:'scale(1.015)'},{transform:'none'}],{duration:420,easing:'cubic-bezier(.3,1.4,.5,1)'});if(hb&&hb.animate)hb.animate([{transform:'scale(.4)',opacity:0},{transform:'scale(1.12)',opacity:1},{transform:'none'}],{duration:440,easing:'cubic-bezier(.3,1.4,.5,1)'})}}};
-    N.addEventListener('input',hero);P.addEventListener('input',hero);bz.hero=hero;
+    // v138.3 خواسته صاحب اپ، تغییر نام در لحظه اطلاعات پیشنهادی قبلی را کنار می‌گذارد.
+    N.addEventListener('input',()=>{bzClearPick(bz.d,N.value);hero()});P.addEventListener('input',hero);bz.hero=hero;
     P.oninput=()=>{const v=toEn(P.value).replace(/\D/g,'').slice(0,11);P.value=v;hint('bzP',!v?'':v.length<11?toFa(v.length)+' از ۱۱ رقم':phoneMsg(v)[0],v.length===11?(phoneOk(v)?'ok':'bad'):'')};
     M.oninput=()=>{const v=toEn(M.value).replace(/\D/g,'').slice(0,10);M.value=v;hint('bzM',!v?'':v.length<10?toFa(v.length)+' از ۱۰ رقم':nidOk(v)?'کد ملی معتبر است':'کد ملی معتبر نیست',v.length===10?(nidOk(v)?'ok':'bad'):'')};
     C.oninput=()=>{C.value=toEn(C.value).replace(/[^0-9A-Za-z\-\/]/g,'');const c=C.value.trim(),dup=c&&entries.some(e=>e.entryDate===todayISO()&&toEn(e.code||'')===c);hint('bzC',dup?'این شماره فاکتور امروز قبلاً ثبت شده':'',dup?'bad':'')};
@@ -853,8 +854,11 @@ function bindBuy(){const st=bz.step,hint=(id,t,c)=>{const o=$(id+'v');if(o){o.te
 /* v64.2 (خواسته صاحب اپ): در مرحله ۱ وقتی کیبورد باز است دکمه پایین روی پیشنهادها نمی‌افتد؛ «تایید» داخل کادر نام کار آن را می‌کند */
 document.addEventListener('focusin',e=>{const t=e.target;document.body.classList.toggle('bzkb',!!(t&&t.matches&&t.matches('#view input')&&cur==='buy'&&typeof bz!=='undefined'&&bz&&bz.step===1))});
 document.addEventListener('focusout',()=>setTimeout(()=>{const a=document.activeElement;if(!(a&&a.matches&&a.matches('#view input')))document.body.classList.remove('bzkb')},60));
-ACT.bzNext=async()=>{bzRead();const d=bz.d;
-  if(bz.step===1){if(!clean(d.name||'')){toast('نام مشتری را وارد کنید',true);$('bzN').focus();return}const ph=toEn(d.phone||'');if(ph&&!phoneOk(ph)){toast('شماره تماس درست نیست',true);$('bzP').focus();return}const n=toEn(d.nid||'');if(n&&!nidOk(n)){toast('کد ملی معتبر نیست',true);$('bzM').focus();return}bz.step=2;bz.msg='';bz.anim=1;render();return}
+// v138.3 خواسته صاحب اپ، اجازهٔ خرید مشابه فقط برای همان فرم و همان ردیف معتبر است.
+ACT.bzNext=()=>bzSubmit();
+async function bzSubmit(approval){bzRead();const form=bz,d=bz.d;
+  if(bz.step===1){if(!clean(d.name||'')){toast('نام مشتری را وارد کنید',true);$('bzN').focus();return}const ph=toEn(d.phone||'');if(ph&&!phoneOk(ph)){toast('شماره تماس درست نیست',true);$('bzP').focus();return}const n=toEn(d.nid||'');if(n&&!nidOk(n)){toast('کد ملی معتبر نیست',true);$('bzM').focus();return}const owner=buyOwner(d,buyIsNew(d));if(owner.error)return buyOwnerNotice(owner.error);
+    bz.step=2;bz.msg='';bz.anim=1;render();return}
   if(bz.step===2){bz1Read();bz1Sum();{const u=(d.items||[]).findIndex(x=>!+x.amt&&(parseFloat(x.q)||+x.r||clean(x.n||'')));if(u>=0){toast('یک قلم نیمه‌کاره است؛ مبلغش را بزنید و «ثبت قلم» کنید',true);bz.ii=u;bz.fs=Math.max(0,bz1F(d.items[u]).length-1);bz1Re(true);return}}if(!num(d.amount||0)){toast('مبلغ را وارد کنید',true);const a=$('bz1I');if(a)a.focus();return}if(bzStlSum()>num(d.amount)){toast('جمع تسویه از مشتری از مبلغ بیشتر است؛ تسویه یا مبلغ را درست کنید',true);return}
     /* v90.9: مبلغ با وزن نمی‌خواند (صفر اضافه/کم) — هر گرم تمام‌شده در برابر نرخ روز */
     {const w=parseFloat(toEn(d.weight||''))||0,ga=typeof bzGoldAmt==='function'?bzGoldAmt():num(d.amount),ref=typeof rtRef0==='function'?+rtRef0()||0:0;if(w>0&&ga>0&&ref>0){const pg=ga/w,dv=(pg-ref)/ref*100;
@@ -864,15 +868,47 @@ ACT.bzNext=async()=>{bzRead();const d=bz.d;
   const card=dg(d.card||'').slice(0,16),now=new Date().toISOString(),iban=dI?'IR'+dI:'',name=stripName(d.name),holder=clean(d.holder||'');
   if(dateVal!==todayISO()){dateVal=todayISO();}
   if(bzStlSum()>num(d.amount)){toast('جمع تسویه‌ها از مبلغ این واریزی بیشتر است',true);return}
-  if(bz.saving)return;bz.saving=true;let S=[];try{S=await bzStlMake()}finally{bz.saving=false}/* v65.0: تسویه‌ها = سند دریافت هر پرداخت‌کننده (depLink بعد از ثبت) */
+  if(form.saving)return;
+  // v138.3 خواسته صاحب اپ، ثبت و تجمیع هر دو از یک حساب معتبر استفاده می‌کنند.
+  const differentPerson=buyIsNew(d),owner=buyOwner(d,differentPerson);
+  if(owner.error)return buyOwnerNotice(owner.error);
+  const ownerId=owner.customer?.id;
+  const ownerStamp=()=>sj([d.name,d.phone,d.nid,d.code,d.cuId,form.nwN]);
+  const originalOwner=ownerStamp();
+  const input={name,cuId:ownerId,code:d.code,phone:d.phone,amount:num(d.amount),iban,card,entryDate:todayISO(),payDate:d.pay||payDef()};
+  const check=()=>{
+    if(differentPerson)return true;
+    const dup=buyRepeatPlan([input]).duplicates[0];
+    if(!dup)return true;
+    const hit=dup.hit,stamp=JSON.stringify([input,hit.id,hit.updatedAt,hit.amount]);
+    if(approval===stamp)return true;
+    askWarn({kind:'warn',t:'خرید مشابه پیدا شد',
+      h:'برای «'+esc(name)+'» مبلغ <b>'+fmt(input.amount)+' تومان</b> با همین مشخصات ثبت شده است.<small>اگر این خرید جداگانه است، آن را تأیید کنید. تخصیص قبلی تغییر نمی‌کند.</small>',
+      ok:'بازگشت',goT:'خرید جداگانه است',go:()=>{if(cur==='buy'&&bz===form&&form.step===3)bzSubmit(stamp)}});
+    return false
+  };
+  if(!check())return;
+  form.saving=true;let S=[];
+  try{S=await bzStlMake()}finally{form.saving=false}
+  if(cur!=='buy'||bz!==form||form.step!==3)return;
+  bzRead();
+  if(dg(d.iban||'').slice(0,24)!==dI||dg(d.card||'').slice(0,16)!==card||clean(d.holder||'')!==holder||
+     input.amount!==num(d.amount)||input.payDate!==(d.pay||payDef())||input.entryDate!==todayISO())
+    return toast('مشخصات واریزی تغییر کرد. دوباره بررسی کنید',true);
+  const latest=buyOwner(d,differentPerson);
+  if(latest.error||ownerStamp()!==originalOwner||latest.customer?.id!==ownerId)
+    return buyOwnerNotice(latest.error||'اطلاعات مشتری تغییر کرد. پیش از ثبت، دوباره مشتری را بررسی کنید.');
+  if(!check())return;
+  // v65.0: تسویه‌ها = سند دریافت هر پرداخت‌کننده (depLink بعد از ثبت)
   const ne={id:nid++,sno:snoNext(),name,title:'',phone:toEn(d.phone||''),nid:toEn(d.nid||''),code:toEn(d.code||'').trim(),weight:toEn(d.weight||''),amount:num(d.amount),ppg:ppgOf(bzGoldAmt(),d.weight),items:(d.items||[]).filter(x=>x.amt).map(x=>({...x})),iban,card,bank:'',holder:holder&&holder!==name?holder:'',payDate:d.pay||payDef(),kind:'buy',settles:[],entryDate:todayISO(),createdBy:who(),updatedBy:who(),updatedAt:now};
   /* v69.3: همان مشتری در همین لیست واریزی دارد (هنوز به بانک نرفته) → خرید به همان واریزی اضافه می‌شود، نه واریزی دوم */
-  const mt=mgBuy(ne,d.cuId,S.map(z=>({...z,st:'wait'})));if(mt){const r=mt.amount-mgStl(mt).reduce((a,z)=>a+(+z.amount||0),0),bd=r>0&&(!mt.iban||!ibanOk(mt.iban));
+  // v138.3 خواسته صاحب اپ، حتی پیش از تخصیص، «خرید جداگانه» سند و مبلغ مستقل دارد.
+  const mt=!approval&&ownerId!=null&&mgBuy(ne,ownerId,S.map(z=>({...z,st:'wait'})));if(mt){const r=mt.amount-mgStl(mt).reduce((a,z)=>a+(+z.amount||0),0),bd=r>0&&(!mt.iban||!ibanOk(mt.iban));
     bz={step:1,d:{pay:payDef()},msg:`خرید «${esc(name)}» به واریزی قبلی‌اش اضافه شد — ${fmt(ne.amount)} تومان؛ جمع واریزی ${fmt(mt.amount)} تومان، واریز ${esc(payLab(mt.payDate))}${bd?' <em>(شبا ندارد یا اشتباه است؛ خطادار)</em>':''}`};
     render();$('view').scrollTop=0;bzFocusN();toast('به واریزی قبلی «'+name+'» اضافه شد ✓',bd,'دیدن واریزی',()=>ACT.depGo({e:mt.id}));return}
-  entries.push(ne);saveE();alloc=null;depLink(ne,{cuId:d.cuId,nwCu:!d.cuId&&!!bz.nwN&&nzName(bz.nwN)===nzName(name),settles:S.map(z=>({...z,st:'wait'}))});logA('add','ثبت واریزی (خرید)',name+' | '+fmt(ne.amount)+' تومان | واریز '+dates(ne.payDate).fa+(S.length?' | تسویه از مشتری '+fmt(bzStlSum(S))+' تومان':''),{ids:[ne.id],after:pick(ne)});
+  entries.push(ne);saveE();alloc=null;depLink(ne,{cuId:ownerId,nwCu:differentPerson,settles:S.map(z=>({...z,st:'wait'}))});logA('add','ثبت واریزی (خرید)',name+' | '+fmt(ne.amount)+' تومان | واریز '+dates(ne.payDate).fa+(S.length?' | تسویه از مشتری '+fmt(bzStlSum(S))+' تومان':''),{ids:[ne.id],after:pick(ne)});
   const rest=ne.amount-bzStlSum(S),bad=rest>0&&(!iban||!ibanOk(iban)),why=!iban?'شبا ندارد':'شبا اشتباه است';bz={step:1,d:{pay:payDef()},msg:`«${esc(name)}» ثبت شد — ${fmt(ne.amount)} تومان، واریز ${esc(payLab(ne.payDate))}${bad?' <em>('+why+'؛ در لیست خطادار علامت خورد)</em>':''}`};
-  render();$('view').scrollTop=0;bzFocusN();toast(bad?'ثبت شد، اما '+why+' (خطادار)':'ثبت شد ✓ — ثبت بعدی',bad)};
+  render();$('view').scrollTop=0;bzFocusN();toast(bad?'ثبت شد، اما '+why+' (خطادار)':'ثبت شد ✓ — ثبت بعدی',bad)}
 /* v74.8 (خواسته صاحب اپ): بعد از ثبت خرید دستی، مکان‌نما همان لحظه روی نام مشتری ثبت بعدی می‌نشیند */
 function bzFocusN(){const f=()=>{const n=$('bzN');if(!n||cur!=='buy')return false;try{n.focus({preventScroll:true})}catch(e){n.focus()}if(!RM()&&n.closest&&n.closest('.f6r')&&n.closest('.f6r').animate)n.closest('.f6r').animate([{backgroundColor:'color-mix(in srgb,#2152d9 14%,transparent)'},{backgroundColor:'transparent'}],{duration:800,easing:'ease-out'});return true};if(!f()||document.activeElement!==$('bzN'))setTimeout(f,60)}
 ACT.bzCal=()=>{bzRead();openCal(bz.d.pay||todayISO(),iso=>{bz.d.pay=iso;render()})};
@@ -954,10 +990,10 @@ function bzPeople0(){const M=new Map(),add=(name,o)=>{const k=nzName(name);if(!k
   CU().forEach(c=>{if(c.bk&&c.bk.iban)add(cuName(c),{iban:c.bk.iban,card:c.bk.card||'',holder:c.bk.holder||''})});
   return [...M.values()]}
 function bzSugHTML(q){const nq=nzName(q),qd=toEn(q).replace(/\D/g,'');if(!nq)return '';
-  const L=bzPeople().filter(p=>p.k.includes(nq)||(qd.length>=3&&(p.phone.includes(qd)||p.nid.includes(qd))))
+  const L=bzBuyChoices().filter(p=>p.k.includes(nq)||(qd.length>=3&&(p.phone.includes(qd)||p.nid.includes(qd))))
     .sort((a,b)=>(b.k.startsWith(nq)-a.k.startsWith(nq))||(b.n-a.n)||String(b.last).localeCompare(String(a.last))).slice(0,30);
   const exact=L.some(p=>p.k===nq);
-  return L.map((p,i)=>`<button type="button" class="bzsr" role="option" data-i="${i}" data-k="${esc(p.k)}"><span class="av">${esc(userInit(p.name))}</span><span class="tx"><b>${esc(p.name)}</b><small>${[p.cuId?'حساب مشتری':'',p.n?toFa(p.n)+' بار ثبت شده':'',p.phone?'<span class="ltr">'+esc(toFa(p.phone))+'</span>':'',p.nid?'کد ملی <span class="ltr">'+esc(toFa(p.nid))+'</span>':''].filter(Boolean).join(' · ')||'مشتری'}</small></span></button>`).join('')
+  return L.map((p,i)=>`<button type="button" class="bzsr" role="option" data-i="${i}" data-k="${esc(p.k)}" data-owner="${esc(p.cuId)}"><span class="av">${esc(userInit(p.name))}</span><span class="tx"><b>${esc(p.name)}</b><small>${[p.cuId?'حساب مشتری'+(p.number?' '+esc(toFa(p.number)):''):'',p.n?toFa(p.n)+' بار ثبت شده':'',p.phone?'<span class="ltr">'+esc(toFa(p.phone))+'</span>':'',p.nid?'کد ملی <span class="ltr">'+esc(toFa(p.nid))+'</span>':''].filter(Boolean).join(' · ')||'مشتری'}</small></span></button>`).join('')
     +`<button type="button" class="bzsr nw" data-k=""><span class="av">${ic('plus')}</span><span class="tx"><b>${exact?'مشتری هم‌نام دیگر':'مشتری جدید'}: «${esc(clean(q))}»</b><small>${exact?'شخص دیگری با همین نام':'با همین نام ثبت می‌شود'}</small></span></button>`}
 /* v61.93 (خواسته صاحب اپ): پیشنهاد مشتری از هر سه فیلد نام، تلفن و کد ملی؛ انتخاب = پر شدن خودکار همه (تلفن، کد ملی، حساب بانکی قبلی) */
 function bzSugBind(){[['bzN','n'],['bzP','p'],['bzM','m']].forEach(([id,by])=>{const N=$(id),B=$(id+'s');if(!N||!B)return;
@@ -971,18 +1007,20 @@ function bzSugBind(){[['bzN','n'],['bzP','p'],['bzM','m']].forEach(([id,by])=>{c
   document.addEventListener('pointerdown',away,true);document.addEventListener('focusin',fin,true);
   N.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key==='Escape')hide()});
   B.onpointerdown=e=>{if(e.target.closest('.bzsr'))e.preventDefault()};
-  B.onclick=e=>{const r=e.target.closest('.bzsr');if(!r)return;const p=r.dataset.k?bzPeople().find(z=>z.k===r.dataset.k):null;hide();
+  B.onclick=e=>{const r=e.target.closest('.bzsr');if(!r)return;const p=r.dataset.k?bzBuyChoices().find(z=>z.k===r.dataset.k&&z.cuId===r.dataset.owner):null;hide();
+    if(r.dataset.k&&!p)return toast('فهرست تغییر کرده است. مشتری را دوباره انتخاب کنید',true);
+    bzClearPick(bz.d,'');
     bz.nwN=p?'':clean($('bzN').value);bz.oldN=p?p.name:'';
     if(p){const NN=$('bzN'),P=$('bzP'),M=$('bzM');NN.value=p.name;if(P&&p.phone){P.value=p.phone;P.oninput&&P.oninput()}if(M&&p.nid){M.value=p.nid;M.oninput&&M.oninput()}
       /* اطلاعات حساب از آخرین ثبت همین مشتری؛ کالا خالی می‌ماند. شبا در مرحله ۳ قابل تغییر است */
-      Object.assign(bz.d,{cuId:p.cuId||'',pk:p.k,prevIban:p.iban,iban:p.iban,card:p.card,holder:p.holder});if(!p.iban){delete bz.d.iban;delete bz.d.holder;delete bz.d.prevIban}
+      Object.assign(bz.d,{cuId:p.cuId||'',pk:p.k,filled:{phone:phD(p.phone),nid:phD(p.nid)},prevIban:p.iban,iban:p.iban,card:p.card,holder:p.holder});if(!p.iban){delete bz.d.iban;delete bz.d.holder;delete bz.d.prevIban}
       [NN,P,M].forEach(el=>{if(el&&el.value&&!RM()&&el.animate)el.animate([{backgroundColor:'color-mix(in srgb,#2152d9 14%,transparent)'},{backgroundColor:'transparent'}],{duration:700,easing:'ease-out'})});
       if(bz.hero)bz.hero();toast(p.iban?'اطلاعات «'+p.name+'» از ثبت قبلی پر شد':'«'+p.name+'» انتخاب شد')}
     else{['cuId','pk','prevIban','iban','card','holder'].forEach(k=>delete bz.d[k]);if(bz.hero)bz.hero();toast('مشتری جدید «'+bz.nwN+'» اضافه شد')}
     const nx=[$('bzP'),$('bzM'),$('bzC')].find(el=>el&&!el.value)||$('bzC');if(nx)nx.focus()}})}
 /* پیشنهاد از روی شماره تماس یا کد ملی (از ۳ رقم) */
-function bzSugD(v,by){const qd=toEn(v||'').replace(/\D/g,'');if(qd.length<3)return '';const L=bzPeople().filter(p=>(by==='p'?p.phone:p.nid).includes(qd)).sort((a,b)=>(b.n-a.n)||String(b.last).localeCompare(String(a.last))).slice(0,30);
-  return L.map(p=>`<button type="button" class="bzsr" role="option" data-k="${esc(p.k)}"><span class="av">${esc(userInit(p.name))}</span><span class="tx"><b>${esc(p.name)}</b><small>${[p.cuId?'حساب مشتری':'',p.phone?'<span class="ltr">'+esc(toFa(p.phone))+'</span>':'',p.nid?'کد ملی <span class="ltr">'+esc(toFa(p.nid))+'</span>':''].filter(Boolean).join(' · ')}</small></span></button>`).join('')}
+function bzSugD(v,by){const qd=toEn(v||'').replace(/\D/g,'');if(qd.length<3)return '';const L=bzBuyChoices().filter(p=>(by==='p'?p.phone:p.nid).includes(qd)).sort((a,b)=>(b.n-a.n)||String(b.last).localeCompare(String(a.last))).slice(0,30);
+  return L.map(p=>`<button type="button" class="bzsr" role="option" data-k="${esc(p.k)}" data-owner="${esc(p.cuId)}"><span class="av">${esc(userInit(p.name))}</span><span class="tx"><b>${esc(p.name)}</b><small>${[p.cuId?'حساب مشتری'+(p.number?' '+esc(toFa(p.number)):''):'',p.phone?'<span class="ltr">'+esc(toFa(p.phone))+'</span>':'',p.nid?'کد ملی <span class="ltr">'+esc(toFa(p.nid))+'</span>':''].filter(Boolean).join(' · ')}</small></span></button>`).join('')}
 /* ---------- خرید طلا: تسویه از مشتری همان موقع ثبت (همان پنجره صفحه جزئیات؛ با ثبت واریزی ذخیره می‌شود) ---------- */
 const bzStlSum=S=>(S||bz.d.settles||[]).reduce((a,z)=>a+(+z.amount||0),0);
 function bzStlHTML(){const S=bz.d.settles||[],tot=num(bz.d.amount||0),rest=Math.max(0,tot-bzStlSum());
