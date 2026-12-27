@@ -89,7 +89,7 @@ ACT.shopInfo=async d=>{
       ${copy?`<button type="button" data-copy-field="${k}" aria-label="کپی ${label}">${ic('copy')}</button>`:''}</div>`
   }).join('');
   box.innerHTML=`<header><span class="shopLogo">${bkAvH(c)||ic('bank')}</span><div><small>مشخصات بانکی مغازه</small><b id="shopTitle" tabindex="-1" autofocus>${esc(cuName(c))}</b></div><button type="button" class="shopClose" aria-label="بستن مشخصات بانکی">${ic('x')}</button></header>
-    ${conflict?`<p role="alert">${ic('bad')}اطلاعات بانکی این حساب یکسان نیست. پیش از واریز، مشخصات حساب و منبع متصل را بررسی کنید.</p>`:rows}
+    ${conflict?`<p role="alert">${ic('alert')}اطلاعات بانکی این حساب یکسان نیست. پیش از واریز، مشخصات حساب و منبع متصل را بررسی کنید.</p>`:rows}
     <output role="status"></output>`;
   const status=box.querySelector('output');
   // v132.5 خواسته صاحب اپ، فقط مقدار واقعاً کپی‌شده سبز شود و بازخورد خودش پایان یابد.

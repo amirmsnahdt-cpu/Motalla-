@@ -5,13 +5,13 @@
 .trProof[hidden]{display:none}
 .trOk{min-height:44px;background:var(--blu2);color:var(--blu);border:0;border-radius:12px;font:inherit;font-weight:800;font-size:13px;justify-content:center;cursor:pointer}
 .trOk .i{width:18px;height:18px}
-.py7l>.trOk{width:100%;margin:-2px 0 10px}
+
 .ldcul .trRow{display:flex;flex-wrap:wrap;align-items:center;gap:0;min-width:0}
 .ldcul .trRow .ldcu{flex:1;min-width:0;padding-inline:5px}
 .ldcul .trRow .ldcu .tx{min-width:0}
 .ldcul .trRow .ldcu .tx b,.trLiveLine span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
 .ldcul .trRow .py7c{width:44px;height:46px;min-width:44px;min-height:44px;flex:none;margin-inline-end:5px;border-radius:12px;position:relative}
-.ldcul .trRow .trOk{flex-basis:100%;margin:0 6px 6px}
+.ldcul .trRow [data-act="trOk"]{flex:none;margin-inline-end:5px}
 .ldcul .trRow .ldAccount{width:40px}
 .trLive{color:var(--ink);border:1px solid var(--line);border-radius:14px;background:var(--card);padding:0 10px;margin:6px 0;width:100%;text-align:right;font-size:13px}
 .trLive summary{min-height:44px;color:var(--blu);cursor:pointer;list-style:none;font-weight:800}
@@ -70,4 +70,25 @@
  #posD.transfer .ptm-ibc .ibch .t b{font-size:11px}
  #sheet #posD.transfer .ptm-k[data-ck]:not(.ky,.bs,.z3){font-size:20px}
 }
-#posD.transfer:has(.ptm-ibc) #trCheckout:empty{display:block}
+/* نمونهٔ ۱۳۸٫۶، خواسته صاحب اپ، با پاک شدن مبلغ جای کلیدها و اندازهٔ دستگاه ثابت بماند */
+#posD.transfer #trCheckout:empty{display:block}
+.trBefore{display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0;height:100%;padding-inline:9px;color:var(--mut);font-weight:600;font-size:12px}
+.trBefore b{color:var(--ink);font-weight:800}
+
+/* نمونهٔ ۱۳۸٫۶، خواسته صاحب اپ، تیک مشترک و تخصیص در ردیف سند بدون تغییر کارت مانده */
+:root{--receiptBlue:var(--blu)}
+.py7l .swb:is([data-act="depTrOk"],[data-act="stlOk"]){background:var(--receiptBlue)}
+.sthok.trTick{background:var(--receiptBlue);width:44px;height:44px;min-width:44px;min-height:44px;box-sizing:border-box;border-radius:13px;font-style:normal}
+.sthok.trTick svg{width:22px;height:22px}
+.sthok.trTick:active{transform:scale(.97)}
+#posD .ptm-okr.trSwitch{height:44px;gap:5px;justify-content:space-between;padding:0 6px 0 0;background:var(--card);box-shadow:none;border:0;border-radius:13px}
+#posD .trSwitch.on .trTick{background:var(--ok)}
+#posD .trSwitch .trBadge{font-size:11px}
+.trRow .trBadge,.py7r .trBadge{display:inline-flex;font-size:11px;font-weight:800;align-items:center;gap:3px}
+.wdProjection{min-width:0}
+.wdProjection>.d6r:not(.op)+.wdPrior{display:none}
+.wdPrior summary,.wdDraftMismatch{font-size:12px;font-weight:700;line-height:1.75;text-align:right;padding:6px 8px 0;list-style:none}
+.wdPrior summary{display:flex;align-items:center;gap:6px;color:var(--blu);min-height:42px;cursor:pointer}
+.wdPrior summary .i{width:16px;height:16px}
+.wdPrior[open] summary .i{transform:rotate(180deg)}
+.wdDraftMismatch{color:var(--red)}

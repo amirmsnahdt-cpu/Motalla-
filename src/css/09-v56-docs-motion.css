@@ -10297,3 +10297,90 @@ html.qapn #view .d6:has(> #qa .tkSteps){padding-top:4px}
 #wrnp:has(.qBody) .wrnb{min-height:0;overflow:auto;overscroll-behavior:contain}
 #wrnp:has(.qBody) .drAck{box-sizing:border-box;min-height:46px;padding:7px;line-height:1.55;margin-top:7px}
 #wrnp:has(.qBody) :is(.cnth,.wrnf){flex:none}
+
+/* نمونهٔ ۱۳۸٫۶، خواسته صاحب اپ. بررسی شماره‌های ثبت شده با نگه داشتن حساب‌های مستقل */
+.phLaunch,.phTabs,.phOwn,.phGroup header{display:flex;align-items:center;gap:8px}
+.phLaunch,.phTabs button,.phOwn{appearance:none;font:inherit;border:0;background:transparent;color:inherit;text-align:start}
+.phLaunch,.phTabs{width:100%;border-radius:16px;background:var(--blu2);padding:4px}
+.phLaunch{padding:12px;color:var(--blu);font-weight:850;font-size:14px;margin-bottom:12px}
+.phLaunch span{margin-inline-start:auto;font-size:12px}
+.phLaunch .i:last-child,.phOwn .i{transform:rotate(90deg)}
+.phLaunch .i,.phOwn .i{width:18px;height:18px;color:var(--blu);flex:none}
+.phBook{padding:10px 4px 26px;min-height:64vh;color:var(--ink)}
+.phBook .fsearch{margin:14px 0}
+.phBook .fsearch input{font-size:16px}
+.phTabs button{flex:1;font-size:14px;text-align:center;border-radius:13px;font-weight:800;min-height:44px;color:var(--blu)}
+.phTabs button[aria-pressed=true]{background:var(--blu);color:white}
+#phResult>p,#cuPhoneOwners p{margin:6px 0 10px;font-size:13px;color:var(--mut);font-weight:650}
+#cuPhoneOwners[hidden]{display:none}#cuPhoneOwners .bzsr>.i{color:var(--blu);transform:rotate(90deg);height:18px;width:18px;flex:none}#cuPhoneOwners{max-height:250px;overflow:auto;overscroll-behavior:contain}
+.phGroup{border:1px solid var(--line);border-radius:18px;overflow:hidden;background:var(--card);margin-bottom:14px}
+.phGroup header{padding:10px 14px;justify-content:space-between;color:var(--blu);background:var(--blu2);font-size:13px;font-weight:800}
+.phGroup header bdi{font-size:17px}
+.phGroup .phOwn{padding-inline:14px}
+.phOwn{width:100%;min-height:54px;padding:8px 0;justify-content:space-between;line-height:1.55}
+.phOwn+.phOwn{border-top:1px solid var(--line)}
+.phOwn span{min-width:0;flex:1}
+.phOwn strong,.phOwn small{display:block;overflow-wrap:anywhere}
+.phOwn strong{font-size:14px;font-weight:820;color:var(--ink)}
+.phOwn small{font-size:12px;font-weight:650;color:var(--mut)}
+.phOwn em,.phOwn bdi{font-size:12px;font-weight:750;color:var(--blu);font-style:normal}
+#cuPv.phLegacy{color:var(--warn)}
+/* خواسته صاحب اپ، دو طرف حواله زیر هم، با سند و تاریخ پرداخت بانک */
+.ldcul .ldcu .tx b.ldPair,.ldcul .ldManual .ldcu .tx b.ldPair{display:block;white-space:normal;line-height:1.6;font-size:13px}
+.ldcul .ldcu .ldParty,.ldcul .ldcu .tx b.ldPair bdi{display:block;max-width:100%;white-space:normal;overflow-wrap:anywhere;direction:rtl}
+.ldParty i{font-style:normal;font-weight:650;font-size:11px;color:var(--mut)}
+.ldcul .ldcu .tx small{font-size:11px}
+.ldcul .ldcu .tx small,.ldcul .ldManual .ldcu .tx small{white-space:normal;line-height:1.65}
+.ldg .txv .ldDocStub{font-size:11px;white-space:nowrap;color:var(--blu);font-weight:750}
+
+
+/* نمونهٔ ۱۳۸٫۶، خواستهٔ صاحب اپ. بررسی منشأ واریزهای یک روز */
+.dueStart,.duePanel button{font-family:inherit;font-weight:750;color:var(--blu);border:0;background:var(--blu2);border-radius:12px;min-height:42px}
+.dueStart{display:flex;width:100%;text-align:start;align-items:center;gap:10px;padding:10px 14px;font-size:14px;margin:10px 0;border:1px solid var(--line);border-radius:16px}
+.dueStart .i:last-child{margin-inline-start:auto;transform:rotate(180deg)}
+.dueStart small,.duePanel small,.dueDesc{display:block;color:var(--mut);font-weight:600;line-height:1.75;font-size:11px}
+.duePanel{display:grid;grid-template-columns:100%;gap:10px;font-size:13px;color:var(--ink);font-weight:600;overflow-wrap:anywhere}
+.duePanel .fsearch{margin:0;min-height:44px}
+.duePanel .fsearch input{font-size:16px}
+.dueHero,.dueItem header,.dueItem footer,.dueMethods{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.dueHero{background:linear-gradient(115deg,#244fd5,#183c98);padding:13px 15px;border-radius:17px;color:white;font-size:12px}
+.dueHero strong{font-size:17px;color:white}
+.dueHero span{width:100%;color:#e6eeff}
+.dueCompare,.dueDates,.dueItem,.dueSubtotal,.dueAlert{background:var(--card);border-radius:16px;border:1px solid var(--line);overflow:hidden}
+.dueCompare,.dueSubtotal,.dueAlert{padding:10px 12px;font-size:12px;line-height:1.85}
+.dueCompare b,.dueSubtotal b,.dueItem strong{color:var(--blu)}
+.dueCompare button{width:100%}
+.dueCompare .i,.dueItem .i{height:16px;width:16px;flex:none}
+.dueAlert{border-color:var(--red);color:var(--red)}
+.duePanel .dueDate{width:100%;display:grid;grid-template-columns:29% 12% 13% 46%;text-align:center;align-items:center;font-size:13px;border-radius:0;padding:7px 10px;background:var(--card);color:inherit;border-top:1px solid var(--line);min-height:45px}
+.duePanel .dueDate:first-child{min-height:34px;background:var(--bg);color:var(--mut);font-size:11px;border:0}
+.dueDate>:first-child{text-align:start}
+.dueDate>:last-child{text-align:end}
+.duePanel button.dueDate[aria-pressed=true]{color:var(--blu);background:var(--blu2);box-shadow:inset -3px 0 var(--blu)}
+.dueMethods{justify-content:flex-start}
+.dueMethods button{font-size:12px;padding:0 10px;min-height:38px}
+.dueMethods button[aria-pressed=true]{background:var(--blu);color:white}
+.dueSubtotal{background:var(--blu2);border:0}
+.dueItem{padding:12px;margin:10px 0}
+.dueItem header{font-size:14px}
+.dueItem header b{flex:1}
+.dueItem footer{margin-top:8px}
+.dueItem button{display:flex;align-items:center;justify-content:center;gap:4px;flex:1;font-size:12px}
+.dueLine{display:flex;gap:7px;align-items:center;border-top:1px solid var(--line);margin-top:7px;padding-top:7px;font-size:12px}
+.dueLine span{flex:1}
+.dueLine.dOk small,.dueLine.dOk .i{color:var(--ok)}
+.dueLine.dWait small,.dueLine.dWait .i{color:var(--warn)}
+.dueSubtotal div{display:flex;align-items:center;justify-content:space-between;margin-top:6px;border-top:1px solid var(--line);padding-top:5px}
+.dueSubtotal div b{color:var(--ink)}
+.duePanel .fsearch{min-width:0}
+.dueStart small{margin-top:1px}
+
+/* نمونهٔ ۱۳۸٫۶، خواسته صاحب اپ، یک قالب رسید برای هر دو مسیر بانک */
+.ldcul .blist.ldBankPart{width:100%;margin:0;padding:0}
+.ldcul .ldBankPart .brw{width:100%}
+.ldg .brw .brv .ldDocStub{white-space:nowrap;font-size:11px}
+
+.ldg .ldbi .brw.hasrc .brh .tx>b{display:block;white-space:normal;overflow-wrap:anywhere;line-height:1.55}
+.ldg .ldbi .brw .stlc.brc{min-width:44px;min-height:44px}
+.ldg .ldbi .brw.hasrc.ok{background:color-mix(in srgb,var(--ok) 5%,var(--card))!important}
+.ldg .ldbi .ldcul:has(.ldBankPart){padding-inline:4px}

@@ -484,7 +484,7 @@ function hsPage(){hsInit();
     for(const u of HS.us)if(!users.has(u))users.set(u,0);
     const groups=hsBuyGroups(L,false);
     schedule=hsBuyTiming(groups,false);
-    h+=hsBuySchedule(L,false,groups)+hsBuyPeople(users,false)+events
+    h+=hsBuySchedule(L,false,groups)+dueShortcut(todayISO())+hsBuyPeople(users,false)+events
   }
   const flt=HS.kind!=='all'||HS.ev!=='all'||hsFN()||HS.q;
   h+=`<div class="hs9ml"><span><b>${esc(hsPer())}</b> · ${fmt(L.length)}${hsDealKind(HS.kind)?' سند · تاریخ سند':(flt?' از '+fmt(all.length):'')+' کار'}</span>${flt?`<button type="button" class="lnk" data-act="hsAll">نمایش همه</button>`:''}<button type="button" class="hs9ord" data-act="hsOrd">${ic('sort')}${HS.o==='d'?'تازه‌ها بالا':'قدیمی‌ها بالا'}</button></div>`;

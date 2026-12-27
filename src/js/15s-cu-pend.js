@@ -32,12 +32,18 @@ function cwOriginal(src,mirror,id){
   return L.find(p=>String(p.xfId)===String(mirror.id))||(L.length===1&&L[0].xfId==null?L[0]:null)
 }
 /* تأیید: هر دو سند (اصلی و طرف مقابل) */
-ACT.cwOk=d=>{const c=custs.find(z=>String(z.id)===String(d.cu)),t=c&&(c.txs||[]).find(z=>String(z.id)===String(d.tx)&&!z.del);if(!t)return;
+// نمونهٔ ۱۳۸٫۶، خواسته صاحب اپ، ترتیب دو طرف حواله و رسید در پنجرهٔ تأیید یکسان بماند.
+function cwReceiptLabel(c,y,p){
+  const pair=[cuName(c),y?cuName(y):p.cuName];
+  if(pAmt(p)<0)pair.reverse();
+  return 'از '+pair[0]+' به '+pair[1]
+}
+ACT.cwOk=d=>{if(!dpOkCan())return;const c=custs.find(z=>String(z.id)===String(d.cu)),t=c&&(c.txs||[]).find(z=>String(z.id)===String(d.tx)&&!z.del);if(!t)return;
   let src=t,sc=c,p=d.i!=null?(t.pays||[])[+d.i]:(t.pays||[]).find(q=>q.wt&&(q.m==='cust'&&String(q.cuId)===String(d.y)||q.m==='lnk'&&q.lm==='cust'));if(!p)return;if(p.m==='lnk'&&t.lk){sc=custs.find(z=>String(z.id)===String(t.lk.cu));src=sc&&(sc.txs||[]).find(z=>String(z.id)===String(t.lk.tx)&&!z.del);p=src&&cwOriginal(src,t,c.id)}
   if(!src||!p||!p.wt){toast('سند اصلی این حواله پیدا نشد',true);return}
-  const value=pAmt(p),target=p.cuId;
-  askConfirm('رسیدن حواله «'+(sc?cuName(sc):'')+'» → «'+(p.cuName||'')+'» به مبلغ '+fmt(Math.abs(pAmt(p)))+' تومان تأیید شود؟','تأیید رسید',()=>{
-    if(!custs.includes(sc)||sc.del||!sc.txs.includes(src)||src.del||!src.pays.includes(p)||!p.wt||pAmt(p)!==value||p.cuId!==target)return toast('حواله تغییر کرده است. سند را دوباره باز کنید',true);
+  const sig=JSON.stringify(p),other=custs.find(z=>String(z.id)===String(p.cuId));
+  trAsk(cwReceiptLabel(sc,other,p),Math.abs(pAmt(p)),null,xrPh(p),()=>{
+    if(!dpOkCan()||JSON.stringify(p)!==sig||!custs.includes(sc)||sc.del||!sc.txs.includes(src)||src.del||!src.pays.includes(p)||!p.wt)return toast('حواله تغییر کرده است. سند را دوباره باز کنید',true);
     const now=new Date().toISOString();delete p.wt;p.okAt=now;p.okBy=who();
     const Y=custs.find(z=>String(z.id)===String(p.cuId)),m=Y&&(Y.txs||[]).find(z=>!z.del&&z.lk&&String(z.lk.tx)===String(src.id)&&String(z.lk.cu)===String(sc.id)&&(p.xfId==null||String(z.id)===String(p.xfId)));if(m)for(const q of (m.pays||[]))if(q.m==='lnk'&&q.wt){delete q.wt;q.okAt=now;q.okBy=who()}
     saveCu();memoClear();logA('edit','تأیید حواله مشتری به مشتری',(sc?cuName(sc):'')+' → '+(p.cuName||'')+' | '+fmt(Math.abs(pAmt(p)))+' تومان',{cu:sc&&sc.id,tx:src.id});render();toast('حواله تأیید شد ✓')})};

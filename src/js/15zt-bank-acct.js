@@ -181,3 +181,42 @@ ACT.lkDel=d=>{const c=custs.find(z=>String(z.id)===String(d.cu)),t=c&&(c.txs||[]
 ACT.cwDel=d=>{const c=custs.find(z=>String(z.id)===String(d.cu)),T=c&&(c.txs||[]).find(z=>String(z.id)===String(d.tx)&&!z.del),p=T&&(T.pays||[]).find(q=>String(q.xfId)===String(d.x));
   if(!p){toast('این حواله پیدا نشد',true);return}const Y=custs.find(z=>String(z.id)===String(p.cuId)),m=Y&&(Y.txs||[]).find(z=>String(z.id)===String(p.xfId));
   if(m&&!m.del&&lkDelBoth(m,Y))return;toast('سند طرف مقابل پیدا نشد؛ سند را ویرایش کنید و ردیف حواله را بردارید',true)};
+
+// نمونهٔ ۱۳۸٫۶، خواسته صاحب اپ. وضعیت پرداخت از ثبت در گردش بانک جداست.
+// شماره فقط از سند فعال با شناسهٔ همان لیست و همان بخش و مبلغ می‌آید.
+function bkListProof(){
+  if(!can('bank')||!can('debt'))return ()=>null;
+  const docs=new Map(),parts=new Map(),byName=new Map(),byId=new Map(),bySrc=new Map();
+  const add=(m,k,v)=>{k=String(k);m.set(k,m.has(k)?null:v)};
+  for(const s of sources)if(!s.cash&&!s.del){add(byName,s.name,s);add(byId,s.id,s)}
+  for(const p of allParts())if(p.id!=null&&p.src?.id!=null)add(parts,p.id,p);
+  for(const c of bkCus()){
+    if(!cuSeen(c))continue;
+    if(c.srcId!=null&&c.srcId!=='')add(bySrc,c.srcId,c);
+    for(const t of c.txs||[]){
+      if(t.del||t.draft||!t.bl||t.type!=='inv'||!t.no)continue;
+      for(const p of t.pays||[])if(!p.del&&p.m==='dls'&&p.eid!=null)add(docs,t.bl+'/'+p.eid,{c,t,p})
+    }
+  }
+  return (b,x)=>{
+    if(!b||!x||x.st==='fail')return null;
+    // هم‌نامی منبع‌ها مانع نمایش سندی که با شناسهٔ تخصیص و ردیف آن ثابت شده نیست.
+    const pid=String(x.pid),p=parts.get(pid),selected=p&&byId.get(String(p.src.id));
+    const exact=selected&&selected.name===x.src&&String(p.bid)===String(b.id)&&
+      p.sent&&(p.ids||[]).some(id=>String(id)===String(x.id));
+    const so=exact?selected:byName.get(x.src),c=so&&bySrc.get(String(so.id)),doc=docs.get(b.id+'/'+x.id);
+    const samePart=!parts.has(pid)||!!exact;
+    if(so&&c&&samePart&&doc?.c===c&&doc.p.src===x.src&&+doc.p.amount===+x.amount)return doc;
+    return null
+  }
+}
+function bkListDate(t){
+  if(!t?.date)return '';
+  const d=dates(t.date);return toFa(d.jd)+' '+JM[d.jm-1]
+}
+ACT.bkListDoc=d=>{
+  const e=entries.find(x=>!x.del&&String(x.id)===String(d.id)),q=e&&bkItem(e);
+  const doc=q&&bkListProof()(q.b,q.it);
+  if(!doc?.t||!cuSeen(doc.c)||String(doc.t.id)!==String(d.tx))return toast('سند تغییر کرده یا در دسترس نیست',true);
+  invOpen(doc.c.id,doc.t.id)
+};

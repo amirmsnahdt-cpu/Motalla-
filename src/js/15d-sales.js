@@ -800,8 +800,11 @@ ACT.pySave=()=>{pyRead();const p=sv.qa.p;if(!p||!docRowOK('py',p))return;const a
   /* v61.75: ویرایش ردیف «حواله به فروشنده واریزی» پیوند واریزی را نگه می‌دارد (قبلاً entId پاک می‌شد → سند ثبت نمی‌شد و موقت می‌ماند) */if(p.m==='dep'){if(!p.entId){toast('واریزی این حواله پیدا نشد؛ ردیف را حذف و دوباره اضافه کنید',true);return}Object.assign(o,{entId:p.entId,entName:p.entName||depName(p),...(p.stlId?{stlId:p.stlId}:{})})}
   if(p.i!=null){const q=sv.pays[p.i]||{};
     // v137.9 خواسته صاحب اپ، ویرایش فقط عکس، تأیید همان مبلغ و طرف را حفظ می‌کند.
-    if(q.m===o.m&&pAmt(q)===pAmt(o)&&q.cuName===o.cuName&&q.entId===o.entId&&['nm','dep'].includes(o.m)){
-      if(q.okAt)trStamp(o,q.okAt,q.okBy);
+    if(q.m===o.m&&pAmt(q)===pAmt(o)&&q.cuName===o.cuName&&q.entId===o.entId&&
+        // نمونهٔ ۱۳۸٫۶، خواسته صاحب اپ، ویرایش عکس تأیید همان طرف و مبلغ را حفظ می‌کند.
+        (['nm','dep'].includes(o.m)||o.m==='cust'&&String(q.cuId)===String(o.cuId))){
+      if(trApproved(q))trStamp(o,q.okAt,q.okBy);
+      else if(q.wt&&o.m==='cust')o.wt=1;
       if(q.confirmDraft)o.confirmDraft=true
     }
     if(o.m==='nm'&&q.m==='nm'){o.tn=q.tn;o.note=q.note}

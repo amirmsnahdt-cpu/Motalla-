@@ -153,7 +153,8 @@
 #app.full .fcard>.swr,#app.full .fcard .brw{box-shadow:none}#app.full .fcard .brh{background:transparent!important}#app.full .fcard .rdate{background:var(--card)}
 /* پیام‌ها: کارت کوچک بالای صفحه، مثل اعلان آیفون؛ با لمس یا کشیدن به بالا بسته می‌شود */
 
-#toast.show{opacity:1;pointer-events:auto}
+/* نمونهٔ چکاپ ۱۳۸٫۶، پیام داخل صفحه */
+#toast.show{opacity:1;pointer-events:auto;transform:translate(-50%,0)!important}
 #toast .ti{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--blu2);color:var(--blu)}
 #toast .ti svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
 #toast.ok .ti{background:var(--ok2);color:var(--ok)}#toast.bad .ti{background:var(--red2);color:var(--red)}

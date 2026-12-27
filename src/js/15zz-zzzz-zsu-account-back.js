@@ -23,6 +23,7 @@ function cuTravel(n){
   if(n===cur)return null;
   const last=cuTop();
   if(navBack&&last?.child===cur&&last.from===n&&last.user===ME?.id){
+    if(last.due?.filter&&dueCan())Object.assign(HS,last.due.filter);
     if(last.buyList&&hsPayCan())Object.assign(HS,last.buyList.filter);
     if(last.day){
       ldKey=last.day.key;ldQ=last.day.q;
@@ -36,6 +37,10 @@ function cuTravel(n){
     cuTrail.push({key:++cuSerial,user:ME?.id,from:cur,child:n});
     return null
   }
+  if(!navBack&&cur==='audit'&&['inv','ent'].includes(n)&&dueLeaving){
+    cuTrail.push({key:++cuSerial,user:ME?.id,from:cur,child:n,due:dueLeaving});
+    return null
+  }
   if(!navBack&&cur==='audit'&&n==='inv'&&hsLeavingList){
     cuTrail.push({key:++cuSerial,user:ME?.id,from:cur,child:n,buyList:hsLeavingList});
     return null
@@ -44,7 +49,7 @@ function cuTravel(n){
   if(!navBack&&cur==='lday'&&['inv','cust','ent'].includes(n)){
     const input=$('ldq');if(input)clearTimeout(input._t);
     cuTrail.push({key:++cuSerial,user:ME?.id,from:cur,child:n,
-      day:{key:ldKey,q:input?.value??ldQ,groups:new Map(hubOpen)}});
+      due:dueLeaving,day:{key:ldKey,q:input?.value??ldQ,groups:new Map(hubOpen)}});
     return null
   }
   if(!navBack&&(['custs','banks','cust'].includes(cur)&&['cust','inv','sell','ent'].includes(n)||
@@ -100,6 +105,9 @@ function cuHistoryPush(frame){
 }
 function cuReopen(frame){
   if(!frame||cur!==frame.from||frame.user!==ME?.id)return;
+  if(frame.due&&dueCan()&&$('ov').classList.contains('hide'))dueOpen(frame.due);
+  // نمونهٔ ۱۳۸٫۶، خواسته صاحب اپ. بازگشت از حساب به همان جست‌وجوی شماره‌ها.
+  if(frame.phoneBook&&cur==='custs'&&$('ov').classList.contains('hide'))cuPhoneBookOpen(frame.phoneBook);
   if(frame.buyList&&cur==='audit'&&hsPayCan()&&$('ov').classList.contains('hide')){
     const {day,top,inner}=frame.buyList;
     ACT.hsBuyList({day});

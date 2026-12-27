@@ -154,7 +154,7 @@ function wdManualPreview(c){
   if(!match||link&&match.entry!==link.id||wdManualNet(match)>=(link?.amount??wdPend(c,old.no))||wdSaveConflict(c))return '';
   // v137.9 خواسته صاحب اپ، فهرست به جای مبلغ قبلی در سند در حال ویرایش
   const e=entries.find(x=>x.id===match.entry),r=trDraftAmounts(sv).get(match.entry);
-  return r&&e?trLiveHTML(e,r.amount,wdManualNet(match)+r.amount,r.name,true):''
+  return r&&e?trLiveHTML(e,r.amount,wdManualNet(match)+r.amount,r.name,true,false,r.approved):''
 }
 // v138.2 خواسته صاحب اپ، پیش از ذخیره فقط اثر پرداخت نقدیِ همین ویرایش را نشان بده.
 // v138.4 خواسته صاحب اپ، تسویه قطعی با کارت ما روی دستگاه طرف مقابل نیز پرداخت همین سند است.
@@ -175,8 +175,8 @@ function wdCashPreview(c){
 function wdRowsHTML(c,no,txId){if(no==null||!c)return [];const A=allocMap(),view=txId!=null,R=[];
   // v138.2 خواسته صاحب اپ، بلافاصله با تکمیل پرداخت فقط ردیف واریزی آزاد کنار برود. ماندهٔ اصلی سند بدون تغییر است.
   if(!view&&wdCashPreview(c))return [];
-  const preview=!view&&wdManualPreview(c);if(preview)return [preview];
-  const rv=wdReviewIndex();wdPendL(c,no).forEach(({e,S})=>{const D=dates(PD(e)),dl=esc(payLab(PD(e))||D.fa),depL=rowTool('depGo','open','مشاهدهٔ واریزی',`data-e="${esc(e.id)}"`);
+  const rv=wdReviewIndex(),plan=!view&&wdDraftAllocation(c,no,A,rv);
+  wdPendL(c,no).forEach(({e,S})=>{const D=dates(PD(e)),dl=esc(payLab(PD(e))||D.fa),depL=rowTool('depGo','open','مشاهدهٔ واریزی',`data-e="${esc(e.id)}"`);
     wdParts(e,S,A).forEach(o=>{const v=`<span class="d6e wdv"><small>${o.t==='s'?'در انتظار تأیید':'رفته برای واریز'}</small><span class="fz"><b${fitS(fmt(o.a))}>${fmt(o.a)}</b></span><i>تومان</i></span>`;
       if(o.t==='s'){const sub=[o.doc?'تسویه با '+esc(o.doc)+' در حساب «'+esc(o.nm)+'»':'تسویه از مشتری · بدون سند دریافت','وضعیت: پرداخت مستقیم به فروشنده · منتظر تأیید',o.tn?'پیگیری '+esc(toFa(o.tn)):'','تاریخ واریز: '+esc(D.fa)].filter(Boolean).join(' · ');
         const z=wdStOf(e.id,String(o.k).slice(1));
@@ -186,7 +186,8 @@ function wdRowsHTML(c,no,txId){if(no==null||!c)return [];const A=allocMap(),view
       if(rv.has(String(src.id))){
         R.push(d6Row({row:{pat:src.createdAt,pby:src.createdBy},ico:'alert',tag:'<em class="d6k k-wf">نیازمند بررسی</em>',b:'واریزی قبلی · '+dl,sub:'ارسال متوقف است. رسید و مانده را بررسی کنید.',v:v.replace('رفته برای واریز','مبلغ در لیست'),ex:depL,key:'w'+e.id+o.k}));return
       }
-      R.push(wdSw(e,d6Row({row:{pat:src.createdAt,pby:src.createdBy},ico:o.fr?'cal':'clock',phs:o.k!=='r'&&o.ent!=null?wdBkPh(o.ent):[],tag:o.fr?'<em class="d6k k-wf">در لیست واریز</em>':'<em class="d6k k-wd">در انتظار تأیید</em>',b:'واریز به «'+esc(holdOf(e)||clean(e.name||'')||'مشتری')+'» · '+dl+(o.src?' · '+esc(o.src):''),sub,v:o.fr?v.replace('d6e wdv','d6e wdv wf').replace('رفته برای واریز','تخصیص نخورده · آزاد'):v.replace('رفته برای واریز','تخصیص‌شده'),ex:depL+wdActs(e,o),key:'w'+e.id+o.k})))})});return R}
+      const status=view&&wdBankRow(c,txId,e,src,o);
+      R.push(wdSw(e,d6Row({status,row:{pat:src.createdAt,pby:src.createdBy},ico:o.fr?'cal':'clock',phs:o.k!=='r'&&o.ent!=null?wdBkPh(o.ent):[],tag:status?'':o.fr?'<em class="d6k k-wf">در لیست واریز</em>':'<em class="d6k k-wd">در انتظار تأیید</em>',b:'واریز به «'+esc(holdOf(e)||clean(e.name||'')||'مشتری')+'» · '+dl+(o.src?' · '+esc(o.src):''),sub,v:o.fr?v.replace('d6e wdv','d6e wdv wf').replace('رفته برای واریز','تخصیص نخورده · آزاد'):v.replace('رفته برای واریز','تخصیص‌شده'),ex:depL+wdActs(e,o),key:'w'+e.id+o.k})))})});return plan?wdDraftRows(plan,R):R}
 /* v106.2: ردیف واریزی سند کشیده می‌شود — «حذف» (مبلغ به روز دیگر همان سند) و «مبلغ و روز» */
 const wdSw=(e,h)=>swW(h,{r:remCan()?[['wdAmt','مبلغ و روز','cal','#3b6fd6']]:[],l:[['wdDel','حذف','trash','#d23c48']],data:{e:e.id}});
 /* v98.6 (خواسته صاحب اپ: «مانده مستقیم ادیت و تخصیص داده شود»): زیر ردیف واریزی سند دو دکمه — «مبلغ واریزی» (wdAmt) و «انتخاب بانک» (همان پنجره پرداخت، pxUni) */
@@ -704,3 +705,78 @@ function wdClosedList(day){
   // v138.2 خواسته صاحب اپ، تسویهٔ نقدی در سابقهٔ حوالهٔ دستی نمایش داده نشود.
   return [..._wdCovered.values()].filter(x=>!x.cashClosed&&x.left===0&&(!day||PD(x.e)===day)&&cuSeen(x.c))
 }
+
+// نمونهٔ ۱۳۸٫۶، خواسته صاحب اپ، تخصیص در سند باز همان لحظه دیده شود. هیچ رکورد بانکی را پیش از ثبت عوض نکن.
+function wdDraftAllocation(c,no,A,rv){
+  if(!sv?.edit||!c||svCu()!==c||String(sv.edit.no)!==String(no)||sv.gconv||!cuSeen(c))return null;
+  const docs=(c.txs||[]).filter(t=>t.type==='inv'&&!t.del&&String(t.no)===String(no)),old=docs[0];
+  if(docs.length!==1||old.id!==sv.edit.tx||old.draft||old.review||old.lk||old.bd||old.bl||old.pd||old.auto==='dep'||old.gc||svConflict(c))return null;
+  const transfer=ps=>(ps||[]).reduce((sum,p)=>!p.del&&pAmt(p)<0&&(trManual(p)||p.m==='cust'&&rsBk(p,c))?sum-pAmt(p):sum,0);
+  const added=transfer(sv.pays)-transfer(old.pays);
+  if(!Number.isSafeInteger(added)||!added)return null;
+  const roots=wdRoots().filter(e=>e.splitOf==null&&String(e.wd.cu)===String(c.id)&&String(e.wd.no)===String(no));
+  if(!roots.length)return null;
+  const link=sv.edit.manualEntry;
+  if(link&&(roots.length!==1||link.id!==roots[0].id))return null;
+  const assigned=new Set();
+  for(const rows of Object.values(drafts||{}))for(const r of rows||[])for(const id of r?.ids||[])assigned.add(String(id));
+  let before=0;
+  for(const e of roots){
+    if(e.closed||e.sentBid!=null||entBI(e)||A.has(e.id)||assigned.has(String(e.id))||wdFam(e).length!==1||rv.has(String(e.id)))return null;
+    const state=wdState(e),free=wdParts(e,state,A).filter(o=>o.t==='b'&&o.fr);
+    if(free.length>1||(!free.length&&state.pend))return null;
+    before+=free[0]?.a||0
+  }
+  if(link&&link.amount!==before)return null;
+  const match=roots.length===1&&wdManualCandidate(c,old);
+  const left=match?wdManualNet(match):before-added;
+  if(!Number.isSafeInteger(left)||left<0||left!==before-added)return null;
+  if(!match){
+    const {total,rest}=svTot();
+    if(total!==old.total||total>=0||txD(old).r!==before||-rest!==left||roots.some(e=>e.settles?.length))return null
+  }
+  return {roots,before,added,left,conflict:!!wdSaveConflict(c)}
+}
+function wdDraftRows(plan,prior){
+  const {roots,before,added,left,conflict}=plan;
+  const e=roots[0],many=roots.length>1;
+  const date=many?'':esc(payLab(PD(e))||dates(PD(e)).fa);
+  const label=many?'ماندهٔ '+fmt(roots.length)+' موعد واریز':'واریز به «'+esc(holdOf(e)||clean(e.name||'')||'مشتری')+'» · '+date;
+  const v=`<span class="d6e wdv wf"><small>${left&&!conflict?'تخصیص نخورده · آزاد':'مانده برای تخصیص'}</small><span class="fz"><b${fitS(fmt(left))}>${fmt(left)}</b></span><i>تومان</i></span>`;
+  const sub='قبل از تغییر: '+fmt(before)+' تومان · '+(added>0?'حواله: ':'کاهش حواله: ')+fmt(Math.abs(added))+' تومان'+(date?' · تاریخ واریز: '+esc(dates(PD(e)).fa):'');
+  const row=d6Row({ico:'cal',tag:'<em class="d6k k-wf">پیش‌نویس واریز</em>',b:label,sub,v,key:'wdPreview'+e.id});
+  const note=conflict?'<div class="wdDraftMismatch">پیش از ثبت، مبلغ موعدهای قبلی را بررسی کنید.</div>':'';
+  const details=prior.length?`<details class="wdPrior"><summary>واریزی‌های ثبت‌شده پیش از تغییر ${ic('chev')}</summary>${prior.join('')}</details>`:'';
+  return [`<div class="wdProjection" data-left="${left}">${row}${note}${details}</div>`]
+}
+
+// نمونهٔ ۱۳۸٫۶، خواسته صاحب اپ، فقط ردیف ارسال‌شده و باز همین سند قابل تأیید است.
+function wdBankRow(c,tx,root,e,o){
+  if(!can('track')||!cuSeen(c)||o.fr||o.t!=='b'||o.ent!==e.id||!e.sentBid||e.del)return null;
+  const q=entBI(e);
+  if(!q||q.b.closed||q.b.id!==e.sentBid||q.it.st!=='pending'||+q.it.amount!==o.a)return null;
+  const attr=`data-id="${esc(e.id)}" data-bank="${esc(q.b.id)}" data-root="${esc(root.id)}" data-tx="${esc(tx)}" data-cu="${esc(c.id)}" data-amount="${o.a}"`;
+  return {badge:trReceiptBadge(true,'',true),action:trReceiptTick('wdConfirmBank',attr,'تأیید واریز بانک'),info:'',photo:''}
+}
+ACT.wdConfirmBank=d=>{
+  const current=()=>{
+    if(cur!=='inv'||!can('track'))return null;
+    const {c,t}=invGet()||{};
+    if(!c||!t||String(c.id)!==d.cu||String(t.id)!==d.tx||!cuSeen(c))return null;
+    const match=wdPendL(c,t.no).find(x=>String(x.e.id)===d.root);
+    if(!match||wdReviewIndex().has(d.root)||wdReviewIndex().has(d.id))return null;
+    const o=wdParts(match.e,match.S,allocMap()).find(p=>p.t==='b'&&!p.fr&&String(p.ent)===d.id);
+    const e=o&&entries.find(x=>x.id===o.ent&&!x.del);
+    if(!e||String(e.sentBid)!==d.bank||o.a!==+d.amount||!wdBankRow(c,t.id,match.e,e,o))return null;
+    return {e,q:entBI(e),name:fullName(e)||cuName(c)}
+  };
+  const changed=()=>toast('واریزی تغییر کرده است. سند را دوباره بررسی کنید',true);
+  const x=current();if(!x)return changed();
+  askWarn({kind:'info',t:'تأیید واریز بانک',sub:esc(x.name),ok:'بازگشت',goMain:true,goT:'تأیید نهایی واریز',
+    h:`<div class="trBalance">مبلغ واریز <b>${fmt(+d.amount)} تومان</b></div><small>${esc(x.q.it.src||'')} · ${fmt(itImgs(x.q.b,x.q.it).length)} رسید</small>`,
+    go:()=>{
+      const y=current();
+      if(!y||x.q.it!==y.q.it||x.e!==y.e||x.name!==y.name)return changed();
+      ACT.entTkQ({id:y.e.id,st:'ok'})
+    }})
+};

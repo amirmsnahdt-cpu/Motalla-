@@ -163,13 +163,15 @@ function depDocPayRows(D){
     const keys=depRowPhotos(D,p);
     // v138.1 خواسته صاحب اپ، دکمهٔ افزودن عکس همین ردیف.
     const photo=manual&&can('debt')&&cuSeen(D.c)?trPhotoButton(attr,keys,label,true):keys.length?`<button type="button" class="py7c on" data-act="rowPhS" data-ks="${esc(keys.join(','))}" data-n="${esc(label)}" aria-label="دیدن رسید ${esc(label)}">${ic('cam')}${keys.length>1?`<em>${toFa(keys.length)}</em>`:''}</button>`:'';
-    const body=`<span class="py7a">${cross?esc(userInit(p.nm)):ic(M.i)}</span><span class="tx"><b>${esc(label)}</b><small>${esc(sub)}</small></span><span class="py7v"><em class="py9t ${cross?'c':'d'}">${cross?'مشتری':'در سند'}</em><b>${pd?'':'+ '}${fmt(Math.abs(v))}<i>تومان</i></b><small>${status}</small></span>`;
+    const body=`<span class="py7a">${cross?esc(userInit(p.nm)):ic(M.i)}</span><span class="tx"><b>${esc(label)}</b><small>${esc(sub)}</small></span><span class="py7v"><em class="py9t ${cross?'c':'d'}">${cross?'مشتری':'در سند'}</em><b>${pd?'':'+ '}${fmt(Math.abs(v))}<i>تومان</i></b><small>${manual?trReceiptBadge(wait,p.okBy):status}</small></span>`;
     const link=can('debt')&&cuSeen(D.c);
-    const row=`<div class="py7r dd ${wait?'w':pd?'k':'up'}">${link?`<button type="button" class="py7b" data-act="xfInv" data-cu="${esc(D.c.id)}" data-tx="${esc(D.t.id)}">${body}</button>`:`<div class="py7b">${body}</div>`}${photo}</div>`;
-    if(!link)return row;
+    // نمونهٔ ۱۳۸٫۶، خواسته صاحب اپ، در ردیف بدون منوی کشیدن هم تأیید در همان سطر بماند.
     const swipe=(manual||p.m==='cust')&&pd&&pAmt(p)<0&&D.G!=null;
+    const check=link&&manual&&!swipe?trOkButton(attr,wait):'';
+    const row=`<div class="py7r dd ${wait?'w':pd?'k':'up'}">${link?`<button type="button" class="py7b" data-act="xfInv" data-cu="${esc(D.c.id)}" data-tx="${esc(D.t.id)}">${body}</button>`:`<div class="py7b">${body}</div>`}${photo}${check}</div>`;
+    if(!link)return row;
     // v138.5 خواسته صاحب اپ، تأیید حوالهٔ قابل کشیدن فقط در منوی همان ردیف باشد.
     if(swipe)return depTransferSwipe(row,D,p,wait);
-    return row+(manual?trOkButton(attr,wait):'')
+    return row
   }).join('')
 }

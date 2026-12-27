@@ -23,12 +23,12 @@ function ckTone(){const m=CK&&CK.m||'',a=+CK.amount||0;if(/^xq:/.test(m)){const 
 // v135.0 خواسته صاحب اپ، اندازه مبلغ حواله با تعداد ارقام هماهنگ شود
 function ckTransferSize(){
   const A=$('ckA');if(A&&A.closest('#posD')&&CK&&(CK.m==='cust'||CK.m==='dep')){
-    const v=A.value;A.style.setProperty('--ckUnits',Math.max(1,(v.replace(/,/g,'').length*.61+(v.match(/,/g)||[]).length*.31)).toFixed(2))
+    const v=A.value;A.style.setProperty('--ckUnits',Math.max(6.11,(v.replace(/,/g,'').length*.61+(v.match(/,/g)||[]).length*.31)).toFixed(2))
   }
 }
-function ckToneP(){ckTransferSize();trCheckoutLive();
+function ckToneP(){ckTransferSize();
   // v137.9 خواسته صاحب اپ، تغییر مبلغ نباید تأیید قبلی را به حوالهٔ جدید منتقل کند.
-  if(CK?.okr&&CK.okrAmount!==CK.amount)ACT.ckOkr();
+  if(CK?.okr&&!ckReceiptOK())ACT.ckOkr();else trCheckoutLive();
   const total=$('ckPosTotal');
   if(total&&CK?.m==='pos'){
     const {label,amount}=ckPosBalance();
@@ -260,7 +260,7 @@ const ckAIn=cls=>`<input id="ckA" class="ltr ${cls||''}" readonly inputmode="non
 /* v91.8 (خواسته صاحب اپ: «نقدی و حواله هم مثل کارتخوان ثابت، کامپکت و درست؛ کادر مبلغ متوازن»): یک صفحه‌کلید برای همه (همان چیدمان پوز: سه ستون عدد + ستون رنگی
    انصراف/پاک/تأیید) و یک کادر مبلغ وسط‌چین (برچسب بالا، عدد وسط، «کل مانده/نصف» زیرش؛ واحد کنار عدد نیست تا عدد از وسط بیرون نرود) */
 function ckKeys(cls,dot){const k=(v,t,c)=>`<button type="button" class="ckk ptm-k${c?' '+c:''}" ${v==='ok'||v==='x'?'data-act="ckK" ':'data-ck="1" '}data-k="${v}">${t}</button>`;
-  return `<div class="ptm-keys${cls?' '+cls:''}">${['1','2','3'].map(d=>k(d,toFa(d))).join('')}${k('x','<i>✕</i><span>انصراف</span>','kr')}${['4','5','6'].map(d=>k(d,toFa(d))).join('')}${k('c','<i>‹</i><span>پاک</span>','ky')}${['7','8','9'].map(d=>k(d,toFa(d))).join('')}${/* v120.4: عکس اجباری = کلید سبز «عکس و ثبت» (15zz-zzzh) */bphCkNeed()?bphCkKeyH():k('ok','<i>○</i><span>'+(CK.next?'ثبت سند':'تأیید')+'</span>','kg')}${dot?k('.','.','z3 dot'):k('000','۰۰۰','z3')}${k('0','۰')}${k('bs',ic('back').replace('class="i"','class="i bsk"'),'bs')}</div>`}
+  return `<div class="ptm-keys${cls?' '+cls:''}">${['1','2','3'].map(d=>k(d,toFa(d))).join('')}${k('x','<i>✕</i><span>انصراف</span>','kr')}${['4','5','6'].map(d=>k(d,toFa(d))).join('')}${k('c','<i>‹</i><span>پاک</span>','ky')}${['7','8','9'].map(d=>k(d,toFa(d))).join('')}${/* v120.4: عکس اجباری = کلید سبز «عکس و ثبت» (15zz-zzzh) */bphCkNeed()?bphCkKeyH():k('ok','<i>○</i><span>'+(CK.next?'ثبت سند':CK.m==='cust'||CK.m==='dep'?'افزودن':'تأیید')+'</span>','kg')}${dot?k('.','.','z3 dot'):k('000','۰۰۰','z3')}${k('0','۰')}${k('bs',ic('back').replace('class="i"','class="i bsk"'),'bs')}</div>`}
 /* v91.5 (خواسته صاحب اپ: «با انیمیشن نشان بده داری آن عملیات را انجام می‌دهی»): نوار مسیر پول بالای فرم — از چه کسی/کجا به کجا، با نقطه‌های روان روی خط */
 /* v91.8: جهت درست — مبدأ سمت راست، مقصد سمت چپ، نقطه‌ها از راست به چپ (دریافت: مشتری ← بانک/صندوق؛ پرداخت: بانک/صندوق ← مشتری) */
 /* v100.4: سرتیتر همه دستگاه‌ها (کارتخوان، حواله بانک، نقدی، حواله به مشتری) */
@@ -586,7 +586,8 @@ ACT.ckAdd=()=>{ckRead();CKMSG=null;if(CK.m==='rg'){if(CK.amount===''||CK.amount=
     if(m==='cash')sv.pays.push({m:'cash',amount:-a});
     if(m==='hav'||CK.posOut){/* v80.7 رفع باگ: وقتی فهرست حساب‌ها باز بود و حسابی زده نشده بود، «پایان و ثبت» حواله را بی‌صدا روی اولین حساب می‌نشاند */if(!CK.pk||CK.srcId===''||CK.srcId==null||!ckBkL().some(z=>String(z.id)===String(CK.srcId))){toast('اول حساب ما را از فهرست انتخاب کنید',true);const S=$('ckS');if(S)S.focus();return}if(bphCkGate())return;sv.pays.push({m:'hav',amount:-a,...(CK.posOut?{why:POS_PAY}:{}),cuId:CK.srcId,cuName:cuName(ckBkL().find(z=>String(z.id)===String(CK.srcId))),bk:1,tn:CK.tn||''});ls.set('m_bk_cu',CK.srcId)}
     if(m==='dep'||m==='cust'){const s=CK.sel;if(s&&s.k==='nm'){if(bphCkGate())return;sv.pays.push({m:'nm',amount:-a,cuName:s.n})}else{const c=s&&CU().find(z=>String(z.id)===String(s.id));if(!c){toast('مشتری را انتخاب کنید',true);return}if(bphCkGate())return;sv.pays.push({m:'cust',amount:-a,cuId:c.id,cuName:cuName(c)});CKMSG={py:c.id,rc:sv.cuId,a}}}
-    if(BPHDRY)return;ckPhPut(n0);CK={m:''};ckBackToDoc();return}
+    // نمونهٔ ۱۳۸٫۶، خواسته صاحب اپ، تأیید حوالهٔ پرداخت هم پیش از بستن دستگاه به ردیف تازه منتقل شود.
+    if(BPHDRY)return;ckPhPut(n0);ckOkrPut(n0);CK={m:''};ckBackToDoc();return}
   if(m==='gx'){if(CK.ay&&!ayValid(CK.ay)){toast(ayMsg,true);return}const w=parseFloat(CK.w)||0;if(!sv.rate&&!(+CK.gr>0)){toast('نرخ هر گرم را بزنید',true);const e=$('ckR');if(e)e.focus();return}if(!(w>0)){toast('وزن طلا را بزنید',true);const e=$('ckW');if(e)e.focus();return}const x=ckGxX();x.w=String(CK.w);if(!(xrCalc(x,sv.rate).amount>0)){toast('قیمت کل را بزنید',true);return}if(clean(CK.ds||''))x.ds=clean(CK.ds);if(bphCkGate())return;sv.xr.push(x);ckPhPut(n0,x);CK={m:''};ckBackToDoc();return}
   else{if(!(a>0)){toast('مبلغ را وارد کنید',true);const A=$('ckA');if(A)A.focus();return}
     if(m==='cash')sv.pays.push({m:'cash',amount:a});

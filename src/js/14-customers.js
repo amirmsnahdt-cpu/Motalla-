@@ -295,7 +295,7 @@ function cuFSheetHTML(data=cuFilterData(false)){
   const GR=[row('cuFS',`data-g=""`,!cuF.g,'همه گروه‌ها','',gc(''),'',ic('users')),...G.map(g=>row('cuFS',`data-g="${esc(g)}"`,cuF.g===g,esc(g),'',gc(g),'',ic(g==='قلک'?'qlk':'users'))),...(gc('-')||cuF.g==='-'?[row('cuFS',`data-g="-"`,cuF.g==='-','بدون گروه','',gc('-'),'',ic('user'))]:[])].join('');
   const n=B.length;
   return `<div class="sh-h"><div><b>فیلتر حساب‌ها</b><small class="shsub">مانده و گروه با هم و با جستجو کار می‌کنند</small></div><button class="x" data-act="close" aria-label="بستن">×</button></div>
-  <div class="cufs"><div class="f6h">مانده</div><div class="cufg2">${BR}</div>${G.length?`<div class="f6h">گروه</div><div class="cufg2">${GR}</div>`:''}</div>
+  <div class="cufs">${cuPhoneRead()?`<button class="phLaunch" data-act="cuPhoneBook">${ic('tel')} بررسی شماره‌ها <span>${fmt(cuPhoneGroups().filter(([,cs])=>cs.length>1).length)} تکراری</span>${ic('chev')}</button>`:''}<div class="f6h">مانده</div><div class="cufg2">${BR}</div>${G.length?`<div class="f6h">گروه</div><div class="cufg2">${GR}</div>`:''}</div>
   <div class="cufbar">${cuFN()?`<button class="btn sec" data-act="cuFClr">پاک کردن</button>`:''}<button class="xgo" data-act="close">${ic('check')} نمایش ${fmt(n)} حساب</button></div>`}
 ACT.cuFOpen=()=>{sheet(cuFSheetHTML())};
 ACT.cuFS=d=>{if(d.b!=null)cuF.b=d.b;if(d.g!=null)cuF.g=d.g;const data=cuFRe();const S=$('sheet');if(S&&S.querySelector('.cufs')){sheetKeep(cuFSheetHTML(data));const o=S.querySelector(`.cufr.on[data-${d.b!=null?'b':'g'}]`);if(o&&!RM()&&o.animate)o.animate([{transform:'scale(.97)'},{transform:'none'}],{duration:260,easing:'cubic-bezier(.3,1.4,.5,1)'})}};
@@ -486,7 +486,7 @@ function cuBirthISO(raw){
 }
 // v131.4 خواسته صاحب اپ، شماره حساب فقط برای گروه بانک، جدا از شماره کارت
 function cuFormHTML(c){const isNew=!c.id;CUF={av:c.av||'',ids:Array.isArray(c.idImgs)?c.idImgs.slice(0,2):[]};cuT=c.title||'';cuEd=c.id||null;let g=c.grp!=null?c.grp:'';if(isNew&&!cuAddOk(g)){const G=cuAddGs();if(G.length)g=G[0]}
-  const fr=(id,lab,val,o={})=>`<div class="f6r${o.ac?' ac':''}${o.cls?' '+o.cls:''}"><label for="${id}">${lab}</label><div class="f6i">${o.pre?`<span class="f6pre">${o.pre}</span>`:''}<input id="${id}"${o.ltr?' class="ltr"':''}${o.im?` inputmode="${o.im}"`:''} value="${esc(val||'')}" placeholder="${o.ph||''}" autocomplete="off" enterkeyhint="${o.last?'done':'next'}">${o.bk?`<span class="f6bk" id="${id}b"></span>`:''}${o.call?`<a class="f6call${val?'':' hide'}" id="${id}c" href="${val?telHref(val):'#'}" aria-label="تماس">${ic('tel')}<span>تماس</span></a>`:o.ac?`<span class="f6ic">${ic('search')}</span>`:''}</div>${o.ac?`<div class="f6sug hide" id="${id}s" role="listbox"></div>`:''}${o.hint?`<small class="eh" id="${id}v"></small>`:''}</div>`;
+  const fr=(id,lab,val,o={})=>`<div class="f6r${o.ac?' ac':''}${o.cls?' '+o.cls:''}"><label for="${id}">${lab}</label><div class="f6i">${o.pre?`<span class="f6pre">${o.pre}</span>`:''}<input id="${id}"${o.ltr?' class="ltr"':''}${o.im?` inputmode="${o.im}"`:''} value="${esc(val||'')}" placeholder="${o.ph||''}" autocomplete="off" enterkeyhint="${o.last?'done':'next'}">${o.bk?`<span class="f6bk" id="${id}b"></span>`:''}${o.call?`<a class="f6call${val?'':' hide'}" id="${id}c" href="${val?telHref(val):'#'}" aria-label="تماس">${ic('tel')}<span>تماس</span></a>`:o.ac?`<span class="f6ic">${ic('search')}</span>`:''}</div>${o.ac?`<div class="f6sug hide" id="${id}s" role="listbox"></div>`:''}${o.hint?`<small class="eh" id="${id}v"></small>${id==='cuP'?'<div class="f6sug" id="cuPhoneOwners" hidden></div>':''}`:''}</div>`;
   /* v61.97 (خواسته صاحب اپ): فرم مشتری از نو — سرتیتر با عکس و نام زنده، ردیف‌های یک‌خطی (برچسب و مقدار کنار هم)،
      گروه با چیپ (یک لمس) و «گروه تازه»، کارت ملی جمع‌وجور، دکمه ذخیره همیشه پیدا */
   const sec=(ico,t,o)=>`<div class="c9h"><span class="c9hi">${ic(ico)}</span><b>${t}</b>${o?'<i>اختیاری</i>':''}</div>`;
@@ -540,7 +540,12 @@ function acList(inp,box,rows,pick,o){if(!inp||!box)return;const tap=o&&o.tap;con
 const sugRow=(i,av,b,sub,cls,v)=>`<button type="button" class="bzsr${cls?' '+cls:''}" data-i="${esc(i)}"><span class="av">${av}</span><span class="tx"><b>${b}</b><small>${sub}</small></span>${v?`<span class="cbv">${v}</span>`:''}</button>`;
 function cuPeople(q,by){const nq=nzName(q),qd=toEn(q).replace(/\D/g,'');const P=bzPeople();
   if(by==='n'){if(!nq)return [];return P.filter(p=>p.k.includes(nq)).sort((a,b)=>(b.k.startsWith(nq)-a.k.startsWith(nq))||(b.n-a.n)||String(b.last).localeCompare(String(a.last))).slice(0,6)}
-  if(qd.length<3)return [];return P.filter(p=>(by==='p'?p.phone:p.nid).includes(qd)).slice(0,6)}
+  if(qd.length<3)return [];
+  if(by==='p'){
+    const allowed=new Set(CU().filter(cuSeen).map(c=>String(c.id))),key=cuPhoneKey(qd);
+    return P.filter(p=>(!p.cuId||allowed.has(String(p.cuId)))&&cuPhoneKey(p.phone).includes(key)).slice(0,6)
+  }
+  return P.filter(p=>p.nid.includes(qd)).slice(0,6)}
 // v138.5 خواسته صاحب اپ، شماره و کد ملی بین حساب‌های فعال یکتا باشند. جفت‌های قدیمی ادغام نشوند.
 function cuPhoneKey(v){
   return dg(v??'').replace(/^(?:(?:00)?98|0)?(9\d{9})$/,'0$1')
@@ -565,7 +570,7 @@ function cuBind(){cuHero();phPaint($('sheet'));const N=$('cuN'),P=$('cuP'),M=$('
   birth.readOnly=true;birth.setAttribute('aria-haspopup','dialog');
   birth.closest('.f6r').onclick=e=>{e.preventDefault();cuBirthPicker(birth)};
   birth.addEventListener('keydown',e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();e.stopImmediatePropagation();cuBirthPicker(birth)}});
-  P.oninput=()=>{const v=cuPhoneKey(P.value);P.value=v;const d=v.length===11&&cuIdentityHit(cuEd,'phone',v);
+  P.oninput=()=>{const v=cuPhoneKey(P.value);P.value=v;if(cuPhoneCheck(v))return;const d=v.length===11&&cuIdentityHit(cuEd,'phone',v);
     h('cuPv',d?cuIdentityMsg(d,'phone'):v.length===11?phoneMsg(v)[0]:'',d||v.length===11&&!phoneOk(v)?'bad':v.length===11?'ok':'')};
   M.oninput=()=>{const v=dg(M.value);M.value=v;const d=v.length===10&&cuIdentityHit(cuEd,'nid',v);
     h('cuMv',d?cuIdentityMsg(d,'nid'):v.length===10?(nidOk(v)?'کد ملی معتبر است':'کد ملی معتبر نیست'):'',d||v.length===10&&!nidOk(v)?'bad':v.length===10?'ok':'')};
@@ -573,7 +578,7 @@ function cuBind(){cuHero();phPaint($('sheet'));const N=$('cuN'),P=$('cuP'),M=$('
   /* v61.80: مشخصات بانکی مشتری (برای واریز مانده؛ از فرم واریز هم خودکار پر و ذخیره می‌شود) */
   const BI=$('cuBI'),BK=$('cuBK');if(BI){BI.oninput=()=>{const v=dg(BI.value).slice(0,24);BI.value=ibanGroups(v);const b5=v.length>=5?BANKS[v.slice(2,5)]||'':'',bb=$('cuBIb');if(bb&&bb.dataset.b!==b5){bb.dataset.b=b5;bb.innerHTML=b5?bankBadge(b5):'';if(b5&&!RM()&&bb.animate)bb.animate([{transform:'scale(.5)',opacity:0},{transform:'none',opacity:1}],{duration:320,easing:'cubic-bezier(.3,1.4,.5,1)'})}h('cuBIv',!v?'':v.length<24?toFa(v.length)+' از ۲۴ رقم'+(b5?' · '+b5:''):ibanOk('IR'+v)?'شبا معتبر است'+(b5?' · '+b5:''):'شماره شبا اشتباه است',v.length===24?(ibanOk('IR'+v)?'ok':'bad'):'')};if(BI.value)BI.oninput()}
   if(BK){BK.oninput=()=>{const v=dg(BK.value).slice(0,16);BK.value=grp4(v);const kb=$('cuBKb'),kn=v.length>=6?bankOfCard(v):'';if(kb&&kb.dataset.b!==kn){kb.dataset.b=kn;kb.innerHTML=kn?bankBadge(kn):''}h('cuBKv',!v?'':v.length<16?toFa(v.length)+' از ۱۶ رقم':luhn(v)?'معتبر':'رقم کنترلی نمی‌خواند',v.length===16?(luhn(v)?'ok':'bad'):'')};if(BK.value)BK.oninput()}
-  const pRows=by=>q=>{L=cuPeople(q,by);if(!L.length)return '';return L.map((p,i)=>{const own=p.cuId&&String(p.cuId)===String(cuEd),acc=p.cuId&&!own;return sugRow(i,esc(userInit(p.name)),esc(p.name),[acc?'<b class="c6own">حساب دارد · باز کردن</b>':'',p.phone?'<bdi dir="ltr">'+esc(toFa(p.phone))+'</bdi>':'',p.nid&&by==='m'?'کد ملی <bdi dir="ltr">'+esc(toFa(p.nid))+'</bdi>':'',!p.cuId&&p.n?toFa(p.n)+' واریزی':''].filter(Boolean).join(' · ')||'مشتری',acc?'acc':'')}).join('')};
+  const pRows=by=>q=>{if(by==='p'&&$('cuPhoneOwners')&&!$('cuPhoneOwners').hidden){L=[];return ''}L=cuPeople(q,by);if(!L.length)return '';return L.map((p,i)=>{const own=p.cuId&&String(p.cuId)===String(cuEd),acc=p.cuId&&!own;return sugRow(i,esc(userInit(p.name)),esc(p.name),[acc?'<b class="c6own">حساب دارد · باز کردن</b>':'',p.phone?'<bdi dir="ltr">'+esc(toFa(p.phone))+'</bdi>':'',p.nid&&by==='m'?'کد ملی <bdi dir="ltr">'+esc(toFa(p.nid))+'</bdi>':'',!p.cuId&&p.n?toFa(p.n)+' واریزی':''].filter(Boolean).join(' · ')||'مشتری',acc?'acc':'')}).join('')};
   const pickP=i=>{const p=L[+i];if(!p)return;if(p.cuId&&String(p.cuId)!==String(cuEd)&&!cuEd){const c=CU().find(z=>String(z.id)===String(p.cuId));if(c){closeSheet();if(cuRet==='sell'){cuRet='';svPick(c.id,{dk:1})}else{custId=c.id;go('cust')}toast('حساب «'+cuName(c)+'» باز شد');return}}
     N.value=p.name;if(p.phone&&!P.value){P.value=p.phone;P.oninput()}if(p.nid&&!M.value){M.value=p.nid;M.oninput()}const BI=$('cuBI'),BK=$('cuBK'),BH=$('cuBH');if(BI&&p.iban&&!BI.value){BI.value=ibanGroups(dg(p.iban));BI.oninput&&BI.oninput();if(BK&&p.card&&!BK.value){BK.value=grp4(p.card);BK.oninput&&BK.oninput()}if(BH&&p.holder&&nzName(p.holder)!==nzName(p.name)&&!BH.value)BH.value=p.holder}const nx=[P,M].find(el=>!el.value);if(nx)nx.focus();else N.blur()};
   acList(N,$('cuNs'),pRows('n'),pickP);acList(P,$('cuPs'),pRows('p'),pickP);acList(M,$('cuMs'),pRows('m'),pickP);
@@ -596,7 +601,9 @@ ACT.cuSave=d=>{const birthDate=cuBirthISO($('cuBirth').value);
   const bI=dg(($('cuBI')||{}).value||'').slice(0,24),bK=dg(($('cuBK')||{}).value||'').slice(0,16),bH=clean(($('cuBH')||{}).value||'');if(bI&&(bI.length!==24||!ibanOk('IR'+bI))){toast('شماره شبا درست نیست',true);$('cuBI').focus();return}
   for(const [k,v,input] of [['nid',nidv,'cuM'],['phone',phone,'cuP']]){
     const dup=cuIdentityHit(d.id,k,v);
-    if(dup){const msg=cuIdentityMsg(dup,k);toast(msg,true);$(input+'v').textContent=msg;$(input+'v').className='eh bad';$(input).focus();return}
+    if(dup){
+      if(k==='phone'&&cuPhoneCheck(v)){toast($('cuPv').textContent,true);$(input).focus();return}
+      const msg=cuIdentityMsg(dup,k);toast(msg,true);$(input+'v').textContent=msg;$(input+'v').className='eh bad';$(input).focus();return}
   }
   if(d.id==='new'){
     const hit=CU().find(x=>cuSeen(x)&&nzName(x.name)===nzName(name));
@@ -1090,3 +1097,86 @@ document.addEventListener('change',async ev=>{const t=ev.target;if(!t||!t.datase
     if(!o.kb){try{i.click()}catch(_){}return}
     const V=window.visualViewport;let h=V?V.height:innerHeight,n=0;const tick=()=>{const h2=V?V.height:innerHeight;n++;if((Math.abs(h2-h)<1&&n>3)||n>22){try{i.click()}catch(_){}return}h=h2;setTimeout(tick,30)};setTimeout(tick,60)},{passive:false,capture:true})})();
 ACT.cuPhDel=d=>{if(d.k==='av'){CUF.av='';cuPhRe('av');toast('عکس پروفایل برداشته شد · ذخیره را بزنید')}else{CUF.ids[+String(d.k).slice(2)]='';cuPhRe('id')}};
+
+// نمونهٔ ۱۳۸٫۶، خواسته صاحب اپ. همهٔ حساب‌های قابل مشاهده، بدون ادغام نام‌های مشابه.
+function cuPhoneGroups(){
+  const groups=new Map();
+  for(const c of CU()){
+    if(!cuSeen(c))continue;
+    const phone=cuPhoneKey(c.phone);
+    if(!phone)continue;
+    if(!groups.has(phone))groups.set(phone,[]);
+    groups.get(phone).push(c)
+  }
+  return [...groups].sort(([a,x],[b,y])=>y.length-x.length||a.localeCompare(b))
+}
+function cuPhoneLine(c,phone,book){
+  const me=!book&&String(c.id)===String(cuEd),canOpen=book||!cuEd;
+  const tag=canOpen?'button':'div';
+  const attr=canOpen?` type="button" data-act="${book?'cuBookGo':'cuPhoneGo'}" data-id="${esc(c.id)}" data-phone="${esc(phone)}"`:'';
+  // نمونهٔ ۱۳۸٫۶، خواسته صاحب اپ، همان کارت آواتار و فلش ورود در سمت چپ.
+  if(!book)return `<${tag} class="bzsr${me?'':' acc'}"${attr}><span class="av">${esc(userInit(cuName(c)))}</span><span class="tx"><b>${esc(cuName(c))}</b><small>${me?'همین حساب':canOpen?'<b class="c6own">حساب دارد · باز کردن</b>':esc(c.grp||'مشتری')} · <bdi dir="ltr">${esc(toFa(phone))}</bdi></small></span>${canOpen?ic('chev'):''}</${tag}>`;
+  const desc=[c.grp||'بدون گروه',c.cno?'حساب '+toFa(c.cno):'',c.qlkCode?'کد قلک '+toFa(c.qlkCode):''].filter(Boolean).join(' · ');
+  return `<${tag} class="phOwn"${attr}><span><strong>${esc(cuName(c))}</strong><small>${esc(desc)}</small></span>${me?'<em>همین حساب</em>':''}${book?'':`<bdi dir="ltr">${esc(toFa(phone))}</bdi>`}${canOpen?ic('chev'):''}</${tag}>`
+}
+function cuPhoneCheck(v){
+  const el=$('cuPhoneOwners'),hint=$('cuPv');
+  if(!el||!hint)return false;
+  el.hidden=true;el.innerHTML='';
+  if(v.length!==11)return false;
+  const owners=CU().filter(c=>cuSeen(c)&&cuPhoneKey(c.phone)===v);
+  if(!owners.some(c=>String(c.id)!==String(cuEd)))return false;
+  const suggestions=$('cuPs');
+  if(suggestions){suggestions.classList.add('hide');suggestions.innerHTML=''}
+  const mine=owners.some(c=>String(c.id)===String(cuEd));
+  hint.className='eh '+(mine?'phLegacy':'bad');
+  hint.textContent=mine?'شمارهٔ مشترک قدیمی در '+fmt(owners.length)+' حساب':'این شماره در '+fmt(owners.length)+' حساب ثبت شده است';
+  el.innerHTML=owners.map(c=>cuPhoneLine(c,v,false)).join('')+(mine?'<p>قبل از تغییر شماره، صاحب آن را بررسی کنید.</p>':'');
+  el.hidden=false;
+  return true
+}
+function cuPhoneFind(d){
+  return CU().find(c=>cuSeen(c)&&String(c.id)===String(d.id)&&cuPhoneKey(c.phone)===d.phone)
+}
+ACT.cuPhoneGo=d=>{
+  const c=cuPhoneFind(d);
+  if(!c||cuEd||!$('cuP')||cuPhoneKey($('cuP').value)!==d.phone)return;
+  closeSheet();
+  if(cuRet==='sell'){cuRet='';svPick(c.id,{dk:1})}else ACT.cuOpen({id:c.id})
+};
+const cuPhoneRead=()=>can('debt')&&can('cuEd');
+function cuPhoneBookOpen(state={}){
+  if(!cuPhoneRead()||cur!=='custs')return;
+  sheet(`<div class="sh-h"><div><b>شماره‌های حساب‌ها</b><small class="shsub">مشتری، قلک و سایر حساب‌های مجاز</small></div><button class="x" data-act="close" aria-label="بستن">×</button></div>
+  <div class="phBook"><div class="phTabs"><button data-act="cuBookTab" data-all="0">تکراری‌ها</button><button data-act="cuBookTab" data-all="1">همهٔ شماره‌ها</button></div>
+  <div class="fsearch">${ic('search')}<input type="search" id="phQuery" value="${esc(state.q||'')}" autocomplete="off" placeholder="شماره، نام، کد حساب یا قلک" aria-label="جست‌وجوی شماره و حساب"></div>
+  <div id="phResult"></div></div>`);
+  const input=$('phQuery');
+  input.oninput=()=>cuPhoneRows(input._state.all,30);
+  cuPhoneRows(!!state.all,state.limit||30);
+  $('sheet').scrollTop=state.top||0
+}
+function cuPhoneRows(all,limit){
+  const input=$('phQuery');
+  if(!input||!cuPhoneRead())return;
+  const q=input.value,Q=srQ(q),k=cuPhoneKey(q);
+  input._state={q,all,limit};
+  for(const el of $('sheet').querySelectorAll('[data-act=cuBookTab]'))el.setAttribute('aria-pressed',String(+el.dataset.all===Number(all)));
+  const list=cuPhoneGroups().filter(([phone,owners])=>(all||owners.length>1)&&(!Q||
+    (k&&!/[^\d\s()+-]/.test(toEn(q))&&phone.includes(k))||
+    owners.some(c=>srHitS(srN([phone,cuName(c),c.cno,c.qlkCode].filter(Boolean).join(' ')),Q,true))));
+  const sum=list.reduce((a,[,cs])=>a+cs.length,0);
+  $('phResult').innerHTML=`<p aria-live="polite">${list.length?fmt(list.length)+(all?' شماره':' شمارهٔ مشترک')+' در '+fmt(sum)+' حساب':q?'نتیجه‌ای پیدا نشد':all?'شماره‌ای ثبت نشده است':'شمارهٔ تکراری پیدا نشد'}</p>`+
+    list.slice(0,limit).map(([v,cs])=>`<section class="phGroup"><header><bdi dir="ltr">${esc(toFa(v))}</bdi><span>${fmt(cs.length)} حساب</span></header>${cs.map(c=>cuPhoneLine(c,v,true)).join('')}</section>`).join('')+
+    (list.length>limit?'<button class="btn sec" data-act="cuBookMore">نمایش بیشتر</button>':'')
+}
+ACT.cuPhoneBook=()=>cuPhoneBookOpen();
+ACT.cuBookTab=d=>cuPhoneRows(d.all==='1',30);
+ACT.cuBookMore=()=>{const s=$('phQuery')?._state;if(s)cuPhoneRows(s.all,s.limit+30)};
+ACT.cuBookGo=d=>{
+  const c=cuPhoneFind(d),input=$('phQuery');
+  if(!cuPhoneRead()||!input||!c||cur!=='custs')return;
+  const state={...input._state,top:$('sheet').scrollTop};
+  closeSheet();ACT.cuOpen({id:c.id});
+  if(cur==='cust'&&cuTop()?.from==='custs')cuTop().phoneBook=state
+};

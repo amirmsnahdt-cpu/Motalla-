@@ -50,7 +50,8 @@ function flipKey(el){const d=el.dataset;if(d.fk)return d.fk;
   if(d.act){let k=d.act;for(const n in d)if(n!=='act'&&n!=='fk')k+='|'+n+'='+d[n];return k}
   const s=el.querySelector(':scope>input[data-sel]');if(s)return 'sel:'+s.dataset.sel;return 'c:'+el.className}
 function flipEls(root){return root.querySelectorAll(FLIP_SEL)}/* دکمه‌های پنهان کشیدن ردیف (.swb) و فیلدها حساب نمی‌شوند */
-function flipSnap(root){if(!root||RM()||!root.animate)return null;const m=new Map(),vh=innerHeight;
+// نمونهٔ چکاپ ۱۳۸٫۶، در فهرست بلند جابه‌جایی ردیف‌ها را اندازه نگیر
+function flipSnap(root){if(!root||RM()||!root.animate||cur==='lday'&&root.querySelectorAll('.swr').length>100)return null;const m=new Map(),vh=innerHeight;
   flipEls(root).forEach(el=>{if(el.matches('input,textarea,select,option'))return;const k=flipKey(el);if(m.has(k)){m.set(k,null);return}const r=el.getBoundingClientRect();m.set(k,r.height?{x:r.left,y:r.top,vis:r.bottom>-40&&r.top<vh+40}:null)});
   return m}
 function flipPlay(root,m){if(!m||!root)return;const vh=innerHeight,N=[],seen=new Set(),E=[];

@@ -183,13 +183,15 @@ function bcFHTML(){const F=BCF,R=bcRate(),k=bcLabK(),cs=F.code||(!F.id?bcNext():
   <button class="xgo" data-act="bcFSave">${ic('check')} ذخیره</button>
   ${R.r?'':`<p class="bcph r">${ic('alert')}<span>نرخ طلا در دسترس نیست؛ قیمت بعداً در سند حساب می‌شود.</span></p>`}</div>`}
 const bcNum=v=>{v=toEn(String(v||'')).replace(/,/g,'').replace(/[٫\/]/g,'.');return v===''?'':+v};
+// نمونهٔ چکاپ ۱۳۸٫۶، اعتبارسنجی کل متن وزن
+function bcFullWeight(v){const s=toEn(String(v??'')).trim().replace(/[٫\/]/g,'.');return /^(?:\d+(?:\.\d+)?|\.\d+)$/.test(s)?Number(s):0}
 function bcFRead(){const F=BCF,g=id=>{const e=$(id);return e?e.value:null};if(g('bcK')!=null)F.k=clean(g('bcK'));if(g('bcW')!=null)F.w=toEn(g('bcW')).replace(/[٫\/]/g,'.');
   if(g('bcA')!=null&&g('bcA')!=='')F.ay=bcNum(g('bcA'))||F.ay;if(g('bcJ')!=null){const v=bcNum(g('bcJ'));if(F.ajM==='t'){F.ajT=v;F.ajP=''}else{F.ajP=v;F.ajT=''}}
   if(g('bcP')!=null)F.pp=bcNum(g('bcP'));if(g('bcD')!=null)F.ds=clean(g('bcD'));if(!F.id&&g('bcC')!=null)F.code=bcNorm(g('bcC'))}
-function bcFRes(){const F=BCF,w=parseFloat(F.w)||0,R=bcRate();if(!w||!F.k||!R.r)return '';const C=itCalc({k:F.k,w,ay:+F.ay||750,ajP:+F.ajP||0,ajT:+F.ajT||0,pp:F.pp===''?0:+F.pp||0},R.r,R.tax);
+function bcFRes(){const F=BCF,w=bcFullWeight(F.w),R=bcRate();if(!w||!F.k||!R.r)return '';const C=itCalc({k:F.k,w,ay:+F.ay||750,ajP:+F.ajP||0,ajT:+F.ajT||0,pp:F.pp===''?0:+F.pp||0},R.r,R.tax);
   return `<div class="bcfr">${ic('tag')}<span class="tx"><b>قیمت امروز برای مشتری</b><small>${R.src} · هر گرم ۱۸ ${fmt(R.r)}</small></span><b class="v">${fmt(C.tot)}<small>تومان</small></b></div>`}
 let BCPVT=0;
-function bcFRec(){const F=BCF;return {k:F.k||'نام کالا',w:parseFloat(F.w)||0,ay:+F.ay||750,ajP:+F.ajP||0,ajT:+F.ajT||0,ds:F.ds||'',code:F.code||(F.id?'':bcNext())||'10000000'}}
+function bcFRec(){const F=BCF;return {k:F.k||'نام کالا',w:bcFullWeight(F.w),ay:+F.ay||750,ajP:+F.ajP||0,ajT:+F.ajT||0,ds:F.ds||'',code:F.code||(F.id?'':bcNext())||'10000000'}}
 /* پیش‌نمایش = همان برگه چاپ در iframe؛ اندازه واقعی میلی‌متری و بعد کوچک/بزرگ تا عرض پنجره */
 function bcPvBox(el,L,k,n,O){if(!el)return;const [W,H]=BCLAB[k],PX=3.7795,wp=W*PX,hp=H*PX,av=Math.min(el.parentElement?el.parentElement.clientWidth-24:300,k==='db'?340:280),sc=Math.max(.6,Math.min(4,av/wp));
   el.style.width=Math.round(wp*sc)+'px';el.style.height=Math.round(hp*sc)+'px';let f=el.querySelector('iframe');
@@ -204,9 +206,9 @@ ACT.bcFk=d=>{const e=$('bcK');if(e)e.value=d.k;BCF.k=d.k;const c=$('bcCh');if(c)
 ACT.bcAy=d=>{bcFRead();BCF.ay=+d.a;const A=$('bcA');if(A){A.value='';A.parentElement.classList.remove('on')}document.querySelectorAll('#sheet .bc2ay button').forEach(b=>b.classList.toggle('on',+b.dataset.a===+d.a));const r=$('bcFr');if(r)r.innerHTML=bcFRes();bcPvUpd()};
 ACT.bcAjM=d=>{bcFRead();const F=BCF;if(F.ajM===d.m)return;F.ajM=d.m;if(d.m==='t'){F.ajT='';F.ajP=''}else{F.ajP='';F.ajT=''}const J=$('bcJ');if(J){J.value='';J.focus()}document.querySelectorAll('#sheet .bc2sg button').forEach(b=>b.classList.toggle('on',b.dataset.m===d.m));const r=$('bcFr');if(r)r.innerHTML=bcFRes();bcPvUpd()};
 ACT.bcCx=()=>{bcFRead();BCF.cx=BCF.cx?0:1;if(!BCF.cx)BCF.code='';const s=$('sheet'),y=s?s.scrollTop:0;if(s){s.innerHTML=bcFHTML();bcFBind();bcPvUpd(1);s.scrollTop=y}if(BCF.cx)setTimeout(()=>{const c=$('bcC');if(c)c.focus()},60)};
-ACT.bcFSave=d=>{if(!BCF)return;bcFRead();const F=BCF,w=parseFloat(F.w)||0;
+ACT.bcFSave=d=>{if(!BCF)return;bcFRead();const F=BCF,w=bcFullWeight(F.w);
   if(!F.k){toast('کالا را انتخاب کنید یا بنویسید',true);$('bcK')&&$('bcK').focus();return}
-  if(!(w>0)){toast('وزن را بزنید',true);$('bcW')&&$('bcW').focus();return}if(w>3000){toast('وزن بیش از ۳ کیلو است؛ عدد را بررسی کنید',true);return}
+  if(!(w>0)){toast('وزن نامعتبر است. نمونهٔ درست ۱٫۵ گرم است',true);$('bcW')&&$('bcW').focus();return}if(w>3000){toast('وزن بیش از ۳ کیلو است؛ عدد را بررسی کنید',true);return}
   const ay=+F.ay||750;if(ay<300||ay>1000){toast('عیار درست نیست',true);return}
   let rec;if(F.id){rec=custs.find(c=>String(c.id)===String(F.id)&&c.sys==='bc');if(!rec)return}
   else{const code=F.code||bcNext();if(code.length<4){toast('بارکد دست‌کم ۴ نویسه باشد',true);return}if(bcFind(code)){toast('بارکد '+code+' قبلاً برای قطعه دیگری ثبت شده',true);return}

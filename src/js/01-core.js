@@ -393,13 +393,24 @@ const dayList=()=>validated().filter(r=>r.entryDate===dateVal);
 const sum=a=>a.reduce((s,r)=>s+(r.amount||0),0);
 /* تاریخ‌هایی که لیست دارند (جدیدترین اول) */
 function datesWith(){const V=validated(),m={};V.forEach(r=>{const o=m[r.entryDate]=m[r.entryDate]||{iso:r.entryDate,n:0,s:0,bad:0};o.n++;o.s+=r.amount||0;if(r.level===2)o.bad++});return Object.values(m).sort((a,b)=>a.iso<b.iso?1:-1)}
+// نمونهٔ چکاپ ۱۳۸٫۶، مبلغ تومانی با جداکنندهٔ معتبر و بدون حذف اعشار
+function pastedToman(v){
+  const n=toEn(v).trim().replace(/\s*(?:تومان|ت|t)$/i,'').trim().replace(/٫/g,'.');
+  const g=n.replace(/[,٬،\s]/g,',');
+  let i=g;
+  if(/^\d{1,3}(?:\.\d{3})+$/.test(g))i=g.replace(/\./g,'');
+  else if(/^(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.0{1,2})?$/.test(g))i=g.replace(/\.0{1,2}$/,'').replace(/,/g,'');
+  else return null;
+  const amount=Number(i);
+  return Number.isSafeInteger(amount)&&amount>0?amount:null
+}
 function parse(text){
   const lines=toEn(text).split(/\r?\n/).map(clean).filter(Boolean),recs=[];let cur=null;
   /* v69.11 (خواسته صاحب اپ): شماره موبایل (09…، +98…، با فاصله یا خط تیره، تنها یا کنار نام) خودکار خوانده و به همان واریزی داده می‌شود؛
      قبلاً شماره تنها در یک خط مبلغ حساب می‌شد. شماره‌ای که پیش از نام آمده، به واریزی بعدی می‌رسد. */
   let ph0='';const PH=/(?:^|[^\d])((?:\+?98|0)[\s-]*9(?:[\s-]*\d){9})(?!\d)/;
   const phN=v=>{const d=v.replace(/\D/g,'');return '0'+d.slice(d.length-10)};
-  const phPut=v=>{if(cur&&!cur.phone)cur.phone=v;else ph0=v};
+  const phPut=v=>{if(cur&&!cur.iban&&!cur.phone)cur.phone=v;else ph0=v};
   for(let ln of lines){{const m=ln.match(PH);if(m&&!/^(IR)?\d{20,28}$/i.test(ln.replace(/\s/g,''))){const v=phN(m[1]);ln=clean(ln.replace(m[1],' ').replace(/(تلفن|موبایل|همراه|شماره\s*تماس|شماره|تماس|tel|mob)\s*[:：]?/ig,' ').replace(/[()\[\]،,:-]+\s*$/,''));
       if(!ln){phPut(v);continue}
       const nm=ln.match(/^(.*[^\d\s])\s+(\d{3,6})$/)||(/[^\d\s]/.test(ln)&&!/^(IR)?\d/i.test(ln)?[0,ln,'']:null);
@@ -408,7 +419,12 @@ function parse(text){
     const ns=ln.replace(/\s/g,'').toUpperCase();
     if(/^(IR)?\d{20,28}$/.test(ns)){const ib=ns.startsWith('IR')?ns:'IR'+ns;if(cur&&!cur.iban)cur.iban=ib;else{cur={name:'',code:'',amount:0,bank:'',iban:ib};if(ph0){cur.phone=ph0;ph0=''}recs.push(cur)}continue}
     if(/^\d{1,2}\s*(mehr|m|مهر)?$/i.test(ln)||/^\d{1,2}\s*(mehr|مهر)\b/i.test(ln))continue;
-    if(/^\d[\d\/.,]*\s*(t|تومان|ت)?$/i.test(ln)&&ln.replace(/\D/g,'').length>=5){if(cur&&!cur.amount)cur.amount=num(ln);continue}
+    if(cur&&!cur.iban&&/^[+\-]?\d/.test(ln)&&ln.replace(/\D/g,'').length>=3){
+      const amount=pastedToman(ln);
+      if(!amount||cur.amount)cur.moneyIssue='مبلغ را به تومان و بدون بخش کسری بنویسید';
+      else cur.amount=amount;
+      continue
+    }
     const m=ln.match(/^(.*[^\d\s])\s+(\d{3,6})$/);
     if(m){cur={name:stripName(m[1]),code:m[2],amount:0,bank:'',iban:''};if(ph0){cur.phone=ph0;ph0=''}recs.push(cur);continue}
     if(cur&&!cur.iban)cur.bank=ln}
@@ -536,13 +552,22 @@ function accName(r){if(!r)return '';let h=r.holder;if(!h&&r.id!=null){const e=en
 /* v90.9 (خواسته صاحب اپ: «اسم صاحب حساب اصلاً دیده نمی‌شود»): در ردیف واریزی، خط دوم وقتی صاحب حساب فرق دارد = کادر طلایی با لوگوی بانک + نام صاحب حساب
    که اولویت کامل دارد (تا تمام عرض ستون نام را می‌گیرد)؛ نام بانک و «واریز… · فاکتور…» فقط اگر جا بماند بعدش می‌آید (جا نشد، کامل پنهان می‌شود). سطر اضافه نمی‌شود. */
 /* v120.0: در ردیف‌های لیست واریز (ROWTRK) به‌جای «واریز دیروز» (همه ردیف‌های یک لیست یک روز دارند) زمان ثبت واریزی entRegH (15zz-zzzq) */
-function homeRow(x){const st=rowSt(x),t=entSt(x),al=(AM||(AM=allocMap())).get(x.id);
+// نمونهٔ ۱۳۸٫۶، خواسته صاحب اپ. وضعیت واریز و شماره سند بانک روی همان ردیف.
+function homeRow(x,bankProof){
+  // نمونهٔ ۱۳۸٫۶، خواسته صاحب اپ. تسویه از سند بانک همان ردیف گیرنده با رسید همان بخش است.
+  const part=bankProof?.settlement;
+  const st=part?(part.st==='wait'?'pend':'ok'):rowSt(x),t=part?[st==='ok'?'تسویه شده':'در انتظار تأیید']:entSt(x),al=(AM||(AM=allocMap())).get(x.id);
   const ico=st==='ok'?ic('check'):st==='fail'?'<b>✕</b>':st==='bad'?'<b>!</b>':st==='pend'?ic('clock'):`<b>${esc(userInit(fullName(x)||'؟'))}</b>`;
   /* v91.9: «مانده» همان واریزی است، نه واریزی تازه — برچسب خودش را دارد */
   const remL=!!x.rem&&x.splitOf!=null&&!x.sentBid&&st!=='bad',lab=st==='bad'?'خطادار':remL?'مانده واریزی':t?t[0]:'ثبت شده';
   const rn=ROWRND&&ROWRND.get(x.id);
-  const hasRc=ROWTRK&&(x.sentBid&&!!entBI(x)||x.full&&(x.settles||[]).length);
-  const inner=`<div class="brw ${st}${hasRc?' hasrc':''}${rn?' rn'+((rn-1)%2):''}">${rn?`<span class="rntag">مرحله ${toFa(rn)}</span>`:''}<button class="brh" data-act="openEnt" data-id="${x.id}"><span class="bri">${ico}</span><span class="tx"><b>${esc(fullName(x)||'—')}</b>${(h=>h?`${(()=>{const pill=`<span class="bhold bhk" aria-label="صاحب حساب ${esc(h)}">${bankBadge(x.bankShow)||ic('bank')}<b>${esc(h)}</b></span>`,rg=ROWTRK?entRegH(x):'';return `<small class="bkl hh">${rg?`<span class="rgw">${pill}${rg}</span>`:pill}`})()}<span class="bkt">${esc(x.bankShow||'بانک نامشخص')}${x.pcs?'، '+toFa(x.pcs)+' بخشی':''}${x.payDate&&!ROWTRK?' · واریز '+esc(payLab(x.payDate)):''}${x.code?' · فاکتور '+esc(toEn(x.code)):''}</span></small>`:`<small class="bkl">${bankBadge(x.bankShow)}${ROWTRK?entRegH(x):''}<span>${esc(x.bankShow||'بانک نامشخص')}${x.pcs?'، '+toFa(x.pcs)+' بخشی':''}${x.payDate&&!ROWTRK?' · واریز '+esc(payLab(x.payDate)):''}${x.code?' · فاکتور '+esc(toEn(x.code)):''}</span></small>`)(holdOf(x))}${ROWDATE||(ROWSRC&&al&&al.src)?`<span class="rchips">${ROWDATE?`<span class="rdate">${ic('cal')}واریز ${esc(payLab(x.payDate||x.entryDate))}${['امروز','دیروز','فردا','پس‌فردا'].includes(payLab(x.payDate||x.entryDate))?'، '+esc(toFa(dates(x.payDate||x.entryDate).jd)+' '+JM[dates(x.payDate||x.entryDate).jm-1]):''}</span>`:''}${ROWSRC&&al&&al.src?`<span class="rsw"><span class="rsrc">${ic('split')}<em>${esc(al.src)}</em></span>${al.rn>1?`<span class="rrd r${Math.min(al.rnd,3)}">مرحله ${toFa(al.rnd)}</span>`:''}</span>`:''}</span>`:''}</span><span class="brv"><b>${fmt(x.full?x.total:x.amount)} <i>تومان</i></b><small${remL?' class="remlb"':''}>${lab}</small></span></button>${ROWTRK&&x.sentBid?(()=>{const q=entBI(x);if(!q)return '';const n=itImgs(q.b,q.it).length;return n||can('track')?`<button class="stlc brc${n?' on':''}" data-act="galIt" data-id="${x.id}" aria-label="${n?'رسیدهای واریز':'افزودن رسید'}">${ic(n?'cam':'plus')}${n>1?`<em>${toFa(n)}</em>`:''}</button>`:''})():ROWTRK&&x.full&&(x.settles||[]).length?(()=>{/* v61.1: تسویه با مشتری: رسید تسویه هم از همین لیست */const e=entries.find(z=>z.id===x.id)||x,n=(e.settles||[]).reduce((s,z)=>s+stImgs(z).length,0);return n||can('edit')?`<button class="stlc brc${n?' on':''}" data-act="galFs" data-id="${x.id}" aria-label="${n?'رسیدهای تسویه':'افزودن رسید تسویه'}">${ic(n?'cam':'plus')}${n>1?`<em>${toFa(n)}</em>`:''}</button>`:''})():''}</div>`;
+  const hasRc=part||ROWTRK&&(x.sentBid&&!!entBI(x)||x.full&&(x.settles||[]).length);
+  const receipt=(n,act,attrs)=>`<button type="button" class="stlc brc${n?' on':''}" data-act="${act}" ${attrs} aria-label="${n?'رسیدهای واریز':'افزودن رسید'}">${ic(n?'cam':'plus')}${n>1?`<em>${toFa(n)}</em>`:''}</button>`;
+  const inner=`<div class="brw ${st}${hasRc?' hasrc':''}${rn?' rn'+((rn-1)%2):''}">${rn?`<span class="rntag">مرحله ${toFa(rn)}</span>`:''}<button class="brh" data-act="openEnt" data-id="${x.id}"><span class="bri">${ico}</span><span class="tx"><b>${esc(part?bankProof.recipient:fullName(x)||'—')}</b>${(h=>h?`${(()=>{const pill=`<span class="bhold bhk" aria-label="صاحب حساب ${esc(h)}">${bankBadge(x.bankShow)||ic('bank')}<b>${esc(h)}</b></span>`,rg=ROWTRK?entRegH(x):'';return `<small class="bkl hh">${rg?`<span class="rgw">${pill}${rg}</span>`:pill}`})()}<span class="bkt">${esc(x.bankShow||'بانک نامشخص')}${x.pcs?'، '+toFa(x.pcs)+' بخشی':''}${x.payDate&&!ROWTRK&&!part?' · واریز '+esc(payLab(x.payDate)):''}${x.code?' · فاکتور '+esc(toEn(x.code)):''}</span></small>`:`<small class="bkl">${bankBadge(x.bankShow)}${ROWTRK?entRegH(x):''}<span>${esc(x.bankShow||'بانک نامشخص')}${x.pcs?'، '+toFa(x.pcs)+' بخشی':''}${x.payDate&&!ROWTRK&&!part?' · واریز '+esc(payLab(x.payDate)):''}${x.code?' · فاکتور '+esc(toEn(x.code)):''}</span></small>`)(holdOf(x))}${ROWDATE||(ROWSRC&&al&&al.src)?`<span class="rchips">${ROWDATE?`<span class="rdate">${ic('cal')}واریز ${esc(payLab(x.payDate||x.entryDate))}${['امروز','دیروز','فردا','پس‌فردا'].includes(payLab(x.payDate||x.entryDate))?'، '+esc(toFa(dates(x.payDate||x.entryDate).jd)+' '+JM[dates(x.payDate||x.entryDate).jm-1]):''}</span>`:''}${ROWSRC&&al&&al.src?`<span class="rsw"><span class="rsrc">${ic('split')}<em>${esc(al.src)}</em></span>${al.rn>1?`<span class="rrd r${Math.min(al.rnd,3)}">مرحله ${toFa(al.rnd)}</span>`:''}</span>`:''}</span>`:''}</span><span class="brv"><b>${fmt(part?part.amount:x.full?x.total:x.amount)} <i>تومان</i></b><small${remL?' class="remlb"':''}>${lab}</small>${bankProof?.t?`<small class="ldDocStub">سند ${esc(toFa(bankProof.t.no))} · ${esc(bkListDate(bankProof.t))}</small>`:''}</span></button>${part?(()=>{
+    const n=new Set([...stImgs(part),...depInvoiceKeys(x,part,bankProof.t)]).size;
+    return part.id!=null&&(n||can('edit'))?receipt(n,'trPhoto',trLink(x,part)):''
+  })():ROWTRK&&x.sentBid?(()=>{const q=entBI(x);if(!q)return '';const n=itImgs(q.b,q.it).length;return n||can('track')?receipt(n,'galIt',`data-id="${esc(x.id)}"`):''})():ROWTRK&&x.full&&(x.settles||[]).length?(()=>{/* v61.1: تسویه با مشتری: رسید تسویه هم از همین لیست */const e=entries.find(z=>z.id===x.id)||x,n=(e.settles||[]).reduce((s,z)=>s+stImgs(z).length,0);return n||can('edit')?`<button class="stlc brc${n?' on':''}" data-act="galFs" data-id="${x.id}" aria-label="${n?'رسیدهای تسویه':'افزودن رسید تسویه'}">${ic(n?'cam':'plus')}${n>1?`<em>${toFa(n)}</em>`:''}</button>`:''})():''}</div>`;
+  if(part)return inner;
   const bi=x.sentBid?stOf(x.id):null,R0=[['cpEnt','کپی','copy','#b8862b']];
   if(bi==='pending'||bi==='fail')R0.unshift(['entOk','تأیید','check','#178049']);else if(bi==='ok')R0.unshift(['entUnok','لغو تأیید','undo','#6b7385']);
   /* ویرایش و انتقال به منبع در همه بخش‌ها (خانه، جستجو، لیست، منبع) */

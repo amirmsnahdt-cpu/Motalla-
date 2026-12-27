@@ -186,6 +186,8 @@ async function syncNow(){if(!TOKEN||!SY.boot)return;if(typeof whHeld==='function
     applyRemote(res,sent);try{chgNote(res.chg)}catch(e){}try{if(typeof chtCv==='function')chtCv(res.cv)}catch(e){}try{if(typeof atrCv==='function')atrCv(res.ar)}catch(e){}try{if(typeof staffTick==='function')staffTick()}catch(e){}
     while(res.more){res=await api('/api/sync',{since:SY.since,peerScope:SY.peerScope,bankTargets:true,changes:[]});rejected.push(...(res.rejected||[]));applyRemote(res,{})}
     ckCheck(res.ck);
+    // نمونهٔ چکاپ ۱۳۸٫۶، پیام اتصال جای رد شدن تغییر کاربر را نگیرد
+    if(rejected.length){offSeen=0;offMax=0}
     if(rejected.length)toastBg((rejected.length>1?fmt(rejected.length)+' تغییر ذخیره نشد · ':'')+[...new Set(rejected.map(x=>x.why||'این تغییر مجاز نبود'))].slice(0,3).join(' · '));
     // v138.1 خواسته صاحب اپ، در صورت قطع اینترنت دریافت کامل باید دوباره انجام شود.
     if(SY.wdRefresh){SY.wdRefresh=false;rawSet('m_wd1381',1)}

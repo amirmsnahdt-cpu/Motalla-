@@ -214,13 +214,19 @@ ACT.atdRetry=()=>{
   if(!$('atdS')||!atdGeoOn()||ATD.busy)return;
   ATD.asked=0;atdWatch(true);atdPaint()
 };
+// نمونهٔ چکاپ ۱۳۸٫۶، بازخوانی فقط با انتخاب کاربر در صفحهٔ قفل ورود
+ACT.atdFresh=()=>{if($('atg')&&ATD.err==='deny'&&!ATD.busy&&!pendN())location.reload();else toast('ابتدا همگام‌سازی را کامل کنید',true)};
 async function atdResume(){
   if(document.hidden||!$('atdS')||!['deny','off','slow'].includes(ATD.err))return;
   const id=atdAttempt;
   try{
     const granted=atdNat()?AndroidBridge.geoHas():(await navigator.permissions.query({name:'geolocation'})).state==='granted';
     if(granted&&id===atdAttempt&&atdLocOn()&&!document.hidden)ACT.atdRetry()
-  }catch(e){}
+  }catch(e){
+    if(!atdNat()&&id===atdAttempt&&!document.hidden&&$('atdS')&&!navigator.permissions?.query&&Date.now()-(ATD.resumeTry||0)>5000){
+      ATD.resumeTry=Date.now();ACT.atdRetry()
+    }
+  }
 }
 document.addEventListener('visibilitychange',atdResume);
 window.addEventListener('focus',atdResume);
@@ -238,7 +244,7 @@ function atdWatch(on){const id=++atdAttempt;if(ATD.wid!=null){try{navigator.geol
   const fail=e=>{
     if(id!==atdAttempt)return;
     if(e&&e.code===1){atdDenied();return}
-    if(!atdPosOk())ATD.err=e&&e.code===3?'slow':'off';
+    if(!atdPosOk())ATD.err=e&&e.code===3?'slow':e?.code===2?'noFix':'off';
     atdPaint()
   };
   atdWebGet(false,10000,60000,fix,e=>{if(e&&e.code===1)fail(e)});
@@ -270,11 +276,14 @@ function atdStatH(){const c=ATD.cfg||{};if(!c.on)return `<div class="atd-st off"
 function atdLocH(){const c=ATD.cfg||{};if(!c.on||c.lat==null)return '';if(!atdGeoOk())return `<div class="atd-loc bad"><div class="atd-rad"><i></i>${ic('pinL')}</div><div class="tx"><b>${/MotallaAndroid/.test(navigator.userAgent)?'برای حضور و غیاب نسخه تازه اپ اندروید لازم است':'این مرورگر مکان‌یاب ندارد'}</b>${/MotallaAndroid/.test(navigator.userAgent)?`<button type="button" class="atd-ln" data-act="getApk">دریافت نسخه تازه</button>`:''}</div></div>`;
   if(ATD.err==='off'&&!atdPosOk()){const nw=atdLocAsk(),old=!nw&&/MotallaAndroid/.test(navigator.userAgent);return `<div class="atd-loc bad off"><div class="atd-rad"><i></i>${ic('pinL')}</div><div class="tx"><b>مکان‌یاب گوشی خاموش است</b><small>${nw?'یک لمس روشنش کنید؛ بعد از ثبت، برنامه دیگر از آن استفاده نمی‌کند':isIOS()?'تنظیمات آیفون › حریم خصوصی › خدمات مکان را روشن کنید و برگردید':'از بالای صفحه گوشی «موقعیت مکانی / GPS» را روشن کنید و برگردید'}</small>${nw?`<button type="button" class="atd-ln atd-on" data-act="atdLocOn">${ic('pinL')} روشن کردن مکان‌یاب</button>`:atdRetryH()}</div></div>${old?atdUpH():''}`}
   if(ATD.done&&Date.now()-ATD.done<15*60e3&&!atdPosOk()&&ATD.wid==null&&!ATD.natOn&&!ATD.want)return `<div class="atd-loc idle"><div class="atd-rad">${ic('check')}</div><div class="tx"><b>مکان‌یاب کنار گذاشته شد</b><small>برنامه تا ثبت بعدی از موقعیت شما استفاده نمی‌کند؛ ثبت بعدی دوباره می‌پرسد</small>${ATD.gpsOn&&window.AndroidBridge&&typeof AndroidBridge.locPage==='function'?`<button type="button" class="atd-ln" data-act="atdLocOff">خاموش کردن مکان‌یاب گوشی</button>`:''}</div></div>`;
+  if(ATD.err==='noFix'&&!atdPosOk())return `<div class="atd-loc bad"><div class="atd-rad">${ic('pinL')}</div><div class="tx"><b>موقعیت فعلاً پیدا نشد</b><small>پیام مکان‌یاب به معنی رد مجوز نیست. در فضای بازتر دوباره امتحان کنید.</small>${atdRetryH()}</div></div>`;
+  if(ATD.err==='deny'&&$('atg')&&isIOS())return `<div class="atd-loc bad"><div class="atd-rad">${ic('pinL')}</div><div class="tx"><b>آیفون موقعیت را در اختیار مطلا نگذاشت</b><small>دسترسی مکان و موقعیت دقیق را برای مطلا فعال کنید. اگر همین حالا اجازه دادید و خطا ماند، صفحه را از نو باز کنید. ورود خودکار ثبت نمی‌شود.</small>${atdRetryH()}<button class="atd-ln atd-on" type="button" data-act="atdFresh">بازکردن دوبارهٔ صفحه</button></div></div>`;
   if(ATD.err==='deny')return `<div class="atd-loc bad"><div class="atd-rad"><i></i>${ic('pinL')}</div><div class="tx"><b>اجازه مکان‌یاب داده نشده</b><small>${atdHelp()}</small>${atdRetryH()}</div></div>`;
   if(!atdPosOk()){const sl=ATD.err==='slow',nw=atdLocAsk(),old=atdOldApk();
     return `<div class="atd-loc wait${sl?' sl':''}"><div class="atd-rad run"><i></i><i></i>${ic('pinL')}</div><div class="tx"><b>${sl?'موقعیت هنوز پیدا نشده':'در حال پیدا کردن موقعیت…'}</b><small>${ATD.err==='off'?'مکان‌یاب گوشی خاموش است؛ روشنش کنید':sl?(nw?'مکان‌یاب و «دقت مکان» گوشی را روشن کنید':old?'مکان‌یاب گوشی را از بالای صفحه روشن کنید':isIOS()?'خدمات مکان آیفون روشن است؟':'مکان‌یاب (موقعیت مکانی) گوشی روشن است؟'):ATD.want?'به محض پیدا شدن، خودش ثبت می‌شود':'چند ثانیه…'}</small>${sl&&nw?`<button type="button" class="atd-ln atd-on" data-act="atdLocOn">${ic('pinL')} روشن کردن مکان‌یاب دقیق</button>`:sl?atdRetryH():''}</div></div>${old?atdUpH():''}`}
   const d=Math.round(atdDist()),ok=atdOkD(),a=Math.round(ATD.pos.acc||0);if(!ok&&atdOldApk())return atdFarH(d,ok,a,c)+atdUpH();return atdFarH(d,ok,a,c)}
 function atdFarH(d,ok,a,c){
+  if(!ok&&a>150)return `<div class="atd-loc far"><div class="atd-rad">${ic('pinL')}</div><div class="tx"><b>دقت مکان کافی نیست</b><small>خطای تخمینی ${fmt(a)} متر است. موقعیت دقیق را روشن کنید و دوباره امتحان کنید.</small>${atdRetryH()}</div></div>`;
   return `<div class="atd-loc ${ok?'ok':'far'}"><div class="atd-rad run"><i></i><i></i>${ic(ok?'check':'pinL')}</div><div class="tx"><b>${ok?'داخل محدوده '+esc(c.nm||'مغازه'):toFa(fmt(d))+' متر تا '+esc(c.nm||'مغازه')}</b><small>${ok?'فاصله '+toFa(String(d))+' متر':'ثبت فقط داخل '+esc(c.nm||'مغازه')+' (تا '+toFa(String(c.r))+' متر)'}${a?' · دقت '+toFa(String(a))+' متر':''}</small></div></div>`}
 function atdBtnH(){const c=ATD.cfg||{};if(!c.on||c.lat==null)return '';const I=atdIn(),P=atdPosOk(),ok=P&&atdOkD(),w=!!ATD.want&&!P,bad=ATD.err==='deny'||!atdGeoOk();
   return `<button type="button" class="atd-go ${I?'out':'in'}${ok||(!P&&!bad)?'':' dis'}${w||ATD.busy?' wt':''}" data-act="atdGo" data-k="${I?'out':'in'}"${ATD.busy?' disabled':''}>${ATD.busy||w?'<i class="atd-sp"></i>':ic(I?'door':'check')}<span>${ATD.busy?'در حال ثبت…':I?'ثبت خروج':'ثبت ورود'}</span>${ok||ATD.busy?'':`<small>${P?'اول به '+esc(c.nm||'مغازه')+' بروید':w?'منتظر موقعیت؛ خودش ثبت می‌شود':bad?'اجازه مکان‌یاب لازم است':'بزنید؛ با پیدا شدن موقعیت ثبت می‌شود'}</small>`}</button>`}

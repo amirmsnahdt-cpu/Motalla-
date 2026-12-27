@@ -144,14 +144,33 @@ const vBulk=()=>{if(!fPay||fPay<todayISO())fPay=payDef();return `<div class="bkw
   <div class="ef"><label for="bulk">متن لیست</label><div class="bkta"><textarea id="bulk" placeholder="لیست را از تلگرام یا یادداشت کپی کنید و اینجا بچسبانید؛ نام و فاکتور، مبلغ، بانک و شبا خودکار تشخیص داده می‌شود."></textarea><button class="bkpaste" data-act="bkPaste">${ic('paste')} چسباندن</button></div></div>
   <div id="bkprev" class="bkprev"></div><div id="bm"></div></div>`};
 const aBulk=()=>'';/* v80.9: «افزودن به لیست» و پاک کردن در سرتیتر، بالا سمت چپ (hdGo در 15zn) */
+// نمونهٔ چکاپ ۱۳۸٫۶، اعتبارسنجی پیش از ساخت هر سند
+function bulkIssues(rows){
+  const existing=new Set(),phones=new Map(),names=new Map();
+  const key=x=>JSON.stringify([buyNameKey(x.name||''),String(x.code||''),+x.amount,x.iban||'',x.payDate||fPay||payDef()]);
+  for(const x of entries)if(!x.del&&!x.splitOf)existing.add(key(x));
+  return rows.map(x=>{
+    if(x.moneyIssue)return x.moneyIssue;
+    if(!x.name||!x.amount||!x.iban||!ibanOk(x.iban))return !x.name?'نام ندارد':!x.amount?'مبلغ نامعتبر است':'شبا را اصلاح کنید';
+    const name=buyNameKey(x.name),ph=cuPhoneKey(x.phone||''),owner=buyOwner(x);
+    if(owner.error||ph&&((owner.customer?.phone&&cuPhoneKey(owner.customer.phone)!==ph)||(phones.has(ph)&&phones.get(ph)!==name)||(names.has(name)&&names.get(name)!==ph)))return 'نام و شمارهٔ مشتری هم‌خوانی ندارند یا نام مبهم است';
+    if(ph){phones.set(ph,name);names.set(name,ph)}
+    if(existing.has(key(x)))return 'این ردیف قبلاً ثبت شده یا در لیست تکراری است';
+    existing.add(key(x));return ''
+  })
+}
 function bkPrev(){const el=$('bkprev');if(!el)return;const t=($('bulk')||{}).value||'';if(!t.trim()){el.innerHTML='';return}const r=parse(t);
   if(!r.length){el.innerHTML='<div class="bknote">هنوز واریزی‌ای در متن پیدا نشد.</div>';return}
-  const badN=r.filter(x=>!x.iban||!ibanOk(x.iban)||!x.amount||!x.name).length;
-  el.innerHTML=`<div class="bkh"><span>${fmt(r.length)} واریزی پیدا شد</span><small>جمع ${fmt(sum(r))} تومان${badN?'، '+fmt(badN)+' خطادار':''}</small></div><div class="fcard">${r.slice(0,8).map((x,i)=>{const bk=ibanBank(x.iban)||x.bank||'',bad=!x.iban?'شبا ندارد':!ibanOk(x.iban)?'شبا اشتباه':!x.amount?'مبلغ ندارد':!x.name?'نام ندارد':'';
+  const issues=bulkIssues(r),badN=issues.filter(Boolean).length;
+  el.innerHTML=`<div class="bkh"><span>${fmt(r.length)} واریزی پیدا شد</span><small>جمع ${fmt(sum(r))} تومان${badN?'، '+fmt(badN)+' خطادار':''}</small></div><div class="fcard">${r.slice(0,8).map((x,i)=>{const bk=ibanBank(x.iban)||x.bank||'',bad=issues[i];
     return `<div class="bkr${bad?' bad':''}"><span class="n">${toFa(i+1)}</span><span class="tx"><b>${esc(x.name||'بدون نام')}</b><small class="${bad?'bad':''}">${bad?esc(bad):bankBadge(bk)+esc(bk||'بانک نامشخص')}${x.code?' · فاکتور '+esc(x.code):''}${x.phone?' · <bdi dir="ltr">'+esc(toFa(x.phone))+'</bdi>':''}</small></span><span class="v">${fmt(x.amount||0)}<i>تومان</i></span></div>`}).join('')}${r.length>8?`<div class="bkmore">و ${fmt(r.length-8)} واریزی دیگر</div>`:''}</div>`}
-function bindBulk(){const b=$('bulk');if(!b)return;b.oninput=()=>{clearTimeout(b._t);b._t=setTimeout(bkPrev,180)};bkPrev()}
+function bindBulk(){const b=$('bulk');if(!b)return;b.oninput=()=>{clearTimeout(b._t);if($('bm'))$('bm').replaceChildren();b._t=setTimeout(bkPrev,180)};bkPrev()}
 function resetBulk(){const b=$('bulk');if(!b||!b.value.trim())return;askConfirm('متن چسبانده‌شده پاک شود؟','پاک شود',()=>{$('bulk').value='';fPay=payDef();$('bm').innerHTML='';bkPrev();toast('پاک شد')})}
 function bulkAdd(){const r=parse($('bulk').value),m=$('bm');if(!r.length){m.innerHTML='<div class="msg bad">واریزی‌ای در متن پیدا نشد.</div>';return}
+  const issues=bulkIssues(r);
+  if(issues.some(Boolean)){
+    bkPrev();m.innerHTML='<div class="msg bad" role="alert"><b>هیچ ردیفی ثبت نشد</b><div>'+issues.map((v,i)=>v?'ردیف '+fmt(i+1)+' · '+esc(v):'').filter(Boolean).join('<br>')+'</div></div>';return
+  }
   const now=new Date().toISOString(),ids=[];r.forEach(x=>{const id=nid++;ids.push(id);const ne={...x,card:'',id,entryDate:dateVal,payDate:fPay||payDef(),createdBy:who(),updatedBy:who(),updatedAt:now};entries.push(ne);depLink(ne)});
-  saveE();alloc=null;logA('bulk','ورود گروهی',fmt(r.length)+' واریزی | '+fmt(sum(r))+' تومان | '+dates(dateVal).fa,{ids});$('bulk').value='';
+  saveE();alloc=null;logA('bulk','ورود گروهی',fmt(r.length)+' واریزی | '+fmt(sum(r))+' تومان | '+dates(dateVal).fa,{ids});$('bulk').value='';bkPrev();
   m.innerHTML=`<div class="bkdone"><span class="ck">${ic('check')}</span><b>${fmt(r.length)} واریزی اضافه شد</b><small>جمع ${fmt(sum(r))} تومان · واریز ${esc(payLab(fPay||payDef()))}</small><div class="row2"><button class="s" data-act="tab" data-n="list">${ic('list')} مشاهده لیست</button><button class="p" data-act="toSplit">${ic('split')} تقسیم به منابع</button></div></div>`;dockPaint();setTimeout(()=>{const d=m.querySelector('.bkdone');if(d)d.scrollIntoView({behavior:'smooth',block:'center'})},60)}

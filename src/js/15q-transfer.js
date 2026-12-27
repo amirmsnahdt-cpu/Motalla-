@@ -103,7 +103,8 @@ function trPhotoButton(attrs,keys,label,inDocument=false){
   return `<button type="button" class="py7c${keys.length?' on':''}" data-act="trPhoto"${attrs} aria-label="${keys.length?'رسید':'افزودن عکس'} ${esc(label)}">${ic('cam')}<em>${keys.length?fmt(keys.length):'+'}</em></button>`
 }
 function trOkButton(attrs,wait){
-  return wait&&dpOkCan()?`<button type="button" class="trOk" data-act="trOk"${attrs}>${ic('check')} تأیید حواله</button>`:''
+  // نمونهٔ ۱۳۸٫۶، خواسته صاحب اپ، تیک کنار ردیف و بدون نوار زیر حواله.
+  return wait&&dpOkCan()?trReceiptTick('trOk',attrs):''
 }
 ACT.trPhoto=d=>{
   if(d.sid!=null){
@@ -147,6 +148,7 @@ function trPending(x){
   return x.settles?.some(z=>z.st==='wait')||h?.t.pays.some(p=>trManual(p)&&pAmt(p)<0&&!trApproved(p))
 }
 // v137.9 خواسته صاحب اپ، محاسبهٔ فهرست محلی تا زمان ثبت، بدون تغییر سند یا صف بانک
+// نمونهٔ ۱۳۸٫۶، خواسته صاحب اپ، وضعیت تأیید پیش‌نویس از خود ردیف‌ها و بدون ثبت واریز خوانده شود.
 function trDraftAmounts(doc){
   const sums=new Map();
   if(!doc?.pays?.length)return sums;
@@ -162,6 +164,7 @@ function trDraftAmounts(doc){
     if(id==null)return;
     const row=sums.get(id)||{id,amount:0,manual:nm,name:nm?p.cuName:cuName(from||c)};
     row.amount+=sign*Math.abs(amt);
+    if(sign>0)row.approved=row.approved!==false&&!p.wt&&trApproved(p);
     if(sign>0&&(nm||from)){row.name=nm?p.cuName:cuName(from);row.manual=nm}
     sums.set(id,row)
   };
@@ -177,7 +180,7 @@ function trDraftList(){
     if(doc.tk)seen.add(doc.tk);
     for(const [id,r] of trDraftAmounts(doc)){
       const prev=rows.get(id);
-      rows.set(id,{...r,amount:r.amount+(prev?.amount||0)})
+      rows.set(id,{...r,approved:!!r.approved&&prev?.approved!==false,amount:r.amount+(prev?.amount||0)})
     }
   }
   return rows
@@ -189,7 +192,7 @@ function trProject(r,drafts){
   const amount=r.amount-p.amount,z={name:p.name,amount:p.amount,st:'wait',manual:p.manual,local:true};
   return {...r,amount,full:amount===0,settled:r.settled+p.amount,stlW:[...r.stlW,z],settles:[...(r.settles||[]),z]}
 }
-function trLiveHTML(e,amount,before,name,manual,form=false){
+function trLiveHTML(e,amount,before,name,manual,form=false,approved=false){
   if(!e||!Number.isSafeInteger(amount)||amount<=0||amount>before)return '';
   const line=(n,a,w=false)=>`<div class="trLiveLine${w?' wait':''}"><span>${esc(n)}</span><b>${fmt(a)}</b></div>`;
   const prior=(e.settles||[]).map(z=>line(z.name||'پرداخت قبلی',z.amount,z.st==='wait')).join('');
@@ -197,8 +200,8 @@ function trLiveHTML(e,amount,before,name,manual,form=false){
   const old=doc&&cuSeen(doc.c)?doc.t.pays.filter(p=>trManual(p)&&pAmt(p)<0).map(p=>line(p.cuName,-pAmt(p),!trApproved(p))).join(''):'';
   return `<details class="trLive"><summary>${ic('list')}لیست واریز · مانده بانک<b>${fmt(before-amount)}</b>${ic('chev')}</summary>
     <div class="trMini">پرداخت این واریزی · ${esc(fullName(e))} · تومان</div>
-    ${line((manual?'دستی':'سیستمی')+' · '+name,amount,true)}
-    <div class="trMini">در انتظار تأیید · پیش‌نویس</div>${old}${prior}
+    ${line((manual?'دستی':'سیستمی')+' · '+name,amount,!approved)}
+    <div class="trMini">${approved?'تأیید شد':'در انتظار تأیید'} · پیش‌نویس</div>${old}${prior}
     ${line('ماندهٔ پیش از حواله',before)}${line('برای بانک',before-amount)}
     ${form?`<div class="trButtons"><button type="button" class="trOk" data-act="trApproveForm">${ic('check')}تأیید حواله</button><button type="button" class="trOk trCancel" data-act="close">انصراف</button></div>`:''}</details>`
 }
@@ -222,7 +225,10 @@ function trCheckoutLive(){
   }
   trLiveUpdate(box,rows.map(r=>{
     const e=entries.find(x=>!x.del&&String(x.id)===String(r.entId));
-    return e?trLiveHTML(e,+r.amount,depNet(e)-(pending.get(e.id)?.amount||0),s.n||cuName(doc),s.k==='nm'):''
+    if(!e)return '';
+    const before=depNet(e)-(pending.get(e.id)?.amount||0);
+    if(!a&&before>0)return `<div class="trBefore">ماندهٔ پیش از حواله <b>${fmt(before)} تومان</b></div>`;
+    return trLiveHTML(e,+r.amount,before,s.n||cuName(doc),s.k==='nm',false,ckReceiptOK())
   }).join(''))
 }
 // تأیید نهایی در فرم مبلغ فقط همان فرم و همان مبلغ را ثبت می‌کند.
@@ -239,3 +245,14 @@ ACT.trApproveForm=()=>{
     ACT.pxSave({review:panel})
   },photo)
 };
+
+// نمونهٔ ۱۳۸٫۶، خواسته صاحب اپ، وضعیت و تیک حواله در تسویه، ردیف سند و لیست با یک ظاهر مشترک.
+function trReceiptText(wait,by){
+  return wait?'در انتظار تأیید':'تأیید شد'+(by?' · '+esc(by):'')
+}
+function trReceiptBadge(wait,by,full=false){
+  return `<span class="trBadge ${wait?'pending':'done'}" title="${trReceiptText(wait,by)}">${ic(wait?'clock':'check')}${wait?(full?'منتظر تأیید':'منتظر'):'تأیید شد'}</span>`
+}
+function trReceiptTick(act,attrs,label='تأیید رسیدن حواله'){
+  return `<button type="button" class="sthok trTick" data-act="${act}" ${attrs} title="${esc(label)}" aria-label="${esc(label)}">${DOC_TICK}</button>`
+}

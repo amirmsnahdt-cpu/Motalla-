@@ -384,13 +384,13 @@ function entPay(x){const F=famOf(x),e=entries.find(z=>z.id===x.id)||x,S=e.settle
     const avatar=bc?`<span class="py7a bk">${bkAvH(bc)||ic('bank')}</span>`:`<span class="py7a">${esc(userInit(z.name||'؟'))}</span>`;
     const tag=z.manual?'<em class="py9t d">دستی</em>':bc?'<em class="py9t b">بانک</em>':'<em class="py9t c">مشتری</em>';
     const amount=`<b>${fmt(z.amount)}<i>تومان</i></b>`;
-    const state=`<small>${w?'در انتظار تأیید':'تأیید شد'}</small>`;
+    const state=`<small>${bc?(w?'در انتظار تأیید':'تأیید شد'):trReceiptBadge(w,z.okBy)}</small>`;
     const customer=`${avatar}<span class="tx"><b>${esc(z.name||'—')}</b><small>${sub}</small></span><span class="py7v">${tag}${amount}${state}</span>`;
     // v137.2 خواسته صاحب اپ، اگر عکس فقط در سند پرداخت‌کننده مانده، همان رسید را به‌جای دکمه خالی نشان بده.
     const linked=!n?depInvoiceKeys(e,z,t):[];
     const attr=trLink(e,z);
     const count=n||linked.length;
-    const gallery=ed&&z.id!=null&&!bc?`<button type="button" class="py7c${count?' on':''}" data-act="galSt" data-i="${i}"${attr} aria-label="${count?fmt(count)+' رسید تسویه':'ثبت رسید تسویه'}">${ic(count?'cam':'plus')}${count>1?`<em>${toFa(count)}</em>`:''}</button>`:linked.length?`<button type="button" class="py7c on" data-act="rowPhS" data-ks="${esc(linked.join(','))}" data-n="${esc(z.name||'رسید')}" aria-label="دیدن رسید سند">${ic('cam')}${linked.length>1?`<em>${toFa(linked.length)}</em>`:''}</button>`:receipt?`<button class="py7c${n?' on':''}" data-act="galSt" data-i="${i}" aria-label="${n?fmt(n)+' رسید تسویه':'ثبت رسید تسویه'}">${ic(n?'cam':'plus')}${n>1?`<em>${toFa(n)}</em>`:''}</button>`:'';
+    const gallery=ed&&z.id!=null?`<button type="button" class="py7c${count?' on':''}" data-act="galSt" data-i="${i}"${attr} aria-label="${count?fmt(count)+' رسید تسویه':'ثبت رسید تسویه'}">${ic(count?'cam':'plus')}${count>1?`<em>${toFa(count)}</em>`:''}</button>`:linked.length?`<button type="button" class="py7c on" data-act="rowPhS" data-ks="${esc(linked.join(','))}" data-n="${esc(z.name||'رسید')}" aria-label="دیدن رسید سند">${ic('cam')}${linked.length>1?`<em>${toFa(linked.length)}</em>`:''}</button>`:receipt?`<button class="py7c${n?' on':''}" data-act="galSt" data-i="${i}" aria-label="${n?fmt(n)+' رسید تسویه':'ثبت رسید تسویه'}">${ic(n?'cam':'plus')}${n>1?`<em>${toFa(n)}</em>`:''}</button>`:'';
     // «حساب دیگر» با کشیدن به چپ و فقط برای ماندهٔ واقعی همین تخصیص در دسترس است.
     const next=part?.amount>0&&pyCanNext(t),data={i,k:'c',e:x.id};
     const r=ed?[w?['stlOk','تأیید','check','#178049']:['stlUnok','لغو تأیید','undo','#6b7385']]:[];
@@ -400,8 +400,10 @@ function entPay(x){const F=famOf(x),e=entries.find(z=>z.id===x.id)||x,S=e.settle
       r.push(['pyNext','حساب دیگر','swap','color-mix(in srgb,var(--vio) 62%,var(--navy))'])
     }
     const l=ed?[...(w?[['stlAmtEd','ویرایش مبلغ','edit','#3b6fd6']]:[]),['stlDelI',w?'رد':'حذف',w?'undo':'trash','#d23c48']]:[];
-    return swW(`<div class="py7r${part?.list.length?' pyOrigin':''} ${w?'w':'k'}${pyFlash!=null&&String(pyFlash)===String(z.id)?' nw':''}"><button class="py7b" data-act="pyOpen" data-i="${i}" aria-label="${z.byInv?'دیدن سند ':''}${esc(z.name||'')}">${customer}</button>${gallery}</div>`,
-      {r,l,data})+(w&&z.id!=null&&!bc?trOkButton(attr,true):'')+(part?.list.length?pyDestRows(part):'')
+    // نمونهٔ ۱۳۸٫۶، خواسته صاحب اپ، تأیید از همان منوی کشیدن در دسترس است.
+    const check=w&&!(ed&&can('edit'))&&z.id!=null&&!bc?trOkButton(attr,true):'';
+    return swW(`<div class="py7r${part?.list.length?' pyOrigin':''} ${w?'w':'k'}${pyFlash!=null&&String(pyFlash)===String(z.id)?' nw':''}"><button class="py7b" data-act="pyOpen" data-i="${i}" aria-label="${z.byInv?'دیدن سند ':''}${esc(z.name||'')}">${customer}</button>${gallery}${check}</div>`,
+      {r,l,data})+(part?.list.length?pyDestRows(part):'')
   };
   /* v69.6 (خواسته صاحب اپ: «همه نحوه تسویه‌ها در یک لیست، ولی نوعشان جدا؛ واریزی دو بار نخورد»):
      یک فهرست برای همه: تسویه از مشتری، هر بخش واریز بانکی (ارسال‌شده یا نه) و مانده. کارت جدای «واریز بانکی» دیگر نیست.
@@ -413,10 +415,13 @@ function entPay(x){const F=famOf(x),e=entries.find(z=>z.id===x.id)||x,S=e.settle
   const bkSt=(s,q)=>q?(q.it.st==='ok'?['k','واریز شد']:q.it.st==='fail'?['f','ناموفق']:['w','در انتظار تأیید']):s?['d','آماده ارسال']:['n','بانک انتخاب نشده'];
   const bkAv=s=>(so=>so&&acBank(so)?bankBadge(acBank(so)):ic('bank'))(s&&sources.find(z=>z.name===s.name));
   const multi=bk.length>1,hasCu=S.length>0;
+  // نمونهٔ ۱۳۸٫۶، خواسته صاحب اپ. برچسب سند لیست و باز کردن همان سند با کشیدن ردیف.
+  const bankProof=bk.some(o=>o.r.sentBid)?bkListProof():null;
   const bkRow=({r,s},k)=>{const root=r.id===rootId,q=r.sentBid?entBI(r):null,st=bkSt(s,q),lk=q&&ssLock(q.it),cl=q&&q.b.closed,n=q?itImgs(q.b,q.it).length:0;
     /* v90.9: «مانده» = بخش بدون بانک، وقتی بخش دیگری بانک دارد (مثلاً بعد از کم شدن تسویه مشتری) — جدا و قرمز دیده می‌شود */
+    const proof=q&&bankProof&&bankProof(q.b,q.it);
     const remP=!q&&!s&&bk.some(o=>o.r.sentBid||o.s);
-    const tag=remP?'مانده':root&&hasCu&&!multi?'مانده · بانک':'بانک',ttl=remP?'مانده پرداخت‌نشده':s?esc(s.name):'انتخاب بانک',
+    const tag=proof?.t?'سند '+esc(toFa(proof.t.no))+(proof.t.date?' · '+esc(bkListDate(proof.t)):''):remP?'مانده':root&&hasCu&&!multi?'مانده · بانک':'بانک',ttl=remP?'مانده پرداخت‌نشده':s?esc(s.name):'انتخاب بانک',
       sub=[remP?(edB?'بزنید و بانک را انتخاب کنید':'بانک انتخاب نشده'):st[1],PD(r)!==PD(x)?'واریز '+esc(payLab(PD(r))):'',q&&q.it.tn?'پیگیری '+esc(toFa(q.it.tn)):''].filter(Boolean).join(' · ');
     /* v77.3 (باگ گزارش‌شده): بخشی از واریزی به بانک‌ها رفته (ارسال‌شده) و مانده اصلی هنوز بانک ندارد — ردیف مانده قابل زدن نبود و
        «افزودن پرداخت › بانک» هم بسته بود. حالا مانده اصلی ارسال‌نشده همیشه بانک می‌گیرد (زدن = انتخاب/تغییر بانک؛ با بانک = ثبت واریز) */
@@ -434,7 +439,8 @@ function entPay(x){const F=famOf(x),e=entries.find(z=>z.id===x.id)||x,S=e.settle
     if(!q&&can('split')&&!x.full)L=[...L,['pkDate','تاریخ واریز','cal','#7a4fd6']];/* v78.0 */
     if((q||s)&&!cl&&pceOk(r.id))L=[['pceOpen','ویرایش مبلغ','edit','#3b6fd6'],...L];/* v126.1: مبلغ همین بانک، بدون حذف و تخصیص دوباره */
     R=[...R,!q&&s&&tk?['pyCpSend','کپی و ارسال','copy','#b8862b']:['pyCp','کپی','copy','#b8862b']];/* v77.2: کپی با کشیدن به چپ؛ v77.8: بخش آماده ارسال = کپی و ارسال همان‌جا */
-    return swW(row,{r:R,l:L,data:{id:r.id,st:'ok',b:q?q.b.id:'',i:q?q.i:'',k:'b',e:x.id}})};
+    if(proof?.t)R.push(['bkListDoc','سند بانک','inv','var(--blu)']);
+    return swW(row,{r:R,l:L,data:{id:r.id,...(proof?.t?{tx:proof.t.id}:{}),st:'ok',b:q?q.b.id:'',i:q?q.i:'',k:'b',e:x.id}})};
   const bkS=bk.filter(o=>bk.length<2||o.r.sentBid||o.s||(+o.r.amount||0)>0).sort((p,q)=>(p.r.id===rootId)-(q.r.id===rootId)||p.r.id-q.r.id);
   const bFree=bk.some(o=>o.r.sentBid||o.s)?bk.filter(o=>!o.r.sentBid&&!o.s).reduce((a,o)=>a+(+o.r.amount||0),0):0,bBank=Math.max(0,bAll-bFree);
   const head=shownWait?'<em class="py7st w">در انتظار تأیید</em>':x.full?'<em class="py7st ok">تسویه کامل</em>':'';
@@ -890,7 +896,8 @@ function pxManualTouch(list){
   let press;
   list.addEventListener('touchstart',ev=>{
     // v137.9 خواسته صاحب اپ، لمس مشتری در جستجو هم مثل انتخاب دستی بدون جا افتادن کلیک
-    const row=ev.target.closest('[data-act="pxManual"],[data-act="ckNm"],[data-act="pxPick"][data-k="cu"]'),t=ev.touches[0];
+    // نمونهٔ ۱۳۸٫۶، خواسته صاحب اپ، لمس بانک در WebKit مثل انتخاب مشتری فقط یک بار انجام شود.
+    const row=ev.target.closest('[data-act="pxManual"],[data-act="ckNm"],[data-act="pxPick"][data-k="cu"],[data-act="pxBkGo"]'),t=ev.touches[0];
     press=row&&ev.touches.length===1?{row,id:t.identifier,x:t.clientX,y:t.clientY,top:list.scrollTop}:null
   },{passive:true});
   list.addEventListener('touchmove',ev=>{
