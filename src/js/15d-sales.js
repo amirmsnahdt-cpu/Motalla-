@@ -861,13 +861,15 @@ function d6Row(o){
   // v138.5 خواسته صاحب اپ، ابزارهای مستقل بیرون دکمهٔ باز کردن ردیف، بدون دست زدن به پیش‌نویس.
   const tr=o.status?.badge?o.status:null;
   const tag=tr?`<span class="trTags">${o.tag||''}${tr.badge}</span>`:o.tag||'';
-  const leading=P.length?tile:tr?.photo||'';
+  // v138.7 خواسته صاحب اپ، تیک حوالهٔ سند در جای رسید بماند و فضای مبلغ را نگیرد.
+  const atReceipt=tr?.photo&&tr.action;
+  const leading=atReceipt?tr.action:P.length?tile:tr?.photo||'';
   const label=tr&&o.row?.m==='wd'&&o.row.w?nm.replace(/ · در انتظار تأیید$/,''):nm;
   const title=`<span class="d6t">${tag}<b>${label}</b></span>${o.v?`<span class="d6v">${o.v}</span>`:''}<i class="d8ch" aria-hidden="true">${ic('back')}</i>`;
-  const extra=(o.ex||'')+(P.length&&tr?.photo?tr.photo:'')+(o.act?rowTool(o.act,'edit','ویرایش ردیف',`data-i="${esc(o.i)}"`,'edit'):'');
+  const extra=(o.ex||'')+((P.length||atReceipt)&&tr?.photo?tr.photo:'')+(o.act?rowTool(o.act,'edit','ویرایش ردیف',`data-i="${esc(o.i)}"`,'edit'):'');
   return `<div class="d6r d8 d8z ${d6Dir(o.v)}${op?' op':''}${o.nw?' new':''}"${o.n!=null?` style="--i:${o.n}"`:''}>
     <div class="d6rb">
-      <div class="d8h${tr?' trLine':''}">${leading}<button type="button" class="drOpen" data-act="d6Tap" data-a="${o.act||''}" data-i="${esc(o.i)}" data-key="${esc(key)}" aria-expanded="${!!op}">${leading?'':tile}${title}</button>${tr?.action||''}</div>
+      <div class="d8h${tr?' trLine':''}">${leading}<button type="button" class="drOpen" data-act="d6Tap" data-a="${o.act||''}" data-i="${esc(o.i)}" data-key="${esc(key)}" aria-expanded="${!!op}">${leading?'':tile}${title}</button>${atReceipt?'':tr?.action||''}</div>
       ${tr?'':o.status||''}
       <div class="d8x"><div class="d8xi">
         ${tr?.info||''}

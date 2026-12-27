@@ -53,6 +53,32 @@ function trRefresh(){
   if(cur==='sell')svRe();else pyRe()
 }
 const trChanged=()=>toast('حواله تغییر کرده است. مبلغ و رسید را دوباره بررسی کنید',true);
+// v138.7 خواسته صاحب اپ، پس از تأیید موفق فقط رسید همان حواله جای تیک باز شود.
+function trRevealReceipt(d,previousY){
+  if(cur!=='inv')return;
+  const photo=Array.from(document.querySelectorAll('#view .d6r [data-act="trPhoto"]')).find(el=>{
+    const a=el.dataset;
+    return d.sid!=null?a.e===String(d.e)&&a.sid===String(d.sid):a.k===d.k&&a.cu===String(d.cu)
+  });
+  const button=photo?.closest('.d6r')?.querySelector('.trLine > :is([data-act="trPhoto"],[data-act="rowPhS"])');
+  if(!button)return;
+  // هنگام ساخت دوبارهٔ سند، تا بارگیری تصویر ممکن است ارتفاع صفحه در آیفون لحظه‌ای کم شود.
+  const view=$('view');
+  if(view&&previousY>view.scrollTop){
+    const clamped=view.scrollTop;
+    const restore=()=>{
+      if(button.isConnected&&cur==='inv'&&view.scrollTop===clamped)view.scrollTop=previousY
+    };
+    requestAnimationFrame(()=>{restore();requestAnimationFrame(restore)})
+  }
+  if(!button.animate||RM())return;
+  const tick=document.createElement('span');
+  tick.className='trReveal';tick.innerHTML=DOC_TICK;tick.setAttribute('aria-hidden','true');
+  button.append(tick);
+  button.animate([{transform:'scale(1)'},{transform:'scale(.82)',offset:.28},{transform:'scale(1.06)',offset:.72},{transform:'scale(1)'}],{duration:420,easing:'ease-in-out'});
+  const flip=tick.animate([{transform:'rotateY(0)',opacity:1},{transform:'rotateY(88deg)',opacity:0}],{duration:280,easing:'ease-in',fill:'forwards'});
+  flip.onfinish=flip.oncancel=()=>tick.remove()
+}
 function trConfirmManual(d){
   const ref=trManualRef(d);if(!ref)return trChanged();
   const {p,c,t,draft}=ref;
@@ -69,7 +95,7 @@ function trConfirmManual(d){
       c.lastAt=ns();saveCu();
       logA('edit','تأیید حوالهٔ دستی',cuName(c)+' · '+fmt(Math.abs(pAmt(p))),{cu:c.id,tx:t.id})
     }
-    trRefresh();toast('حواله تأیید شد')
+    const previousY=$('view')?.scrollTop;trRefresh();trRevealReceipt(d,previousY);toast('حواله تأیید شد')
   })
 }
 function trConfirmPair(d){
@@ -79,7 +105,7 @@ function trConfirmPair(d){
   trAsk(z.name||fullName(e),+z.amount,depNet(e),stImgs(z),()=>{
     const live=trPair(d);
     if(live?.z!==z||live.e!==e||live.p!==p||JSON.stringify([z,p])!==sig||!dpOkCan())return trChanged();
-    trSetPair(live,true)
+    const previousY=$('view')?.scrollTop;trSetPair(live,true);trRevealReceipt(d,previousY)
   })
 }
 function trSetPair({e,z,p},ok){

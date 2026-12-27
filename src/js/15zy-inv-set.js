@@ -14,6 +14,8 @@ function ivOpen(o){o=o||{};const W={};INVP.forEach(([k])=>{W[k]=invCfg(k)});W.st
   IS={p:o.p||'sale',W,shop:{nm:s.nm||'',ad:s.ad||'',tel:s.tel||'',ig:s.ig||''},sec:'menu',from:o.from||'me',doc:o.doc||null,smp:{}};IS.sig0=ivSig()}
 /* سندی که پیش‌نمایش می‌شود: همان سندی که صفحه از آن باز شده (فقط در قالب خودش)، وگرنه سند نمونه آن قالب */
 function ivDoc(){if(IS.p==='stm')return IS.smp.stm||(IS.smp.stm=stmSample());const d=IS.doc;if(d&&d.p===IS.p){const c=custs.find(x=>String(x.id)===String(d.cu)),t=c&&(c.txs||[]).find(x=>String(x.id)===String(d.tx)&&!x.del);if(c&&t)return{c,t,real:1}}
+  // v138.7 خواسته صاحب اپ، نمونه خرید و فروش پولی با تنظیمات همان برگه
+  if(IS.p==='pul'&&IS.pulBuy)return IS.smp.pulBuy||(IS.smp.pulBuy=invSample('pul',false,true));
   return IS.smp[IS.p]||(IS.smp[IS.p]=invSample(IS.p,true))}
 // v135.7 خواسته صاحب اپ، آیکون‌های خود برنامه و برچسب یکسان برای هر کنترل
 const IVICO={
@@ -345,7 +347,7 @@ function ivSecHTML(){
   else if(k==='printer')return S.paper==='a42'?'<div class="ivk"><div class="ivnote">تنظیم جای چاپ برای کاغذ افقی است.</div><button class="ivLink" data-act="ivSec" data-s="paper">اندازهٔ کاغذ</button></div>':ivCalHTML(S);
   else if(k==='head')h=ivPick('lp','لوگو','',[['c','وسط'],['r','سمت راست'],['n','بدون لوگو']])
     +ivPick('cal','خط عنوان','',[[1,'خوشنویسی'],[0,'ساده']])
-    +ivRow('متن عنوان','«خودکار» از روی خود سند: فاکتور فروش، فاکتور خرید، رسید دریافت…',`<div class="ivch"><button type="button" class="${S.ttl?'':'on'}" data-act="ivTtl" data-v="">خودکار</button>${IVTTL.map(x=>`<button type="button" class="${S.ttl===x?'on':''}" data-act="ivTtl" data-v="${x}">${x}</button>`).join('')}</div><input class="ivin" id="ivTt" value="${esc(IVTTL.includes(S.ttl)?'':S.ttl)}" placeholder="یا متن دلخواه (با خط ساده نوشته می‌شود)" maxlength="28" autocomplete="off" enterkeyhint="done">`,'col')
+    +ivRow('متن عنوان','«خودکار» از روی خود سند: فاکتور فروش، فاکتور خرید، رسید دریافت…',`<div class="ivch"><button type="button" class="${S.ttl?'':'on'}" data-act="ivTtl" data-v="">خودکار</button>${(IS.p==='pul'?['فاکتور پولی',...IVTTL]:IVTTL).map(x=>`<button type="button" class="${S.ttl===x?'on':''}" data-act="ivTtl" data-v="${x}">${x}</button>`).join('')}</div><input class="ivin" id="ivTt" value="${esc(IVTTL.includes(S.ttl)?'':S.ttl)}" placeholder="یا متن دلخواه (با خط ساده نوشته می‌شود)" maxlength="28" autocomplete="off" enterkeyhint="done">`,'col')
     +ivSw('cn','شماره سند مشتری','زیر شماره، شماره سند همین مشتری هم نوشته شود')+ivSw('wd','روز هفته کنار تاریخ','');
   else if(k==='cust')h=ivSw('ph','تلفن مشتری','')+ivSw('cno','شماره مشتری','')+ivSw('nid','کد ملی مشتری','اگر در حساب مشتری ثبت شده باشد')+ivSw('mz','مظنه روز','')+ivSw('g18','قیمت هر گرم ۱۸ عیار','');
   /* v91.5 (خواسته صاحب اپ: «برای هر قسمت تیک باشد یا نباشد؛ فقط درصد هم باشد»): هر ستون یک کارت با کلید روشن/خاموش؛ روشن = «خودکار/همیشه» و
@@ -392,7 +394,8 @@ function ivSecHTML(){
    (IS.W.stm، کلیدهای STMD در 15p)، با بخش‌های خودش (STMSEC) و پیش‌نمایش زنده همان stmtPdfHTML روی یک حساب نمونه */
 const IVTABS=()=>[...INVP,['stm','صورت‌حساب']];
 const STMSEC=[['cols','ستون‌ها'],['rows','ردیف‌ها'],['fin','مانده نهایی'],['head','سربرگ'],['paper','کاغذ'],['foot','پانویس']];
-const ivSecs=()=>IS.p==='stm'?STMSEC:[...IVSEC,['swapPrice','فی تعویض']],ivCl=S=>IS.p==='stm'?stmClean(S):invClean(S),ivDf=()=>IS.p==='stm'?STMD:INVD;
+// v138.7 خواسته صاحب اپ، گزینه‌های مربوط به چاپ پولی، بدون فرم‌های ورود کالای ساخته و تعویض
+const ivSecs=()=>IS.p==='stm'?STMSEC:IS.p==='pul'?IVSEC.slice(3):[...IVSEC,['swapPrice','فی تعویض']],ivCl=S=>IS.p==='stm'?stmClean(S):invClean(S),ivDf=()=>IS.p==='stm'?STMD:INVD;
 // v135.7 خواسته صاحب اپ، کاشی‌های کوچک خود برنامه برای تمام بخش‌های فاکتور و صورت‌حساب
 const IVTILE={
   entry:['dIn','b'],sellEntry:['dSell','r'],price:['tag','g'],swapPrice:['swap','g'],cols:['skBar','v'],
@@ -400,7 +403,8 @@ const IVTILE={
   paper:['copy','b'],printer:['print','t'],pre:['edit','a'],foot:['clip2','m'],fin:['calc','e']
 };
 function ivMenu(){
-  const groups=IS.p==='stm'?[['صورت‌حساب مشتری',STMSEC]]:[
+  const groups=IS.p==='stm'?[['صورت‌حساب مشتری',STMSEC]]:IS.p==='pul'?[
+    ['ردیف‌های فاکتور',[IVSEC[3],IVSEC[6]]],['اطلاعات فاکتور',[IVSEC[4],IVSEC[5],IVSEC[7]]],['چاپ و برگه',IVSEC.slice(8)]]:[
     ['ردیف‌های سند',IVSEC.slice(0,4)],['اطلاعات فاکتور',IVSEC.slice(4,8)],['چاپ و برگه',IVSEC.slice(8)]];
   return groups.map(([title,items])=>`<h3 class="ivTitle">${title}</h3><div class="eqcard">${EQG(items.map(([key,label])=>{
     const [icon,color]=IVTILE[key];
@@ -450,8 +454,9 @@ function ivPrev(now){
   const result=$('ivPriceResult');
   if(price&&result)result.innerHTML=IS.sec==='swapPrice'?ivSwapDemo(X):ivPriceDemo(X);
   const sample=$('ivAbSample');
-  sample.classList.toggle('hide',IS.p!=='ab'||!!X.real||entry||price);
-  sample.textContent=IS.abBuy?'نمونه فروش':'نمونه خرید';
+  // v138.7 خواسته صاحب اپ، نمونه هر جهت فقط در قالب خودش تغییر کند
+  sample.classList.toggle('hide',!['ab','pul'].includes(IS.p)||!!X.real||entry||price);
+  sample.textContent=(IS.p==='pul'?IS.pulBuy:IS.abBuy)?'نمونه فروش':'نمونه خرید';
   const seq=IS.previewSeq=(IS.previewSeq||0)+1;
   box.setAttribute('aria-busy','true');
   ivPrev.t=setTimeout(()=>{
@@ -485,14 +490,14 @@ function ivPrev(now){
       pager.innerHTML=toFa(page)+' از '+toFa(n)+ic('chev');
       pager.parentNode.classList.toggle('ivPaged',n>1);
       const name=X.real?'سند '+toFa(X.t.no||''):st?'صورت‌حساب نمونه':'فاکتور نمونه';
-      caption.textContent=name+(X.row?' · '+(IS.sec==='swapPrice'?'تعویض':ivPriceName(buyPriceKey(X.row))):X.it?' · فروش':'')
+      caption.textContent=name+(IS.p==='pul'&&!X.real?(IS.pulBuy?' · خرید':' · فروش'):X.row?' · '+(IS.sec==='swapPrice'?'تعویض':ivPriceName(buyPriceKey(X.row))):X.it?' · فروش':'')
     };
     h=h.replace('</head>',`<meta name="ivSeq" content="${seq}"></head>`);
     b.srcdoc=h.replace('</head>',st?`<style>html{background:#fff!important;overflow:hidden!important}html body{width:${W}px!important;margin:0!important;padding:${Q.mv}mm ${Q.mh}mm!important;background:#fff!important;overflow:hidden!important;box-sizing:border-box!important}.pb{display:none!important}</style></head>` :`<style>html,body{margin:0!important;overflow:hidden!important;background:transparent!important}html body .sht{margin:0!important;border-radius:0!important;box-shadow:none!important;${shift}}html body .sht:not(:nth-of-type(${page})){display:none!important}</style></head>`);
   },now?0:85)
 }
 ACT.ivPage=d=>{if(!IS)return;IS.previewPage=+d.next||1;ivPrev(1)};
-ACT.ivAbSample=()=>{if(!IS)return;IS.previewPage=0;IS.abBuy=!IS.abBuy;ivPrev(1)};
+ACT.ivAbSample=()=>{if(!IS)return;IS.previewPage=0;if(IS.p==='pul')IS.pulBuy=!IS.pulBuy;else IS.abBuy=!IS.abBuy;ivPrev(1)};
 /* بازسازی بدون render: فقط دکمه‌های بالا، فرم بخش و پیش‌نمایش (iframeها می‌مانند) */
 /* v92.2: هر چه مشترک است (همه چیز جز عنوان، یادداشت و ستون‌ها) از قالب باز روی بقیه قالب‌ها هم می‌نشیند — برگه همه فاکتورها یک اندازه و یک شکل می‌ماند */
 function ivShSync(){if(!IS||IS.p==='stm')return;const S=IS.W[IS.p];INVP.forEach(([k])=>{if(k===IS.p)return;const T=IS.W[k];for(const q in INVD)if(!invOwn(q))T[q]=S[q]})}
@@ -529,7 +534,8 @@ ACT.ivTab=d=>{
   if(!IS||IS.p===d.p)return;
   const sw=(IS.p==='stm')!==(d.p==='stm');
   IS.p=d.p;IS.priceKey=null;IS.previewPage=0;
-  if(sw)IS.sec='menu';
+  // v138.7 خواسته صاحب اپ، هنگام رفتن به پولی از تنظیمات مختص کالای ساخته به فهرست برگردد.
+  if(sw||IS.p==='pul'&&!ivSecs().some(([k])=>k===IS.sec))IS.sec='menu';
   if(IS.p==='ab'&&['price','entry','sellEntry'].includes(IS.sec))IS.abBuy=IS.sec!=='sellEntry';
   $('ivSc').innerHTML=ivSecBtns();$('view').scrollTop=0;ivRe({anim:1})
 };
@@ -546,12 +552,12 @@ ACT.ivN=d=>{if(!IS)return;const S=IS.W[IS.p];S[d.k]=Math.round(((+S[d.k]||0)+(+d
 ACT.ivTtl=d=>{if(!IS)return;IS.W[IS.p].ttl=d.v||'';ivRe()};
 ACT.ivZoom=()=>{if(!IS)return;const X=ivPreviewDoc();openPrint(()=>ivPreviewHTML(X))};
 ACT.ivReset=()=>{if(!IS)return;if(IS.p==='stm'){askConfirm('تنظیمات صورت‌حساب به پیش‌فرض برگردد؟','برگردان',()=>{IS.W.stm=stmClean(STMD);ivRe({anim:1});toast('به پیش‌فرض برگشت؛ برای ماندگار شدن «ذخیره» را بزنید')});return}const pn=INVP.find(x=>x[0]===IS.p)[1];askConfirm('همه تنظیمات به پیش‌فرض برگردد؟\nکاغذ، سربرگ، ردیف‌ها، مانده حساب و پانویس برای همه فاکتورها برمی‌گردد؛ ستون‌ها، عنوان و یادداشت فقط برای «'+pn+'».','برگردان',()=>{IS.W[IS.p]=invClean({...INVD,...(INVT[IS.p]||{})});ivRe({anim:1});toast('به پیش‌فرض برگشت؛ برای ماندگار شدن «ذخیره» را بزنید')})};
-ACT.ivCopy=()=>{if(!IS)return;const pn=INVP.find(x=>x[0]===IS.p)[1];askConfirm('ستون‌های «'+pn+'» روی سه فاکتور دیگر هم گذاشته شود؟\nستون‌ها و شکل اجرت، سود و نرخ آن‌ها جایگزین می‌شود.','کپی کن',()=>{INVP.forEach(([k])=>{if(k!==IS.p)for(const q in INVD)if(invOwn(q)&&q!=='ttl'&&q!=='note')IS.W[k][q]=IS.W[IS.p][q]});ivRe({keep:1,noPrev:1});toast('روی همه فاکتورها گذاشته شد؛ برای ماندگار شدن «ذخیره» را بزنید')})};
+ACT.ivCopy=()=>{if(!IS)return;const pn=INVP.find(x=>x[0]===IS.p)[1];askConfirm('ستون‌های «'+pn+'» روی بقیهٔ فاکتورها هم گذاشته شود؟\nستون‌ها و شکل اجرت، سود و نرخ آن‌ها جایگزین می‌شود.','کپی کن',()=>{INVP.forEach(([k])=>{if(k!==IS.p)for(const q in INVD)if(invOwn(q)&&q!=='ttl'&&q!=='note')IS.W[k][q]=IS.W[IS.p][q]});ivRe({keep:1,noPrev:1});toast('روی همه فاکتورها گذاشته شد؛ برای ماندگار شدن «ذخیره» را بزنید')})};
 ACT.ivSave=()=>{if(!IS||!can('inv'))return;
   if($('ivPriceAy')&&!$('ivPriceAy').checkValidity()){toast(ayMsg,true);$('ivPriceAy').focus();return}
   if(!ivDirty()){toast('چیزی عوض نشده است');return}const invalid=Object.entries(IS.W.buy.buyPricing||{}).find(([k,r])=>k.startsWith('a:')&&!weighedCoin(k.slice(2))&&r.mode!=='unit'&&!r.weight);
   if(invalid){
-    IS.priceKey=invalid[0];if(IS.p==='stm'){IS.p='buy';$('ivSc').innerHTML=ivSecBtns()}
+    IS.priceKey=invalid[0];if(IS.p==='stm'||IS.p==='pul'){IS.p='buy';$('ivSc').innerHTML=ivSecBtns()}
     IS.sec='price';$('ivSc').innerHTML=ivSecBtns();ivRe();toast('وزن هر عدد '+ivPriceName(IS.priceKey)+' را وارد کنید',true);$('ivPriceWeight')?.focus();return
   }
   const r=cfgRec(1),inv={};

@@ -92,3 +92,10 @@
 .wdPrior summary .i{width:16px;height:16px}
 .wdPrior[open] summary .i{transform:rotate(180deg)}
 .wdDraftMismatch{color:var(--red)}
+
+/* v138.7 خواسته صاحب اپ، تبدیل تیک سمت راست به دوربین یا عکس رسید بدون جابه‌جایی مبلغ */
+.trLine > [data-act="trPhoto"]{position:relative}
+.trLine .trReveal{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;background:var(--receiptBlue);border-radius:inherit;color:#fff}
+.trLine .trReveal svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+/* v138.7 خواسته صاحب اپ، زبانه پولی در همان نوار تنظیمات فاکتور */
+.ivs .ivtab{grid-template-columns:1.28fr 1fr .84fr .84fr .84fr 1.48fr}

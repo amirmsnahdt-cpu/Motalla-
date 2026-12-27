@@ -3421,9 +3421,10 @@ html.cdon .cdez{display:none}
 :is(.prof .av,.mav,.cdua)>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:inherit}
 .c9hero.mehero .cufp{position:relative}
 /* v76.1 (خواسته صاحب اپ): ردیف «در انتظار واریز / تأیید» هم مثل بقیه کارت قاب‌دار — زرد (وضعیت در انتظار) */
-.d6rows.d7 .d6r:has(.d6k.k-wd){background:color-mix(in srgb,var(--pe,#b8862b) 6%,var(--card));box-shadow:0 0 0 1.5px color-mix(in srgb,var(--pe,#b8862b) 55%,transparent),0 12px 24px -18px color-mix(in srgb,var(--pe,#b8862b) 70%,transparent)}
-.d6rows.d7 .d6r:has(.d6k.k-wd)::after{background:var(--pe,#b8862b)}
-.d6rows.d7 .d6r:has(.d6k.k-wd) .d6ti{background:color-mix(in srgb,var(--pe,#b8862b) 14%,var(--card));color:var(--pe,#b8862b)}
+/* نمونهٔ ۱۳۸٫۷، خواسته صاحب اپ، رنگ قبلی ردیف منتظر واریز با دکمهٔ تأیید داخل سند هم حفظ شود. */
+.d6rows.d7 .d6r:has(.d6k.k-wd,[data-act="wdConfirmBank"]){background:color-mix(in srgb,var(--pe,#b8862b) 6%,var(--card));box-shadow:0 0 0 1.5px color-mix(in srgb,var(--pe,#b8862b) 55%,transparent),0 12px 24px -18px color-mix(in srgb,var(--pe,#b8862b) 70%,transparent)}
+.d6rows.d7 .d6r:has(.d6k.k-wd,[data-act="wdConfirmBank"])::after{background:var(--pe,#b8862b)}
+.d6rows.d7 .d6r:has(.d6k.k-wd,[data-act="wdConfirmBank"]) .d6ti{background:color-mix(in srgb,var(--pe,#b8862b) 14%,var(--card));color:var(--pe,#b8862b)}
 /* v76.2: ردیف سند در حال نوشتن داخل قاب کشیدنی (.swr، overflow:clip) است — قاب رنگی لبه پایین بریده می‌شد؛ جای قاب داده شد */
 .d6rows.d7 .swr{padding:2px;margin:-2px;border-radius:22px}
 /* v76.2 پنجره «واریز به حساب مشتری» مثل فرم خرید دستی */

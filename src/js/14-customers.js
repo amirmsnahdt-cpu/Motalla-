@@ -83,9 +83,18 @@ function wdAlertH(r,wp,wa,small,account){
   if(!conflict)return `<span class="wdStatus">${ic('clock')} در انتظار واریز <b>${fmt(wp)} تومان</b></span>`;
   return `<span class="wdMismatch"><strong>${ic('alert')} مغایرت مانده و واریزی</strong><span>ماندهٔ ثبت‌شده <b>${fmt(Math.abs(r))} تومان${r?' · '+ourLab(r):''}</b></span><span>${state}<b>${fmt(wp)} تومان</b></span><small>پیش از پرداخت، سند و وضعیت واریز را بررسی کنید.</small>${account?wdCheckButton(account):''}</span>`
 }
-/* v104.1: پرداخت‌های سندخورده در انتظار تأیید → مانده پیش از آن‌ها، زرد */function cuBalCard0(b,an,act,c){const raw=b.R;const W=cuWait(c),R2x=W.v?(+b.R||0)+(c?cuPend(c):[]).reduce((s,o)=>s+(+o.z.amount||0),0):null;if(W.v)b={...b,R:Math.round((+b.R||0)-W.v)};
-  const T=act?'button':'div',P=c?cuPend(c):[],pw=P.reduce((s,o)=>s+(+o.z.amount||0),0)+Math.abs(W.v),wp=c?wdPend(c):0,wa=wp?wdSpl(c).al:0;cbAct=!act&&c&&cur==='cust'&&!isPy(c)&&can('debt')?1:0;const conflict=wp>0&&wp>Math.max(0,raw);
-  const pl=balPills(conflict?{...b,R:0}:b,pw,wp,wa);cbAct=0;return `<${T} class="c6l c6lb cub9${an?' anim':''}${pw?' pend':''}"${act?` data-act="${act.a}" data-id="${act.id}" aria-label="حساب مشتری"`:''}><span class="cub9h"><b>مانده حساب</b>${act?`<small>حساب مشتری ${ic('back').replace('class="i"','class="i flip"')}</small>`:''}</span>${wp?wdAlertH(raw,wp,wa,false,act?null:c):''}<span class="c6v c6vb">${pl}</span></${T}>${pw?cuPendHTML(b,P,pw,W,R2x):''}`}
+// v138.7 خواسته صاحب اپ، حوالهٔ دوطرفهٔ ثبت‌شده در حساب گیرنده دوباره به ماندهٔ «نرفته» اضافه نشود.
+// وضعیت انتظار و محاسبات حساب پرداخت‌کننده مستقل می‌مانند.
+function cuBookedIn(W){
+  return W.L.reduce((sum,{k,t,p,a})=>k===1&&a<0&&!p.del&&!t.draft&&!p.bk&&
+    (p.m==='lnk'&&t.lk?.tx!=null||p.m==='cust'&&p.xfId!=null)?sum-a:sum,0)
+}
+function cuDisplayWait(c){const W=cuWait(c);return W.v+cuBookedIn(W)}
+function cuBalCard0(b,an,act,c){const raw=b.R,W=cuWait(c),booked=cuBookedIn(W),wait=W.v+booked;
+  const R2x=W.v||booked?(+b.R||0)+cuPendSum(c):null;
+  if(wait)b={...b,R:Math.round((+b.R||0)-wait)};
+  const T=act?'button':'div',P=c?cuPend(c):[],pw=P.reduce((s,o)=>s+(+o.z.amount||0),0)+(booked?W.L.reduce((s,o)=>s+Math.abs(o.a),0):Math.abs(W.v)),wp=c?wdPend(c):0,wa=wp?wdSpl(c).al:0;cbAct=!act&&c&&cur==='cust'&&!isPy(c)&&can('debt')?1:0;const conflict=wp>0&&wp>Math.max(0,raw);
+  const pl=balPills(conflict?{...b,R:0}:b,pw,wp,wa);cbAct=0;return `<${T} class="c6l c6lb cub9${an?' anim':''}${pw?' pend':''}"${act?` data-act="${act.a}" data-id="${act.id}" aria-label="حساب مشتری"`:''}><span class="cub9h"><b>مانده حساب</b>${act?`<small>حساب مشتری ${ic('back').replace('class="i"','class="i flip"')}</small>`:''}</span>${wp?wdAlertH(raw,wp,wa,false,act?null:c):''}<span class="c6v c6vb">${pl}</span></${T}>${pw?cuPendHTML(b,P,pw,W,R2x,booked):''}`}
 /* v61.53 (خواسته صاحب اپ): «قاب مانده» — هر جنس (مبلغ، طلا، سکه/ارز) در یک قاب جدا: بالا نام جنس و برچسب طلبکاریم/بدهکاریم،
    زیرش عدد پررنگ با واحد کامل (تومان، گرم، عدد). مبلغ و طلا همیشه کنار هم؛ سکه و ارز فقط اگر مانده دارند.
    q8F = قاب کوچک (فهرست حساب‌ها و گردش حساب؛ run = مانده بعد از ردیف)، q8R = قاب بزرگ صفحه حساب مشتری */
@@ -266,7 +275,8 @@ function cuFilterData(bm=cuBkM()){
   const numeric=/^\d+(?:\.\d+)?$/.test(amount)&&+amount>0;
   const rows=[],inB=[],B=[],ids=new Set(),jars=new Set();
   for(const c of A){
-    const raw=cuBal(c),wait=bm?0:cuWait(c).v,b=wait?{...raw,R:Math.round(raw.R-wait)}:raw;
+    // v138.7 خواسته صاحب اپ، جست‌وجو، فیلتر و جمع فهرست از ماندهٔ روی کارت استفاده کنند.
+    const raw=cuBal(c),wait=bm?0:cuDisplayWait(c),b=wait?{...raw,R:Math.round(raw.R-wait)}:raw;
     // v133.3 خواسته صاحب اپ، مانده، شماره سند و گردش قلک نباید سبب نمایش آن در جستجوی عمومی شوند.
     const numberHit=!dq&&no&&String(c.cno)===no;
     const jarQuery=!bm&&c.grp==='قلک'&&q&&!dq;
@@ -369,8 +379,12 @@ function cuListHTML(data=cuFilterData()){
 // v137.6 خواسته صاحب اپ، ردیف بدون مانده فقط مشخصات را نشان می‌دهد.
 // v81.0 (خواسته صاحب اپ): حذف حساب فقط از داخل خود حساب (مشخصات مشتری)
 function cuRowH(c,b,ri,PW,o){o=o||{};const identity=!!o.identity,rawR=b.R;
-  if(!identity){const w=cuWait(c).v;if(w)b={...b,R:Math.round((+b.R||0)-w)}}/* v104.1: حواله‌های در انتظار تأیید (زرد، pendMap) */const pw=PW&&PW.get(String(c.id)),wp=cuWP.get(String(c.id))||0,z=identity||cuZero(b)&&!pw&&!wp,nT=identity?0:(b.G?1:0)+(b.R||pw||wp?1:0)+Object.keys(b.X||{}).filter(k=>b.X[k]).length;cbLst=1;const mismatch=wp>0&&wp>Math.max(0,rawR);
-  const bp=z?'':mismatch?balPills({...b,R:0},0,wp,0)+wdAlertH(rawR,wp,0,true):balPills(b,pw,wp,cuWA.get(String(c.id))||0);cbLst=0;
+  // v138.7 خواسته صاحب اپ، فقط در فهرست حساب‌ها، بدون تغییر انتخاب پرداخت‌کننده.
+  if(!identity){const w=o.act?cuWait(c).v:cuDisplayWait(c);if(w)b={...b,R:Math.round((+b.R||0)-w)}}/* v104.1: حواله‌های در انتظار تأیید (زرد، pendMap) */const pw=PW&&PW.get(String(c.id)),wp=cuWP.get(String(c.id))||0,z=identity||cuZero(b)&&!pw&&!wp,nT=identity?0:(b.G?1:0)+(b.R||pw||wp?1:0)+Object.keys(b.X||{}).filter(k=>b.X[k]).length;cbLst=1;const mismatch=wp>0&&wp>Math.max(0,rawR);
+  // v138.7 خواسته صاحب اپ، رنگ معمول بدهکاریم در فهرست برای حواله‌ای که قبلاً از مانده کم شده است.
+  // برچسب لیست، هشدار سایر پرداخت‌های معلق و وضعیت تأیید داخل حساب حفظ می‌شوند.
+  const postedOnly=!o.act&&b.R>0&&pw>0&&cuWait(c).v===-pw&&cuBookedIn(cuWait(c))===pw;
+  const bp=z?'':mismatch?balPills({...b,R:0},0,wp,0)+wdAlertH(rawR,wp,0,true):balPills(b,postedOnly?0:pw,wp,cuWA.get(String(c.id))||0);cbLst=0;
   if(c.grp==='بانک'&&cuBkM())return swW(bkCardH(c,'sm',` data-act="${o.act||'cuOpen'}"${o.k?` data-k="${o.k}"`:''}${o.at||''} data-id="${c.id}"`),o.sw===false?{r:[],l:[],data:{id:c.id}}:{r:[['cuEdit','ویرایش','edit','#3b6fd6']],l:[],data:{id:c.id}})/* v86.0: زبانه بانک = کارت بانکی */;
   const bkL=c.grp==='بانک'&&bkLogo(bkOfCu(c));return swW(`<button class="c6r${z?' zr':''}${nT<=1?' one':''}${o.cls?' '+o.cls:''}${bkL?' bkrw':''}" data-act="${o.act||'cuOpen'}"${o.k?` data-k="${o.k}"`:''}${o.at||''} data-id="${c.id}">${bkL?bkWmH(c)+bkAvH(c):`<span class="c6a cul${c.av?' cav':''}" style="--h:${cuHue(c)}">${c.av?`<img data-ik="${esc(c.av)}" alt="">`:''}${esc(userInit(c.name))}</span>`}<span class="tx">${cuNoH(c)}<b>${esc(cuName(c))}</b><small>${[c.phone?'<bdi dir="ltr">'+esc(toFa(c.phone))+'</bdi>':'',c.grp?'<em>'+cuGroupTag(c)+'</em>':'',o.note?'<i class="c6nt">'+esc(o.note)+'</i>':'',identity?'':amnRowPH(c)].filter(Boolean).join(' · ')}${!identity&&typeof cuIbRow==='function'?cuIbRow(c,b):''}</small></span>${identity?'':z?cuZTag(ri):`<span class="c6v c6vb${Object.keys(b.X||{}).some(k=>b.X[k])?' nx':''}" style="--r:${Math.min(ri,8)};--n:${nT}">${bp}</span>`}</button>`,o.sw===false?{r:[],l:[],data:{id:c.id}}:{r:[['cuEdit','ویرایش','edit','#3b6fd6']],l:[],data:{id:c.id}})}
 /* v61.93 (خواسته صاحب اپ): حساب تسویه‌شده در فهرست‌ها کوچک و کم‌رنگ (یک برچسب کنار نام، نه کارت سبز بزرگ) */

@@ -13,7 +13,8 @@
    هستند و فقط چیدمان با اندازه ثابت در هر سه یک شکل درمی‌آید. نکته‌های همان مسیر: @page باید «margin:0mm» باشد (pageSpec عدد را با mm می‌خواند)،
    body نباید class داشته باشد (pdfMake به آن class="__pb" می‌دهد و صفت تکراری SVG را خراب می‌کند)، و چیزی با position:absolute چیده نمی‌شود.
    کاغذ A4 افقی همان برگه است که همه میلی‌مترها و اندازه قلم‌هایش در ۱٫۴۱۴ ضرب شده (invScale)؛ «A4 عمودی» دو برگه A5 (نسخه مشتری و فروشگاه) روی یک کاغذ است. */
-const INVP=[['sale','فروش طلا','کالای ساخته، سکه و هر فروش دیگر'],['ab','آبشده','وقتی همه کالاهای سند آبشده است'],['buy','خرید','خرید از مشتری، بدون فروش'],['rcp','رسید','دریافت و پرداخت بدون کالا']];
+// v138.7 خواسته صاحب اپ، تنظیمات چاپ فاکتور پولی جدا از خرید و فروش طلا ذخیره شود.
+const INVP=[['sale','فروش طلا','کالای ساخته، سکه و هر فروش دیگر'],['ab','آبشده','وقتی همه کالاهای سند آبشده است'],['pul','پولی','خرید و فروش پولی'],['buy','خرید','خرید از مشتری، بدون فروش'],['rcp','رسید','دریافت و پرداخت بدون کالا']];
 // v130.6 خواسته صاحب اپ: پیام پایان سررسید برای تمام قالب‌ها
 const pickupNote=S=>toFa(S.pickMsg||'برای تحویل طلای آبشده از ساعت ۲۰ تا ۲۱ به گالری تشریف بیاورید.');
 const INVD={pickMsg:'',paper:'b14',bg:'c',ink:'c',frame:'g',copy:0,
@@ -93,18 +94,30 @@ function buyRowPrefs(x,S=invCfg(x.cat==='آبشده'?'ab':'buy')){
     raw:on(S.rowRaw,S.crt!=='n')
   }
 }
-function invProf(t){const its=t.items||[],X=(t.xr||[]).filter(x=>!(x.pv&&x.cat==='مانده قبلی')&&(x.t==='sell'||x.t==='buy')),S=X.filter(x=>x.t==='sell'),B=X.filter(x=>x.t==='buy'),abx=x=>x.a==='gold'&&x.cat==='آبشده';
-  /* v107.4: سندی که فقط آبشده جابه‌جا کرده (خرید/فروش/دریافت/تحویل، با ردیف پولی برای تسویه اختلاف) قالب «آبشده» می‌گیرد */
-  {const XA2=(t.xr||[]).filter(x=>!(x.pv&&x.cat==='مانده قبلی')),ab=XA2.some(abx)||its.some(i=>i.ab),ot=its.some(i=>!i.ab)||XA2.some(x=>(x.t==='sell'||x.t==='buy')&&!abx(x)&&!x.pul);if(ab&&!ot)return 'ab'}
+// v138.7 خواسته صاحب اپ، عنوان خودکار و قالب چاپ از همان تشخیص نوع سند استفاده کنند.
+function invSpecial(t){
+  const its=t.items||[];
+  const XK=(t.xr||[]).filter(x=>!(x.pv&&x.cat==='مانده قبلی')),xAb=x=>x.a==='gold'&&x.cat==='آبشده',xQl=x=>x.pul&&x.cat==='قلک',xPu=x=>x.pul&&x.cat!=='قلک',
+    othG=its.some(i=>!i.ab)||XK.some(x=>(x.t==='sell'||x.t==='buy')&&!xAb(x)&&!x.pul),anyAb=its.some(i=>i.ab)||XK.some(xAb),anyPu=XK.some(xPu),anyQl=XK.some(xQl),
+    TK=othG?'':anyAb?'آبشده':anyPu&&!anyQl?'پولی':anyQl&&!anyPu?'قلک':anyPu?'پولی':'';
+  return TK
+}
+function invProf(t){
+  const special=invSpecial(t);
+  if(special==='آبشده')return 'ab';
+  if(special==='پولی')return 'pul';
+  const its=t.items||[],X=(t.xr||[]).filter(x=>!(x.pv&&x.cat==='مانده قبلی')&&(x.t==='sell'||x.t==='buy')),S=X.filter(x=>x.t==='sell'),B=X.filter(x=>x.t==='buy'),abx=x=>x.a==='gold'&&x.cat==='آبشده';
   if(its.length||S.length)return its.every(i=>i.ab)&&S.every(abx)?'ab':'sale';if(B.length)return B.every(abx)?'ab':'buy';return 'rcp'}
 /* همه میلی‌مترها و اندازه قلم‌ها (pt) در k ضرب می‌شوند: فقط داخل <style>، صفت style و اندازه SVGها — نه در نوشته‌ها */
 function invScale(h,k){const f=s=>s.replace(/(\d*\.?\d+)(mm|pt)\b/g,(m,n,u)=>(+(n*k).toFixed(3))+u);
   return h.replace(/<style>[\s\S]*?<\/style>/g,f).replace(/ style="[^"]*"/g,f).replace(/ (width|height)="[\d.]+mm"/g,f)}
 /* سند نمونه برای پیش‌نمایش صفحه تنظیمات (ذخیره نمی‌شود): با همان ماشین‌حساب‌های خود سند ساخته می‌شود تا عددها واقعی باشند */
-function invSample(pf,showQlk=false){const M=1e6,rate=10400000,now=new Date(),old=new Date(now-864e5),iso=d=>d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate()),B='بانک ملت';
+// v138.7 خواسته صاحب اپ، هر دو جهت پولی با محاسبهٔ خود سند پیش‌نمایش شوند.
+function invSample(pf,showQlk=false,pulBuy=false){const M=1e6,rate=10400000,now=new Date(),old=new Date(now-864e5),iso=d=>d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate()),B='بانک ملت';
   const it=o=>{const c2=itCalc(o,rate,true),J=ajPT(o);return{...o,ajP:J.P,ajT:J.T,gold:c2.gold,ajv:c2.aj,prv:c2.pr,taxv:c2.tax,tot:c2.tot}},xr=o=>{const C=xrCalc(o,rate);return{pul:false,...o,pg:C.pg,n:C.n,q750:o.a==='gold'?C.q:undefined,amount:C.amount,e:C.e,q0:C.q0,ajg:C.ajg,prg:C.prg}};
   const D={sale:{items:[it({k:'انگشتر',w:5.23,ay:750,ajP:12,ajT:0,pp:7}),it({k:'دستبند',w:12.4,ay:750,ajP:0,ajT:3500000,pp:0,ppT:1000000,n:'نگین‌دار'})],xr:[xr({t:'buy',a:'gold',w:'8.35',ay:735,cat:'متفرقه'})],pays:[{m:'pos',amount:150*M,bk:1,cuName:B},{m:'cash',amount:20*M}],p:[-20*M,12.35]},
     ab:{items:[it({k:'آبشده',w:120.5,ay:750,ab:1,pp:0.5,ajP:0,ajT:0,lab:'ری‌گولد',ang:'778899'}),it({k:'آبشده',w:48.375,ay:750,ab:1,pp:0.5,ajP:0,ajT:0,lab:'رضوی',ang:'4521'})],xr:[],pays:[{m:'hav',amount:1500*M,bk:1,cuName:B,tn:'140511200998877'}],p:[-120*M,0]},
+    pul:pf==='pul'&&{items:[],xr:[xr({t:pulBuy?'buy':'sell',a:'gold',cat:'',pul:true,w:30,ay:750,pp:0.5})],pays:[],p:[0,0]},
     buy:{items:[],xr:[xr({t:'buy',a:'gold',w:'18.6',ay:735,cat:'متفرقه'}),xr({t:'buy',a:'gold',w:'6.2',ay:705,cat:'متفرقه'})],pays:[{m:'cash',amount:-150*M},{m:'hav',amount:-60*M,bk:1,cuName:B,tn:'88123456'}],p:[0,0]},
     rcp:{items:[],xr:[xr({t:'in',a:'gold',w:'3.2',ay:705,cat:'آبشده'})],pays:[{m:'hav',amount:60*M,bk:1,cuName:B,tn:'88123456'},{m:'cash',amount:15*M}],p:[-200*M,4.5]}}[pf]||{items:[],xr:[],pays:[],p:[0,0]};
   /* v128.8 خواسته صاحب اپ: نمونه قلک فقط در پیش‌نمایش تنظیمات فروش */ if(showQlk===true&&pf==='sale')D.xr.push(xr({a:'gold',t:'sell',cat:'قلک',pul:true,ay:750,w:2,pp:0.5}));
@@ -278,9 +291,7 @@ function invDoc(c,t,o){o=o||{};const PF=o.prof||invProf(t),S=o.S?invClean({...IN
   const hasS=GR.s.length>0,hasB=GR.b.length>0,goods=hasS||hasB,inL=GR.i.length+GR.v.length,outL=GR.o.length+GR.u.length,io=inL+outL>0,docN=goods?'فاکتور':io?'رسید':'سند';
   /* v107.4 (صاحب اپ: «وقتی آبشده خرید و فروش یا دریافت و پرداخت می‌شود آبشده بخورد؛ پولی و قلک هم؛ نباید فاکتور خرید یا فروش بخورد»):
      وقتی کالای سند فقط آبشده / پولی / قلک است (هیچ کالای ساخته یا خرید و فروش دیگری نیست) عنوان همان است: «فاکتور آبشده» (هر جا آبشده‌ای جابه‌جا شده)، وگرنه «فاکتور پولی» / «فاکتور قلک» */
-  const XK=(t.xr||[]).filter(x=>!(x.pv&&x.cat==='مانده قبلی')),xAb=x=>x.a==='gold'&&x.cat==='آبشده',xQl=x=>x.pul&&x.cat==='قلک',xPu=x=>x.pul&&x.cat!=='قلک',
-    othG=its.some(i=>!i.ab)||XK.some(x=>(x.t==='sell'||x.t==='buy')&&!xAb(x)&&!x.pul),anyAb=its.some(i=>i.ab)||XK.some(xAb),anyPu=XK.some(xPu),anyQl=XK.some(xQl),
-    TK=othG?'':anyAb?'آبشده':anyPu&&!anyQl?'پولی':anyQl&&!anyPu?'قلک':anyPu?'پولی':'';
+  const TK=invSpecial(t);
   const TT0=TK?['فاکتور',TK]:hasS?['فاکتور','فروش']:hasB?['فاکتور','خرید']:inL&&!outL?['رسید','دریافت']:outL&&!inL?['رسید','پرداخت']:io&&inS>outS?['رسید','دریافت']:io&&outS>inS?['رسید','پرداخت']:['صورت','حساب'],TTL=S.ttl?S.ttl.split(' ').filter(Boolean):TT0;
   const onlyOff=GR.i.length>0&&GR.i.every(r=>r.off);
   /* نام گروه طلا/سکه از روی خود ردیف‌ها؛ اگر سند هم طلا و هم پول جابه‌جا کرده، گروه پول «وجه» نام می‌گیرد تا با طلا قاطی نشود.

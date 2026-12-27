@@ -52,8 +52,10 @@ function cuWaitRows(W){return W.L.map(o=>{const dep=o.k===2,nm=dep?depName(o.p):
     return `<button class="cupr" data-act="${dep?'depGo':'invOpenA'}" ${dep?`data-e="${esc(o.p.entId)}"`:`data-cu="${esc(String((custs.find(c=>(c.txs||[]).includes(o.t))||{}).id||''))}" data-tx="${esc(o.t.id)}"`}><span class="tx"><b>${esc(lab)}</b><small>سند ${toFa(o.t.no||'')} · ${esc(dates(o.t.date).fa)}${dep?' · تأیید روی واریزی':''}</small></span><b>${fmt(Math.abs(o.a))}</b>${ic('back').replace('class="i"','class="i flip"')}</button>`}).join('')}
 ACT.invOpenA=d=>invOpen(d.cu,d.tx);
 const cuPendSum=c=>cuPend(c).reduce((s,o)=>s+(+o.z.amount||0),0);
-function cuPendHTML(b,P,pw,W,R2x){const R2=R2x!=null?R2x:(+b.R||0)+pw;/* تسویه = «دریافت وجه» از مشتری → مبلغ به سمت بدهکاریم می‌رود */
-  return `<div class="cupd"><div class="cupdh"><span class="cupdi">${ic('clock')}</span><span class="tx"><b>تسویه در انتظار تأیید</b><small>بعد از تأیید از مانده کم می‌شود و سند خودکار می‌خورد</small></span><b class="cupda">${fmt(pw)}<i>تومان</i></b></div>
+// v138.7 خواسته صاحب اپ، مبلغ حوالهٔ منظورشده در مانده از وضعیت تأیید رسید جداست.
+// تسویه = «دریافت وجه» از مشتری → مبلغ به سمت بدهکاریم می‌رود
+function cuPendHTML(b,P,pw,W,R2x,booked=0){const R2=R2x!=null?R2x:(+b.R||0)+pw;
+  return `<div class="cupd"><div class="cupdh"><span class="cupdi">${ic('clock')}</span><span class="tx"><b>تسویه در انتظار تأیید</b><small>${booked?fmt(booked)+' تومان حواله در مانده حساب شده و با تأیید دوباره کسر نمی‌شود.':'بعد از تأیید از مانده کم می‌شود و سند خودکار می‌خورد'}</small></span><b class="cupda">${fmt(pw)}<i>تومان</i></b></div>
   ${W&&W.L.length?cuWaitRows(W):''}${P.map(({e,z})=>`<button class="cupr" data-act="openEnt" data-id="${e.id}"><span class="tx"><b>به «${esc(fullName(e))}»</b><small>${esc(dates(z.date||e.entryDate).fa)}${z.tn?' · پیگیری <bdi dir="ltr">'+esc(toFa(z.tn))+'</bdi>':''}</small></span><b>${fmt(+z.amount||0)}</b>${ic('back').replace('class="i"','class="i flip"')}</button>`).join('')}
   <div class="cupdf"><small>مانده مبلغ بعد از تأیید</small><b class="${q8S(R2)}">${R2?balV('r',R2):'۰'} <i>تومان</i></b><em class="${q8S(R2)}">${ourLab(R2)}</em></div></div>`}
 /* مانده کوچک کنار نام در جستجوی پرداخت‌کننده: یک ردیف گرم، یک ردیف تومان (+ در انتظار تأیید، زرد) */

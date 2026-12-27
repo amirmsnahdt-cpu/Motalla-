@@ -382,7 +382,10 @@ function xrDet(x,C,rate){const g=x.a==='gold',m=x.t==='sell'||x.t==='buy',u=g?'�
   const sell=g&&x.t==='sell'?invCfg(x.cat==='آبشده'?'ab':'sale'):null;
   const opts=sell?{weight:!!sell.sellWeight,raw:!!sell.sellRaw,final:!!sell.sellFinal}:g&&x.t==='buy'&&!x.pul?buyRowPrefs(x):null;
   const counted=!g&&m&&buyUnitPrice(x,C);
-  return [scrapText(x),'تشخیص: '+nm+(x.pul?' پولی':''),'شرح: '+esc(kn)+esc(dsP(x)),
+  // v138.7 خواسته صاحب اپ، در فروش پولی طلای بدون دسته فقط شرح واردشده نمایش داده شود.
+  const plainPul=g&&x.t==='sell'&&x.pul&&!x.cat&&!x.ga&&!x.hv,ds=plainPul?clean(x.ds||''):'';
+  const desc=plainPul?(ds?'شرح: '+esc(ds):''):'شرح: '+esc(kn)+esc(dsP(x));
+  return [scrapText(x),'تشخیص: '+nm+(x.pul?' پولی':''),desc,
     g?(x.pz&&+x.cnt?'وزن کل: ':'وزن: ')+wFmt(C.n)+' گرم':'مقدار: '+qFmt(C.n)+' '+u,g?(shAyL(x)||'عیار: '+toFa(ay)):'',
     /* v115.6 (صاحب اپ: «محاسبات ۷۴۰ باید در جزئیات باشه»): خروج متفرقه با عیار ۷۵۰ (حساب ذوب) — معادل همان وزن با عیار ۷۴۰ هم دیده شود */g&&x.t==='out'&&(x.cat||'متفرقه')==='متفرقه'&&ay===750&&+C.n?'با عیار ۷۴۰: '+wFmt(Math.round(C.n*740/750*1000)/1000)+' گرم ۷۵۰':'',
     aj&&!m&&C.amount?'اجرت تومانی: '+ajExpr(x,C.amount):'',aj&&+x.ajP?'٪ اجرت: '+toFa(String(+x.ajP))+'٪'+(C.ajg?' = '+wFmt(C.ajg)+' گرم':''):'',
