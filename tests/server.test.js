@@ -2200,3 +2200,52 @@ test('همکار دارای مجوز، فقط با تأیید صریح خودش 
   assert.equal((await send({...t,quoteApproval:{...quoteApproval,user:1}})).length,1);
   assert.deepEqual(await send({...t,quoteApproval}),[]);
 });
+
+// v138.8 خواسته صاحب اپ، آزمون تفکیک و مجوز خرید و فروش
+test('گزارش شخصی و همه، اعطا و لغو مجوز، تشابه نام و حساب بسته',async()=>{
+ const day='2026-03-19',username='trade_scope_demo',password='secret123',name='کاربر آزمایشی ۱۳۸۸';
+ const perm=['debt','hist','rep','v2','v3','v4'];
+ const create=async un=> (await api('/api/users',{method:'POST',token:admin,body:{name,username:un,password,perms:perm}})).j.user.id;
+ const uid=await create(username),other=await create('scope_same_demo');
+ const token=(await api('/api/login',{method:'POST',body:{username,password}})).j.token;
+ const patch=async(perms,role='staff')=>{const r=await api('/api/users/'+uid,{method:'PATCH',token:admin,body:{perms,role}});assert.equal(r.status,200)};
+ const sync=async(changes=[])=>{const r=await api('/api/sync',{method:'POST',token:admin,body:{changes}});assert.equal(r.status,200);assert.deepEqual(r.j.rejected||[],[]);return r.j};
+ const put=(data,base=null)=>({coll:'custs',id:data.id,data,base});
+ const old=(await sync()).changes.find(x=>x.data?.sys==='cfg')?.data||{id:'cfgScope',sys:'cfg'};
+ const tx={date:day,type:'inv',by:name,authorId:uid,items:[{tot:60000}]}
+ const a={id:'tradeScopeA',grp:'مشتری',name:'نمونه الف',txs:[{...tx,id:1},{...tx,id:2,authorId:other},{...tx,id:3,del:true},{...tx,id:4,draft:true},{...tx,id:5,date:'2026-03-18'},{...tx,id:6,lk:{cu:21}},{...tx,id:7,authorId:null},{...tx,id:8,by:'ویرایش',authorId:other,edOf:3},{...tx,id:9,type:'sell',authorId:other,amount:14000},{...tx,id:10,edOf:10},{...tx,id:11,type:'buy',amount:12000}]};
+ const b={id:'tradeScopeB',name:'نمونه ب',grp:'همکار',txs:[{...tx,id:12,authorId:other}]}
+ const cfg={...old,gac:{...old.gac,'همکار':[uid]},gacOne:{...old.gacOne,[uid]:{stranger:true}}};
+ await sync([put(cfg,old),put(a),put(b)]);
+ try{
+  const request=(who,scope,more={})=>api('/api/my-trades',{method:'POST',token:who,body:{day,scope,customers:[a.id,a.id,b.id],...more}});
+  const nums=r=>r.j.docs.map(i=>i[1]);
+  assert.deepEqual(nums(await request(token)),['1','8','11']);
+  assert.deepEqual(nums(await request(token,'mine',{uid:other,all:true})),['1','8','11']);
+  assert.equal((await request(token,'all',{role:'admin',perms:['tradeAll']})).status,403);
+  assert.equal((await request(token,'someone')).status,400);
+  assert.equal((await request(token,['all'])).status,400);
+  assert.equal((await request(token,'all')).j.docs,undefined);
+  assert.equal((await request(token,'all')).j.authors,undefined);
+  const own=await request(admin,'mine');assert.equal(own.j.scope,'mine');assert.equal(own.j.authors,undefined);
+  const global=await request(admin,'all');assert.equal(global.j.scope,'all');
+  assert.deepEqual(nums(global),['1','2','7','8','9','11','12']);
+  await patch([...perm,'tradeAll']);
+  const group=await request(token,'all');assert.equal(group.status,200);assert.deepEqual(nums(group),['1','2','7','8','9','11']);
+  assert.equal(group.j.authors[3],name+' · '+uid);assert.notEqual(group.j.authors[0],group.j.authors[1]);assert.deepEqual(group.j.ownerKeys,['u:'+uid,'u:'+other,'legacy:'+name,'u:'+uid,'u:'+other,'u:'+uid]);
+  assert.deepEqual(nums(await request(token,'all',{day:'2026-03-18'})),['5']);
+  assert.deepEqual(nums(await request(token,'mine')),['1','8','11']);
+  await patch(perm);
+  assert.equal((await request(token,'all')).status,403);
+  assert.deepEqual(nums(await request(token)),['1','8','11']);
+  await patch(perm,'manager');
+  assert.equal((await request(token,'all')).status,403);
+  await patch([...perm,'tradeAll'],'manager');
+  assert.equal((await request(token,'all')).status,200);
+  await patch([...perm,'tradeAll','x:myTrade']);
+  assert.equal((await request(token,'all')).status,403);
+  assert.equal((await request(token,'mine')).status,403);
+  await patch(['tradeAll','v2','v3','v4']);
+  assert.equal((await request(token,'all')).status,403);
+ }finally{await sync([put(old,cfg)])}
+});

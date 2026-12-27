@@ -20,13 +20,26 @@ function trSettlement(p){
   const z=e?.settles?.find(s=>!s.del&&'wds'+e.id+'.'+s.id===p.wk&&+s.amount===-pAmt(p));
   return z?{e,z}:null
 }
-function trManualRef(d){
+// v138.8 خواسته صاحب اپ، عکس فقط روی ردیف مبدأ ذخیره می‌شود. در سند مقابل پیوند و هر دو مجوز را بررسی کن.
+function trReceiptRef(d){
   const draft=d.k?.startsWith('s');
   const [tx,i]=draft?[null,+d.k.slice(1)]:String(d.k).slice(1).split('.');
   const c=draft?svCu():custs.find(x=>!x.del&&String(x.id)===String(d.cu));
   if(!c||!can('debt')||!cuSeen(c))return null;
   const t=draft?sv:c.txs?.find(x=>!x.del&&String(x.id)===tx),p=t?.pays?.[i];
-  if(!trManual(p)||d.amount!=null&&+d.amount!==pAmt(p))return null;
+  if(!p||p.del||d.amount!=null&&+d.amount!==pAmt(p))return null;
+  if(d.cw==='1'){
+    if(!cwRole(p,c))return null;
+    if(p.m==='cust')return {c,t,p,draft};
+    if(draft||!t.lk||String(p.cuId)!==String(t.lk.cu))return null;
+    const owner=custs.find(x=>!x.del&&String(x.id)===String(t.lk.cu));
+    if(!owner||!cuSeen(owner))return null;
+    const source=owner.txs?.find(x=>!x.del&&String(x.id)===String(t.lk.tx));
+    const orig=source&&cwOriginal(source,t,c.id,false);
+    if(!orig||!cwRole(orig,owner)||pAmt(orig)!==-pAmt(p))return null;
+    return {c:owner,t:source,p:orig,draft:false}
+  }
+  if(!trManual(p))return null;
   return {c,t,p,draft}
 }
 function trPair(d){
@@ -55,9 +68,10 @@ function trRefresh(){
 const trChanged=()=>toast('حواله تغییر کرده است. مبلغ و رسید را دوباره بررسی کنید',true);
 // v138.7 خواسته صاحب اپ، پس از تأیید موفق فقط رسید همان حواله جای تیک باز شود.
 function trRevealReceipt(d,previousY){
-  if(cur!=='inv')return;
+  if(cur!=='inv'&&!(cur==='sell'&&d.k?.startsWith('s')))return;
   const photo=Array.from(document.querySelectorAll('#view .d6r [data-act="trPhoto"]')).find(el=>{
     const a=el.dataset;
+    if(d.bankEntry!=null)return a.bankEntry===String(d.bankEntry)&&a.cu===String(d.cu);
     return d.sid!=null?a.e===String(d.e)&&a.sid===String(d.sid):a.k===d.k&&a.cu===String(d.cu)
   });
   const button=photo?.closest('.d6r')?.querySelector('.trLine > :is([data-act="trPhoto"],[data-act="rowPhS"])');
@@ -79,6 +93,7 @@ function trRevealReceipt(d,previousY){
   const flip=tick.animate([{transform:'rotateY(0)',opacity:1},{transform:'rotateY(88deg)',opacity:0}],{duration:280,easing:'ease-in',fill:'forwards'});
   flip.onfinish=flip.oncancel=()=>tick.remove()
 }
+function trManualRef(d){return d.cw?null:trReceiptRef(d)}
 function trConfirmManual(d){
   const ref=trManualRef(d);if(!ref)return trChanged();
   const {p,c,t,draft}=ref;
@@ -133,15 +148,21 @@ function trOkButton(attrs,wait){
   return wait&&dpOkCan()?trReceiptTick('trOk',attrs):''
 }
 ACT.trPhoto=d=>{
+  // v138.8 خواسته صاحب اپ، در سند تأییدشده مستقیماً گالری همان ردیف بانکی باز شود.
+  if(d.bankEntry!=null){
+    const {c,t}=cur==='inv'&&invGet()||{},q=wdReceiptItem(d.bankEntry,d.amount,c);
+    if(!q||String(c.id)!==d.cu||String(q.b.id)!==d.bank||!t?.pays?.some(p=>p.m==='wd'&&!p.w&&p.wk==='wd'+d.bankEntry&&pAmt(p)===+d.amount))return trChanged();
+    return ACT.galIt({id:d.bankEntry})
+  }
   if(d.sid!=null){
     const R=trPair(d);if(!R)return trChanged();
     return openGal({k:'st',eid:R.e.id,sid:R.z.id})
   }
-  const ref=trManualRef(d);if(!ref)return trChanged();
+  const ref=trReceiptRef(d);if(!ref)return trChanged();
   openGal({k:'manual',d:{...d},p:ref.p})
 };
 function trGallery(){
-  const ref=trManualRef(GAL.d);
+  const ref=trReceiptRef(GAL.d);
   if(!ref||ref.p!==GAL.p)return null;
   const {p,c,t,draft}=ref;
   return {keys:xrPh(p),ed:can('debt'),pre:'xr',set:K=>{

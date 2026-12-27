@@ -12,6 +12,8 @@ const PERMS=[['add','ثبت واریزی جدید','خرید دستی و چسب�
   /* v123.8 نوار پایین: هر زبانه یک کلید (خانه همیشه هست) */
   ['debt','مشتریان','زبانه مشتریان: حساب‌ها، مانده‌ها و سندها','n'],['bank','بانک','زبانه بانک: حساب‌های بانکی و مانده‌ها','n'],['hist','تاریخچه','زبانه تاریخچه همه کارها','n'],['rep','گزارش','زبانه گزارش و داشبورد','n'],
   // v138.5 خواسته صاحب اپ، تأیید قیمت توسط خود همکار فقط برای افراد انتخاب‌شده
+  // v138.8 خواسته صاحب اپ، مجوز دیدن فاکتورهای دیگران در گزارش، پیش‌فرض خاموش
+  ['tradeAll','خرید و فروش دیگران','گزینهٔ «همه» در گزارش خرید و فروش، فقط برای حساب‌های مجاز','n','debt'],
   ['quoteSelf','تأیید خرید بالاتر از خام','روشن، تأیید خرید خودش · خاموش، درخواست از مدیر','n','debt'],
   ['doc','ثبت سند تازه','فروش، خرید، دریافت، پرداخت و تسویه','n','debt'],['docEd','ویرایش سند ثبت‌شده','باز کردن و عوض کردن سندهای قبلی','n','debt'],['docDel','حذف سند','حذف سند از حساب مشتری','n','debt'],['cuEd','ساختن و ویرایش حساب','حساب تازه، مشخصات، گروه و شبا','n','debt'],
   ['src','کار با بانک‌ها','حساب بانکی تازه، سند بانکی، اصلاح موجودی و منبع‌ها','n','bank'],
@@ -35,7 +37,7 @@ const PXK=()=>[['x:dep','واریزی‌ها و لیست‌های روز','جم�
   ['x:payBank','انتخاب بانک در تسویه','انتخاب حساب‌های بسته برای کارتخوان و حواله، بدون مانده و گردش','debt'],
   // v136.3 خواسته صاحب اپ، تیک مستقل نمایش مشخصات در حوالهٔ بانکی هر همکار
   ['x:bankInfo','مشخصات بانکی در حواله','مشاهده و کپی نام صاحب حساب، کارت، شبا و شماره حساب بانک انتخاب‌شده','debt'],
-  ['x:myTrade','خرید و فروش من','فقط سندهای ثبت‌شده توسط این کاربر، امروز و روزهای قبل','debt'],
+  ['x:myTrade','خرید و فروش من','گزارش روزانهٔ خود کاربر و ورود به این بخش','debt'],
   ['x:cuSum','جمع طلب و بدهی حساب‌ها','کارت جمع بالای فهرست و جمع‌های پنجره فیلتر','debt'],
   ['x:bkSum','جمع موجودی بانک‌ها','کارت جمع بالای زبانه بانک و جمع‌های فیلتر','bank'],
   ['x:hAll','کار همه همکاران','خاموش = فقط کارهای خود همین کاربر دیده می‌شود','hist'],
@@ -197,8 +199,16 @@ async function syncNow(){if(!TOKEN||!SY.boot)return;if(typeof whHeld==='function
   finally{SY.busy=false;if(SY.bankRefresh===2){SY.bankRefresh=0;ckRefreshBanks()}if(SY.again){SY.again=false;syncSoon(50)}}}
 /* نقش یا دسترسی‌های این کاربر روی سرور عوض شد → فوراً در برنامه اعمال کن */
 function meUpdate(u){if(!ME||!u||u.id!==ME.id)return;const k=x=>JSON.stringify([x.role,(x.perms||[]).slice().sort()]);if(k(ME)===k(u)){if(ME.name!==u.name||(ME.av||'')!==(u.av||'')){ME={...ME,...u};rawSet('m_me',ME);user=ME.name;try{remoteRefresh(null,true)}catch(e){}}return}
-  const was=ME.role,hadAtt=can('att'),hadPrintSettings=can('inv');ME={...ME,...u};rawSet('m_me',ME);user=ME.name;applyPerms();try{remoteRefresh(null,true)}catch(e){}
-  if(!myTradeAllowed()&&$('sheet')?.querySelector('.myTrade'))closeSheet();
+  const was=ME.role,hadTradeAll=myTradeAll(),hadAtt=can('att'),hadPrintSettings=can('inv');ME={...ME,...u};rawSet('m_me',ME);user=ME.name;applyPerms();try{remoteRefresh(null,true)}catch(e){}
+  // v138.8 خواسته صاحب اپ، با تغییر مجوز، فهرست قبلی و پاسخ معوق کنار بروند.
+  if(!myTradeAllowed()||hadTradeAll!==myTradeAll()){
+    const S=myTradeState;
+    myTradeState=null;
+    if($('sheet')?.querySelector('.myTrade')&&!$('ov').classList.contains('hide')){
+      if(S&&myTradeAllowed()&&cur==='custs')myTradeShow(S.day);
+      else closeSheet()
+    }
+  }
   if(hadPrintSettings!==can('inv')){
     if(!can('inv')){
       pvaOff();$('pva')?.remove();PVA.pl='';IS=null;

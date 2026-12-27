@@ -751,6 +751,12 @@ function wdDraftRows(plan,prior){
 }
 
 // نمونهٔ ۱۳۸٫۶، خواسته صاحب اپ، فقط ردیف ارسال‌شده و باز همین سند قابل تأیید است.
+// v138.8 خواسته صاحب اپ، رسید ردیف تأییدشده باید به همان واریز و همان مبلغ تعلق داشته باشد.
+function wdReceiptItem(id,amount,c){
+  if(!c||!can('track')||!cuSeen(c))return null;
+  const e=entries.find(x=>!x.del&&String(x.id)===String(id)),q=e&&entBI(e);
+  return q&&q.it.st==='ok'&&+q.it.amount===-Number(amount)?q:null
+}
 function wdBankRow(c,tx,root,e,o){
   if(!can('track')||!cuSeen(c)||o.fr||o.t!=='b'||o.ent!==e.id||!e.sentBid||e.del)return null;
   const q=entBI(e);
@@ -777,6 +783,9 @@ ACT.wdConfirmBank=d=>{
     go:()=>{
       const y=current();
       if(!y||x.q.it!==y.q.it||x.e!==y.e||x.name!==y.name)return changed();
-      ACT.entTkQ({id:y.e.id,st:'ok'})
+      // v138.8 خواسته صاحب اپ، انیمیشن تیک به دوربین فقط روی ردیفی که تأیید شد
+      const previousY=$('view')?.scrollTop;
+      ACT.entTkQ({id:y.e.id,st:'ok'});
+      if(y.q.it.st==='ok')trRevealReceipt({bankEntry:y.e.id,cu:d.cu},previousY)
     }})
 };

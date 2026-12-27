@@ -855,21 +855,24 @@ const d6Ico=(k,ico)=>DKI[k]||ico;
    دو بار زدن = ویرایش (در جزئیات هم دکمه «ویرایش» هست). ردیف بی‌جزئیات با یک زدن ویرایش می‌شود. حالت باز با کلید ردیف (o.key) در D6OP می‌ماند */
 // v133.8 خواسته صاحب اپ، سربرگ بازشونده، نوار وضعیت، ابزارها و ثبت‌کنندهٔ خود ردیف.
 function d6Row(o){
-  const P=o.phs||(o.ph?[o.ph]:[]),tile=P.length?`<button type="button" class="d6ti ph" data-act="rowPhS" data-ks="${esc(P.join(','))}" data-n="${esc(String(o.b).replace(/<[^>]*>/g,''))}" aria-label="دیدن عکس"><img data-ik="${esc(P[0])}" alt="">${P.length>1?`<em>${toFa(P.length)}</em>`:''}</button>`:`<span class="d6ti">${ic(IC[o.ico]?o.ico:'inv')}</span>`;
+  // v138.8 خواسته صاحب اپ، سند طرف مقابل همان عکس حوالهٔ اصلی را نشان بدهد.
+  const P=o.status?.linkedPhotos?.length?o.status.linkedPhotos:o.phs||(o.ph?[o.ph]:[]),tile=P.length?`<button type="button" class="d6ti ph" data-act="rowPhS" data-ks="${esc(P.join(','))}" data-n="${esc(String(o.b).replace(/<[^>]*>/g,''))}" aria-label="دیدن عکس"><img data-ik="${esc(P[0])}" alt="">${P.length>1?`<em>${toFa(P.length)}</em>`:''}</button>`:`<span class="d6ti">${ic(IC[o.ico]?o.ico:'inv')}</span>`;
   const nm=o.tag?String(o.b).replace(/^(فروش|خرید|دریافت|پرداخت)\s+/,''):o.b;
   const key=o.key||'',op=key&&D6OP.has(key);
   // v138.5 خواسته صاحب اپ، ابزارهای مستقل بیرون دکمهٔ باز کردن ردیف، بدون دست زدن به پیش‌نویس.
   const tr=o.status?.badge?o.status:null;
   const tag=tr?`<span class="trTags">${o.tag||''}${tr.badge}</span>`:o.tag||'';
   // v138.7 خواسته صاحب اپ، تیک حوالهٔ سند در جای رسید بماند و فضای مبلغ را نگیرد.
-  const atReceipt=tr?.photo&&tr.action;
+  // v138.8 خواسته صاحب اپ، جای تیک در همهٔ ردیف‌های سند سمت راست است، حتی بدون عکس یا مجوز افزودن آن.
+  const atReceipt=!!tr?.action;
   const leading=atReceipt?tr.action:P.length?tile:tr?.photo||'';
   const label=tr&&o.row?.m==='wd'&&o.row.w?nm.replace(/ · در انتظار تأیید$/,''):nm;
   const title=`<span class="d6t">${tag}<b>${label}</b></span>${o.v?`<span class="d6v">${o.v}</span>`:''}<i class="d8ch" aria-hidden="true">${ic('back')}</i>`;
-  const extra=(o.ex||'')+((P.length||atReceipt)&&tr?.photo?tr.photo:'')+(o.act?rowTool(o.act,'edit','ویرایش ردیف',`data-i="${esc(o.i)}"`,'edit'):'');
+  // v138.8 خواسته صاحب اپ، تیک دسترسی به رسید قبلی را در جزئیات پنهان نکند.
+  const extra=(o.ex||'')+(atReceipt&&P.length&&!tr.photo?tile:'')+((P.length||atReceipt)&&tr?.photo?tr.photo:'')+(o.act?rowTool(o.act,'edit','ویرایش ردیف',`data-i="${esc(o.i)}"`,'edit'):'');
   return `<div class="d6r d8 d8z ${d6Dir(o.v)}${op?' op':''}${o.nw?' new':''}"${o.n!=null?` style="--i:${o.n}"`:''}>
     <div class="d6rb">
-      <div class="d8h${tr?' trLine':''}">${leading}<button type="button" class="drOpen" data-act="d6Tap" data-a="${o.act||''}" data-i="${esc(o.i)}" data-key="${esc(key)}" aria-expanded="${!!op}">${leading?'':tile}${title}</button>${atReceipt?'':tr?.action||''}</div>
+      <div class="d8h${tr?' trLine':''}${tr&&leading?' trLead':''}">${leading}<button type="button" class="drOpen" data-act="d6Tap" data-a="${o.act||''}" data-i="${esc(o.i)}" data-key="${esc(key)}" aria-expanded="${!!op}">${leading?'':tile}${title}</button></div>
       ${tr?'':o.status||''}
       <div class="d8x"><div class="d8xi">
         ${tr?.info||''}

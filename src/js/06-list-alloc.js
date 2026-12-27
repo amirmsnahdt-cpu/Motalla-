@@ -144,10 +144,12 @@ function vLday(){
       const account=manual?`<button type="button" class="ldAccount" data-act="cuOpen" data-id="${esc(manual.c.id)}" aria-label="حساب مشتری ${esc(to)}">${ic('user')}</button>`:'';
       const attrs=manual?trAttr(manual.c,manual.t,manual.p):trLink(r,z);
       const photo=!bank&&(manual?can('debt'):can('edit')&&z.id!=null)?trPhotoButton(attrs,manual?xrPh(manual.p):stImgs(z),from):'';
-      return `<div class="fcard trRow${manual?' ldManual':''}">${account}<button type="button" class="txr bxtx ldcu${w?' way':''}" ${manual?`aria-label="سند و رسید ${esc(toFa(manual.t.no))} از ${esc(from)} به ${esc(to)}، ثبت دستی ${fmt(z.amount)} تومان" `:''}data-act="${manual?'depDocGo':'openEnt'}" data-id="${esc(r.id)}">
+      // v138.8 خواسته صاحب اپ، تیک ابتدای ردیف سمت راست باشد و نام دو طرف خوانا بماند.
+      const check=!bank&&(manual?can('debt')&&cuSeen(manual.c):z.id!=null)?trOkButton(attrs,w):'';
+      return `<div class="fcard trRow${manual?' ldManual':''}${check?' trAwait':''}">${check}${account}<button type="button" class="txr bxtx ldcu${w?' way':''}" ${manual?`aria-label="سند و رسید ${esc(toFa(manual.t.no))} از ${esc(from)} به ${esc(to)}، ثبت دستی ${fmt(z.amount)} تومان" `:''}data-act="${manual?'depDocGo':'openEnt'}" data-id="${esc(r.id)}">
         ${manual?'':`<span class="bri bxbi ${w?'t-pend':'t-pin'}">${avatar}</span>`}
         <span class="tx"><b class="ldPair">${title}</b><small>${sub}</small></span>
-        <span class="txv txv2"><b class="${w?'w':'b'}"><span><bdi dir="ltr">${fmt(+z.amount||0)}</bdi> <i>تومان</i></span><small>${bank?(w?'در انتظار تأیید':'تأیید شد'):trReceiptBadge(w,z.okBy)}</small></b></span></button>${photo}${!bank&&(manual?can('debt')&&cuSeen(manual.c):z.id!=null)?trOkButton(attrs,w):''}</div>`
+        <span class="txv txv2"><b class="${w?'w':'b'}"><span><bdi dir="ltr">${fmt(+z.amount||0)}</bdi> <i>تومان</i></span><small>${bank?(w?'در انتظار تأیید':'تأیید شد'):trReceiptBadge(w,z.okBy)}</small></b></span></button>${photo}</div>`
     };
   // v138.4 خواسته صاحب اپ، دو مسیر پرداخت یک حساب فقط در نمایش یک گروه‌اند.
   // ارسال، تأیید گروهی، خروجی و مبلغ قابل پرداخت همچنان فقط با ردیف‌های تخصیص کار می‌کنند.

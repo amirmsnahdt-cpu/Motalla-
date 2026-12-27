@@ -27,9 +27,12 @@ function cwPrior(t,p){
 }
 function cwMark(c,t,OLD){for(const p of (t.pays||[])){if(p.m!=='cust'||p.bk||p.wt!=null||p.okAt)continue;const Y=custs.find(z=>String(z.id)===String(p.cuId));if(!Y||Y.grp==='بانک'||c.grp==='بانک')continue;
     const o=cwPrior(OLD,p);if(o){if(o.wt)p.wt=1;if(o.okAt){p.okAt=o.okAt;p.okBy=o.okBy}continue}p.wt=1}}
-function cwOriginal(src,mirror,id){
-  const L=(src.pays||[]).filter(p=>p.m==='cust'&&p.wt&&String(p.cuId)===String(id));
-  return L.find(p=>String(p.xfId)===String(mirror.id))||(L.length===1&&L[0].xfId==null?L[0]:null)
+// v138.8 خواسته صاحب اپ، دسترسی به همان ردیف برای رسید پس از تأیید و پرهیز از پیوند مبهم
+function cwOriginal(src,mirror,id,pending=true){
+  const L=(src.pays||[]).filter(p=>!p.del&&p.m==='cust'&&String(p.cuId)===String(id));
+  const exact=L.filter(p=>String(p.xfId)===String(mirror.id));
+  const p=exact.length===1?exact[0]:L.length===1&&L[0].xfId==null?L[0]:null;
+  return p&&(!pending||p.wt)?p:null
 }
 /* تأیید: هر دو سند (اصلی و طرف مقابل) */
 // نمونهٔ ۱۳۸٫۶، خواسته صاحب اپ، ترتیب دو طرف حواله و رسید در پنجرهٔ تأیید یکسان بماند.
@@ -46,7 +49,11 @@ ACT.cwOk=d=>{if(!dpOkCan())return;const c=custs.find(z=>String(z.id)===String(d.
     if(!dpOkCan()||JSON.stringify(p)!==sig||!custs.includes(sc)||sc.del||!sc.txs.includes(src)||src.del||!src.pays.includes(p)||!p.wt)return toast('حواله تغییر کرده است. سند را دوباره باز کنید',true);
     const now=new Date().toISOString();delete p.wt;p.okAt=now;p.okBy=who();
     const Y=custs.find(z=>String(z.id)===String(p.cuId)),m=Y&&(Y.txs||[]).find(z=>!z.del&&z.lk&&String(z.lk.tx)===String(src.id)&&String(z.lk.cu)===String(sc.id)&&(p.xfId==null||String(z.id)===String(p.xfId)));if(m)for(const q of (m.pays||[]))if(q.m==='lnk'&&q.wt){delete q.wt;q.okAt=now;q.okBy=who()}
-    saveCu();memoClear();logA('edit','تأیید حواله مشتری به مشتری',(sc?cuName(sc):'')+' → '+(p.cuName||'')+' | '+fmt(Math.abs(pAmt(p)))+' تومان',{cu:sc&&sc.id,tx:src.id});render();toast('حواله تأیید شد ✓')})};
+    // v138.8 خواسته صاحب اپ، فقط بعد از موفقیت تأیید روی همان ردیف به رسید تبدیل شود.
+    const previousY=$('view')?.scrollTop;
+    saveCu();memoClear();logA('edit','تأیید حواله مشتری به مشتری',(sc?cuName(sc):'')+' → '+(p.cuName||'')+' | '+fmt(Math.abs(pAmt(p)))+' تومان',{cu:sc&&sc.id,tx:src.id});render();
+    if(d.i!=null)trRevealReceipt({cu:d.cu,k:'v'+d.tx+'.'+d.i},previousY);
+    toast('حواله تأیید شد ✓')})};
 /* ردیف‌های «در انتظار تأیید» زیر کارت مانده */
 function cuWaitRows(W){return W.L.map(o=>{const dep=o.k===2,nm=dep?depName(o.p):(o.p.cuName||''),lab=dep?'حواله به واریزی «'+nm+'»':(o.p.m==='lnk'?(pAmt(o.p)<0?'حواله از «':'حواله به «'):(pAmt(o.p)>0?'حواله به «':'حواله از «'))+nm+'»';
     return `<button class="cupr" data-act="${dep?'depGo':'invOpenA'}" ${dep?`data-e="${esc(o.p.entId)}"`:`data-cu="${esc(String((custs.find(c=>(c.txs||[]).includes(o.t))||{}).id||''))}" data-tx="${esc(o.t.id)}"`}><span class="tx"><b>${esc(lab)}</b><small>سند ${toFa(o.t.no||'')} · ${esc(dates(o.t.date).fa)}${dep?' · تأیید روی واریزی':''}</small></span><b>${fmt(Math.abs(o.a))}</b>${ic('back').replace('class="i"','class="i flip"')}</button>`}).join('')}

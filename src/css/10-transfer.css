@@ -81,7 +81,8 @@
 .sthok.trTick{background:var(--receiptBlue);width:44px;height:44px;min-width:44px;min-height:44px;box-sizing:border-box;border-radius:13px;font-style:normal}
 .sthok.trTick svg{width:22px;height:22px}
 .sthok.trTick:active{transform:scale(.97)}
-#posD .ptm-okr.trSwitch{height:44px;gap:5px;justify-content:space-between;padding:0 6px 0 0;background:var(--card);box-shadow:none;border:0;border-radius:13px}
+/* v138.8 خواسته صاحب اپ، فاصلهٔ تیک سمت راست کلید رسید */
+#posD .ptm-okr.trSwitch{height:44px;gap:5px;justify-content:space-between;padding:0 0 0 6px;background:var(--card);box-shadow:none;border:0;border-radius:13px}
 #posD .trSwitch.on .trTick{background:var(--ok)}
 #posD .trSwitch .trBadge{font-size:11px}
 .trRow .trBadge,.py7r .trBadge{display:inline-flex;font-size:11px;font-weight:800;align-items:center;gap:3px}
@@ -99,3 +100,37 @@
 .trLine .trReveal svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
 /* v138.7 خواسته صاحب اپ، زبانه پولی در همان نوار تنظیمات فاکتور */
 .ivs .ivtab{grid-template-columns:1.28fr 1fr .84fr .84fr .84fr 1.48fr}
+
+/* v138.8 خواسته صاحب اپ، تفکیک خرید و فروش خودم و همه */
+.myTrade .tradeScope{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:3px;background:var(--seg);border-radius:16px}
+.tradeScope button{display:flex;align-items:center;justify-content:center;gap:7px;color:var(--mut);border-radius:13px}
+.tradeScope button[aria-pressed=true]{color:var(--blu);background:var(--card);box-shadow:0 1px 3px #10213a24}
+.tradeRow .tradePerson .tradeAuthor{color:var(--blu);overflow-wrap:anywhere}
+
+/* v138.8 خواسته صاحب اپ، عرض مبلغ مانند ردیف عادی، با احتساب جای تیک ۴۴ و فاصلهٔ ۶ پیکسل */
+.d6r.d8 .d8h.trLead .d6v{flex-basis:calc(46% + 23px);max-width:calc(46% + 23px)}
+
+/* v138.8 خواسته صاحب اپ، تفکیک پرسنل با مبلغ خوانا و کلید بازگشت به همه */
+.myTrade .tradeBreak{border:1px solid #8794ab38;border-radius:16px;background:var(--card);overflow:hidden}
+.tradeBreak .tradeGrid{display:grid;grid-template-columns:1fr 1fr 1fr 15px;align-items:center;text-align:right;gap:4px;padding:8px 10px;width:100%;font-size:12px;overflow-wrap:anywhere;container-type:inline-size}
+.tradeBreak div.tradeGrid{background:var(--seg);font-weight:800}
+.tradeBreak button.tradeGrid{border-top:1px solid #8794ab38}
+.tradeBreak .tradeGrid .i,.tradeBreak small{color:var(--mut);display:block}
+.tradeBreak .tradeGrid .i{width:15px}
+.tradeBreak .tradeGrid b[class]{font-size:min(14px,3.8cqi);letter-spacing:-.25px}
+.tradeBreak button:active,.myTrade .tradeBack{background:color-mix(in srgb,var(--blu) 8%,var(--card))}
+.myTrade .tradeBack,.tradeBack span{display:flex;align-items:center;gap:6px;color:var(--blu)}
+.myTrade .tradeBack{padding:7px 10px;border-radius:12px;overflow-wrap:anywhere}
+.tradeBack span{margin-inline-start:auto;flex:none;font-size:12px}
+
+/* v138.8 خواسته صاحب اپ، تأیید سمت راست ردیف در لیست واریز، تسویه و کلید رسید */
+.ldcul .trRow > .trTick,.py7r > .trTick{order:-1;margin-inline:4px}
+
+/* v138.8 خواسته صاحب اپ، در ردیف تأیید لیست فضا برای نام دو طرف و عدد حفظ شود */
+.ldcul .trRow.trAwait .ldcu .bri{display:none}
+.ldcul .trRow.trAwait .ldcu{display:grid;grid-template-columns:minmax(0,1fr);justify-items:stretch;gap:4px;padding-block:10px}
+.ldcul .trRow.trAwait .ldcu .txv{width:100%;max-width:none;min-width:0}
+.ldcul .trRow.trAwait .ldcu .txv b{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;column-gap:4px}
+
+/* v138.8 خواسته صاحب اپ، تأیید عکس رسید در سمت راست */
+.pcfa.pcfReceipt .pcfo{order:-1}

@@ -94,7 +94,7 @@ try { db.exec('ALTER TABLE sessions ADD COLUMN pv INTEGER NOT NULL DEFAULT 0'); 
 /* ---------- دسترسی‌ها: مدیر همه را دارد؛ کارمند فقط آنچه مدیر روشن کرده ---------- */
 /* v123.2: دسترسی بخش‌های تنظیمات (sh آبشده شرطی، phq عکس اجباری، chat پیام‌رسان، att حضور و غیاب همه، hrs ساعت کاری، chg تغییرات شبا و مبلغ، bkp پشتیبان، ip آی‌پی و لینک نصب).
    کاربران و بازگردانی پشتیبان همیشه فقط مدیر */
-const PERMS = ['add', 'edit', 'del', 'split', 'track', 'close', 'unsend', 'debt', 'src', 'bank', 'undo', 'export', 'doc', 'docEd', 'quoteSelf', 'docDel', 'cuEd', 'stock', 'goods', 'rep', 'hist', 'inv', 'sh', 'phq', 'chat', 'att', 'hrs', 'chg', 'bkp', 'ip'];
+const PERMS = ['add', 'edit', 'del', 'split', 'track', 'close', 'unsend', 'debt', 'src', 'bank', 'undo', 'export', 'doc', 'docEd', 'quoteSelf', 'tradeAll', 'docDel', 'cuEd', 'stock', 'goods', 'rep', 'hist', 'inv', 'sh', 'phq', 'chat', 'att', 'hrs', 'chg', 'bkp', 'ip'];
 const DEF_STAFF = ['add', 'edit', 'split', 'track', 'close', 'debt', 'export', 'doc', 'docEd', 'cuEd', 'rep', 'hist', 'sh', 'chat'];
 const PMARK = ['v2', 'v3', 'v4'];
 /* v124.0: بخش‌های داخل زبانه‌های نوار پایین = کلیدهای «پنهان» (x:…): نبودن کلید یعنی آن بخش را می‌بیند؛ مدیر هیچ‌وقت ندارد.
@@ -649,10 +649,17 @@ function settlementBank(user,id){
   return {id:c.id,name:c.name,records}
 }
 const uniqueTradeName=me=>q.users.all().filter(u=>u.name.trim()===me.name.trim()).length===1;
-function myTradeIds(me, day, customers) {
+// v138.8 خواسته صاحب اپ، «همه» فقط با مجوز صریح و در محدودهٔ حساب‌های قابل مشاهده
+function myTradeIds(me, day, customers, scope='mine') {
   const access = accountAccess(me);
-  const unique = uniqueTradeName(me);
-  const docs = [];
+  const all=scope==='all', unique=all||uniqueTradeName(me);
+  // v138.8 خواسته صاحب اپ، دو ثبت‌کنندهٔ هم‌نام با شناسه از هم جدا می‌مانند.
+  const docs=[],authors=[],ownerKeys=[],byId=new Map(),byName=new Map();
+  if(all)for(const u of q.users.all()){
+    const n=u.name.trim();
+    byId.set(String(u.id),n);
+    byName.set(n,byName.has(n)?null:String(u.id));
+  }
   for (const id of new Set(customers.map(String))) {
     const row = q.getDoc.get('custs',id);
     if (!row || row.deleted) continue;
@@ -671,10 +678,24 @@ function myTradeIds(me, day, customers) {
       if (first && seen.has(first)) continue;
       const owner = first?.authorId ?? t.authorId;
       const name = first?.by0 || first?.by || t.by0;
-      if (owner != null ? String(owner) === String(me.id) : unique && name && String(name).trim() === me.name.trim()) docs.push([id,String(t.id)]);
+      const own = owner != null ? String(owner)===String(me.id) : unique && name && String(name).trim()===me.name.trim();
+      if (!all&&!own) continue;
+      docs.push([id,String(t.id)]);
+      if(all){
+        const n=String(name||'').trim().slice(0,60);
+        const id=owner!=null?String(owner):n&&byName.get(n);
+        if(id){
+          const label=byId.get(id)||n||'کاربر';
+          authors.push(byName.get(label)===id?label:label+' · '+id);
+          ownerKeys.push('u:'+id);
+        }else{
+          authors.push(n?n+' · بدون شناسه':'ثبت‌کننده نامشخص');
+          ownerKeys.push('legacy:'+n);
+        }
+      }
     }
   }
-  return { uid:me.id, docs, ambiguous:!unique };
+  return { uid:me.id, scope, docs, ambiguous:!unique, ...(all?{authors,ownerKeys}:{}) };
 }
 function printNumber(me,b) {
   return tx(() => {
@@ -1893,9 +1914,12 @@ async function handle(req, res) {
   }
   if (p === '/api/my-trades' && req.method === 'POST') {
     if (!hasPerm(me,'debt') || (me.role !== 'admin' && userPerms(me).includes('x:myTrade'))) return bad(res,403,'دسترسی گزارش شخصی فعال نیست');
-    const {day, customers} = await readBody(req, 250000);
+    // v138.8 خواسته صاحب اپ، پیش‌فرض گزارش شخصی است و سرور مجوز را برای هر درخواست می‌سنجد.
+    const {day, customers, scope='mine'} = await readBody(req, 250000);
+    if (scope!=='mine'&&scope!=='all') return bad(res,400,'محدودهٔ گزارش معتبر نیست');
+    if (scope==='all'&&!hasPerm(me,'tradeAll')) return bad(res,403,'دسترسی به خرید و فروش دیگران فعال نیست');
     if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || !Array.isArray(customers) || customers.length > 10000) return bad(res,400,'تاریخ یا فهرست حساب معتبر نیست');
-    return send(res,200,myTradeIds(me,day,customers));
+    return send(res,200,myTradeIds(me,day,customers,scope));
   }
   if (p === '/api/me' && req.method === 'GET') return send(res, 200, { user: pubUser(me), app: APP_VER });
   if (p === '/api/logout' && req.method === 'POST') { q.delSession.run(a.tokenHash); return send(res, 200, { ok: true }); }

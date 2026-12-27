@@ -35,11 +35,12 @@ ACT.dpOk=d=>{if(!dpOkCan()){toast('اجازه تأیید ندارید؛ از م�
 const ckReceiptKey=()=>JSON.stringify([sv?.cuId,sv?.edit?.tx,CK.m,CK.sel?.k,CK.sel?.id,CK.sel?.n,+CK.amount]);
 const ckReceiptCan=()=>CK&&['dep','cust'].includes(CK.m)&&CK.sel&&dpOkCan()&&(CK.sel.k!=='nm'||can('debt')&&svCu()&&cuSeen(svCu()));
 const ckReceiptOK=()=>!!(ckReceiptCan()&&CK.okr&&CK.sel===CK.okrSel&&CK.okrKey===ckReceiptKey());
+// v138.8 خواسته صاحب اپ، تیک تأیید در سمت راست کلید دستگاه
 const ckOkrH=()=>{
   if(!ckReceiptCan())return '';
   const on=ckReceiptOK();
   return `<button type="button" class="ptm-okr trSwitch${on?' on':''}" data-act="ckOkr" role="switch" aria-checked="${on}" aria-label="تأیید رسیدن حواله">
-    ${trReceiptBadge(!on,'',true)}<i class="sthok trTick">${DOC_TICK}</i></button>`
+    <i class="sthok trTick">${DOC_TICK}</i>${trReceiptBadge(!on,'',true)}</button>`
 };
 ACT.ckOkr=()=>{if(!ckReceiptCan())return;
   if(!CK.okr&&!(+CK.amount>0))return toast('اول مبلغ حواله را وارد کنید',true);

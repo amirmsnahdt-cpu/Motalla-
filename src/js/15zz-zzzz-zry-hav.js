@@ -20,7 +20,12 @@ function trRowState(wait,by,act,attrs,photo='',allowed=true){
 function pyOkP(p,k,c){if(!p)return '';const s=String(k||'')[0]==='s';let st='',by=p.okBy;
   // v137.9 خواسته صاحب اپ، وضعیت مشترک در سند مبدأ، سند مقصد و فهرست
   // نمونهٔ ۱۳۸٫۶، خواسته صاحب اپ. پس از تأیید، نشان روی ردیف پرداخت نهایی بماند.
-  if(p.m==='wd'&&/^wd[0-9]+$/.test(p.wk)&&!p.w)return trRowState(false,p.okBy,'','');
+  if(p.m==='wd'&&/^wd[0-9]+$/.test(p.wk)&&!p.w){
+    // v138.8 خواسته صاحب اپ، رسید واریز بانک از همان ردیف لیست در سند باز شود.
+    const id=p.wk.slice(2),q=!s&&wdReceiptItem(id,pAmt(p),c);
+    const photo=q?rowTool('trPhoto','cam','رسید واریز بانک',`data-bank-entry="${esc(id)}" data-amount="${pAmt(p)}" data-cu="${esc(c.id)}" data-bank="${esc(q.b.id)}"`):'';
+    return trRowState(false,p.okBy,'','',photo)
+  }
   const pair=trSettlement(p);
   if(pair||trManual(p)){
     const {e,z}=pair||{},wait=z?z.st==='wait':!trApproved(p);
@@ -34,7 +39,17 @@ function pyOkP(p,k,c){if(!p)return '';const s=String(k||'')[0]==='s';let st='',b
   // v133.8 خواسته صاحب اپ، یک وضعیت برای حالت باز و بسته، نام تأییدکننده جدا از ثبت‌کننده.
   if(!st)return '';
   const a=`data-k="${esc(k)}"${c?` data-cu="${esc(c.id)}"`:''}`;
-  return trRowState(st==='w',by,'pyOkGo',a)}
+  if(p.m==='dep'){
+    // v138.8 خواسته صاحب اپ، رسید تسویه از سند پرداخت‌کننده هم در دسترس باشد.
+    const {e,z}=s?{}:dpStl(p,String(k).slice(1).split('.')[0]);
+    const photo=z?.id!=null&&!z.del&&+z.amount===pAmt(p)&&can('edit')?rowTool('trPhoto','cam','رسید حواله',trLink(e,z)):'';
+    return trRowState(st==='w',by,'pyOkGo',a,photo)
+  }
+  // v138.8 خواسته صاحب اپ، حوالهٔ دوطرفه هم در جای عکس تأیید شود.
+  const d={k,cu:c.id,amount:pAmt(p),cw:'1'},ref=trReceiptRef(d);
+  const photo=ref?rowTool('trPhoto','cam','رسید حواله',a+' data-cw="1" data-amount="'+d.amount+'"'):'';
+  return {...trRowState(st==='w',by,'pyOkGo',a,photo),linkedPhotos:ref&&xrPh(ref.p)}
+}
 ACT.pyOkGo=d=>{if(!dpOkCan()){toast('اجازه تأیید ندارید؛ از مدیر بخواهید',true);return}const k=String(d.k||'');let p=null,c=null;
   if(k[0]==='s'){p=sv&&sv.pays[+k.slice(1)];c=typeof svCu==='function'?svCu():null}
   else if(k[0]==='v'){const [tx,pi]=k.slice(1).split('.');c=custs.find(z=>String(z.id)===String(d.cu));const t=c&&(c.txs||[]).find(z=>String(z.id)===String(tx)&&!z.del);p=t&&(t.pays||[])[+pi];
@@ -45,5 +60,6 @@ ACT.pyOkGo=d=>{if(!dpOkCan()){toast('اجازه تأیید ندارید؛ از �
   if(!doc||!Y||Y.del||!cuSeen(c)||svConflict(c))return trChanged();
   trAsk(cwReceiptLabel(c,Y,p),a,null,xrPh(p),()=>{
     if(!dpOkCan()||doc!==sv||svCu()!==c||sv.pays[+k.slice(1)]!==p||JSON.stringify(p)!==sig||svConflict(c))return trChanged();
+    const previousY=$('view')?.scrollTop;
     trStamp(p,ns(),who());delete p.wt;
-    if(typeof svKeep==='function')svKeep();memoClear();closeSheet();if(cur==='sell'&&typeof svRe==='function')svRe();else render();toast('حواله تأیید شد ✓ · با ثبت سند تأییدشده می‌نشیند')})};
+    if(typeof svKeep==='function')svKeep();memoClear();closeSheet();if(cur==='sell'&&typeof svRe==='function')svRe();else render();trRevealReceipt(d,previousY);toast('حواله تأیید شد ✓ · با ثبت سند تأییدشده می‌نشیند')})};
