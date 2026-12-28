@@ -634,6 +634,25 @@ try {
   });
   // v131.8 خواسته صاحب اپ، ماندهٔ سند در ردیف تسویه مستقل از سهم بانک، تعداد رسید و سندهای دیگر
   if(!STYLES)await page.evaluate(()=>{
+      // v139.6 خواسته صاحب اپ، امانت در کنار پولی کردن طلا، حتی با ماندهٔ سکه و ارز همه در یک صفحه بمانند.
+      const prior={sv,CK},nc=custs.length,box=document.createElement('div');
+      const c={id:139601,cno:139601,name:'مشتری نمونه',grp:'مشتری',txs:[]};
+      const ok=(v,k)=>{if(!v)throw Error(k)};
+      try{
+        custs.push(c);memoClear();CK={tg:'f',m:''};
+        sv=svBlank(c.id);sv.rate=24623000;
+        sv.xr=[xrNew('sell','gold',{cat:'دستبند',w:'8.5',ay:750,amT:210700000}),xrNew('in','gold',{cat:'آبشده',w:'6.039',ay:750})];
+        const settleMethods=()=>{
+          box.innerHTML=ckHTML();
+          ok(!box.querySelector('.ckPages,[data-act=ckPage]')&&box.querySelectorAll('.cko3').length===1,'فهرست واحد تسویه');
+          return [...box.querySelectorAll('.cko3 .ckti')].map(e=>e.dataset.m).join(',')
+        };
+        ok(ckRest()===210700000&&ckGold()===-6.039&&settleMethods()==='pos,hav,dep,cash,gx,off,rg,gd,gp,amn','ده گزینه تسویه');
+        sv.xr.push(xrNew('out','ربع',{q:'2'}),xrNew('in','USD',{q:'100'}));
+        ok(settleMethods()==='pos,hav,dep,cash,gx,off,rg,gd,gp,x:ربع,xp:ربع,x:USD,xp:USD,amn','تسویه سکه و ارز');
+      }finally{sv=prior.sv;CK=prior.CK;custs.length=nc;memoClear()}
+  });
+  if(!STYLES)await page.evaluate(()=>{
     const saved={sv,CK,GAL},nc=custs.length,ne=entries.length;
     try{
       const D=todayISO(),at=ns();

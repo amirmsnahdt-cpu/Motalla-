@@ -5145,9 +5145,10 @@ html.iosbr #sheet:has(>.ckw.cko.fix){padding-bottom:calc(8px + env(safe-area-ins
 }
 #sheet .ckw.cko .ckobc{flex-wrap:nowrap;justify-content:safe center;overflow-x:auto}
 #sheet .ckw.cko .ckoc{flex:none}
-#sheet .ckw.cko .ckPages{display:flex;align-items:center;justify-content:space-between;font-size:12px}
-#sheet .ckPages button{background:var(--card);color:var(--blu);border:none;min-height:36px;min-width:64px;border-radius:12px;font:inherit;font-weight:800}
-#sheet .ckPages button:disabled{opacity:.42}
+/* v139.6 خواسته صاحب اپ، فقط اگر روش‌ها جا نشدند، فهرست در همان تسویه بالا و پایین می‌رود. */
+#sheet .ckw.cko .ckt.cko3.ckLong{grid-auto-rows:minmax(44px,58px);overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y pinch-zoom}
+#sheet .ckw.cko .ckt.cko3.ckLong:has(> :nth-child(11)){grid-auto-rows:minmax(min-content,58px)}
+@media(max-height:520px){#sheet .ckw.cko .ckt.cko3.ckLong{flex-shrink:1;min-height:106px}}
 .ckob{position:relative;overflow:hidden;border-radius:24px;padding:12px 14px 10px;margin:0 0 10px;color:#fff;background:linear-gradient(140deg,var(--o1),var(--o2));box-shadow:0 16px 30px -18px var(--o2),inset 0 1px 0 rgb(255 255 255/.25);animation:bf3Up .45s cubic-bezier(.2,.9,.25,1.1) backwards}
 .ckob::before{content:'';position:absolute;inset:-40% -25% auto auto;width:62%;aspect-ratio:1;border-radius:50%;background:rgb(255 255 255/.1);pointer-events:none}
 .ckob.d{--o1:#ea4b5b;--o2:#a3123f}.ckob.c{--o1:#3d7bf5;--o2:#1c3fae}.ckob.z{--o1:#2fb36b;--o2:#11784a}.ckob.w{--o1:#e6a817;--o2:#9a6300}

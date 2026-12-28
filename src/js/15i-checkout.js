@@ -489,7 +489,7 @@ function ckHTML(){if(CK&&CK.m==='amn')return amnCkPage();/* v126.9 صفحه ام
   /* v101.2 (خواسته صاحب اپ: «مانده‌ها بهتر مشخص باشد؛ این قسمت یک پلتفرم ثابت باشد؛ لیست حواله‌ها و دریافتی‌ها این‌جا نخورد، اگر واریزی و کارتخوانی خورد
      خیلی کامپکت باشد و مانده را نشان بدهد؛ دکمه‌ها سه‌بعدی‌تر با انیمیشن زدن»): نمای کلی تسویه = صفحه ثابت (بدون اسکرول کل پنجره) —
      ۱) کارت رنگی مانده (قرمز طلبکاریم / آبی بدهکاریم / سبز تسویه / کهربایی رفته برای واریز) با عدد بزرگ و سه دکمه قبلی · این سند · نهایی داخل خود کارت،
-        طلا و سکه‌های باقی‌مانده چیپ زیر عدد؛ ۲) ردیف‌های اضافه‌شده فقط یک نوار افقی از چیپ‌های کوچک (نوع، مبلغ، ×)؛ ۳) روش‌های تسویه در همان دو ستون ثابت، با صفحه‌بندی برای ارزها و سکه‌های اضافه */
+        طلا و سکه‌های باقی‌مانده چیپ زیر عدد؛ ۲) ردیف‌های اضافه‌شده فقط یک نوار افقی از چیپ‌های کوچک (نوع، مبلغ، ×)؛ ۳) روش‌های تسویه در همان دو ستون ثابت، در یک فهرست برای همهٔ روش‌ها */
   // v137.6 خواسته صاحب اپ، در تسویهٔ حساب با ماندهٔ طلا و پول صفر، وزن همراه با جهت حساب دیده شود.
   const onlyGold=A&&!r&&!!gw,primary=onlyGold?gw:r;
   const k3=primary>0?'d':primary<0?'c':'z',wq=wp&&r&&wp>=Math.abs(r)-1,sgn=v=>v<0?'r':v>0?'b':'z';
@@ -499,17 +499,14 @@ function ckHTML(){if(CK&&CK.m==='amn')return amnCkPage();/* v126.9 صفحه ام
     <div class="ckobv">${onlyGold?`<b>${wFmt(Math.abs(gw))}</b><i>گرم</i>`:r?`<b><span id="ckRn" data-v="${Math.abs(r)}">${fmt(Math.abs(r))}</span></b><i>تومان</i>`:`<i>${ic('check')}</i><b class="ok">تسویه شد</b>`}</div>${chips?`<div class="ckobc">${chips}</div>`:''}${seg}</div>`;
   const pz=R.length?`<div class="ckoz" aria-label="دریافت و پرداخت‌های این سند">${R.map(z=>`<div class="ckoi"><span class="ckoii">${ic(z.ico)}</span><span class="tx"><small>${esc(z.lab)}</small><b>${fmt(Math.abs(z.amt))}</b></span>${z.lock?`<span class="ckoil">${ic('check')}</span>`:`<button type="button" class="ckoix" data-act="ckDel" data-k="${z.k}" data-i="${z.i}" aria-label="حذف ${esc(z.lab)}">${ic('x')}</button>`}</div>`).join('')}</div>`:'';
   const methods=[...(r?(r<0?CKO:CKT):[]),...(gw?[['gd',(gw>0?'دریافت طلا · ':'پرداخت طلا · ')+wFmt(Math.abs(gw))+' گرم',gw>0?'dIn':'dOut'],['gp','پولی کردن طلا · '+wFmt(Math.abs(gw))+' گرم','swap']]:[]),...ckXT(),.../* v126.9 امانت نزد مغازه (15zz-zzzz-zsg) */amnCkT(r)];
-  const pages=Math.ceil(methods.length/9),page=Math.max(0,Math.min(pages-1,CK.page||0));
-  const pager=pages>1?`<div class="ckPages"><button data-act="ckPage" data-i="${page-1}" ${page?'':'disabled'}>قبلی</button><span>${toFa(page+1)} از ${toFa(pages)}</span><button data-act="ckPage" data-i="${page+1}" ${page+1<pages?'':'disabled'}>بعدی</button></div>`:'';
-  // v138.4 خواسته صاحب اپ، همان دو ستون قبلی. حداقل ارتفاع برای نمایش همهٔ ردیف‌های همین صفحه محفوظ بماند.
-  const visible=methods.slice(page*9,page*9+9);
-  const tl=!methods.length?'':pager+`<div class="ckt cko3${r<0?' out':''}" style="--ckRows:${Math.ceil(visible.length/2)}">${visible.map(([k,t,i])=>{const A2=ckIco(k,k.slice(0,2)==='x:'||k==='gd'?i==='dOut':r<0);return `<button class="ckti mi t-${ckIcT(k)} q-${k.replace(/:.*/,'')}" data-act="ckM" data-m="${k}"><i>${A2||ic(i)}</i><span>${(m=>m?`${m[1]}<small class="ckts">${m[2]}</small>`:t)(/^(.+?) · (.*[\d۰-۹].*)$/.exec(t))}</span></button>`}).join('')}</div>`;
+  // v139.6 خواسته صاحب اپ، همهٔ روش‌های تسویه در یک فهرست دو ستونی. پنج ردیف فقط مبنای حداقل ارتفاع است.
+  const rows=Math.ceil(methods.length/2);
+  const tl=!methods.length?'':`<div class="ckt cko3${r<0?' out':''}${methods.length>9?' ckLong':''}" style="--ckRows:${Math.min(rows,5)}">${methods.map(([k,t,i])=>{const A2=ckIco(k,k.slice(0,2)==='x:'||k==='gd'?i==='dOut':r<0);return `<button class="ckti mi t-${ckIcT(k)} q-${k.replace(/:.*/,'')}" data-act="ckM" data-m="${k}"><i>${A2||ic(i)}</i><span>${(m=>m?`${m[1]}<small class="ckts">${m[2]}</small>`:t)(/^(.+?) · (.*[\d۰-۹].*)$/.exec(t))}</span></button>`}).join('')}</div>`;
   const bf=CK.m==='bfix';
   return `<div class="ckw${bf?'':' cko fix'}"><div class="sh-h"><div><b>${tg==='d'&&!A?'تسویه سند':tg==='p'?'تسویه مانده قبلی':'تسویه حساب'}</b><small class="shsub">${esc(c?cuName(c):'')}${r<0?' · مانده را به مشتری می‌پردازیم':''}</small></div><button class="x" data-act="close" aria-label="بستن">×</button></div>
   ${bf?'':'<div class="ckSummary">'}${card}${bf?'':'<div class="ckInfo">'}${bf?'':checkoutDates(c,rr[3],gr?.[3])}${wdCkHTML(cash)}${pz}${!CK.m&&c&&c.grp==='بانک'?bfxTile():''}${bf?bfxForm():'</div></div>'+tl}
   ${/* v138.0 خواسته صاحب اپ، همان دکمهٔ آیکونی برای پیش‌نویس و ویرایش با حفظ مرحلهٔ تأیید. */svRows()&&!bf?docDiscardIcon():''}
   <button class="xgo cksave" data-act="ckSave">${ic('check')} پایان و ثبت سند${r>0?`<small>مانده ${fmt(r)} به حساب مشتری</small>`:''}</button></div>`}
-ACT.ckPage=d=>{if(CK&&!CK.m){CK.page=+d.i;ckRe()}};
 function ckRead(){const g=id=>{const e=$(id);return e?e.value:undefined};if($('ckA'))CK.amount=num(g('ckA'));if($('ckT'))CK.tn=toEn(g('ckT')||'').trim();if($('ckW'))CK.w=decIn(g('ckW'));if($('ckY'))CK.ay=+decIn(g('ckY'))||'';if($('ckQ'))CK.q=g('ckQ');if($('ckS'))CK.sq=g('ckS');if($('ckP'))CK.pg=num(g('ckP'));if($('ckNB'))CK.nbn=g('ckNB');if($('ckDs'))CK.ds=clean(g('ckDs'))}
 /* صفحه‌کلید فیزیکی (کامپیوتر) برای صفحه‌کلید مبلغ */
 document.addEventListener('keydown',e=>{if(!CK||!CK.m)return;const A=$('ckA');if(!A||!A.readOnly||!A.isConnected||$('ov').classList.contains('hide'))return;const t=e.target;if(t&&t.tagName==='INPUT'&&t!==A)return;const d=toEn(e.key);
