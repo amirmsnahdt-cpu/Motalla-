@@ -1298,13 +1298,43 @@ function repairManualBuyer(user,b){
   return doSync(user,{since:b.since,bankTargets:true,changes},true)
 }
 
+// v139.3 خواسته صاحب اپ، فقط تطبیق ردیف متصل به حساب مجاز را به همکار برگردان.
+// سند، نام و گردش حساب بسته روی سرور می‌ماند. هیچ نتیجه‌ای برای ثبت یا تأیید بانک معتبر نیست.
+function visibleWdPeers(c,access){
+  if(c.del||c.sys||c.grp==='بانک'||!Array.isArray(c.txs))return [];
+  const docs=new Map(),keys=new Set();
+  for(const t of c.txs)if(t&&!t.del&&t.id!=null){
+    const id=String(t.id);docs.set(id,docs.has(id)?null:t)
+  }
+  for(const sale of docs.values()){
+    if(!sale||sale.draft||sale.review)continue;
+    const pin=sale.type==='pin',pays=pin?[sale]:sale.type==='inv'&&Array.isArray(sale.pays)?sale.pays:[];
+    for(const p of pays){
+      if(!p||!pin&&p.m!=='dep'||p.del||p.entId==null||p.stlId==null)continue;
+      const id=String(p.entId),row=q.getDoc.get('entries',id);
+      if(!row||row.deleted)continue;
+      const e=JSON.parse(row.data);
+      if(e.del||e.closed||e.splitOf!=null||!e.wd||!Array.isArray(e.settles)||String(e.id)!==id)continue;
+      const z=e.settles.find(x=>x&&String(x.id)===String(p.stlId));
+      if(!z||z.del||String(z.byInv?z.byInv.cu:z.cuId)!==String(c.id)||String(z.byInv?z.byInv.tx:z.txId)!==String(sale.id)||
+        !(+z.amount>0)||!Number.isSafeInteger(+z.amount)||!wdMixed.peerValid(sale,id,z,c.txs))continue;
+      const owner=q.getDoc.get('custs',String(e.wd.cu));
+      if(!owner||owner.deleted)continue;
+      const dest=JSON.parse(owner.data);
+      if(dest.del||dest.sys||access.blocked(dest)||String(dest.id)===String(c.id))continue;
+      keys.add(wdMixed.peerKey(e,z))
+    }
+  }
+  return [...keys]
+}
 function doSync(user, body, allRequired=false) {
   const notices=new Map();
   const access = accountAccess(user);
   // تغییر مجوز، حتی بدون تغییر سند، باید نسخهٔ ذخیره‌شده روی گوشی را هم عوض کند.
   // v135.4 خواسته صاحب اپ، مجوز انتخاب مقصد مستقل از نمایش مانده و گردش است
   const maySettle=body.bankTargets===true && maySelectBank(user);
-  const scope=access.scope && maySettle ? access.scope+':pay54' : access.scope;
+  const peerCheck=!!access.scope&&hasPerm(user,'debt');
+  const scope=access.scope+(maySettle&&access.scope?':pay54':'')+(peerCheck?':wd93':'');
   const refresh = Object.hasOwn(body,'peerScope') && body.peerScope !== scope;
   const since = refresh ? 0 : Math.max(0, +body.since || 0), rejected = [], touched = new Set();
   // واریزی‌ها پیش از لیست‌ها: بررسی شبای ردیف تازه لیست با آخرین وضعیت واریزی انجام شود
@@ -1459,6 +1489,22 @@ function doSync(user, body, allRequired=false) {
   const out = rows.map(rowOut), have = new Set(out.map(r => r.coll + '\u0000' + r.id));
   for (const k of touched) { if (have.has(k)) continue; const [c, i] = k.split('\u0000'); const r = q.getDoc.get(c, i); if (r) out.push(rowOut(r)); }
   const ver = more ? rows[rows.length - 1].ver : VER;
+  // v139.3 خواسته صاحب اپ، با تغییر تنها یک واریزی هم نتیجهٔ تطبیق طرف بسته را تازه کن.
+  if(peerCheck&&since){
+    const seen=new Set(out.filter(r=>r.coll==='custs').map(r=>String(r.id)));
+    for(const r of out){
+      if(r.coll!=='entries'||!r.data?.wd||!Array.isArray(r.data.settles))continue;
+      for(const z of r.data.settles){
+        const id=z?.byInv?z.byInv.cu:z?.cuId;
+        if(!id||seen.has(String(id)))continue;
+        seen.add(String(id));
+        const doc=q.getDoc.get('custs',String(id));
+        if(!doc||doc.deleted)continue;
+        const peer=rowOut(doc);
+        if(access.blocked(peer.data))out.push(peer)
+      }
+    }
+  }
   // v132.4 خواسته صاحب اپ، به جای پروندهٔ غیرمجاز فقط جای شماره‌ها برای همگام‌سازی حفظ شود.
   // تعداد رکورد و ver برای وارسی ck و جلوگیری از ساخت شماره تکراری ثابت می‌ماند.
   if (access.scope) for (const r of out) {
@@ -1466,6 +1512,10 @@ function doSync(user, body, allRequired=false) {
     const c=r.data;
     const high=(Array.isArray(c.txs)?c.txs:[]).reduce((n,t)=>t?.type==='inv'?Math.max(n,Number(t.no)||0):n,0);
     r.data={id:c.id,sys:'gacHidden',cno:c.cno,gacHigh:high,txs:[]};
+    if(peerCheck){
+      const linked=visibleWdPeers(c,access);
+      if(linked.length)r.data.gacWd=linked
+    }
     if(maySettle && c.grp==='بانک' && !c.del && c.name)r.data.payBank=c.name;
   }
   const res = { ver, peerScope:scope, printMax: printMax.get().n, full: since === 0, more, changes: out, rejected, app: APP_VER, v: APP_V, me: pubUser(user) };

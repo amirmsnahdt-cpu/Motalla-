@@ -603,7 +603,7 @@ function wdCashSettled(e,t){
 // v138.0 خواسته صاحب اپ، فقط یک واریزی اصلی با پیوند قطعی به همان مشتری و همان سند قابل تطبیق است.
 function wdCoverage(){
   const customers=new Map(),groups=new Map(),pieces=new Map(),sent=new Map(),out=new Map();
-  for(const c of custs)if(c&&!c.del&&!c.sys)customers.set(String(c.id),c);
+  for(const c of custs)if(c&&!c.del&&(!c.sys||c.sys==='gacHidden'&&c.gacWd?.length))customers.set(String(c.id),c);
   for(const e of entries){
     if(!e||e.del)continue;
     if(e.splitOf!=null){
@@ -647,7 +647,8 @@ function wdCoverage(){
     const invalid=r=>sent.get(String(r.id))===null||r.sentBid!=null&&!sent.has(String(r.id));
     if(invalid(e)||children.some(p=>invalid(p)||pieces.has(String(p.id))))continue;
     const parts=children.map(row=>({row,item:sent.get(String(row.id))}));
-    const checked=wdMixed(e,t,id=>customers.get(String(id)),sent.get(key),false,parts);
+    // v139.3 خواسته صاحب اپ، فقط محاسبهٔ مانده از تطبیق سرور برای طرف پنهان استفاده کند.
+    const checked=wdMixed(e,t,id=>customers.get(String(id)),sent.get(key),false,parts,true);
     if(!checked)continue;
     const {left,net}=checked,covered=+e.amount-left;
     out.set(key,{e,t,c,left,net,covered,familyLeft:left+children.reduce((sum,r)=>sum+Number(r.amount),0)})

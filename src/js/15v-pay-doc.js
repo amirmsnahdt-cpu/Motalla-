@@ -647,7 +647,23 @@ function pxManualDoc(step=1){
 // برای این موارد نام و رسید روی خود واریزی می‌ماند. سند خرید خودکار و حساب طرف دستی ویرایش نمی‌شوند.
 function pxManualTarget(step=1){
   const doc=pxManualDoc(step);
-  if(doc)return {...doc,source:svEditSource(doc.t)};
+  if(doc){
+    // v139.3 خواسته صاحب اپ، حوالهٔ قبلی از اصل واریزی کم شده است.
+    // فقط وقتی ردیف‌های تأییدشده دقیقاً ماندهٔ آزاد همین سند را می‌سازند، تسویه را روی خود واریزی ثبت کن.
+    const {c,t,id,amount}=doc,e=entries.find(x=>x.id===id&&!x.del);
+    const prior=t.pays.filter(p=>trManual(p)&&pAmt(p)<0);
+    if(e&&prior.length&&+e.amount===amount&&!e.settles?.length&&
+      (e.cuId==null||String(e.cuId)===String(c.id))&&
+      c.txs.filter(x=>!x.del&&x.type==='inv'&&String(x.no)===String(t.no)).length===1&&
+      prior.every(trApproved)&&!t.pays.some(p=>p.m==='wd')&&
+      (e.wd.amt==null||+e.wd.amt===amount)&&
+      (!t.wdMatch||String(t.wdMatch.entry)===String(id)&&+t.wdMatch.left===amount)&&
+      !wdReviewOf(e)&&!wdCoverageOf(e)&&pxCuCap(entRow())===amount){
+      const source=JSON.stringify([e.wd,e.amount,e.updatedAt,e.settles,e.sentBid,t.total,t.wdMatch,svEditSource(t)]);
+      return {...doc,standalone:true,netEntry:true,e,source}
+    }
+    return {...doc,source:svEditSource(t)}
+  }
   if(!PX||PX.step!==step||PX.bz||pxTab()!=='cu'||!can('edit'))return null;
   const x=entRow(),e=x&&entries.find(y=>!y.del&&y.id===x.id);
   if(!e||!pyAddOk(x)||e.closed||wdReviewOf(e)||wdCoverageOf(e))return null;
@@ -707,6 +723,14 @@ async function pxManualSave(panel,s,a,approved){
     const D=pxManualMatch(s);
     if(!D||!imgD&&bphOn('mU'))return toast(changed,true);
     const ok=approved&&dpOkCan()?{okAt:ns(),okBy:who()}:{};
+    // v139.3 خواسته صاحب اپ، سند و ماندهٔ واقعی را حتی در واریزی خالص دوباره بسنج.
+    if(D.netEntry){
+      const keep=sv;
+      try{
+        sv=invSv(D.c,D.t);
+        if(svTot().rest!==-D.amount||svConflict(D.c)||wdReviewOf(D.e))return toast(changed,true)
+      }finally{sv=keep}
+    }
     if(D.standalone){
       // v137.9 خواسته صاحب اپ، بدون ساختن مشتری صوری و بدون دست زدن به مبلغ تخصیص قبلی.
       const e=D.e,now=ns(),z={id:nid++,manual:true,name:s.name,st:ok.okAt?'ok':'wait',...ok,amount:a,tn,note,
