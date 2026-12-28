@@ -2362,6 +2362,24 @@ try {
       check(await dayImages(refs).then(()=>false,e=>!!e.reportMsg),'خطای عکس گم‌شده');
     }finally{imgGet=real;INVNOPH=0;batches.pop();window.__wauto=0}
   });
+  // v139.5 خواسته صاحب اپ، خطاب مشتری در چاپ و جداکنندهٔ تلفن فرم حساب
+  if(!STYLES)await page.evaluate(()=>{
+    for(const [name,title,expected] of [
+      ['حسین نمونه','','جناب آقای حسین نمونه'],['خدیجه نمونه','','سرکار خانم خدیجه نمونه'],
+      ['آقای حسن نمونه','جناب آقای','جناب آقای حسن نمونه'],['خانم نمونه','','سرکار خانم نمونه'],
+      ['فروشگاه نمونه','','فروشگاه نمونه']]){
+      for(const prof of ['buy','sale','ab','pul','rcp']){
+        const {c,t}=invSample(prof);c.name=name;c.title=title;
+        const text=invDoc(c,t,{prof}),heads=new DOMParser().parseFromString(text,'text/html').querySelectorAll('.cu > .f:first-child > b');
+        if(!heads.length||[...heads].some(e=>e.textContent!==expected)||c.name!==name||c.title!==title)throw Error('خطاب در چاپ '+prof)
+      }
+    }
+    const p=document.createElement('input');
+    for(const v of ['۰۹۱۲۰۰۰۰۰۰۰','+98 912 000 0000','0912-000-0000']){
+      p.value=v;
+      if(cuMobileInput(p)!=='09120000000'||p.value!=='0912-000-0000')throw Error('تلفن حساب')
+    }
+  });
   // v135.3 خواسته صاحب اپ، اثر مالی فقط با تیک تأیید مدیر و اصلاح در همان سند
   if(!STYLES)await page.evaluate(()=>{
     const check=(v,m)=>{if(!v)throw Error(m)};
@@ -2381,14 +2399,22 @@ try {
         sv.qa={...qaBlank(),d};
         const menu=document.createElement('div');menu.innerHTML=dkList();
         check(!!menu.querySelector('.dkst b')===show,'مانده در انتخاب کالا برای '+d);
-        for(const row of [pz,xrNew(t,'USD'),xrNew(t,'امامی'),xrNew(t,'gold',{cat:'متفرقه'}),xrNew(t,'gold',{cat:'انگشتر'}),xrNew(t,'gold',{cat:'آبشده'})]){
+        // v139.5 خواسته صاحب اپ، ریز موجودی فقط در آبشده و ربع، نیم و امامی
+        for(const row of [pz,xrNew(t,'USD'),...['امامی','ربع','نیم','بهار','گرمی'].map(k=>xrNew(t,k)),xrNew(t,'gold',{cat:'متفرقه'}),xrNew(t,'gold',{cat:'انگشتر'}),xrNew(t,'gold',{cat:'آبشده'})]){
           const a=sv.qa={...qaBlank(),d,x:{...row,t}};
-          const first=stSteps()[0]?.k,stock=row.cat==='آبشده'?'pc':'stockLot';
-          check((first===stock)===show,'پله موجودی '+d+' '+(row.cat||row.a));
+          const steps=stSteps(),first=steps[0]?.k,stock=row.cat==='آبشده'?'pc':['ربع','نیم','امامی'].includes(row.a)?'stockLot':'';
+          check((show&&stock)?first===stock:!steps.some(z=>['pc','stockLot'].includes(z.k)),'پله موجودی '+d+' '+(row.cat||row.a));
+          if(show&&!stock){
+            const tree=document.createElement('div');tree.innerHTML=stHTML();
+            check(!tree.querySelector('.lotList')&&tree.querySelector('.docStock b')?.textContent===gdStkTx(row.a==='gold'?gtGK(row):row.a,docStock(row.a==='gold'?gtGK(row):row.a,saleStockDelta())),'جمع موجودی '+d+' '+(row.cat||row.a))
+          }
           if(!show)check(!docStockBar(a),'مانده در ورودی '+d);
         }
       }
-      const pay={...pz,t:'out'},lot=saleLotStep({x:pay})[0],src=JSON.stringify(pay);
+      const oldSale=sv.qa={...qaBlank(),k:'سکه پارسیان',pz:1,cnt:'2',w:'0.3',st:2,stMax:3,stockStep:2,stockLot:'old'};
+      stHTML();stHTML();
+      check(stSteps()[oldSale.st].k==='w'&&oldSale.stMax===2&&oldSale.stockLot==='old'&&oldSale.w==='0.3','حفظ پله و پیوند پیش‌نویس فروش');
+      const pay=xrNew('out','نیم'),lot=saleLotStep({x:pay})[0],src=JSON.stringify(pay);
       check(lot?.k==='stockLot'&&lot.tbl(lot.opts(''),'').includes('lotView')&&lot.set('نامعتبر')===false&&JSON.stringify(pay)===src,'فهرست پرداخت فقط خواندنی');
       const draft=sv.qa={...qaBlank(),d:'buy',x:xrNew('buy','gold',{cat:'متفرقه',w:'2.56',ay:735}),st:1,stMax:2,stockStep:1};
       stHTML();stHTML();

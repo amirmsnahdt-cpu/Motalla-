@@ -39,12 +39,23 @@ function docListKey(a){
   if(!x||x.hv||x.ga||x.cat==='مانده قبلی'||x.cat==='مرجوعی'||x.pul&&x.a==='gold'||abOutX(x))return '';
   return x.a==='gold'?gtGK(x):x.a
 }
-function docStockBar(a){
+// v139.5 خواسته صاحب اپ، آبشده انتخابگر تکهٔ خودش را دارد. ریز ورودی‌ها فقط برای سه سکهٔ بانکی بماند.
+function docLotMode(a){
+  if(a.p||a.pv||a.x&&!docShowsStock(a.x.t))return '';
+  const k=saleStockKey(a)||docListKey(a);
+  if(!docListAvailable(a,k))return '';
+  return ['ربع','نیم','امامی'].includes(a.x?.a)?'list':'sum'
+}
+function docStockBar(a,onlyTotal=false){
   const x=a.x;
   if(a.p||a.pv||x&&(!docShowsStock(x.t)||x.ga||x.hv||x.cat==='مانده قبلی'||x.pul&&x.a==='gold'))return '';
   const k=x?x.a==='gold'?gtGK(x):x.a:a.ab&&a.sh===1?STK_SH:a.k;
   if(!k)return '';
-  const r=docStock(k,saleStockDelta()),o=x?{...x,n:xrCalc(x,sv.rate).n}:a;
+  const r=docStock(k,saleStockDelta());
+  const amount=z=>`<b class="${z.v<0||z.n<0?'low':!z.v?'zero':''}">${gdStkTx(k,z)}</b>`;
+  const current=`<span>${ic('skBox')}موجودی ${amount(r)}</span>`;
+  if(onlyTotal)return `<div class="docStock">${current}</div>`;
+  const o=x?{...x,n:xrCalc(x,sv.rate).n}:a;
   // از همان دفتر موجودی برای پیش‌بینی استفاده می‌شود، از جمله تاریخ اصلاح انبار و عیار شرطی.
   const old=sv.edit&&svCu()?.txs?.find(t=>String(t.id)===String(sv.edit.tx));
   const pending={type:'inv',at:old?.at0||old?.at||ns(),date:sv.date,items:x?[]:[o],xr:x?[o]:[]};
@@ -53,8 +64,7 @@ function docStockBar(a){
     const b=d.get(key)||{w:0,n:0};b.w+=w;b.n+=n;d.set(key,b)
   },true);
   const next=saleRemaining(r,d),changed=next.v!==r.v||next.n!==r.n;
-  const amount=z=>`<b class="${z.v<0||z.n<0?'low':!z.v?'zero':''}">${gdStkTx(k,z)}</b>`;
-  return `<div class="docStock"><span>${ic('skBox')}موجودی ${amount(r)}</span>${changed?`<span class="forecast">${next.v<0||next.n<0?ic('alert'):''}پس از ردیف ${amount(next)}</span>`:x?.pul?'<small>بدون جابه‌جایی کالا</small>':''}</div>`
+  return `<div class="docStock">${current}${changed?`<span class="forecast">${next.v<0||next.n<0?ic('alert'):''}پس از ردیف ${amount(next)}</span>`:x?.pul?'<small>بدون جابه‌جایی کالا</small>':''}</div>`
 }
 // v134.8 خواسته صاحب اپ، انتخاب ورودی همین کالا در پلهٔ اول فروش.
 // برای اسناد قدیمیِ بدون پیوند، همان ترتیب قدیمی انبار به کار می‌رود.
@@ -94,9 +104,8 @@ function saleLotError(a){
   return ''
 }
 function saleLotStep(a){
-  if(a.x&&!docShowsStock(a.x.t))return [];
+  if(docLotMode(a)!=='list')return [];
   const o=a.x||a,sale=saleStockKey(a),k=sale||docListKey(a);
-  if(!docListAvailable(a,k))return [];
   // در پرداخت، لمس ورودی انبار هیچ‌کدام از اعداد سند را پر نمی‌کند.
   const readOnly=!sale;
   const unit=GPU(k)?XA[k]?.u||'عدد':'گرم',fmtV=GPU(k)?qFmt:wFmt;

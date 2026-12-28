@@ -187,6 +187,17 @@ function invSwapPrice(x,S){
   if(!(basis>0&&Number.isFinite(basis)))return null;
   return {mode:S.swapRate,view:'col',unit:converted?'گرم ۷۵۰':'گرم',basis,final:Math.round(sum/basis)}
 }
+// v139.5 خواسته صاحب اپ، خطاب مشتری در چاپ فاکتور، بدون تکرار عنوانی که داخل نام آمده است.
+function invCustomerName(c){
+  const name=clean(cuName(c)),title=clean(c.title||'');
+  if(!name||c.grp==='بانک'||c.sys)return [title,name].filter(Boolean).join(' ');
+  const prefix=/^(جناب آقای|سرکار خانم|سرکار خانوم|آقای|آقا|خانم|خانوم)(?:\s+|$)/;
+  const expand=t=>/^(آقا|آقای)$/.test(t)?'جناب آقای':/^(خانم|خانوم|سرکار خانوم)$/.test(t)?'سرکار خانم':t;
+  const first=prefix.exec(name);
+  if(title&&!prefix.test(title))return name===title||name.startsWith(title+' ')?name:title+' '+name;
+  const label=expand(title||first?.[1]||honor(name));
+  return [label,name.replace(prefix,'')].filter(Boolean).join(' ')
+}
 function invDoc(c,t,o){o=o||{};const PF=o.prof||invProf(t),S=o.S?invClean({...INVD,...(INVT[PF]||{}),...o.S}):invCfg(PF);
   // v135.5 خواسته صاحب اپ، اندازهٔ کاغذ و شکل نرخ فقط از تنظیمات فاکتور می‌آیند، روی همهٔ دستگاه‌ها.
   const nl=v=>String(v).replace(/ · (طلبکاریم|بدهکاریم)$/,''),D=dates(t.date),its=t.items||[],xs=t.xr||[],pays=t.pays||[],hMz=+t.mz||(t.rate?Math.round(t.rate*MZK):0),mzOf2=x=>+x.mz||hMz;
@@ -528,7 +539,7 @@ function invDoc(c,t,o){o=o||{};const PF=o.prof||invProf(t),S=o.S?invClean({...IN
   /* ---- سربرگ و نوار مشتری ---- */
   const ttlH=calOK?Math.min(16,+(16*(S.lp==='r'?62:68)/invCalW(TTL,16,TTL[0]==='صورت'?110:230)).toFixed(2)):0;
   const TT=calOK?invCal(TTL,ttlH,TTL[0]==='صورت'?110:230):`<b class="tp${TTL.join(' ').length>14?' sm':''}">${esc(TTL.join(' '))}</b>`,LG=S.lp==='n'?'':'<span class="lg" role="img" aria-label="طلای مطلا"></span>',cn=S.cn&&typeof cnOf==='function'?cnOf(c,t):null;
-  const CUN=(c.title?c.title+' ':'')+cuName(c),cuX=[S.cno&&c.cno?`<span class="ph">شماره ${toFa(c.cno)}</span>`:'',S.ph&&c.phone?`<span class="ph">${telH(c.phone)}</span>`:'',S.nid&&c.nid?`<span class="ph">کد ملی <bdi dir="ltr">${esc(toFa(c.nid))}</bdi></span>`:''].join('');
+  const CUN=invCustomerName(c),cuX=[S.cno&&c.cno?`<span class="ph">شماره ${toFa(c.cno)}</span>`:'',S.ph&&c.phone?`<span class="ph">${telH(c.phone)}</span>`:'',S.nid&&c.nid?`<span class="ph">کد ملی <bdi dir="ltr">${esc(toFa(c.nid))}</bdi></span>`:''].join('');
   /* v128.5 خواسته صاحب اپ: نرخ سربرگ مستقل از ستون فی هر گرم */ const G18=!!S.g18,RT=(t.rate||eOwn)&&(S.mz||G18)?`<div class="f rt">${G18?`<small>هر گرم ۱۸ عیار</small><b>${fmt(eG18)}</b>`:''}${S.mz?`<small${G18?' class="s2"':''}>${eOwn?'مظنه':'مظنه روز'}</small><b>${fmt(eMz)}</b>`:''}</div>`:'';
   const cuAv=184-13-(S.cno&&c.cno?17:0)-(S.ph&&c.phone?27:0)-(S.nid&&c.nid?34:0)-(RT?(S.mz?41:0)+(G18?46:0)+6:0),cuW=tw(CUN)*1.22,cuC=cuW<=cuAv?'':cuW*.87<=cuAv?' class="l1"':' class="l2"';
   const CP=S.paper==='a42'||S.copy?['نسخه مشتری','نسخه فروشگاه']:[''];

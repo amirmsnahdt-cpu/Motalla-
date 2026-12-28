@@ -520,7 +520,7 @@ function cuFormHTML(c){const isNew=!c.id;CUF={av:c.av||'',ids:Array.isArray(c.id
   <div class="f6g">${fr('cuNo','شماره مشتری',c.cno?toFa(c.cno):'',{ltr:1,im:'numeric',ph:'خودکار',hint:1,cls:'cunof'})}
   ${/* v137.6 خواسته صاحب اپ، صفحه‌کلید عددی و حفظ صفر ابتدای کد قلک */fr('cuQlk',ic('qlk')+' کد قلک',toFa(c.qlkCode||''),{im:'numeric',ltr:1,ph:'دستی · اختیاری',cls:g==='قلک'?'':'hide'})}
   ${fr('cuN','نام',c.name,{ac:1,ph:'نام و نام خانوادگی'})}
-  ${fr('cuP','تلفن',c.phone,{ac:1,ltr:1,im:'tel',ph:'09xxxxxxxxx',hint:1,call:!isNew})}
+  ${fr('cuP','تلفن',c.phone,{ac:1,ltr:1,im:'tel',ph:'09xx-xxx-xxxx',hint:1,call:!isNew})}
   ${fr('cuM','کد ملی',c.nid,{ac:1,ltr:1,im:'numeric',ph:'۱۰ رقم',hint:1})}
   ${fr('cuBirth',ic('birthday')+' تولد شمسی',c.birthDate?toFa(g2j(c.birthDate).map((v,i)=>i?p2(v):v).join('/')):'',{ltr:1,im:'none',ph:'انتخاب تاریخ تولد'})}</div>
   ${sec('users','گروه')}
@@ -543,7 +543,7 @@ function cuFormHTML(c){const isNew=!c.id;CUF={av:c.av||'',ids:Array.isArray(c.id
 let CU0='';const cuSnap=()=>{const S=$('sheet');return S?[...S.querySelectorAll('.cuf2 input,.cuf2 textarea')].map(e=>e.value).join('\u0001')+'|'+JSON.stringify(CUF)+'|'+cuT:''};
 function cuAutoClose(){const S=$('sheet');if(!cuEd||!S||!S.querySelector('.cuf2')||!$('cuN'))return false;if(cuSnap()===CU0)return false;
   ACT.cuSave({id:cuEd});if(!$('ov').classList.contains('hide')){S.classList.remove('drag');S.classList.add('snap');S.style.transform='';setTimeout(()=>S.classList.remove('snap'),430)}return true}
-const cuHmTxt=(g,ph)=>[g?esc(g):'',ph&&/^09\d{9}$/.test(ph)?telP(ph):''].filter(Boolean).join(' · ')||'گروه و تلفن اینجا دیده می‌شود';
+const cuHmTxt=(g,ph)=>[g?esc(g):'',ph&&/^09\d{9}$/.test(ph)?telP(ph,telFmt(ph)):''].filter(Boolean).join(' · ')||'گروه و تلفن اینجا دیده می‌شود';
 function cuHero(){
   // v133.3 خواسته صاحب اپ، نمایش کد دستی در ساخت، ویرایش و تغییر نوع حساب
   $('cuQlk')?.closest('.f6r').classList.toggle('hide',clean($('cuG').value)!=='قلک');
@@ -573,6 +573,21 @@ function cuPeople(q,by){const nq=nzName(q),qd=toEn(q).replace(/\D/g,'');const P=
 function cuPhoneKey(v){
   return dg(v??'').replace(/^(?:(?:00)?98|0)?(9\d{9})$/,'0$1')
 }
+// v139.5 خواسته صاحب اپ، فقط نمایش موبایل در فرم حساب، کلید جستجو و مقدار ثبت همان رقم‌هاست.
+function cuMobileText(v){
+  if(!/^09\d{0,9}$/.test(v))return v;
+  return [v.slice(0,4),v.slice(4,7),v.slice(7)].filter(Boolean).join('-')
+}
+function cuMobileInput(input){
+  const raw=input.value,v=cuPhoneKey(raw),text=cuMobileText(v);
+  if(raw!==text){
+    const digits=dg(raw.slice(0,input.selectionStart??raw.length)).length+v.length-dg(raw).length;
+    input.value=text;
+    const pos=Math.max(0,digits)+(digits>4&&text[4]==='-'?1:0)+(digits>7&&text[8]==='-'?1:0);
+    input.setSelectionRange(pos,pos)
+  }
+  return v
+}
 function cuIdentityHit(id,k,v){
   const key=x=>k==='phone'?cuPhoneKey(x):dg(x??'').padStart(10,'0');
   if(!v)return null;
@@ -588,12 +603,24 @@ function cuBind(){cuHero();phPaint($('sheet'));const N=$('cuN'),P=$('cuP'),M=$('
   /* v73.7 (خواسته صاحب اپ): شماره مشتری قابل تغییر؛ شماره تکراری همان لحظه گفته می‌شود */
   const NO=$('cuNo');if(NO){NO.oninput=()=>{const v=toEn(NO.value).replace(/\D/g,'').slice(0,7);NO.value=toFa(v);const o=v&&cuNoOwner(+v);h('cuNov',!v?'خالی بگذارید تا هنگام ثبت شماره بگیرد':o?'این شماره برای «'+cuName(o)+'» است':'',o?'bad':'')};NO.oninput()}
   /* v64.2: دکمه «تماس» کنار تلفن در مشخصات حساب (از سرتیتر حساب برداشته شد)؛ با تغییر شماره همراهش عوض می‌شود */
-  const PC=$('cuPc');if(P&&PC)P.addEventListener('input',()=>{const v=toEn(P.value).replace(/\D/g,'');PC.href=v?telHref(v):'#';PC.classList.toggle('hide',v.length<11)});
+  const PC=$('cuPc');
+  // v139.5 خواسته صاحب اپ، حذف از کنار خط تیره هم همان رقم کناری را پاک کند.
+  P.addEventListener('beforeinput',e=>{
+    const i=P.selectionStart;
+    if(i!==P.selectionEnd||!e.cancelable)return;
+    const back=e.inputType==='deleteContentBackward'&&P.value[i-1]==='-';
+    if(!back&&!(e.inputType==='deleteContentForward'&&P.value[i]==='-'))return;
+    e.preventDefault();
+    P.setRangeText('',back?i-2:i,back?i:i+2,'start');
+    P.dispatchEvent(new Event('input',{bubbles:true}))
+  });
   const birth=$('cuBirth');
   birth.readOnly=true;birth.setAttribute('aria-haspopup','dialog');
   birth.closest('.f6r').onclick=e=>{e.preventDefault();cuBirthPicker(birth)};
   birth.addEventListener('keydown',e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();e.stopImmediatePropagation();cuBirthPicker(birth)}});
-  P.oninput=()=>{const v=cuPhoneKey(P.value);P.value=v;if(cuPhoneCheck(v))return;const d=v.length===11&&cuIdentityHit(cuEd,'phone',v);
+  P.oninput=()=>{const v=cuMobileInput(P);
+    if(PC){PC.href=v?telHref(v):'#';PC.classList.toggle('hide',v.length<11)}
+    if(cuPhoneCheck(v))return;const d=v.length===11&&cuIdentityHit(cuEd,'phone',v);
     h('cuPv',d?cuIdentityMsg(d,'phone'):v.length===11?phoneMsg(v)[0]:'',d||v.length===11&&!phoneOk(v)?'bad':v.length===11?'ok':'')};
   M.oninput=()=>{const v=dg(M.value);M.value=v;const d=v.length===10&&cuIdentityHit(cuEd,'nid',v);
     h('cuMv',d?cuIdentityMsg(d,'nid'):v.length===10?(nidOk(v)?'کد ملی معتبر است':'کد ملی معتبر نیست'):'',d||v.length===10&&!nidOk(v)?'bad':v.length===10?'ok':'')};
@@ -601,7 +628,7 @@ function cuBind(){cuHero();phPaint($('sheet'));const N=$('cuN'),P=$('cuP'),M=$('
   /* v61.80: مشخصات بانکی مشتری (برای واریز مانده؛ از فرم واریز هم خودکار پر و ذخیره می‌شود) */
   const BI=$('cuBI'),BK=$('cuBK');if(BI){BI.oninput=()=>{const v=dg(BI.value).slice(0,24);BI.value=ibanGroups(v);const b5=v.length>=5?BANKS[v.slice(2,5)]||'':'',bb=$('cuBIb');if(bb&&bb.dataset.b!==b5){bb.dataset.b=b5;bb.innerHTML=b5?bankBadge(b5):'';if(b5&&!RM()&&bb.animate)bb.animate([{transform:'scale(.5)',opacity:0},{transform:'none',opacity:1}],{duration:320,easing:'cubic-bezier(.3,1.4,.5,1)'})}h('cuBIv',!v?'':v.length<24?toFa(v.length)+' از ۲۴ رقم'+(b5?' · '+b5:''):ibanOk('IR'+v)?'شبا معتبر است'+(b5?' · '+b5:''):'شماره شبا اشتباه است',v.length===24?(ibanOk('IR'+v)?'ok':'bad'):'')};if(BI.value)BI.oninput()}
   if(BK){BK.oninput=()=>{const v=dg(BK.value).slice(0,16);BK.value=grp4(v);const kb=$('cuBKb'),kn=v.length>=6?bankOfCard(v):'';if(kb&&kb.dataset.b!==kn){kb.dataset.b=kn;kb.innerHTML=kn?bankBadge(kn):''}h('cuBKv',!v?'':v.length<16?toFa(v.length)+' از ۱۶ رقم':luhn(v)?'معتبر':'رقم کنترلی نمی‌خواند',v.length===16?(luhn(v)?'ok':'bad'):'')};if(BK.value)BK.oninput()}
-  const pRows=by=>q=>{if(by==='p'&&$('cuPhoneOwners')&&!$('cuPhoneOwners').hidden){L=[];return ''}L=cuPeople(q,by);if(!L.length)return '';return L.map((p,i)=>{const own=p.cuId&&String(p.cuId)===String(cuEd),acc=p.cuId&&!own;return sugRow(i,esc(userInit(p.name)),esc(p.name),[acc?'<b class="c6own">حساب دارد · باز کردن</b>':'',p.phone?'<bdi dir="ltr">'+esc(toFa(p.phone))+'</bdi>':'',p.nid&&by==='m'?'کد ملی <bdi dir="ltr">'+esc(toFa(p.nid))+'</bdi>':'',!p.cuId&&p.n?toFa(p.n)+' واریزی':''].filter(Boolean).join(' · ')||'مشتری',acc?'acc':'')}).join('')};
+  const pRows=by=>q=>{if(by==='p'&&$('cuPhoneOwners')&&!$('cuPhoneOwners').hidden){L=[];return ''}L=cuPeople(q,by);if(!L.length)return '';return L.map((p,i)=>{const own=p.cuId&&String(p.cuId)===String(cuEd),acc=p.cuId&&!own;return sugRow(i,esc(userInit(p.name)),esc(p.name),[acc?'<b class="c6own">حساب دارد · باز کردن</b>':'',p.phone?'<bdi dir="ltr">'+esc(telFmt(p.phone))+'</bdi>':'',p.nid&&by==='m'?'کد ملی <bdi dir="ltr">'+esc(toFa(p.nid))+'</bdi>':'',!p.cuId&&p.n?toFa(p.n)+' واریزی':''].filter(Boolean).join(' · ')||'مشتری',acc?'acc':'')}).join('')};
   const pickP=i=>{const p=L[+i];if(!p)return;if(p.cuId&&String(p.cuId)!==String(cuEd)&&!cuEd){const c=CU().find(z=>String(z.id)===String(p.cuId));if(c){closeSheet();if(cuRet==='sell'){cuRet='';svPick(c.id,{dk:1})}else{custId=c.id;go('cust')}toast('حساب «'+cuName(c)+'» باز شد');return}}
     N.value=p.name;if(p.phone&&!P.value){P.value=p.phone;P.oninput()}if(p.nid&&!M.value){M.value=p.nid;M.oninput()}const BI=$('cuBI'),BK=$('cuBK'),BH=$('cuBH');if(BI&&p.iban&&!BI.value){BI.value=ibanGroups(dg(p.iban));BI.oninput&&BI.oninput();if(BK&&p.card&&!BK.value){BK.value=grp4(p.card);BK.oninput&&BK.oninput()}if(BH&&p.holder&&nzName(p.holder)!==nzName(p.name)&&!BH.value)BH.value=p.holder}const nx=[P,M].find(el=>!el.value);if(nx)nx.focus();else N.blur()};
   acList(N,$('cuNs'),pRows('n'),pickP);acList(P,$('cuPs'),pRows('p'),pickP);acList(M,$('cuMs'),pRows('m'),pickP);
@@ -1138,7 +1165,7 @@ function cuPhoneLine(c,phone,book){
   const tag=canOpen?'button':'div';
   const attr=canOpen?` type="button" data-act="${book?'cuBookGo':'cuPhoneGo'}" data-id="${esc(c.id)}" data-phone="${esc(phone)}"`:'';
   // نمونهٔ ۱۳۸٫۶، خواسته صاحب اپ، همان کارت آواتار و فلش ورود در سمت چپ.
-  if(!book)return `<${tag} class="bzsr${me?'':' acc'}"${attr}><span class="av">${esc(userInit(cuName(c)))}</span><span class="tx"><b>${esc(cuName(c))}</b><small>${me?'همین حساب':canOpen?'<b class="c6own">حساب دارد · باز کردن</b>':esc(c.grp||'مشتری')} · <bdi dir="ltr">${esc(toFa(phone))}</bdi></small></span>${canOpen?ic('chev'):''}</${tag}>`;
+  if(!book)return `<${tag} class="bzsr${me?'':' acc'}"${attr}><span class="av">${esc(userInit(cuName(c)))}</span><span class="tx"><b>${esc(cuName(c))}</b><small>${me?'همین حساب':canOpen?'<b class="c6own">حساب دارد · باز کردن</b>':esc(c.grp||'مشتری')} · <bdi dir="ltr">${esc(telFmt(phone))}</bdi></small></span>${canOpen?ic('chev'):''}</${tag}>`;
   const desc=[c.grp||'بدون گروه',c.cno?'حساب '+toFa(c.cno):'',c.qlkCode?'کد قلک '+toFa(c.qlkCode):''].filter(Boolean).join(' · ');
   return `<${tag} class="phOwn"${attr}><span><strong>${esc(cuName(c))}</strong><small>${esc(desc)}</small></span>${me?'<em>همین حساب</em>':''}${book?'':`<bdi dir="ltr">${esc(toFa(phone))}</bdi>`}${canOpen?ic('chev'):''}</${tag}>`
 }

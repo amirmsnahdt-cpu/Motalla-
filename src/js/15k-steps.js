@@ -297,7 +297,13 @@ function stHTML(){const a=sv.qa,S=stSteps(),n=S.length;
     if(a.stMax!=null)a.stMax=Math.max(0,a.stMax-1);
     a.sq=''
   }
-  a.stockStep=2;
+  // v139.5 خواسته صاحب اپ، پس از حذف فهرست، پله و اعداد پیش‌نویس قبلی حفظ شوند.
+  if((a.stockStep===1||a.stockStep===2)&&docLotMode(a)==='sum'){
+    if(a.st!=null)a.st=Math.max(0,a.st-1);
+    if(a.stMax!=null)a.stMax=Math.max(0,a.stMax-1);
+    a.sq=''
+  }
+  a.stockStep=3;
   /* v125.9: فهرست آزمایشگاه‌ها پیش از رسیدن به پله‌اش آماده می‌شود */if(typeof asyWarm==='function'&&S.some(z=>z.asy))asyWarm();/* v125.0: پله اختیاریِ بی‌گزینه (skip0) اول باز نمی‌شود */if(a.st==null){a.st=S.findIndex(z=>!z.skip0);if(a.st<0)a.st=0}if(a.st>=n)a.st=0;if(a.stMax==null)a.stMax=a.st;const i=a.st,cur=S[i],T=stTag(),ed=a.i!=null||(a.x&&a.x.i!=null)||(a.p&&a.p.i!=null)||!!(a.pv&&a.pv.gid),last=i===n-1||!!(S[i+1]&&S[i+1].add0);
   const seg=S.map((s,k)=>{const v=stFmt(s,s.get()),reach=k<=Math.max(a.stMax,i)||ed;return `<button type="button" class="stp${s.kg?' kg-'+s.kg:''}${k===i?' on':''}${v&&k!==i?' dn':''}${reach?'':' fu'}" data-act="stGo" data-i="${k}"${reach?'':' disabled'}><small>${esc(s.lab)}</small><b${!v&&k!==i&&s.opt&&!s.nopt?' class="op"':String(v||'').length>8?' class="ln'+(s.type==='text'?' tx':'')+'"':''} style="--c:${Math.max(4,String(v||'').length)}">${v||(k===i?'…':s.opt&&!s.nopt?'اختیاری':'—')}</b></button>`}).join('');
   /* v119.6 (صاحب اپ: شبکه v119.1 جای زیاد می‌گیرد، «ردیف باشد»): پله‌ها یک ردیف کوچک‌اند که داخل خود قاب اسکرول می‌شود (`strw`)؛ پله فعلی همیشه در دید است (stStrip)
@@ -309,6 +315,7 @@ function stHTML(){const a=sv.qa,S=stSteps(),n=S.length;
   return `<div class="stw${S.some(z=>tkFixed(z.tko))?' tkSteps':''}">${stHead(T.D,T.it,1,{ed,cam:bphNeed(bphCur())})}${adjTabs(a)}<div class="stps strw" style="--k:${Math.min(n,4)};--k2:${Math.min(n,6)};--k3:${Math.min(n,3)}">${seg}</div>
     <div class="fsearch sm st3${tkFixed(cur.tko)?' tkQuery':''}">${cur.type==='pick'?ic('search'):''}${inp}${cur.pzc?pzcBtnH():''}${/* v119.2 (صاحب اپ، عکس «آبشده موجود»): پله انتخابی هم دکمه «بعدی» دارد — بدون انتخاب از فهرست هم می‌شود رفت */''}${last&&typeof bphNeed==='function'&&bphNeed(bphCur())?bphBtn(ed,bphCur()):`<button type="button" class="stnx${last?' go':''}" data-act="stNext">${last?ic('check')+'<span>'+(ed?'ذخیره':'افزودن')+'</span>':'<span>بعدی</span>'+ic('back').replace('class="i"','class="i flip"')}</button>`}${stPhIn()}</div>
     <div id="quoteAlert" role="alert"></div>
+    ${['cnt','w','q'].includes(cur.k)&&docLotMode(a)==='sum'?docStockBar(a,true):''}
     ${cur.type==='pick'?`<div id="stPk"${cur.goldPeer?' class="goldPeer"':''}>${stPick(cur)}</div>`:''}${cur.tko?`<div class="stlb" id="stTk">${tkH(cur.tko,a.dq||'')}</div>`:''}${cur.lbo?`<div class="stlb" id="stLb">${labH(cur,val)}</div>`:''}${cur.asy&&typeof asyH==='function'?`<div class="stas" id="stAs">${asyH(val)}</div>`:''}${cur.ayo?ayoH(cur.ayo):''}${cur.k==='ajT'?stAjEachH(a.x||a):cur.k==='ppT'?stPpEachH(a):''}
     <div class="stlv" id="stPv">${scrapH()}${stLive()}${stRefHTML()}</div>
     ${stPhRow()}
