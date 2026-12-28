@@ -128,7 +128,11 @@ function* xrIssues(x,final=false){const b=buyQuoteError(x);
      (۲) در خرید، اگر قیمت لحظه‌ای بازار تازه است (۲۰ دقیقه) و از نرخ سند کمتر است، قیمت خام با بازار سنجیده می‌شود (نرخ ردیف یا سندِ بالاتر از بازار = خرید بالاتر از خام) */
   if(x.a==='gold'){if(!rate)return null;const ay=+x.ay||750,ab=x.cat==='آبشده'||!!x.sh,rAy=x.t==='buy'&&!ab&&ay>=730&&ay<750?750:ay,pgN=(C.amount-(+C.prT||0))/C.n,ref=rate*rAy/750,d=(pgN-ref)/ref*100,nm=x.cat&&x.cat!=='متفرقه'?'«'+esc(x.cat)+'»':'طلا',
       aT=rAy===750?'':' (عیار '+toFa(String(rAy))+')';
-    if(x.t==='sell'&&d< -ruleLimit('below'))yield ['below',{t:'زیر نرخ روز می‌فروشید',h:'قیمت خام هر گرم این طلا'+aT+' با نرخ روز <b>'+fmt(Math.round(ref))+'</b> است، ولی این فروش ('+nm+') هر گرم <b class="rd">'+fmt(Math.round(pgN))+'</b> درمی‌آید — <b>'+wPct(d)+'</b> کمتر.<small>با این مبلغ ضرر می‌کنید.</small>'}];
+    if(x.t==='sell'&&d< -ruleLimit('below')){
+      // v139.4 خواسته صاحب اپ، مبنای مقایسه در ویرایش پولی نرخ سند است، نه نرخ روز.
+      const saved=pulEditRow(x);
+      yield ['below',{t:saved?'فروش پایین‌تر از نرخ سند':'زیر نرخ روز می‌فروشید',h:'قیمت خام هر گرم این طلا'+aT+(saved?' با نرخ سند <b>':' با نرخ روز <b>')+fmt(Math.round(ref))+'</b> است، ولی این فروش ('+nm+') هر گرم <b class="rd">'+fmt(Math.round(pgN))+'</b> درمی‌آید — <b>'+wPct(d)+'</b> کمتر.<small>'+(saved?'نرخ ردیف را پیش از ثبت بررسی کنید.':'با این مبلغ ضرر می‌کنید.')+'</small>'}];
+    }
     if(Math.abs(d)>ruleLimit('rawRate'))yield ['rawRate',{kind:'warn',t:'نرخ این ردیف با نرخ سند فرق زیادی دارد',h:'قیمت خام هر گرم'+aT+' <b>'+fmt(Math.round(ref))+'</b>، این ردیف <b>'+fmt(Math.round(pgN))+'</b> (<b>'+wPct(d)+'</b> '+(d<0?'کمتر':'بیشتر')+').'}];
     return null}
   /* سکه و ارز: با فی خرید/فروش همان جنس، وگرنه با آخرین نرخ ثبت‌شده */

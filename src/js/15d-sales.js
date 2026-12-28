@@ -608,7 +608,16 @@ ACT.qaAdd=()=>{qaRead();const a=sv.qa;if(!docRowOK('it',a)||!stMeasureOK())retur
 ACT.qaDel=()=>docRowRemove('it',sv.qa);
 ACT.svItEdit=d=>{const it=sv.items[+d.i];if(!it)return;qaRead();const J=ajPT(it);sv.qa={...qaBlank(),...(it.scrap?{scrap:{...it.scrap}}:{}),stockLot:it.stockLot,mz:it.mz||'',mzE:it.mzE||'',k:it.k,w:String(it.w),ay:it.ay||750,ajP:J.P||'',...ajEditFields(it,J.T),pp:it.pp,...ppEditFields(it),amT:it.amT||'',amN0:it.amF||(+it.amT&&!it.amN)?1:0,pz:it.pz?1:0,cnt:it.cnt||'',imgs:xrPh(it),ds:dsOf(it),bc:it.bc||'',i:+d.i,...(it.amn?{amn:{...it.amn}}:{}),...(it.ab?{ab:1,...invLabContact(it),lab:it.lab||'',ang:it.ang||'',sh:it.sh||0,sht:it.sht,pc:it.pc||''}:{})};docRowPin('it',sv.qa.i);svKeep();qaRe('qW');const q=$('qa');if(q)q.scrollIntoView({behavior:'smooth',block:'center'})};
 /* ----- ردیف طلا / سکه / ارز ----- */
-const xrStart=x=>{qaRead();if(xrAjOn(x))x.ajEach=ajByCount(x);/* v106.2: «پرداخت/دریافت طلا» از تسویه = فهرست همان کار؛ ردیف طلایی که از آن فهرست انتخاب شود وزنش = مانده طلا (فقط یک بار) */const gw=sv.qa.gw;if(gw&&x.i==null){sv.qa.gw=null;if(x&&x.a==='gold'&&!x.pul&&x.t===gw.d&&!x.sh&&!(+x.w)&&gw.w>0)x.w=String(gw.w)}sv.qa={...qaBlank(),d:x.i!=null?dkOfX(x):x.fd||dkOfX(x),x};docRowPin('xr',x.i);svKeep();qaRe()};
+// v139.4 خواسته صاحب اپ، ردیف تازهٔ پولی در ویرایش سند با نرخ تازهٔ هر گرم باز شود.
+// نرخ سرسند، ردیف قبلی و انتخاب دستی در این ویرایش دست‌نخورده می‌مانند.
+const pulEditRow=x=>!!(sv?.edit&&x?.a==='gold'&&x.pul&&!x.cat&&(x.t==='sell'||x.t==='buy'));
+const pulFreshGram=()=>glOk()&&!GL.err&&Number.isFinite(Date.parse(GL.at))&&!glOld()&&Number.isSafeInteger(+GL.g18)&&+GL.g18>0?+GL.g18:0;
+function pulStartRate(x){
+  if(!pulEditRow(x)||sv.rk||x.i!=null||x.pgM||+x.mz||+x.amT)return;
+  const g=pulFreshGram();
+  if(g&&g!==+sv.rate){x.mz=mzOf(g);x.mzE=g*MZK}
+}
+const xrStart=x=>{qaRead();pulStartRate(x);if(xrAjOn(x))x.ajEach=ajByCount(x);/* v106.2: «پرداخت/دریافت طلا» از تسویه = فهرست همان کار؛ ردیف طلایی که از آن فهرست انتخاب شود وزنش = مانده طلا (فقط یک بار) */const gw=sv.qa.gw;if(gw&&x.i==null){sv.qa.gw=null;if(x&&x.a==='gold'&&!x.pul&&x.t===gw.d&&!x.sh&&!(+x.w)&&gw.w>0)x.w=String(gw.w)}sv.qa={...qaBlank(),d:x.i!=null?dkOfX(x):x.fd||dkOfX(x),x};docRowPin('xr',x.i);svKeep();qaRe()};
 function xrHTML(){const x=sv.qa.x,g=x.a==='gold',m=x.t==='sell'||x.t==='buy',ed=x.i!=null,C=xrCalc(x,sv.rate),fl=x.fl||'';
   /* v61: پنجره از «تشخیص» باز شده → فقط همان نوع جنس، بدون انتخاب دوباره فروش/خرید/دریافت/تحویل */
   const KL=fl==='coin'?COINS():fl==='fx'?FXS():fl==='gold'||fl==='one'?[]:['gold',...Object.keys(XA).filter(k=>XA[k].k!=='o')];
@@ -1222,8 +1231,9 @@ function svCommit(){const c=svCu();if(!c)throw Error('حساب سند در دس�
   if(!OLD&&t.quoteApproval?.requester)t.by=t.quoteApproval.requesterName;
   if(OLD?.printRef)t.printRef=OLD.printRef;else if(sv.printNo&&sv.printRef)t.printRef=sv.printRef;if(OLD){t.edOf=OLD.id;t.at0=OLD.at0||OLD.at;/* v103.4: سند زاده‌شده از واریزی پیوندش را با ویرایش از دست نمی‌دهد */if(OLD.dep!=null)t.dep=OLD.dep;else if(OLD.auto==='dep'&&OLD.entId!=null)t.dep=OLD.entId;if(OLD.by0||OLD.by)t.by0=OLD.by0||OLD.by;/* v103.0: ثبت‌کننده اول سند می‌ماند */t.cn=cnOf(c,OLD)||undefined}else t.cn=cnNext(c)
   const match=wdManualCandidate(c,OLD);
-  if(match)t.wdMatch=match;
-  else if(OLD?.wdMatch&&t.pays.some(p=>p.m==='nm'&&pAmt(p)<0))t.wdMatch=OLD.wdMatch;
+  // نمونهٔ ۱۳۹٫۴ خواسته صاحب اپ، تسویهٔ ماندهٔ خالص قبلاً از اصل خرید کم شده است.
+  if(match&&!match.netRow)t.wdMatch=match;
+  else if(!match&&OLD?.wdMatch&&t.pays.some(p=>p.m==='nm'&&pAmt(p)<0))t.wdMatch=OLD.wdMatch;
   if(T.ge)t.ge=T.ge;if(Object.keys(T.xe).length)t.xe=T.xe;/* v126.8 عکس‌های امانت (15zz-zzzz-zsg) */if(amnPhK(sv).length)t.amnI=amnPhK(sv);/* v127.0 عکس فاکتور طرف حساب */if(fvPhK(sv).length)t.fvI=fvPhK(sv);
   if(sv.gconv&&T.rest>0&&sv.rate)t.gc={r:T.rest,g:Math.round(T.rest/sv.rate*1000)/1000};
   if(sv.pickPlan){
@@ -1243,6 +1253,7 @@ function svCommit(){const c=svCu();if(!c)throw Error('حساب سند در دس�
     if(p.m!=='cust'&&!p.bk||p.m==='pos')continue;/* v83.7: طرف مقابل = سند واقعی (15zt lnkMirror) */const x=lnkMirror(c,t,p,no,now);if(x)p.xfId=x.id}
   ghvCommit(c,t,no,now);/* v127.1 حواله طلا: سند طرف مقابل (15zz-zzzz-zsi) */
   // v130.3 خواسته صاحب اپ: موعد روی سند و یادآور همان دوره طلب، بدون تغییر ارقام
+  if(match?.netRow)wdNetPost(t,match,now);
   (c.txs=c.txs||[]).push(t);
   // v136.4 خواسته صاحب اپ، پیش از کنار رفتن نسخهٔ قبلی، جایگزین با همان شماره در حساب است.
   if(OLD){

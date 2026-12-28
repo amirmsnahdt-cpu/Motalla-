@@ -204,6 +204,30 @@ try {
         memoClear();
         if(validated()[0].amount!==net||wdState(e).pend!==net||depNet(e)!==net||wdReviewOf(e)||cuBal(c).R!==net||cuBal(buyer).R!==0)throw Error('مغایرت محاسبهٔ حوالهٔ قدیمی');
       };
+      // نمونهٔ ۱۳۹٫۴ خواسته صاحب اپ، رنگ واقعی منوی تأیید حواله باید در هر دو مسیر سبز بماند.
+      const probe=document.createElement('div');
+      probe.style.cssText='position:fixed;inset-inline-start:-5000px;width:360px;visibility:hidden';
+      document.body.append(probe);
+      try{
+        for(const inDoc of [true,false]){
+          const prior={m:'nm',dir:'out',cuName:'نمونه اول',amount:-41500000,okAt:day};
+          const next={m:'nm',dir:'out',cuName:'نمونه دوم',amount:-93500000};
+          const row={...e,amount:inDoc?145000000:103500000,wd:{...e.wd,amt:inDoc?145000000:103500000},
+            settles:inDoc?[]:[{manual:true,name:next.cuName,id:99,amount:93500000,st:'wait',date:day}]};
+          const doc={...buy,total:-145000000,pays:[prior,inDoc?next:
+            {m:'wd',dir:'out',wk:'wds'+row.id+'.99',entId:row.id,nm:next.cuName,w:1,amount:-93500000}]};
+          if(inDoc)doc.wdMatch={entry:row.id,left:10000000};
+          entries=[row];custs=[{...c,txs:[doc]}];entId=row.id;memoClear();
+          probe.innerHTML=entPay(validated().find(x=>x.id===row.id));
+          const act=inDoc?'depTrOk':'stlOk';
+          const ok=probe.querySelector('.py7l .swb[data-act="'+act+'"]');
+          if(!ok||getComputedStyle(ok).backgroundColor!=='rgb(23, 128, 73)')
+            throw Error('رنگ تأیید در پرداخت این واریزی باید سبز بماند '+act);
+          const copy=ok.parentElement.querySelector('[data-act="'+(inDoc?'depTrCopy':'pyCp')+'"]');
+          if(!copy||getComputedStyle(copy).backgroundColor!=='rgb(184, 134, 43)')
+            throw Error('رنگ کپی در پرداخت این واریزی باید طلایی بماند '+act);
+        }
+      }finally{probe.remove();entries=[e];custs=[c,buyer];entId=saved.entId;memoClear()}
       for(const meta of [undefined,{entry:920,left:431230000}]){
         buy.wdMatch=meta;
         const before=JSON.stringify([custs,entries]);
@@ -2156,6 +2180,40 @@ try {
       ACT.svItEdit({i:0});ACT.dkD({d});if(choice)ACT.dkF({id:choice});
       ok(stKind()===kind&&stTag().D[0]===d&&stTag().it===label&&!sv.qa.editRow&&!sv.qa.w,'انتخاب '+d+' '+choice);
       ACT.qaCancel();
+    }
+    // v139.4 خواسته صاحب اپ، مبلغ ردیف پولیِ تازه از بازار و ردیف‌های قبلی از نرخ خودشان.
+    {
+      const current=sv, savedMarket=GL;
+      try{
+        const quote={g18:24595000,mz:106540621,at:new Date().toISOString(),mt:Date.now()};
+        const old={id:11991,type:'inv',no:49,rate:25950000,mz:112410210,date:todayISO(),items:[],pays:[],
+          xr:[{a:'gold',t:'sell',cat:'',pul:true,ay:750,w:1,pg:25950000,n:1,amount:25950000,e:1}]};
+        sv=invSv(c,old);
+        const start=d=>{ACT.dkD({d});ACT.dkF({id:'g:pul'});const x=sv.qa.x;x.w='1';x.pp='';return x};
+        const amount=x=>xrCalc(x,sv.rate).amount;
+        for(const d of ['sell','buy']){
+          GL=quote;
+          const x=start(d),step=stSteps().find(s=>s.k==='mz');
+          if(d==='sell')ok(xrWarn(x)?.t.includes('نرخ سند')&&!xrWarn(x)?.h.includes('نرخ روز'),'مبنای هشدار فروش پولی');
+          ok(step.get()===24595000&&x.mz===106540621&&amount(x)===24595000,'پولی تازه با نرخ بازار '+d);
+          ok(sv.rate===25950000&&sv.mz===112410210&&amount(sv.xr[0])===25950000,'حفظ ردیف قبلی');
+          GL={...quote,g18:24599000,mz:106557948};
+          sv.qa.st=stSteps().findIndex(s=>s.k==='mz');stRe();glPaint();
+          ok(document.getElementById('stPv').querySelector('[data-v="24599000"]')&&num(document.getElementById('stI').value)===24595000,'به‌روزرسانی پیشنهاد بازار');
+          ok(amount(x)===24595000,'حفظ نرخ انتخاب‌شدهٔ ردیف باز');
+          step.set(106557948);ok(amount(x)===24599000,'مظنه واردشده');
+          step.set(25950000);ok(amount(x)===25950000,'انتخاب نرخ سند');
+          ACT.qaCancel();
+        }
+        sv.rate=8000000;sv.mz=mzOf(sv.rate);const older=start('sell');const q=stSteps().find(s=>s.k==='mz');q.set(8000000);q.set(24599000);
+        ok(older.mzk==='g'&&amount(older)===24599000,'تشخیص واحد نرخ بازار با سند قدیمی');ACT.qaCancel();sv.rate=25950000;sv.mz=mzOf(sv.rate);
+        ACT.svXrEdit({i:0});ok(amount(sv.qa.x)===25950000,'حفظ نرخ ردیف قبلی در ویرایش');ACT.qaCancel();
+        for(const g of [null,{...quote,stale:true},{...quote,err:1},{...quote,at:new Date(Date.now()-600000).toISOString()}]){
+          GL=g;ok(amount(start('sell'))===25950000,'بازار نامعتبر جایگزین نرخ سند نشود');ACT.qaCancel()
+        }
+        GL=quote;sv.rk='g';sv.rate=24400000;sv.mz=mzOf(sv.rate);
+        ok(amount(start('buy'))===24400000,'تغییر دستی سرسند محفوظ بماند');ACT.qaCancel()
+      }finally{GL=savedMarket;sv=current;svKeep();qaRe()}
     }
     // v138.4 خواسته صاحب اپ، تعویض با عیار و فی ۷۴۰، بدون تغییر خرید عادی یا نرخ دستی.
     const quoteBefore=[sv.rate,sv.mz,sv.rk];

@@ -77,7 +77,7 @@
 
 /* نمونهٔ ۱۳۸٫۶، خواسته صاحب اپ، تیک مشترک و تخصیص در ردیف سند بدون تغییر کارت مانده */
 :root{--receiptBlue:var(--blu)}
-.py7l .swb:is([data-act="depTrOk"],[data-act="stlOk"]){background:var(--receiptBlue)}
+/* نمونهٔ ۱۳۹٫۴ خواسته صاحب اپ، رنگ اصلی سبزِ تأیید منوی کشیدن در پرداخت این واریزی از خود دکمه می‌آید. */
 .sthok.trTick{background:var(--receiptBlue);width:44px;height:44px;min-width:44px;min-height:44px;box-sizing:border-box;border-radius:13px;font-style:normal}
 .sthok.trTick svg{width:22px;height:22px}
 .sthok.trTick:active{transform:scale(.97)}

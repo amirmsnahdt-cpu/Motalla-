@@ -651,14 +651,8 @@ function pxManualTarget(step=1){
     // v139.3 خواسته صاحب اپ، حوالهٔ قبلی از اصل واریزی کم شده است.
     // فقط وقتی ردیف‌های تأییدشده دقیقاً ماندهٔ آزاد همین سند را می‌سازند، تسویه را روی خود واریزی ثبت کن.
     const {c,t,id,amount}=doc,e=entries.find(x=>x.id===id&&!x.del);
-    const prior=t.pays.filter(p=>trManual(p)&&pAmt(p)<0);
-    if(e&&prior.length&&+e.amount===amount&&!e.settles?.length&&
-      (e.cuId==null||String(e.cuId)===String(c.id))&&
-      c.txs.filter(x=>!x.del&&x.type==='inv'&&String(x.no)===String(t.no)).length===1&&
-      prior.every(trApproved)&&!t.pays.some(p=>p.m==='wd')&&
-      (e.wd.amt==null||+e.wd.amt===amount)&&
-      (!t.wdMatch||String(t.wdMatch.entry)===String(id)&&+t.wdMatch.left===amount)&&
-      !wdReviewOf(e)&&!wdCoverageOf(e)&&pxCuCap(entRow())===amount){
+    // نمونهٔ ۱۳۹٫۴ خواسته صاحب اپ، کنترل مشترک با ویرایش سند، حتی پس از جایگزینی واریزی.
+    if(wdNetEntry(c,t,e,amount)&&pxCuCap(entRow())===amount){
       const source=JSON.stringify([e.wd,e.amount,e.updatedAt,e.settles,e.sentBid,t.total,t.wdMatch,svEditSource(t)]);
       return {...doc,standalone:true,netEntry:true,e,source}
     }
@@ -673,7 +667,10 @@ function pxManualTarget(step=1){
   const D=depDoc(e),amount=pxCuCap(x);
   if(!Number.isSafeInteger(amount)||amount<=0||PX.pc!=null&&!pxCuPc(x)||!pxCuPc(x)&&amount>+x.amount)return null;
   if(e.wd&&(!D||!cuSeen(D.c)||D.t.draft||D.t.review||D.t.del||D.t.lk||D.t.bd||D.t.bl||D.t.pd))return null;
-  if(e.wd&&D.t.pays?.some(p=>p?.m==='nm'&&pAmt(p)<0)&&txD(D.t).r<amount)return null;
+  // نمونهٔ ۱۳۹٫۴ خواسته صاحب اپ، ردیف دستی تأییدنشده از مسیر جایگزین هم دوباره مصرف نشود.
+  if(e.wd&&D.t.pays?.some(p=>trManual(p)&&pAmt(p)<0)&&
+    (txD(D.t).r<amount||!e.settles?.length&&+e.amount===amount&&txD(D.t).r===amount&&
+      D.t.pays.some(p=>trManual(p)&&pAmt(p)<0&&!trApproved(p))))return null;
   const source=JSON.stringify([e.wd,e.amount,e.updatedAt,e.settles,e.sentBid,pxCuPc(x)?.id,
     famOf(x).map(r=>[r.id,r.amount,r.sentBid]),D&&svEditSource(D.t)]);
   return {standalone:true,c:D?.c,t:D?.t,id:x.id,e,amount,source}

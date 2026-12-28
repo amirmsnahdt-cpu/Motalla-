@@ -570,6 +570,11 @@ function wdSaveConflict(c){
   if(added<=0)return '';
   // v137.6 خواسته صاحب اپ، در مسیر دستی واریزی، تغییر وضعیت یا مبلغ باید ثبت را متوقف کند.
   const link=sv.edit?.manualEntry,match=wdManualCandidate(c,old);
+  // در خطای اختلاف، فقط علت احراز شده را بگو. هیچ مانده یا رسیدی با حدس آزاد نشود.
+  if(link&&!match&&old?.pays?.some(p=>trManual(p)&&pAmt(p)<0)&&can('edit')&&can('debt')&&cuSeen(c)){
+    if(old.pays.some(p=>trManual(p)&&pAmt(p)<0&&!trApproved(p)))return 'تأیید حوالهٔ قبلی با نام یا مبلغ آن مطابقت ندارد. حوالهٔ جدید ثبت نشد.';
+    if(old.wdMatch&&String(old.wdMatch.entry)!==String(link.id))return 'پیوند واریزی قبلی این سند با ردیف فعلی تطبیق پیدا نکرد. حوالهٔ جدید ثبت نشد.';
+  }
   if(link&&(!can('edit')||!can('debt')||!cuSeen(c)||!match||match.entry!==link.id||link.amount-added!==wdManualNet(match)||wdReviewOf({id:link.id})))
     return 'وضعیت یا مبلغ واریزی تغییر کرده است. حواله ثبت نشد. واریزی را دوباره بررسی کنید.';
   if(match)return '';
@@ -690,6 +695,63 @@ function wdManualRoot(c,old){
   }else if(old.pays?.some(p=>p?.m==='wd'))return null;
   return e
 }
+// نمونهٔ ۱۳۹٫۴ خواسته صاحب اپ، مبنا فقط یک واریزی آزاد است که مبلغ خودش ماندهٔ پس از حواله‌های قطعی همین سند است.
+function wdNetEntry(c,t,e,amount){
+  if(!c||!t||!e||!can('edit')||!can('debt')||!cuSeen(c)||t.draft||t.legacy||t.del||
+    !Number.isSafeInteger(amount)||amount<=0||+e.amount!==amount||!Array.isArray(e.settles??[])||e.settles?.length||
+    (e.cuId!=null&&String(e.cuId)!==String(c.id))||!Array.isArray(t.pays)||
+    c.txs.filter(x=>!x.del&&x.type==='inv'&&String(x.no)===String(t.no)).length!==1||
+    (e.wd?.amt!=null&&+e.wd.amt!==amount)||txD(t).r!==amount||wdManualRoot(c,t)!==e)return false;
+  const prior=t.pays.filter(p=>trManual(p)&&pAmt(p)<0);
+  if(!prior.length||!prior.every(trApproved)||t.pays.some(p=>!p||p.del||p.m==='wd'||p.wt&&!p.okAt||!Number.isSafeInteger(+p.amount))||
+    t.pays.reduce((n,p)=>n+pAmt(p),-t.total)!==amount||wdReviewOf(e)||wdCoverageOf(e))return false;
+  const m=t.wdMatch;
+  if(m){
+    if(!(typeof m.left==='number'||typeof m.left==='string'&&/^\d+$/.test(m.left))||!Number.isSafeInteger(+m.left)||+m.left<0||+m.left> -t.total)return false;
+    // جایگزینی واریزی باید از روی سابقهٔ همان مشتری و همان سند اثبات شود. شناسهٔ نامعلوم یا زنده کافی نیست.
+    if(String(m.entry)!==String(e.id)){
+      const old=trash.filter(x=>String(x.id)===String(m.entry));
+      const prev=old[0];
+      if(old.length!==1||!prev.deletedAt||prev.cuId!=null&&String(prev.cuId)!==String(c.id)||prev.closed||prev.splitOf!=null||prev.sentBid!=null||prev.settles?.length||
+        String(prev.wd?.cu)!==String(c.id)||String(prev.wd?.no)!==String(t.no)||
+        entries.some(x=>String(x.id)===String(m.entry)||String(x.splitOf)===String(m.entry))||
+        batches.some(b=>b.items?.some(i=>String(i.id)===String(m.entry))))return false
+    }
+  }
+  const ids=new Set([String(e.id),String(m?.entry??e.id)]);
+  return !Object.values(drafts||{}).some(rows=>rows?.some(r=>r.ids?.some(id=>ids.has(String(id)))))&&
+    !batches.some(b=>b.items?.some(i=>ids.has(String(i.id))))&&
+    !entries.some(x=>!x.del&&x.splitOf!=null&&ids.has(String(x.splitOf)))
+}
+// فقط افزودن یک حوالهٔ تازه؛ ردیف‌های پرداخت قبلی، مبلغ سند و ماندهٔ قابل تخصیص نباید تغییر دیگری داشته باشند.
+function wdNetAddition(c,old,e,amount){
+  if(!sv.edit||sv.edit.manualEntry||sv.edit.tx!==old.id||sv.edit.source!==svEditSource(old)||sv.pays.length!==old.pays?.length+1||
+    !wdNetEntry(c,old,e,amount))return null;
+  const rows=sv.pays.slice();
+  for(const p of old.pays){
+    const same=rows.findIndex(q=>q.m===p.m&&pAmt(q)===pAmt(p)&&q.cuName===p.cuName&&q.okAt===p.okAt&&
+      q.cuId===p.cuId&&q.entId===p.entId&&q.okAmount===p.okAmount&&q.okName===p.okName&&q.tn===p.tn&&
+      JSON.stringify(xrPh(q))===JSON.stringify(xrPh(p)));
+    if(same<0)return null;
+    rows.splice(same,1)
+  }
+  const p=rows[0],left=amount+pAmt(p);
+  if(!trManual(p)||!clean(p.cuName||'')||pAmt(p)>=0||p.okAt&&!trApproved(p)||
+    left<0||-svTot().rest!==left||svRBal()<left+wdPend(c)-wdPend(c,old.no))return null;
+  return {entry:e.id,left,netRow:p}
+}
+// همان ساختار تسویهٔ دستیِ جزئیات واریزی؛ تا ثبت نهایی هیچ رزروی در دفتر نوشته نمی‌شود.
+function wdNetPost(t,match,now){
+  const e=entries.find(x=>x.id===match.entry),p=match.netRow,i=orderedDocPays(sv.pays).indexOf(p);
+  if(!e||!t.pays[i]||pAmt(t.pays[i])!==pAmt(p))throw Error('ردیف حواله تغییر کرده است');
+  const ok=trApproved(p),imgs=xrPh(p);
+  const z={id:nid++,manual:true,name:p.cuName,amount:-pAmt(p),tn:p.tn||'',note:p.note||p.q||'',
+    at:p.pat||now,by:p.pby||who(),date:todayISO(),st:ok?'ok':'wait',
+    ...(ok?{okAt:p.okAt,okBy:p.okBy}:{}),...(imgs.length?{img:imgs[0],imgs}:{})};
+  t.pays[i]={m:'wd',dir:'out',amount:pAmt(p),wk:'wds'+e.id+'.'+z.id,entId:e.id,src:'',nm:z.name,tn:z.tn,q:'',
+    at:z.okAt||z.at,pat:z.at,pby:z.by,...(ok?{}:{w:1})};
+  e.settles=[z];e.updatedAt=now;e.updatedBy=who();memoClear();alloc=null;saveE()
+}
 function wdManualCandidate(c,old){
   if(!sv||!sv.pays||sv.gconv)return null;
   const e=wdManualRoot(c,old);if(!e)return null;
@@ -702,6 +764,7 @@ function wdManualCandidate(c,old){
     if(p.m==='nm'&&pAmt(p)<0)covered-=pAmt(p);else pre+=pAmt(p)
   }
   const left=amount-covered;
+  if(pre>amount&&covered>0)return wdNetAddition(c,old,e,amount);
   if(pre!==amount||covered<=0||left<0)return null;
   // v137.7 در سند، ماندهٔ قبل از تسویهٔ سیستمی نگهداری می‌شود و در فرم فقط ماندهٔ خالص می‌آید.
   const match={entry:e.id,left};

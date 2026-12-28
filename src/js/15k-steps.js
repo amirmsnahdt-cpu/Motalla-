@@ -20,7 +20,10 @@ const stBuyF=x=>{if(!(x&&x.a==='gold'&&x.t==='buy'&&!x.pul&&x.cat!=='آبشده'
 // v130.3 خواسته صاحب اپ: بازخوانی وزن گرد شده یا نرخ نمایشی نباید مبلغ دقیق را پاک کند.
 // v138.4 خواسته صاحب اپ، مبنای ۷۴۰ کنار فی یا مظنهٔ همان پلهٔ تعویض دیده شود.
 const stMz=(o,f)=>{f=f||1;const B=f!==1,k0=stMzK(o);return stS('mz',(k0==='g'?'هر گرم ':'مظنه ')+(B?(xrSwap740(o)?'۷۴۰':'خرید'):(k0==='g'?'۱۸':'')),'تومان','num',()=>Math.round((stMzV(o,stMzK(o))||0)*f)||'',v0=>{if(+v0===Math.round((stMzV(o,stMzK(o))||0)*f))return;const v=Math.round((+v0||0)/f);
-  const k=v?rtDetect(v,+sv.rate||+ls.get('m_rate',0)||0):stMzK(o);o.mzk=k;const m=v?(k==='mz'?v:mzOf(v)):0,base=stMzV({},k);const old=mzX(o);
+  // v139.4 خواسته صاحب اپ، در سند قدیمی نرخ گرمِ بازار با مثقال اشتباه نشود.
+  const pul=pulEditRow(o),unit=stMzK(o);
+  const known=pul&&(v===Math.round(stMzV({},unit))||glOk()&&v===+(unit==='g'?GL.g18:GL.mz));
+  const k=v&&!known?rtDetect(v,(pul&&pulFreshGram())||+sv.rate||+ls.get('m_rate',0)||0):unit;o.mzk=k;const m=v?(k==='mz'?v:mzOf(v)):0,base=stMzV({},k);const old=mzX(o);
   o.mz=!m||+v0===Math.round(base*f)?'':m;/* v106.2: نرخ دقیقِ تایپ‌شده (بی‌گرد کردن) — ۱ گرم × ۲۴٬۸۰۰٬۰۰۰ دقیقاً همان مبلغ شود، نه ۲۴٬۷۹۹٬۹۹۹ */o.mzE=o.mz&&v0?(k==='mz'?(+v0)/f:(+v0)/f*MZK):'';if(mzX(o)!==old)o.amT=''},{mz:1})};
 /* v61.25: پله «مبلغ» برای همه ردیف‌های پولی — پیش‌فرض مبلغ حساب‌شده؛ اگر عوض شود مبلغ ثابت می‌ماند و نرخ نهایی هر گرم/عدد از آن درمی‌آید */
 const stAmT=x=>stS('amT','مبلغ','تومان','num',()=>xrCalc(x,sv.rate).amount||'',v=>{v=Math.round(+v||0);if(v&&v===xrCalc(x,sv.rate).amount)return;if(x.a==='gold'&&(+x.am||x.pul&&!parseFloat(x.w))){x.am=v||'';x.amT='';return}const b=xrCalc({...x,amT:''},sv.rate).amount;x.amT=!v||v===b?'':v},{opt:1,need:()=>x.a==='gold'&&!parseFloat(x.w)&&!(x.pul&&+x.am),msg:x.pul?'وزن یا مبلغ را بزنید':'وزن را وارد کنید',...(x.a==='gold'&&x.pul&&!parseFloat(x.w)?{nopt:1,ph:'مبلغ (تومان) · وزن خالی است، مبلغ را بزنید'}:{})});

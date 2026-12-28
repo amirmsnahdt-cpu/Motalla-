@@ -95,7 +95,13 @@ function glPopOpen(btn){let m=$('glpop');if(m){m._close();return}if(!btn)return;
   m._close=()=>{if(m._c)return;m._c=1;m.classList.add('out');btn.setAttribute('aria-expanded','false');document.removeEventListener('pointerdown',out,true);document.removeEventListener('keydown',key,true);$('view').removeEventListener('scroll',sc);setTimeout(()=>m.remove(),RM()?0:160)};
   setTimeout(()=>{document.addEventListener('pointerdown',out,true);document.addEventListener('keydown',key,true);$('view').addEventListener('scroll',sc,{passive:true})},0)}
 /* فقط همین دو تکه دوباره ساخته می‌شوند؛ عددهای عوض‌شده می‌شمارند و می‌پرند */
-function glPaint(){if($('glH'))numMorph('#glH .glv b',()=>{const e=$('glH');if(e)e.outerHTML=glHomeHTML()});
+function glPaint(){
+  // v139.4 خواسته صاحب اپ، با تغییر تابلو فقط پیشنهاد بازار در پلهٔ نرخ پولی تازه شود.
+  if(cur==='sell'&&pulEditRow(sv?.qa?.x)&&$('stI')?._stKey==='mz'){
+    const refs=$('stPv')?.querySelector('.strs');
+    if(refs)refs.outerHTML=stRefHTML()
+  }
+  if($('glH'))numMorph('#glH .glv b',()=>{const e=$('glH');if(e)e.outerHTML=glHomeHTML()});
   const r=$('glS');if(r)r.outerHTML=glRateHTML();const p=$('glpop');if(p&&!p._c){const y=p.scrollTop;p.innerHTML=glPopHTML();p.scrollTop=y}}
 const glVal=()=>rtK()==='g'?GL.g18:GL.mz;
 /* سند لحظه‌ای بیرون از صفحه سند (پیش‌نویس): فقط عددها؛ داخل صفحه سند: همان مسیر ورود دستی نرخ (شمارش، محاسبه دوباره ردیف‌ها) */
