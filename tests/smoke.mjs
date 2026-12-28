@@ -1639,12 +1639,13 @@ try {
     // v136.0 خواسته صاحب اپ، ۷۵۰ برای خرید وزنی، واحد در همان سطر و عیار کنار نام
     const ordinary=gold('انگشتر',2,750,50000000);
     t.xr.push(ordinary,{...ordinary,cat:'پارسیان',pz:1,cnt:2});
-    const withAssay=v=>Array.from(render({...INVD,buyPricing:{'a:امامی':{assay:v}}}).querySelectorAll('.nm')).find(n=>n.textContent.includes('امامی')).textContent;
+    if(INVD.buyAy!=='off'||Array.from(render(INVD).querySelectorAll('.nm')).some(n=>n.textContent.includes('عیار')))throw Error('عیار پیش‌فرض در شرح خرید');
+    const withAssay=v=>Array.from(render({...INVD,buyAy:'coins',buyPricing:{'a:امامی':{assay:v}}}).querySelectorAll('.nm')).find(n=>n.textContent.includes('امامی')).textContent;
     if(withAssay(0).includes('عیار')||withAssay(1001).includes('عیار')||!withAssay(900).includes('عیار ۹۰۰'))throw Error('عیار چاپی سکه');
     coin.ay=895;
     if(!withAssay(900).includes('عیار ۸۹۵'))throw Error('عیار خود سند باید اولویت داشته باشد');
     delete coin.ay;
-    const body=render(INVD),names=Array.from(body.querySelectorAll('.nm'),n=>n.textContent);
+    const body=render({...INVD,buyAy:'coins'}),names=Array.from(body.querySelectorAll('.nm'),n=>n.textContent);
     const inline=(n,u)=>Array.from(body.querySelectorAll('.r .priceUnit')).some(el=>
       el.textContent===u&&el.parentElement.textContent.includes(fmt(n))&&!el.closest('.d'));
     if(!inline(24644221,'گرم')||!inline(25010000,'گرم')||!inline(25000000,'گرم')||!inline(10000000,'عدد')||
@@ -1655,6 +1656,34 @@ try {
        render({...INVD,buyAy:'off'}).textContent.includes('عیار ۷۳۵')||
        render({...INVD,buyGramUnit:0}).querySelector('.priceUnit')?.textContent==='گرم')throw Error('واحد یا عیار شرح خرید');
   });
+  // فاکتور نمونهٔ خرید و تعویض، فقط عیار خودکار از شرح حذف شود و تعداد سکه جا بگیرد.
+  if(!STYLES)await page.evaluate(()=>{
+    for(const swap of [true,false]){
+      const {c,t}=invSample(swap?'sale':'buy'),rate=24000000;
+      const buy=(cat,w,ds,more={})=>{
+        const x={a:'gold',t:'buy',cat,w,ay:swap?740:735,sw:swap?1:0,ds,...more},m=xrCalc(x,rate);
+        return {...x,...m,q750:m.q}
+      };
+      const item=(k,w,ds,more={})=>{
+        const i={k,w,ay:750,ds,pp:1,ajP:0,ajT:0,...more},m=itCalc(i,rate,false);
+        return {...i,gold:m.gold,ajv:m.aj,prv:m.pr,taxv:m.tax,tot:m.tot}
+      };
+      const items=swap?[item('النگو مهیار',17.32,''),item('سکه پارسیان',.07,'طلاپارس',{pz:1,cnt:1})]:[];
+      const xr=[buy('متفرقه',18.52,'النگو'),buy('پارسیان',1,'لوکس',{cnt:2,pz:1})];
+      const total=items.reduce((a,b)=>a+b.tot,0)-xr.reduce((a,b)=>a+b.amount,0);
+      Object.assign(t,{rate,mz:mzOf(rate),items,xr,pays:[{m:'cash',amount:total}],total,tax:false,ge:0});
+      c.txs=[t];const saved=JSON.stringify(t),S={...INVD,...INVT[invProf(t)]};
+      const read=s=>new DOMParser().parseFromString(invDoc(c,t,{S:s}),'text/html').body;
+      const after=read(S),before=read({...S,buyAy:'coins'}),name=swap?'تعویض':'خرید';
+      const cell=Array.from(after.querySelectorAll('.nm')).find(n=>n.textContent.includes('لوکس'));
+      if(!cell?.textContent.includes('۲ عدد')||!cell.textContent.includes(name)||!after.textContent.includes('النگو')||
+         !before.textContent.includes(swap?'عیار ۷۴۰':'عیار ۷۳۵')||
+         Array.from(after.querySelectorAll('.nm')).some(n=>n.textContent.includes('عیار'))||
+         saved!==JSON.stringify(t))throw Error(name+'، شرح، تعداد و عیار سکه');
+      if(swap&&!cell.closest('.r').classList.contains('t2'))throw Error('جای تعداد سکه در فاکتور ترکیبی');
+    }
+  });
+
   // v135.7 خواسته صاحب اپ، رنگ مبلغ و عنوان و جهت مبدأ حواله مستقل از رنگ فرم است.
   if(!STYLES)await page.evaluate(()=>{
     const keep={custs,sv,IS};

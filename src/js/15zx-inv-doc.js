@@ -29,7 +29,8 @@ const INVD={pickMsg:'',paper:'b14',bg:'c',ink:'c',frame:'g',copy:0,
   // v135.7 خواسته صاحب اپ، نمایش اطلاعات فروش برای همکاران مستقل از خرید
   sellWeight:1,sellRaw:1,sellFees:1,sellFinal:1,
   // v136.0 خواسته صاحب اپ، واحد کنار فی و عیار کنار نام کالای خرید
-  buyGramUnit:1,buyAy:'coins',
+  // نمونهٔ ۱۳۹٫۲، خواسته صاحب اپ، عیار در شرح خرید و تعویض فقط با انتخاب مدیر چاپ شود.
+  buyGramUnit:1,buyAy:'off',
   rowCost750:0,rowWeight:'a',rowFinal:'a',rowRaw:'a',labPhone:1,buyPricing:null,
   rh:5.5,fs:0,cap:'a',sum:1,ex:1,py:1,tn:1,fill:'b',
   acc:1,ap:1,ad:1,ag:'y',ax:'a',an:1,lg:1,wr:'w',wds:1,/* v125.5 شبای مقصد در خط واریزی */wdi:1,wdt:'',/* v117.8 ساعت تماس و متن جمله پیگیری (خالی = متن همیشگی) */wdh:'',wdx:'',/* v112.4 عکس طلاهای خریداری‌شده/دریافتی از مشتری زیر فاکتور */bph:1,
@@ -393,7 +394,20 @@ function invDoc(c,t,o){o=o||{};const PF=o.prof||invProf(t),S=o.S?invClean({...IN
     document.body.appendChild(box);
     try{transfers.forEach((r,i)=>{r.havH=Math.ceil((blocks[i].offsetHeight*25.4/96+1.6)*10)/10})}finally{box.remove()}
   }
-  ALLR.forEach(r=>{if(r.transfer)return;const av=(r.full?NMW:TBW-KW-AMW)-2.5,f=Math.max(.8,fz);if(tw(r.n)*f+(r.x?tw(r.x)*.78*f+1.5:0)<=av)return;const n=String(r.n),k=n.indexOf(' (');
+  // در شرح خرید و تعویض بدون عیار، تعداد سکه نباید پشت سه‌نقطه بیفتد.
+  let countCtx;
+  const countFits=(r,av)=>{
+    if(S.buyAy!=='off'||!r.x||xs[r.xi]?.t!=='buy'||!(+xs[r.xi].cnt>0))return true;
+    const ctx=countCtx||(countCtx=document.createElement('canvas').getContext('2d'));
+    if(!ctx)return false;
+    const width=(txt,weight,pt)=>{
+      ctx.font=weight+' '+z(pt)+'pt Vazirmatn,Tahoma,sans-serif';
+      if(/[&<]/.test(txt))txt=new DOMParser().parseFromString(txt,'text/html').body.textContent;
+      return ctx.measureText(txt).width*25.4/96
+    };
+    return width(r.n+' ',700,8.8)+width(r.x,400,6.6)+3.2<=av
+  };
+  ALLR.forEach(r=>{if(r.transfer)return;const av=(r.full?NMW:TBW-KW-AMW)-2.5,f=Math.max(.8,fz);if(tw(r.n)*f+(r.x?tw(r.x)*.78*f+1.5:0)<=av&&countFits(r,av))return;const n=String(r.n),k=n.indexOf(' (');
     if(k>0){r.n=n.slice(0,k);r.x=n.slice(k+1)+(r.x?' '+r.x:'');r.two=true}else if(r.x)r.two=true;else{r.two=true;r.wn=1}if(r.x){const w=tw(r.x)*1.15*f+3;if(w>av)r.t3=Math.min(4,Math.ceil(w/av))}});
   // v138.9 خواسته صاحب اپ، شرح‌های بلند را با عرض واقعی ستون بسنج تا در PDF به چهار خط محدود نشوند.
   const longRows=ALLR.filter(r=>r.desc&&!r.transfer&&r.two);
