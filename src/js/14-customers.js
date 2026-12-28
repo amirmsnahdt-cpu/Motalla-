@@ -402,9 +402,18 @@ function bindCusts(){const q=$('cuq');if(!q)return;cuMoreObs();if(document.query
     /* v99.1: فهرست سبک بعد از مکث کوتاه (بدون انیمیشن جابه‌جایی)، فهرست کامل بعد از مکث بلندتر یا کشیدن فهرست (liteType در 01) */
     liteType(q,()=>{const r=$('cures');if(r){const v=$('view'),y=LITE.on?null:v.scrollTop,data=cuFilterData();cuSyncRail(data);r.innerHTML=cuListHTML(data);if(typeof phPaint==='function')phPaint(r);if(y!=null)v.scrollTop=y;cuMoreObs()}else if(cuQ){const v=$('view');v.innerHTML=vCusts();bindCusts();const n=$('cuq');if(n){n.focus();n.setSelectionRange(n.value.length,n.value.length)}}})};
   q.onkeydown=e=>{if(e.key!=='Enter')return;e.preventDefault();
-    const {ids,dq,B,q:key}=cuFilterData(),matches=!dq&&key?B.filter(([c])=>cuJarExact(c,key)):[];
+    // نمونهٔ ۱۳۹٫۱، خواسته صاحب اپ، جستجوی سریع پیش از رسم نتیجه نباید حساب قبلی را باز کند.
+    const customerSearch=cur==='custs';
+    if(customerSearch){if(e.isComposing)return;cuQ=q.value}
+    const data=cuFilterData(),{ids,dq,B,q:key}=data,matches=!dq&&key?B.filter(([c])=>cuJarExact(c,key)):[];
     if(matches.length){if(matches.length===1)ACT.cuOpen({id:matches[0][0].id});else q.blur();return}
-    const iv=dq?[]:cuInvHits(q.value,ids);if(iv.length&&String(iv[0][1].no)===toEn(q.value).replace(/\D/g,'')){ACT.cuInv({cu:iv[0][0].id,tx:iv[0][1].id});return}const f=document.querySelector('#cures [data-act=cuOpen]'),ft=document.querySelector('#cures [data-act=cuTxGo]');if(f)ACT.cuOpen({id:f.dataset.id});else if(ft)ACT.cuTxGo({cu:ft.dataset.cu,tx:ft.dataset.tx});else if((cuBkM()||!cuFN())&&clean(q.value)&&!dq)ACT.cuNewQ()}}
+    const iv=dq?[]:cuInvHits(q.value,ids);if(iv.length&&String(iv[0][1].no)===toEn(q.value).replace(/\D/g,'')){ACT.cuInv({cu:iv[0][0].id,tx:iv[0][1].id});return}
+    let latest=$('cures');
+    if(customerSearch){
+      latest=document.createElement('div');
+      latest.innerHTML=cuListHTML(data)
+    }
+    const f=latest?.querySelector('[data-act=cuOpen]'),ft=latest?.querySelector('[data-act=cuTxGo]');if(f)ACT.cuOpen({id:f.dataset.id});else if(ft)ACT.cuTxGo({cu:ft.dataset.cu,tx:ft.dataset.tx});else if((cuBkM()||!cuFN())&&clean(q.value)&&!dq)ACT.cuNewQ()}}
 ACT.cuQClr=()=>{cuQ='';const q=$('cuq');if(q){q.value='';const x=q.parentNode.querySelector('.x');if(x)x.classList.add('hide');q.parentNode.classList.remove('hadd')}const r=$('cures');if(r){const data=cuFilterData();cuSyncRail(data);srchSwap(r,cuListHTML(data));cuMoreObs()}else{const v=$('view');v.innerHTML=vCusts();bindCusts()}};
 /* ---- صفحه یک مشتری ---- */
 Object.assign(IC,{hold:'<circle cx="12" cy="12" r="3.2"/><circle cx="12" cy="12" r="8" stroke-dasharray="2.5 3"/>',more:'<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>',tel:'<path d="M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2z"/>'});

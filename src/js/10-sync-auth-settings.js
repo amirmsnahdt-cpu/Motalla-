@@ -285,7 +285,7 @@ function ckCheck(ck){if(!ck||typeof ck!=='object'){/* سرور قدیمی بی �
   try{console.warn('sync check: phone data differs from server → full sync',bad)}catch(e){}SY.since=0;SY.quiet=1;syncSoon(30);setTimeout(()=>{SY.quiet=0},8000)}
 // v137.4 خواسته صاحب اپ، تغییر تاریخچه فقط شمارنده را تازه کند. همگام‌سازی و کنترل دسترسی مستقل از رسم ادامه دارند.
 const rrEditing=()=>document.activeElement?.matches('input,textarea,select')||document.activeElement?.isContentEditable;
-const canRender=()=>!document.hidden&&!['entry','bulk','cwiz','pwiz','buy','bdoc','invset','chat'].includes(cur)&&!(cur==='ent'&&entEdit)&&$('ov').classList.contains('hide')&&$('pv').classList.contains('hide')&&!rrEditing()&&!document.querySelector('.swr.on');
+const canRender=(allowQuery=false)=>!document.hidden&&!['entry','bulk','cwiz','pwiz','buy','bdoc','invset','chat'].includes(cur)&&!(cur==='ent'&&entEdit)&&$('ov').classList.contains('hide')&&$('pv').classList.contains('hide')&&(!rrEditing()||allowQuery&&cur==='custs'&&document.activeElement?.id==='cuq')&&!document.querySelector('.swr.on');
 function remoteRefresh(touched,full=false){
   if(touched?.size===1&&touched.has('audit')&&['custs','sell'].includes(cur)){dockPaint();dockInd();return}
   window.__audbg=(window.__audbg||0)+1;try{if(autoOk())entItSyncAll()}catch(e){}finally{window.__audbg--}
@@ -299,9 +299,13 @@ let rrTouch=false;
 function rrPaint(){
   clearTimeout(rrPaint.t);rrPaint.t=0;
   if(!SY.needRender)return;
-  if(!canRender()||rrTouch){dockPaint();dockInd();return}
+  // نمونهٔ ۱۳۹٫۱، خواسته صاحب اپ، همگام‌سازی نباید نتیجهٔ قبلی جستجوی مشتری را تا بستن صفحه‌کلید نگه دارد.
+  const searching=cur==='custs'&&document.activeElement?.id==='cuq'&&can('debt');
+  if(!canRender(searching)||rrTouch){dockPaint();dockInd();return}
   const q=performance.now()-(window.__scrT||0);
   if(q<700){rrPaint.t=setTimeout(rrPaint,760-q);return}
+  // فقط فهرست را تازه کن تا نشانگر، صفحه‌کلید و فرم باز جابه‌جا نشوند. رسم کامل بعد از خروج از کادر می‌ماند.
+  if(searching){cuRemotePaint();dockPaint();dockInd();return}
   render(false,!rrPaint.full);flashNew()
 }
 function rrResume(){if(SY.needRender&&!rrPaint.t)rrPaint.t=setTimeout(rrPaint,250)}
