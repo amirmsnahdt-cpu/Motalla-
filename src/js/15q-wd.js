@@ -323,8 +323,13 @@ function wdFit(c,no,R0,D0,o){o=o||{};if(!c||c.grp==='بانک')return '';const L
   if(D>R1&&D0>Math.max(0,R0))return 'مغایرت قبلی حساب و لیست واریز باقی است. مبلغ واریزی تغییر نکرد';
   if(D>R1+1){if(!remCan())return 'واریزی‌های در راه این حساب '+fmt(D-R1)+' تومان از مانده بیشتر است؛ حساب شما اجازه تغییر واریزی ندارد';
     let need=D-R1;const O=L.slice().sort((a,b)=>(String(b.e.wd.no)===String(no))-(String(a.e.wd.no)===String(no))||b.e.id-a.e.id);
-    for(const o of O){if(need<=0)break;need-=wdAdj(entries.find(z=>z.id===o.e.id),-Math.min(need,o.S.pend))}
-    msg=need>0?'واریزی در راه '+fmt(need)+' تومان از مانده بیشتر است (بخش ارسال‌شده عوض نمی‌شود)':'واریزی در لیست '+fmt(D-R1)+' تومان کم شد · '+fmt(R1)+' تومان مانده'}
+    // v138.9 خواسته صاحب اپ، ماندهٔ پس از حواله از اصل خرید محاسبه می‌شود.
+    // کم کردن از اصل واریزی، تطبیق حواله را می‌شکند. تا رفع مغایرت، wdReviewIndex ارسال را متوقف می‌کند.
+    for(const o of O){
+      if(need<=0)break;
+      if(wdCoverageOf(o.e)?.covered>0){msg='مبلغ واریزی دارای حواله تغییر نکرد. ارسال تا بررسی مانده متوقف شد';break}
+      need-=wdAdj(entries.find(z=>z.id===o.e.id),-Math.min(need,o.S.pend))}
+    if(!msg)msg=need>0?'واریزی در راه '+fmt(need)+' تومان از مانده بیشتر است (بخش ارسال‌شده عوض نمی‌شود)':'واریزی در لیست '+fmt(D-R1)+' تومان کم شد · '+fmt(R1)+' تومان مانده'}
   else if(no!=null&&!o.auto&&o.dR>0&&D0>0&&D0>=Math.max(0,R0)-1&&R1>Math.max(0,R0)&&remCan()){const own=L.filter(q=>String(q.e.wd.no)===String(no)),op=own.reduce((s,q)=>s+q.S.pend,0),add=Math.min(R1-D,o.dR,Math.max(0,(o.own||0)-op));
     if(own.length&&add>0){const eid=own[own.length-1].e.id;setTimeout(()=>wdGrowAsk(c.id,no,eid,add),window.__wauto?700:350)}}
   if(msg){saveE();saveD();memoClear();alloc=null;logA('split','هماهنگی واریزی با مانده سند',cuName(c)+' | سند '+toFa(no)+' | '+msg)}return msg}
@@ -520,7 +525,11 @@ function wdReviewIndex(){
     const t=matches[0];
     const balance=Math.round(cuBal(c).R),gross=Math.round(txD({...t,pays:[]}).r),net=Math.round(txD(t).r);
     const manual=(t.pays||[]).filter(p=>p.m==='nm'&&pAmt(p)<0).reduce((a,p)=>a-Math.round(pAmt(p)),0);
-    const over=gross>0&&docs.get(key)>Math.max(0,net);
+    // v138.9 خواسته صاحب اپ، در سابقهٔ ناسازگار، مبلغ کم‌شده را دوباره به عنوان سهم بانک پیشنهاد نکن.
+    const broken=manual>0&&String(t.wdMatch?.entry)===String(e.id)&&+t.wdMatch.left===net&&
+      net>0&&s.amt<net&&!wdCoverageOf(e)&&!e.settles?.length&&e.sentBid==null&&
+      (fm.get(e.id)||[]).length===1;
+    const over=broken||gross>0&&docs.get(key)>Math.max(0,net);
     if(over)isolated.set(cu,(isolated.get(cu)||0)+s.pend);
     checks.push({cu,e,s,c,t,balance,gross,net,manual,over});
   }

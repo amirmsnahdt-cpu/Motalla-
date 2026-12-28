@@ -21,7 +21,7 @@ function ivDoc(){if(IS.p==='stm')return IS.smp.stm||(IS.smp.stm=stmSample());con
 const IVICO={
   paper:'inv',ink:'edit',bg:'eye',frame:'copy',copy:'copy',lp:'gal',cal:'edit',cn:'inv',wd:'cal',ph:'phone',cno:'user',nid:'card',mz:'drTrend',g18:'coin',
   w:'skScale',ay:'ring',w7:'skScale',lab:'skBox',ang:'bcd',rt:'tag',gv:'coin',aj:'calc',pp:'drPercent',ppT:'cash',tx:'list',
-  qlRate:'qlk',buyRate:'tag',swapRate:'swap',buyGramUnit:'skScale',buyAy:'ring',labPhone:'phone',rsd:'swap',ppi:'drPercent',dpf:'tag',fs:'edit',cap:'list',sum:'calc',ex:'info',py:'cash',tn:'bcd',fill:'list',
+  pulRate:'tag',qlRate:'qlk',buyRate:'tag',swapRate:'swap',buyGramUnit:'skScale',buyAy:'ring',labPhone:'phone',rsd:'swap',ppi:'drPercent',dpf:'tag',fs:'edit',cap:'list',sum:'calc',ex:'info',py:'cash',tn:'bcd',fill:'list',
   acc:'user',ap:'clock',ad:'inv',ag:'coin',ax:'cash',an:'list',lg:'info',wr:'swap',bph:'cam',wds:'clock',wdi:'bank',
   sgc:'edit',sgs:'edit',by:'user',th:'chat',shp:'pinL',cdv:'cal',cbl:'calc',csl:'list',cby:'users',cin:'arD',cout:'arU',
   gd:'coin',gdv:'coin',cx:'cash',s1:'skBox',s2:'bank',da:'cal',tot:'calc',fb:'calc',fbs:'info',fr:'list',grp:'users',cnt:'inv',lgd:'info',sg:'edit',
@@ -353,7 +353,9 @@ function ivSecHTML(){
   /* v91.5 (خواسته صاحب اپ: «برای هر قسمت تیک باشد یا نباشد؛ فقط درصد هم باشد»): هر ستون یک کارت با کلید روشن/خاموش؛ روشن = «خودکار/همیشه» و
      برای اجرت و سود شکل نوشتن (فقط درصد، فقط مبلغ، درصد و مبلغ زیرش) همان‌جا زیر خودش */
   else if(k==='cols')h=`<div class="ivnote">ردیف، شرح و مبلغ همیشه هستند. «خودکار» یعنی ستون فقط وقتی می‌آید که در همان فاکتور چیزی برای نشان دادن دارد. اگر عرض جدول کم باشد، اطلاعات ستون روشن زیر نام کالا می‌آید.</div>`+INVCOL.map(([f,l])=>{
-      /* v128.8 خواسته صاحب اپ: مستقل از ستون نرخ خام و مظنه */ if(f==='qlRate')return ivSw(f,'فی تمام‌شده هر گرم قلک','نرخ با سود یا فی نهایی بر اساس مبلغ دستی.')+ivSw('buyRate','فی تمام‌شده هر گرم خرید','مبنا و محل نمایش هر کالا در «فی خرید» تنظیم می‌شود. قلک کلید جدا دارد.')+`<button class="ivLink" type="button" data-act="ivSec" data-s="swapPrice">${ic('swap')}فی تمام‌شدهٔ تعویض${ic('chev')}</button>`;
+      // v138.9 خواسته صاحب اپ، فقط قالب پولی و هر دو نمونهٔ خرید و فروش.
+      const pul=f==='qlRate'&&IS.p==='pul'?ivPick('pulRate','فی تمام‌شده هر گرم پولی','برای چاپ در خرید و فروش پولی «همیشه» را انتخاب کنید. حالت خودکار تنظیم قبلی را نگه می‌دارد.',AYN):'';
+      /* v128.8 خواسته صاحب اپ: مستقل از ستون نرخ خام و مظنه */ if(f==='qlRate')return pul+ivSw(f,'فی تمام‌شده هر گرم قلک','نرخ با سود یا فی نهایی بر اساس مبلغ دستی.')+ivSw('buyRate','فی تمام‌شده هر گرم خرید','مبنا و محل نمایش هر کالا در «فی خرید» تنظیم می‌شود. قلک کلید جدا دارد.')+`<button class="ivLink" type="button" data-act="ivSec" data-s="swapPrice">${ic('swap')}فی تمام‌شدهٔ تعویض${ic('chev')}</button>`;
       const on=S['c'+f]!=='n',T=f==='rt'&&S.rt==='g'?'فی هر گرم':l;
       /* v127.7 خواسته صاحب اپ: تنظیم مستقل ستون‌های سود */ const fm=f==='aj'?[['p','مطابق ورود'],['o','فقط درصد'],['t','فقط مبلغ'],['b','درصد + مبلغ زیرش']]:f==='rt'?[['m','مظنه'],['g','فی هر گرم']]:null;
       return `<div class="ivcc${on?' on':''}"><div class="ivr"><span class="tx"><b>${ivLabel(T,f)}</b><small>${IVCH[f]||''}</small></span><button type="button" class="ivsw${on?' on':''}" role="switch" aria-checked="${on}" data-act="ivCol" data-f="${f}" aria-label="${esc(T)}"><i></i></button></div>${on?`<div class="ivcs">${ivSeg('c'+f,[['a','خودکار'],['y','همیشه']])}${fm?`<small class="ivcl">شکل نوشتن</small>${ivSeg(f,fm)}${(f==='aj')&&S[f]==='p'?'<small class="ivcl">درصد و تومان همان‌طور که وارد شده‌اند چاپ می‌شوند.</small>':''}`:''}</div>`:''}</div>`}).join('')
@@ -552,7 +554,7 @@ ACT.ivN=d=>{if(!IS)return;const S=IS.W[IS.p];S[d.k]=Math.round(((+S[d.k]||0)+(+d
 ACT.ivTtl=d=>{if(!IS)return;IS.W[IS.p].ttl=d.v||'';ivRe()};
 ACT.ivZoom=()=>{if(!IS)return;const X=ivPreviewDoc();openPrint(()=>ivPreviewHTML(X))};
 ACT.ivReset=()=>{if(!IS)return;if(IS.p==='stm'){askConfirm('تنظیمات صورت‌حساب به پیش‌فرض برگردد؟','برگردان',()=>{IS.W.stm=stmClean(STMD);ivRe({anim:1});toast('به پیش‌فرض برگشت؛ برای ماندگار شدن «ذخیره» را بزنید')});return}const pn=INVP.find(x=>x[0]===IS.p)[1];askConfirm('همه تنظیمات به پیش‌فرض برگردد؟\nکاغذ، سربرگ، ردیف‌ها، مانده حساب و پانویس برای همه فاکتورها برمی‌گردد؛ ستون‌ها، عنوان و یادداشت فقط برای «'+pn+'».','برگردان',()=>{IS.W[IS.p]=invClean({...INVD,...(INVT[IS.p]||{})});ivRe({anim:1});toast('به پیش‌فرض برگشت؛ برای ماندگار شدن «ذخیره» را بزنید')})};
-ACT.ivCopy=()=>{if(!IS)return;const pn=INVP.find(x=>x[0]===IS.p)[1];askConfirm('ستون‌های «'+pn+'» روی بقیهٔ فاکتورها هم گذاشته شود؟\nستون‌ها و شکل اجرت، سود و نرخ آن‌ها جایگزین می‌شود.','کپی کن',()=>{INVP.forEach(([k])=>{if(k!==IS.p)for(const q in INVD)if(invOwn(q)&&q!=='ttl'&&q!=='note')IS.W[k][q]=IS.W[IS.p][q]});ivRe({keep:1,noPrev:1});toast('روی همه فاکتورها گذاشته شد؛ برای ماندگار شدن «ذخیره» را بزنید')})};
+ACT.ivCopy=()=>{if(!IS)return;const pn=INVP.find(x=>x[0]===IS.p)[1];askConfirm('ستون‌های «'+pn+'» روی بقیهٔ فاکتورها هم گذاشته شود؟\nستون‌ها و شکل اجرت، سود و نرخ آن‌ها جایگزین می‌شود.','کپی کن',()=>{INVP.forEach(([k])=>{if(k!==IS.p)for(const q in INVD)if(invOwn(q)&&q!=='ttl'&&q!=='note'&&q!=='pulRate')IS.W[k][q]=IS.W[IS.p][q]});ivRe({keep:1,noPrev:1});toast('روی همه فاکتورها گذاشته شد؛ برای ماندگار شدن «ذخیره» را بزنید')})};
 ACT.ivSave=()=>{if(!IS||!can('inv'))return;
   if($('ivPriceAy')&&!$('ivPriceAy').checkValidity()){toast(ayMsg,true);$('ivPriceAy').focus();return}
   if(!ivDirty()){toast('چیزی عوض نشده است');return}const invalid=Object.entries(IS.W.buy.buyPricing||{}).find(([k,r])=>k.startsWith('a:')&&!weighedCoin(k.slice(2))&&r.mode!=='unit'&&!r.weight);

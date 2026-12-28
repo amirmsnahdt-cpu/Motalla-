@@ -139,7 +139,57 @@ function toast(m,bad,actLabel,actFn){const t=$('toast');toastAct=actFn||null;m=S
 function toastHide(){const t=$('toast');if(!t)return;t.classList.remove('show');toastAct=null}
 /* v90.9: خطای کارهای پس‌زمینه (همگام‌سازی، بارگذاری عکس، خواندن رسید) همان نوار کوچک می‌ماند — پنجره خطا فقط جواب کار خود کاربر است */
 function toastBg(m){window.__audbg=(window.__audbg||0)+1;try{toast(m,true)}finally{window.__audbg--}}
-(()=>{const t=$('toast');if(!t)return;let y0=null;t.addEventListener('click',e=>{if(!e.target.closest('button'))toastHide()});t.addEventListener('touchstart',e=>{y0=e.touches[0].clientY},{passive:true});t.addEventListener('touchmove',e=>{if(y0!=null&&e.touches[0].clientY-y0<-14){toastHide();y0=null}},{passive:true})})();
+// v138.9 خواسته صاحب اپ، کشیدن از روی متن یا دکمهٔ اعلان در هر چهار جهت.
+// اعلان‌ها لمس را به زیرشان عبور می‌دهند. فقط حرکتی که از مستطیل خود اعلان شروع شود گرفته می‌شود.
+(()=>{
+  const t=$('toast');if(!t)return;
+  t.addEventListener('click',e=>{if(!e.target.closest('button'))toastHide()});
+  function locate(p){
+    for(const node of [t.classList.contains('show')&&t,$('ntp')]){
+      if(!node)continue;
+      const r=node.getBoundingClientRect();
+      if(p.clientX>=r.left&&p.clientX<=r.right&&p.clientY>=r.top&&p.clientY<=r.bottom)
+        return {node,first:node.firstChild,x:p.clientX,y:p.clientY}
+    }
+  }
+  function drag(g,p){
+    if(!g||g.done||Math.max(Math.abs(p.clientX-g.x),Math.abs(p.clientY-g.y))<14)return;
+    g.done=true;
+    if(g.node.isConnected&&g.node.firstChild===g.first){
+      if(g.node===t)toastHide();else ntHide(g.node,1)
+    }
+  }
+  let finger,mouse;
+  function move(e){
+    if(!finger||e.touches.length!==1)return;
+    drag(finger,e.touches[0]);
+    if(finger.done&&e.cancelable)e.preventDefault();
+    e.stopPropagation()
+  }
+  function end(e){
+    if(!finger)return;
+    if(e.type==='touchend'&&e.changedTouches.length)drag(finger,e.changedTouches[0]);
+    if(finger.done&&e.cancelable)e.preventDefault();
+    finger=null;document.removeEventListener('touchmove',move,true)
+  }
+  document.addEventListener('touchstart',e=>{
+    if(finger)end(e);
+    mouse=null;
+    if(e.touches.length!==1)return;
+    finger=locate(e.touches[0]);if(!finger)return;
+    e.stopPropagation();
+    document.addEventListener('touchmove',move,{capture:true,passive:false})
+  },{capture:true,passive:true});
+  document.addEventListener('touchend',end,{capture:true,passive:false});
+  document.addEventListener('touchcancel',end,true);
+  document.addEventListener('mousedown',e=>{mouse=e.button===0?locate(e):null;if(mouse&&!e.target.closest?.('input,textarea,select'))e.preventDefault()},true);
+  document.addEventListener('mousemove',e=>{if(mouse&&e.buttons===1)drag(mouse,e)},true);
+  document.addEventListener('mouseup',e=>{if(mouse)drag(mouse,e)},true);
+  document.addEventListener('click',e=>{
+    if(mouse?.done&&e.detail){e.preventDefault();e.stopImmediatePropagation()}
+    mouse=null
+  },true)
+})();
 document.addEventListener('click',async e=>{if(e.target.closest&&e.target.closest('a.tel,a.kcall,.telp'))return;const c=e.target.closest&&e.target.closest('.cp,.kc');if(!c)return;const t=/^[\s+\d\u06F0-\u06F9()-]{12,20}$/.test(c.dataset.cp||'')&&phFix(c.dataset.cp)?phFix(c.dataset.cp):c.dataset.cp;/* v60.7: ردیف کپی‌شده: آیکن کپی همان‌جا به «✓ کپی شد» تبدیل می‌شود و بعد برمی‌گردد */c.classList.remove('cpok');void c.offsetWidth;c.classList.add('cpok');const k=c.querySelector('.kcp');if(k){if(!k._ic)k._ic=k.innerHTML;k.innerHTML=ic('check')+'<em>کپی شد</em>';clearTimeout(k._t);k._t=setTimeout(()=>{k.innerHTML=k._ic;c.classList.remove('cpok')},1500)}else setTimeout(()=>c.classList.remove('cpok'),900);try{navigator.vibrate&&navigator.vibrate(10)}catch(_){}try{await navigator.clipboard.writeText(t);toast('کپی شد ✓ '+t)}catch(x){const r=document.createRange();r.selectNodeContents(c);const sl=window.getSelection();sl.removeAllRanges();sl.addRange(r);toast('انتخاب شد؛ دستی کپی کنید')}});
 /* ============ ذخیره‌سازی ============ */
 let storeOK=true;
