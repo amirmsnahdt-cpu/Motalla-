@@ -537,6 +537,24 @@ try {
       return [...document.querySelectorAll('body *')].map(el => { const c = getComputedStyle(el); return el.tagName + '.' + el.className + '|' + props.map(p => c.getPropertyValue(p)).join(';'); });
     });
   }
+  // v139.7 خواسته صاحب اپ، در ویرایش سند، جست‌وجوی «حواله به» به تعداد اسم‌های مشابه دوباره مبلغ‌ها را محاسبه نکند.
+  if(!STYLES)await page.evaluate(()=>{
+    const saved={custs,entries,drafts,batches,sv},index=oweIx;
+    try{
+      const account=(id,name,r)=>({id,cno:id,name,grp:'مشتری',txs:r?[{id:id+1000,type:'inv',pays:[{m:'prev',amount:r}],items:[],xr:[]}]:[]});
+      custs=[account(26,'مشتری سند',200000000),account(535,'علی نمونه',200000000),account(123,'علیرضا نمونه',300000000),
+        account(129,'علی بدهکار',-700000),...Array.from({length:50},(_,i)=>account(3000+i,'علی تسویه '+i,0))];
+      entries=[];drafts={};batches=[];sv={cuId:26,edit:{tx:51,no:5113},pays:[]};memoClear();
+      let count=0;oweIx=()=>{count++;return index()};
+      const check=(q,want)=>{
+        count=0;const actual=peerInOpts(q).map(z=>z.v).join(',');
+        if(actual!==want||count!==1)throw Error('جستجوی حواله به '+q+' '+actual+' / '+count)
+      };
+      check('علی','123,535');check('علي رضا','123');check('۵۳۵','535');check('تسویه','');check('بدهکار','');
+      sv.pays=[{m:'cust',cuId:535,amount:200000000}];check('علی','123');
+      if(!peerInOpts('۵۳۵',0).some(z=>z.v===535))throw Error('ویرایش حواله');
+    }finally{oweIx=index;({custs,entries,drafts,batches,sv}=saved);memoClear()}
+  });
   // v130.5 خواسته صاحب اپ: نمایش یک ردیف با حفظ مبالغ مستقل دو سند.
   if(!STYLES)await page.evaluate(()=>{
     const iban='IR70'+'012'.padEnd(22,'0'),r={id:1,wd:{cu:23,no:4094},iban,payDate:todayISO(),amount:1620960000},
