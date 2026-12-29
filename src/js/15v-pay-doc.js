@@ -911,14 +911,14 @@ function pxAv(){const A=$('pxA'),h=$('pxAv');if(!A||!h)return;const a=num(A.valu
 ACT.pxMore=d=>{pxRead();(PX.more=PX.more||{})[d.f]=1;$('sheet').innerHTML=pxHTML();pxBind(true);const field=d.f==='img'?'[data-pxf]':d.f==='tn'?'#pxT':'#pxN';
   const f=$('sheet').querySelector(field)?.closest('.px8f');if(f){if(!RM()&&f.animate)f.animate([{opacity:0,transform:'translateY(-6px)'},{opacity:1,transform:'none'}],{duration:240,easing:'cubic-bezier(.2,.9,.25,1)'});const i=f.querySelector('input:not([type=file])');if(i)i.focus();else{const fi=f.querySelector('input[type=file]');if(fi)fi.click()}}};
 // v137.7 خواسته صاحب اپ، در جستجو گاهی WebKit بعد از لمس روی ردیف دستی کلیک نمی‌فرستد.
-function pxManualTouch(list){
+function pxManualTouch(list,selector='[data-act="pxManual"],[data-act="ckNm"],[data-act="pxPick"][data-k="cu"],[data-act="pxBkGo"]'){
   if(list._manualTouch)return;
   list._manualTouch=true;
   let press;
   list.addEventListener('touchstart',ev=>{
     // v137.9 خواسته صاحب اپ، لمس مشتری در جستجو هم مثل انتخاب دستی بدون جا افتادن کلیک
     // نمونهٔ ۱۳۸٫۶، خواسته صاحب اپ، لمس بانک در WebKit مثل انتخاب مشتری فقط یک بار انجام شود.
-    const row=ev.target.closest('[data-act="pxManual"],[data-act="ckNm"],[data-act="pxPick"][data-k="cu"],[data-act="pxBkGo"]'),t=ev.touches[0];
+    const row=ev.target.closest(selector),t=ev.touches[0];
     press=row&&ev.touches.length===1?{row,id:t.identifier,x:t.clientX,y:t.clientY,top:list.scrollTop}:null
   },{passive:true});
   list.addEventListener('touchmove',ev=>{
