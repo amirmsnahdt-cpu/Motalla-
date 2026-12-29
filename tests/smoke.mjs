@@ -1790,7 +1790,17 @@ try {
         sv.xr=[xrNew(dir,'gold',{hv:1,cuId:zero.id,w:12,ay:750})];
         if(ckPeerReview(self))throw Error('محدودیت مانده صفر طلا '+dir);
         sv.pays=[{m:'cust',amount:dir==='in'?2000000:-2000000,cuId:zero.id}];
-        if(!ckPeerReview(self))throw Error('محدودیت پولی رعایت نشد '+dir);
+        // نمونهٔ ۱۴۰٫۱، خواسته صاحب اپ، ماندهٔ صفر با مجوز مثبت، فقط در سند
+        const current=ME;
+        try{
+          if(!isAdmin()||ckPeerReview(self))throw Error('حواله با مانده صفر برای مدیر '+dir);
+          ME={...current,role:'staff',perms:['debt','doc','v2','v3','v4']};
+          if(!ckPeerReview(self))throw Error('محدودیت پولی رعایت نشد '+dir);
+          ME.perms.push('zeroCash');
+          if(ckPeerReview(self))throw Error('مجوز حواله با مانده صفر '+dir);
+          sv.pays[0].cuId=dir==='in'?credit.id:debt.id;
+          if(!ckPeerReview(self))throw Error('مجوز مانده صفر نباید سقف غیرصفر را حذف کند '+dir);
+        }finally{ME=current}
         sv.pays=[];sv.xr=[]
       }
       if(peerInOpts("تسویه").length||peerInOpts("بدهی طلا").length||!peerInOpts("طلب طلا").some(o=>o.v===credit.id))throw Error("جهت حواله پولی");

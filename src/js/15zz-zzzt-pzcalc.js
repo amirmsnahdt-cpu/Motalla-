@@ -8,7 +8,7 @@ Object.assign(IC,{calc:'<rect x="5" y="3" width="14" height="18" rx="2.6"/><path
 let PZ=null;
 /* v127.0 (صاحب اپ: «ماشین‌حساب برای قسمت وزن که بتوانم جمع بزنم، کارهایی که اتیکت دارد روی گوشی»): همین ماشین‌حساب در پله وزن هر ردیف طلا
    (کالای فروش، آبشده، خرید/فروش و دریافت/پرداخت طلا) — «قطعه» به جای «سکه»؛ «ثبت در ردیف» فقط وزن را می‌گذارد (و تعداد، اگر کالا تعدادی است) */
-const pzcO=()=>{if(typeof sv==='undefined'||!sv||!sv.qa)return null;const K=stKind(),o=K==='xr'?sv.qa.x:K==='it'||K==='ab'?sv.qa:null;if(!o)return null;return tkPz(o)||K!=='xr'||(o.a==='gold'&&!o.pul&&o.cat!=='مانده قبلی')?o:null};
+const pzcO=()=>{if(typeof sv==='undefined'||!sv||!sv.qa)return null;const K=stKind(),o=K==='py'&&adjPair(sv.qa.p)?sv.qa.p:K==='xr'?sv.qa.x:K==='it'||K==='ab'?sv.qa:null;if(!o)return null;return tkPz(o)||K!=='xr'||(o.a==='gold'&&!o.pul&&o.cat!=='مانده قبلی')?o:null};
 const pzcC=o=>!!o&&tkPz(o),pzcU=o=>pzcC(o)?'سکه':'قطعه';
 const pzcN=L=>L.reduce((s,z)=>s+(+z.n||0),0),pzcW=L=>Math.round(L.reduce((s,z)=>s+(+z.n||0)*(+z.w||0),0)*1000)/1000;
 const pzcEnF=v=>toFa(String(v||''));
@@ -45,7 +45,7 @@ ACT.pzcOpen=()=>{try{stRead();stTkC()}catch(_){}if(!pzcO())return;PZ={a:'',b:'',
 ACT.pzcDel=d=>{const o=pzcO();if(!o)return;const L=(o.pzT||[]).slice();L.splice(+d.i,1);o.pzT=L;svKeep();pzcPaint(1)};
 ACT.pzcClr=()=>{const o=pzcO();if(!o)return;o.pzT=[];PZ={a:'',b:'',op:''};svKeep();pzcPaint(1)};
 ACT.pzcOk=()=>{const o=pzcO();if(!o)return;const c=pzcC(o),U=pzcU(o);if(PZ&&PZ.a&&!pzcPush())return;const L=o.pzT||[];if(!L.length){toast('وزن '+U+'‌ها را بزنید و «+»',true);return}
-  const N=pzcN(L),W=pzcW(L),S=stSteps(),ic0=S.findIndex(s=>s.k==='cnt'),iw=S.findIndex(s=>s.k==='w');if(ic0>=0&&(c||gdCnt(o.cat||o.k)))S[ic0].set(String(N));if(iw>=0)S[iw].set(String(W));
+  const N=pzcN(L),W=pzcW(L),S=stSteps(),ic0=S.findIndex(s=>s.k==='cnt'),iw=S.findIndex(s=>s.k===(adjPair(o)?'g':'w'));if(ic0>=0&&(c||gdCnt(o.cat||o.k)))S[ic0].set(String(N));if(iw>=0)S[iw].set(String(W));
   const a=sv.qa;a.st=Math.min(S.length-1,Math.max(ic0,iw)+1);a.stMax=Math.max(a.stMax||0,a.st);PZ=null;svKeep();closeSheet();setTimeout(()=>{if(cur==='sell'&&$('qa'))stRe()},60);
   toast(toFa(String(N))+' '+U+'، وزن کل '+wFmt(W)+' گرم در ردیف نشست')};
 /* لمس = همان لحظه (مثل کلیدهای تسویه)؛ کلیک بعدی بلعیده می‌شود؛ صفحه‌کلید سخت‌افزاری هم */

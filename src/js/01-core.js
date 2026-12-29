@@ -145,7 +145,9 @@ function toastBg(m){window.__audbg=(window.__audbg||0)+1;try{toast(m,true)}final
   const t=$('toast');if(!t)return;
   t.addEventListener('click',e=>{if(!e.target.closest('button'))toastHide()});
   function locate(p){
-    for(const node of [t.classList.contains('show')&&t,$('ntp')]){
+    // v140.1 خواسته صاحب اپ، کشیدن متن یا عکس فقط اعلان همین بررسی را می‌بندد.
+    const receipt=p.target?.closest?.('#rcvp');
+    for(const node of receipt?[receipt]:[t.classList.contains('show')&&t,$('ntp')]){
       if(!node)continue;
       const r=node.getBoundingClientRect();
       if(p.clientX>=r.left&&p.clientX<=r.right&&p.clientY>=r.top&&p.clientY<=r.bottom)
@@ -155,8 +157,8 @@ function toastBg(m){window.__audbg=(window.__audbg||0)+1;try{toast(m,true)}final
   function drag(g,p){
     if(!g||g.done||Math.max(Math.abs(p.clientX-g.x),Math.abs(p.clientY-g.y))<14)return;
     g.done=true;
-    if(g.node.isConnected&&g.node.firstChild===g.first){
-      if(g.node===t)toastHide();else ntHide(g.node,1)
+    if(g.node.isConnected&&(g.node.id==='rcvp'||g.node.firstChild===g.first)){
+      if(g.node.id==='rcvp')g.node.dismiss();else if(g.node===t)toastHide();else ntHide(g.node,1)
     }
   }
   let finger,mouse;

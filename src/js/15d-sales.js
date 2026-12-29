@@ -182,6 +182,14 @@ const svKeep=()=>{if(!sv)return;if(!sv.tk)sv.tk=svtKey();stampDocRows(sv);if(sv.
 function svBlank(cu){const r=+ls.get('m_rate',0)||0;return{v:2,rowLog:1,cuId:cu||'',date:todayISO(),rate:r,mz:+ls.get('m_mz',0)||mzOf(r),items:[],xr:[],tax:!!ls.get('m_tax',false),disc:0,pays:[],gconv:false,q:'',live:1}}
 const svFix=()=>{rowDraftRestore(sv);if(sv.gconv&&!sv.gcOld)sv.gconv=false;/* v88.7: سند قدیمی که مانده‌اش «به طلا» ثبت شده (t.gc) در ویرایش همان‌طور می‌ماند (gcOld) — قبلاً با اولین ویرایش تبدیل بی‌صدا حذف می‌شد و مانده مبلغ و طلا می‌پرید *//* v60.9: «مانده ریالی طلایی ثبت شود» فعلاً برداشته شده */if(!sv.xr)sv.xr=[];if(!sv.items)sv.items=[];if(!sv.pays)sv.pays=[];if(sv.mz==null)sv.mz=mzOf(sv.rate);if(!sv.qa)sv.qa=qaBlank();
   // پیش‌نویس بازِ نسخهٔ قبل هم ممکن است اجرت کل داشته باشد.
+  // نمونهٔ ۱۴۰٫۱، بازیابی فرم بازِ اضافهٔ طلا قبل از به‌روزرسانی، فقط برای ردیف تازه
+  const draft=sv.qa,x0=draft.x;
+  if(x0?.ga&&x0.t==='in'&&x0.a==='gold'&&!x0.hv&&!x0.pul&&x0.cat==='اضافه طلا'&&x0.i==null&&
+      !draft.editRow&&!draft.p&&!draft.k&&!draft.pv&&!dkBk()&&
+      draft.choice===docChoice({p:{m:'adj',dir:'in'}})){
+    draft.p={m:'adj',dir:'in',fl:1,amount:'',g:x0.w||'',why:x0.why,imgs:x0.imgs,img:x0.img,pzT:x0.pzT};
+    draft.x=null;draft.st=draft.stMax=x0.why?2:0
+  }
   const feeForm=sv.qa.x||sv.qa;
   if(feeForm.ajEach==null&&(sv.qa.k||sv.qa.x&&xrAjOn(feeForm))){
     if(+feeForm.cnt>0&&+feeForm.ajT>0)Object.assign(feeForm,ajEditFields(feeForm));
@@ -569,7 +577,7 @@ function qaBind(){const K=$('qK'),a=sv.qa,keep=()=>{qaRead();svKeep()};try{qfTop
   if($('qa')&&$('qa').querySelector('.stw')){stBind();return}
   if(a.p){pyBind();return}if(a.x){xrBind();return}
   /* v61.2: فهرست تشخیص/نوع با لمس فیلد باز و با ترک آن (اگر خالی است) بسته می‌شود */
-  if(K&&!a.k){const B=K.closest('.dkbox');if(B){if(a.d==='in'||a.d==='out')pxManualTouch(B,'[data-act=dkF][data-id="h:g"]');K.onfocus=()=>{dkOpen=true;B.classList.add('open')};K.onblur=null}}
+  if(K&&!a.k){const B=K.closest('.dkbox');if(B){if(a.d==='in'||a.d==='out')pxManualTouch(B,'[data-act=dkF][data-id="h:g"]'+(dkBk()?'':',[data-act=dkF][data-id="m:cust"]'+(a.d==='in'?',[data-act=dkF][data-id="j:adj"]':'')));K.onfocus=()=>{dkOpen=true;B.classList.add('open')};K.onblur=null}}
   /* v61.59: فهرست باز → زدن = کیبورد؛ فهرست بسته → زدن = باز شدن فهرست (kb2 در 15j) */
   if(K){const B=K.closest('.dkbox');kb2(K,()=>!!(B&&B.classList.contains('open')),()=>dkShow())}
   /* v90.9 (گزارش صاحب اپ با ویدیو: «لگ هنگام وارد کردن کالای جدید»): با هر حرف کل فهرست دوباره ساخته می‌شد و ردیف‌ها (از جمله «کالای تازه …») هر بار انیمیشن ورود را
@@ -797,13 +805,21 @@ ACT.pySave=()=>{pyRead();const p=sv.qa.p;if(!p||!docRowOK('py',p))return;const a
   if((p.m==='hav'||p.m==='pos')&&p.bk&&!bkCus().some(z=>String(z.id)===String(p.cuId)))return toast('حساب بانک را دوباره انتخاب کنید',true);
   if(p.m==='pos'&&!p.bk&&!p.chId&&(p.srcId==null||p.srcId==='')){toast('حساب کارتخوان را انتخاب کنید',true);return}if(p.m==='hav'&&!p.bk&&(p.srcId==null||p.srcId==='')&&!p.chId){toast('حساب را انتخاب یا اضافه کنید',true);return}
   if(p.m==='cust'&&String(p.cuId)===String(sv.cuId)){toast('طرف حواله باید حساب دیگری باشد',true);return}if(p.m==='cust'&&!p.cuId){toast('حساب مشتری را انتخاب کنید',true);return}if((p.m==='adj'||p.m==='bkx'&&(BKX[p.k]||[])[2])&&!clean(p.why||'')){toast('علت را انتخاب کنید یا بنویسید',true);return}if(p.m==='nm'&&!clean(p.cuName||'')){toast('نام طرف حواله را بنویسید',true);return}
-  if(!(amt>0)){toast('مبلغ را وارد کنید',true);const a=$('pyA');if(a)a.focus();return}
+  // نمونهٔ ۱۴۰٫۱، خواسته صاحب اپ، اعتبارسنجی هر دو مقدار قبل از افزودن به سند
+  const pair=adjPair(p),weight=pair?Number(p.g||0):0;
+  if(pair){
+    if(!Number.isSafeInteger(Number(p.amount||0))||amt<0)return toast('مبلغ تومان معتبر نیست',true);
+    if(!Number.isFinite(weight)||weight<0||Math.round(weight*1000)/1000!==weight)return toast('وزن طلا را تا سه رقم اعشار وارد کنید',true);
+    if(!amt&&!weight)return toast('مبلغ یا وزن طلا را وارد کنید',true)
+  }
+  if(!weight&&!(amt>0)){toast('مبلغ را وارد کنید',true);const a=$('pyA');if(a)a.focus();return}
   if(p.m==='chk'){const e=chkErr(p);if(e){toast(e,true);return}}
   /* v120.4: همه بررسی‌ها پیش از دروازه عکس (اجرای آزمایشی پیش از باز شدن دوربین هیچ چیز را عوض نمی‌کند) */if((p.m==='pos'||p.m==='hav')&&p.bk&&p.cuId&&String(p.cuId)===String(sv.cuId)){toast('حساب دیگری انتخاب کنید',true);return}if(p.m==='dep'&&!p.entId){toast('واریزی این حواله پیدا نشد؛ ردیف را حذف و دوباره اضافه کنید',true);return}
   // v139.9 خواسته صاحب اپ، قبل از ثبت ردیف دوباره سقف همان حساب یا واریزی کنترل شود.
   if(!dkBk()&&!p.bk&&(p.m==='cust'||p.m==='dep')){
     const cap=docCashCap(p);
-    if(!cap||amt>cap)return toast(cap?'حداکثر مبلغ آزاد '+fmt(cap)+' تومان است':'این حساب یا واریزی دیگر مبلغ آزاد ندارد',true)
+    const zero=!cap&&p.m==='cust'&&zeroCashPeer(CU().find(c=>String(c.id)===String(p.cuId)));
+    if(!zero&&(!cap||amt>cap))return toast(cap?'حداکثر مبلغ آزاد '+fmt(cap)+' تومان است':'این حساب یا واریزی دیگر مبلغ آزاد ندارد',true)
   }
   if(bphGate(p,'py'))return;
   const sg=p.dir==='out'&&p.m!=='pos'?-1:1,o={m:p.m,amount:sg*amt};if(payOnCustomerPos(p))o.why=POS_PAY;if(p.ds)o.ds=p.ds;if(p.pv&&p.m==='prev')o.pv=p.pv;if(p.m==='chk')chkPut(o,p,amt);
@@ -813,6 +829,13 @@ ACT.pySave=()=>{pyRead();const p=sv.qa.p;if(!p||!docRowOK('py',p))return;const a
   const pk=xrPh(p);if(pk.length&&!PHNO.includes(p.m)){o.imgs=pk;o.img=pk[0]}if(typeof prvKeep==='function')prvKeep(o,p);
   if(p.m==='cust')Object.assign(o,{cuId:p.cuId,cuName:p.cuName||''});if(p.m==='bkx'){o.k=p.k;if(clean(p.why||''))o.why=clean(p.why);if((BKX[p.k]||[])[2]&&!bdReasons().includes(o.why)){const c=cfgRec(1);c.adj=[...(c.adj||[]),o.why];saveCu()}}if(p.m==='adj'){o.why=clean(p.why);if(!bdReasons().includes(o.why)){const c=cfgRec(1);c.adj=[...(c.adj||[]),o.why];saveCu()}}if(p.m==='nm')o.cuName=clean(p.cuName||'');
   /* v61.75: ویرایش ردیف «حواله به فروشنده واریزی» پیوند واریزی را نگه می‌دارد (قبلاً entId پاک می‌شد → سند ثبت نمی‌شد و موقت می‌ماند) */if(p.m==='dep'){if(!p.entId){toast('واریزی این حواله پیدا نشد؛ ردیف را حذف و دوباره اضافه کنید',true);return}Object.assign(o,{entId:p.entId,entName:p.entName||depName(p),...(p.stlId?{stlId:p.stlId}:{})})}
+  if(weight){
+    // طلا و تومان مستقل، بدون تبدیل، با همان قالب ردیف‌های قبلی و یک بار نگهداری پیوست
+    const gold=xrNew('in','gold',{ga:1,cat:'اضافه طلا',ay:750,w:weight,q:0,why:o.why});
+    if(!amt){if(pk.length){gold.imgs=pk;gold.img=pk[0]}if(o.ds)gold.ds=o.ds;if(typeof prvKeep==='function')prvKeep(gold,p)}
+    sv.xr.push(gold);
+    if(!amt){qaDone();return}
+  }
   if(p.i!=null){const q=sv.pays[p.i]||{};
     // v137.9 خواسته صاحب اپ، ویرایش فقط عکس، تأیید همان مبلغ و طرف را حفظ می‌کند.
     if(q.m===o.m&&pAmt(q)===pAmt(o)&&q.cuName===o.cuName&&q.entId===o.entId&&
@@ -1087,7 +1110,7 @@ function svFlush(){
   if((a.x||a.k)&&!stMeasureOK())return false;
   const editing=a.editRow||a.i!=null||a.x?.i!=null||a.p?.i!=null||a.pv?.gid;
   if(a.pv&&(editing||pvHas(a.pv)))ACT.pvSave();
-  else if(a.p&&(editing||+a.p.amount))ACT.pySave();
+  else if(a.p&&(editing||+a.p.amount||adjPair(a.p)&&(a.p.g||a.p.why)))ACT.pySave();
   else if(a.x&&(editing||parseFloat(a.x.w)||parseFloat(a.x.q)||+a.x.am))ACT.xrSave();
   else if(a.k&&(editing||parseFloat(a.w)))ACT.qaAdd();
   else return !editing;
@@ -1186,9 +1209,10 @@ function ckPeerReview(c){
     if(dst.grp==='بانک')continue;
     const prev=oldCash.get(id)||0;
     const balance=cuBal(dst).R+cuOwnLk(dst);
+    if(balance===0&&zeroCashPeer(dst))continue;
     if(exceeds(v,v>0?balance-cuDepPend(dst):balance,prev))return 'مبلغ حواله از ماندهٔ قابل استفاده بیشتر است'
   }
-  // v139.9 خواسته صاحب اپ، فقط طلا می‌تواند از ماندهٔ صفر عبور کند.
+  // v139.9 خواسته صاحب اپ، قاعدهٔ حوالهٔ طلا مستقل از مجوز پولی است.
   for(const x of sv.xr||[])if(x?.hv&&!x.hm&&!ckEligiblePeer(ghvCu(x)))return 'طرف حواله طلا در دسترس نیست';
   return ''
 }

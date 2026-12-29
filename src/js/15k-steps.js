@@ -123,7 +123,10 @@ function dsIx(){const sig=custs.length+'|'+((typeof DVN!=='undefined'&&DVN.m_cus
 /* v128.7 خواسته صاحب اپ: کسر و اضافه با علت مشترک و واحد مستقل، بدون تبدیل پول و وزن */ function adjReason(o){return stS('why','علت','','pick',()=>o.why,v=>o.why=v,{search:1,opts:q=>{
   const nq=nzName(toEn(q||''));return bdReasons().filter(t=>!nq||nzName(t).includes(nq)).map(t=>({v:t,t,ico:'tag'}))
 },lab0:v=>v||'',add:{t:'علت',fn:n=>clean(n)}})}
+// نمونهٔ ۱۴۰٫۱، خواسته صاحب اپ، دو مقدار اختیاری برای اضافهٔ جدید مشتری
+function adjPair(p){return p?.m==='adj'&&p.dir==='in'&&p.i==null&&!dkBk()}
 function adjTabs(a){
+  if(adjPair(a.p))return '';
   const g=!!a.x?.ga,o=g?a.x:a.p;
   if(!o||(!g&&o.m!=='adj')||o.i!=null)return '';
   return '<div class="adjUnits" role="group" aria-label="واحد کسر و اضافه">'+[['r','cash','تومان'],['g','coin','گرم طلا']].map(([v,i,t])=>
@@ -131,7 +134,7 @@ function adjTabs(a){
 }
 ACT.adjUnit=d=>{
   const a=sv.qa,g=d.v==='g',o=a.x||a.p;
-  if(!o||o.i!=null||(!o.ga&&o.m!=='adj')||g===!!o.ga)return;
+  if(adjPair(a.p)||!o||o.i!=null||(!o.ga&&o.m!=='adj')||g===!!o.ga)return;
   stRead();
   const dir=o.t||o.dir,why=o.why||'',keep={why,imgs:o.imgs,img:o.img};
   if(o.ga)a.adjWeight=o.w;else a.adjAmount=o.amount;
@@ -197,6 +200,9 @@ function stFields(){const a=sv.qa,K=stKind();
       /* v98.6 (خواسته صاحب اپ: «در مانده قبلی شرح می‌خواهم») */stS('ds','شرح','','text',()=>p.ds,v=>p.ds=clean(v||''),{opt:1,ph:'شرح · مثلاً مانده دفتر قدیم'}),
       ...(av.length?[stS('add','مانده دیگر','','pick',()=>'',v=>{if(!XA[v]||p.xs.some(z=>z.k===v))return;p.xs.push({k:v,v:''});a.st=1+p.xs.length-1},{opt:1,nopt:1,add0:1,fm:()=>'＋ دلار، سکه',opts:()=>av.map(k=>({v:k,t:XA[k].t,sub:XA[k].k==='f'?'ارز':'سکه',ico:XA[k].k==='f'?'usd':'coin'}))})]:[])]}
   if(K==='py'){const p=a.p,R=[];if(p.m==='chk')return chkSteps(p);/* v121.6 چک */
+    if(adjPair(p))return [adjReason(p),
+      stS('amount','مبلغ','تومان','num',()=>p.amount,v=>p.amount=v,{opt:1,nopt:1,ph:'مبلغ (تومان)'}),
+      stS('g','طلا','گرم','dec',()=>p.g,v=>p.g=v,{opt:1,nopt:1,pzc:1,ph:'طلا (گرم ۷۵۰)'})];
     if(p.m==='adj'||p.m==='bkx'&&(BKX[p.k]||[])[2])R.push(adjReason(p));
     /* v83.2 (خواسته صاحب اپ): کارتخوان و حواله بانکی = یکی از حساب‌های نوع «بانک» (در حساب‌های مشتری)؛ سند دوطرفه در همان حساب بانک (xf) */
     if(p.m==='pos'||p.m==='hav')R.push(stS('cuId',payOnCustomerPos(p)?'حساب مبدأ':p.m==='pos'?'حساب کارتخوان':'حساب بانک','','pick',()=>p.bk?p.cuId:(p.srcId!=null&&p.srcId!==''?'s'+p.srcId:p.chId?'c'+p.chId:''),v=>{const c=bkCus().find(z=>String(z.id)===String(v));if(!c){toast('حساب بانک را دوباره انتخاب کنید',true);return false}p.cuId=c.id;p.cuName=cuName(c);p.bk=1;delete p.srcId;p.chId=''},{search:1,opts:q=>bkCuOpts(q),lab0:v=>{v=String(v||'');if(v[0]==='s')return (sources.find(z=>String(z.id)===v.slice(1))||{}).name||'';if(v[0]==='c')return (CH('pos').find(z=>String(z.id)===v.slice(1))||{}).name||'';return cuName(CU().find(z=>String(z.id)===v)||{})},add:{t:'حساب بانک',fn:n=>bkCuNew(n)}}));
@@ -206,8 +212,8 @@ function stFields(){const a=sv.qa,K=stKind();
     // v139.9 خواسته صاحب اپ، پرداخت حواله در سند با فهرست کامل و کنترل مبلغ آزاد.
     else if(p.m==='cust'&&!dkBk())R.push(stS('cuId','حواله از','','pick',()=>p.cuId,v=>{
       const c=CU().find(z=>String(z.id)===String(v)),cap=ckOpenClaim(c,p.i);
-      if(!cap){toast('مانده یا دسترسی حساب تغییر کرد. دوباره انتخاب کنید',true);return false}
-      p.cuId=c.id;p.cuName=cuName(c);p.amount=Math.min(pyLeft(p)||cap,cap)
+      if(!cap&&!zeroCashPeer(c)){toast('مانده یا دسترسی حساب تغییر کرد. دوباره انتخاب کنید',true);return false}
+      p.cuId=c.id;p.cuName=cuName(c);p.amount=cap?Math.min(pyLeft(p)||cap,cap):p.amount||pyLeft(p)
     },{search:1,docCash:1,lab0:v=>((CU().find(c=>String(c.id)===String(v))||{}).name),add:{t:'مشتری',form:1}}));
     else if(p.m==='cust')R.push(stS('cuId',dkBk()?'حساب':'حواله از','','pick',()=>p.cuId,v=>{const c=CU().find(z=>String(z.id)===String(v)&&cuSeen(z)&&String(z.id)!==String(sv.cuId));
       if(!c){toast('این حساب در دسترس نیست. طرف حواله را دوباره انتخاب کنید',true);return false}
@@ -287,6 +293,10 @@ function stLive(){const a=sv.qa,K=stKind(),D=[];let am=0,finalCost='';stLive.bk=
       if(price&&price.mode!=='unit'&&price.view!=='off')D.push(price.label+' '+fmt(price.final));
       if(m&&C.pg)D.push('نرخ '+fmt(C.pg)+(C.fx?' <b class="own">مبلغ دستی</b>':xrMk(x.a,x.t)===C.pg?' · '+(GL.src==='tgn'?'تابان گوهر':'بازار'):''));am=m?C.amount||0:0;
       if(!m)return `<div class="stam ${C.n?(stDir()<0?'d':'c'):'z'}"><small>${C.n?(stDir()<0?'طلبکار می‌شویم':'بدهکار می‌شویم'):'تعداد را بزنید'}</small><b>${C.n?qFmt(C.n):'—'}</b></div>`}}
+  else if(K==='py'&&adjPair(a.p)){
+    const r=+a.p.amount,g=+a.p.g;
+    return `<div class="stam ${r||g?'c':'z'}"><small>${r||g?'بدهکار می‌شویم':'مبلغ یا طلا را بزنید'}</small><span class="fz"><b${fitS(r?fmt(r)+' تومان':g?wFmt(g)+' گرم ۷۵۰':'—')}>${r?fmt(r):g?wFmt(g):'—'}<i>${!r&&g?'گرم ۷۵۰':'تومان'}</i></b></span>${r&&g?`<em>طلا <b>${wFmt(g)}</b> گرم ۷۵۰</em>`:''}</div>`
+  }
   else if(K==='py'){am=+a.p.amount||0;if(a.p.m==='chk'){if(chkAm0(a.p))return chkLiveA(a.p);D.push(chkLiveTx(a.p))}}
   else if(K==='pv'){const p=a.pv,dd=stDir()<0?'d':'c',L=[];if(parseFloat(p.g))L.push('طلا <b>'+wFmt(p.g)+'</b> گرم');p.xs.forEach(z=>{if(parseFloat(z.v))L.push(esc((XA[z.k]||{t:z.k}).t)+' <b>'+qFmt(z.v)+'</b>')});
     const r=+p.r||0,any=r||L.length;return `<div class="stam ${any?dd:'z'}"><small>${any?(dd==='d'?'طلبکار می‌شویم':'بدهکار می‌شویم'):'مبلغ، طلا یا مانده دیگر را بزنید'}</small><span class="fz"><b${fitS((r?fmt(r):'—')+' تومان')}>${r?fmt(r):'—'}<i>تومان</i></b></span>${L.length?`<em>${L.join(' · ')}</em>`:''}</div>`}
@@ -365,6 +375,11 @@ function stSel(I,s){try{const n=I.value.length;if(s&&/^(int|num|dec|wam|dig)$/.t
 function stBind(){phPaint($('qa'));const I=$('stI'),a=sv.qa;if(!I)return;const S=stSteps(),s=S[Math.min(a.st||0,S.length-1)];quotePaint(S);
   // v139.8 خواسته صاحب اپ، لمس نتیجهٔ «حواله به» هنگام تایپ در وب‌کیت گاهی کلیک نمی‌سازد.
   if(s.docCash&&$('stPk'))pxManualTouch($('stPk'),'[data-act="stPickV"],[data-act="docCashMore"],[data-act="cashInfo"]');
+  // نمونهٔ ۱۴۰٫۱، خواسته صاحب اپ، لمس فرم اضافه و حواله پولی زیر صفحه‌کلید وب‌کیت
+  if(adjPair(a.p)||a.p?.m==='cust'&&!a.p.bk&&!dkBk()){
+    const panel=I.closest('.stw');
+    if(panel)pxManualTouch(panel,'[data-act="stGo"],[data-act="stFin"],[data-act="stNext"],[data-act="pzcOpen"]'+(adjPair(a.p)?',[data-act="stPickV"],[data-act="stPkAdd"]':''))
+  }
   if(a.x?.hv){
     const panel=I.closest('.stw');
     if(panel)pxManualTouch(panel,'.remitLine,.remitMore,[data-act="stGo"],[data-act="stFin"],[data-act="stNext"]')
@@ -471,7 +486,7 @@ ACT.stFin=()=>{stRead();stTkC();const S=stSteps(),miss=S.findIndex(s=>!stOk(s));
 /* v69.2: انصراف از بالای کادر — کادر کمی کوچک و محو می‌شود، بعد بسته */
 ACT.stCancel=()=>{const w=document.querySelector('#qa .stw');if(!w||RM()||w.classList.contains('bye')){ACT.qaCancel();return}const current=docFormGuard();w.classList.add('bye');setTimeout(()=>{if(current()&&w.isConnected)ACT.qaCancel()},220)};
 ACT.stGo=d=>{stRead();stTkC();const a=sv.qa;if(+d.i>(a.st||0)&&!stMeasureOK(+d.i))return;a.stMax=Math.max(a.stMax||0,a.st||0);a.st=+d.i;a.sq='';svKeep();stRe()};
-ACT.stPickV=d=>{const a=sv.qa,S=stSteps(),s=S[Math.min(a.st||0,S.length-1)];if(!s||s.type!=='pick'||s.set(d.v)===false)return;a.sq='';if(a.p&&a.p.m==='cust')pyCuCap(a.p);if(a.p&&!a.p.amount)a.p.amount=pyLeft(a.p);a.st=(a.st||0)+1;a.stMax=Math.max(a.stMax||0,a.st);svKeep();stRe()};
+ACT.stPickV=d=>{const a=sv.qa,S=stSteps(),s=S[Math.min(a.st||0,S.length-1)];if(!s||s.type!=='pick'||s.set(d.v)===false)return;a.sq='';if(a.p&&a.p.m==='cust')pyCuCap(a.p);if(a.p&&!a.p.amount&&!adjPair(a.p))a.p.amount=pyLeft(a.p);a.st=(a.st||0)+1;a.stMax=Math.max(a.stMax||0,a.st);svKeep();stRe()};
 /* v126.6: ردیف «+ افزودن» پله‌ها: حساب بانک = اجازه ساختن «بانک»، فرم مشتری = اجازه دست‌کم یک نوع غیربانکی؛ بقیه (نوع چک، بانک چک) آزاد */
 const stAddOk=s=>!s||!s.add?false:s.add.form?cuAddC():s.add.t==='حساب بانک'?cuAddOk('بانک'):true;
 ACT.stPkAdd=()=>{const a=sv.qa,S=stSteps(),i=Math.min(a.st||0,S.length-1),s=S[i];if(!s||!s.add)return;if(!stAddOk(s)){toast('ساختن حساب تازه برای شما باز نیست؛ از مدیر بخواهید',true);return}const n=clean(a.sq||'');

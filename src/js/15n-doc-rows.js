@@ -336,11 +336,11 @@ function peerInOpts(q,skip,I=oweIx()){
 // v135.1 خواسته صاحب اپ، انتخاب منقضی یا مبهم نباید واریزی دیگری را جایگزین کند.
 function peerInSet(p,v){const s=String(v||'');if(s[0]==='d'){const x=validated().find(z=>String(z.id)===s.slice(1));if(!ckAvailableDeposit(x,oweIx())||!(depLeft(x,p.i)>0)){toast('واریزی را دوباره انتخاب کنید',true);return false}if(String(p.entId)!==String(x.id))delete p.stlId;p.m='dep';p.entId=x.id;p.entName=fullName(x);delete p.cuId;delete p.cuName;const r=depLeft(x,p.i);p.amount=Math.min(pyLeft(p)||r,r);return}
   const c=CU().find(z=>String(z.id)===s&&cuSeen(z)&&String(z.id)!==String(sv.cuId));if(!c){toast('حساب را دوباره انتخاب کنید',true);return false}const I=oweIx(),f=cuFree(c,p.i,I),D=cuDeps(c,p.i,I);
-  if(!ckEligiblePeer(c)||!f&&!D.length){toast('مانده یا دسترسی حساب تغییر کرد. دوباره انتخاب کنید',true);return false}
+  if(!ckEligiblePeer(c)||!f&&!D.length&&!zeroCashPeer(c,I)){toast('مانده یا دسترسی حساب تغییر کرد. دوباره انتخاب کنید',true);return false}
   if(!(f>0)&&D.length>1){toast('این حساب چند واریزی دارد. واریزی مورد نظر را از زیر نام حساب انتخاب کنید');return false}
   /* طلب آزاد ندارد ولی واریزی ارسال‌نشده دارد → همان واریزی (یک ردیف = یک طرف؛ بقیه در ردیف بعدی) */
   if(!(f>0)&&D.length){const [x,l]=D[0];if(String(p.entId)!==String(x.id))delete p.stlId;p.m='dep';p.entId=x.id;p.entName=fullName(x);delete p.cuId;delete p.cuName;p.amount=Math.min(pyLeft(p)||l,l);if(D.length>1||D.reduce((a,z)=>a+z[1],0)<pyLeft(p))toast('حواله روی واریزی «'+fullName(x)+'» نشست؛ بقیه را در ردیف بعد بزنید');return}
-  p.m='cust';p.cuId=c.id;p.cuName=cuName(c);delete p.entId;delete p.entName;delete p.stlId;p.amount=pyLeft(p);pyCuCap(p)}
+  p.m='cust';p.cuId=c.id;p.cuName=cuName(c);delete p.entId;delete p.entName;delete p.stlId;p.amount=!f&&+p.amount?p.amount:pyLeft(p);pyCuCap(p)}
 
 /* ============ v61.77 (خواسته صاحب اپ): از همان پنل حواله، اطلاعات حساب فروشنده واریزی با «مبلغ همین حواله» کپی یا فرستاده شود ============
    (نه مانده واریزی) تا مشتری پرداخت‌کننده واریز کند؛ و دکمه رفتن به خود واریزی. در جزئیات ردیف سند، سند ثبت‌شده و فرم تسویه. */
@@ -457,6 +457,14 @@ ACT.lkGo=d=>{const c=custs.find(z=>String(z.id)===String(d.fc)),t=c&&(c.txs||[])
 ACT.xfInv=d=>{closeSheet();invOpen(isNaN(+d.cu)?d.cu:+d.cu,isNaN(+d.tx)?d.tx:+d.tx)};
 
 // v139.9 خواسته صاحب اپ، در ردیف سند همهٔ مشتری‌های مجاز دیده شوند؛ فقط سهم آزاد را می‌توان انتخاب کرد.
+// نمونهٔ ۱۴۰٫۱، خواسته صاحب اپ، مجوز حساب صفر فقط برای ردیف حوالهٔ پولی سند مشتری
+function zeroCashPeer(c,I,PW){
+  if(!can('zeroCash')||!can('debt')||!can(sv?.edit?'docEd':'doc')||dkBk()||!ckEligiblePeer(c))return false;
+  const k=String(c.id);
+  if(cuBal(c).R+cuOwnLk(c)!==0||cuDepPend(c,I)||cuDisplayWait(c)||(PW||pendMap()).get(k))return false;
+  if(!PW)cuWPRe();
+  return !cuWA.get(k)&&!cuWF.get(k)
+}
 function docCashList(s){
   const a=sv.qa,p=a.p,q=clean(a.sq||''),name=nzName(toEn(q)),digits=pDig(q),match=ckQM(q);
   const incoming=p.dir==='in',ix=incoming?oweIx():null,PW=pendMap();
@@ -473,20 +481,21 @@ function docCashList(s){
     const k=String(c.id),raw=cuBal(c),exact=!!name&&String(c.cno)===name;
     const free=incoming?cuFree(c,p.i,ix):ckOpenClaim(c,p.i),deps=incoming?cuDeps(c,p.i,ix):[];
     const cap=free+(deps.length===1&&!free?deps[0][1]:0),options=grouped.get(k)||[];
+    const zero=!cap&&!options.length&&zeroCashPeer(c,ix,PW);
     const available=cap||options.length;
     const state=[cuWA.get(k)?'تخصیص خورده':'',cuWF.get(k)?'در لیست منتظر تخصیص تخصیص نخورده':'',PW.get(k)?'در انتظار تایید':'',available?'مانده آزاد':'بدون مانده آزاد',cuZero(raw)?'تسویه':''].join(' ');
     if(match&&!exact&&!hits.has(k)&&!ckCuQ(c,match,Math.abs(raw.R-cuDisplayWait(c)))&&!cuHit(c,name,digits)&&!match(state,String(cap)))continue;
-    accounts.push({c,raw,exact,cap,options,available})
+    accounts.push({c,raw,exact,cap,options,available,zero})
   }
   accounts.sort((a,b)=>b.exact-a.exact||Number(!!b.available)-Number(!!a.available)||b.cap-a.cap||String(b.c.lastAt||'').localeCompare(String(a.c.lastAt||''))||(+a.c.cno||0)-(+b.c.cno||0));
   const n=a.cashQuery===q?a.cashLimit||30:30;
   const dep=o=>`<button type="button" class="cashDep" data-act="stPickV" data-v="${esc(o.v)}"><span>${esc(o.t)}<small>${esc(o.sub)}</small></span><b>${o.amt} تومان</b></button>`;
   const card=(o,i)=>{
-    const {c,raw,cap,options}=o;
-    const label=cap?'قابل حواله '+fmt(cap)+' تومان':options.length?'واریزی را انتخاب کنید':'بدون مبلغ آزاد برای این حواله';
-    const at=cap?' data-v="'+esc(c.id)+'"':' aria-disabled="true"';
-    const info=`<span class="cashCap${cap?' open':''}">${label}</span>`;
-    const content=cuRowH(c,raw,i,PW,{asAccount:true,sw:false,act:cap?'stPickV':'cashInfo',at});
+    const {c,raw,cap,options,zero}=o,selectable=cap||zero;
+    const label=zero?'حواله با مانده صفر':cap?'قابل حواله '+fmt(cap)+' تومان':options.length?'واریزی را انتخاب کنید':'بدون مبلغ آزاد برای این حواله';
+    const at=selectable?' data-v="'+esc(c.id)+'"':' aria-disabled="true"';
+    const info=`<span class="cashCap${selectable?' open':''}">${label}</span>`;
+    const content=cuRowH(c,raw,i,PW,{asAccount:true,sw:false,act:selectable?'stPickV':'cashInfo',at});
     return `<div class="cashPeer">${content.replace('</button>',info+'</button>')}${options.map(dep).join('')}</div>`
   };
   const rows=accounts.slice(0,n).map(card).join('');

@@ -94,7 +94,7 @@ try { db.exec('ALTER TABLE sessions ADD COLUMN pv INTEGER NOT NULL DEFAULT 0'); 
 /* ---------- دسترسی‌ها: مدیر همه را دارد؛ کارمند فقط آنچه مدیر روشن کرده ---------- */
 /* v123.2: دسترسی بخش‌های تنظیمات (sh آبشده شرطی، phq عکس اجباری، chat پیام‌رسان، att حضور و غیاب همه، hrs ساعت کاری، chg تغییرات شبا و مبلغ، bkp پشتیبان، ip آی‌پی و لینک نصب).
    کاربران و بازگردانی پشتیبان همیشه فقط مدیر */
-const PERMS = ['add', 'edit', 'del', 'split', 'track', 'close', 'unsend', 'debt', 'src', 'bank', 'undo', 'export', 'doc', 'docEd', 'quoteSelf', 'tradeAll', 'docDel', 'cuEd', 'stock', 'goods', 'rep', 'hist', 'inv', 'sh', 'phq', 'chat', 'att', 'hrs', 'chg', 'bkp', 'ip'];
+const PERMS = ['add', 'edit', 'del', 'split', 'track', 'close', 'unsend', 'debt', 'src', 'bank', 'undo', 'export', 'doc', 'docEd', 'quoteSelf', 'zeroCash', 'tradeAll', 'docDel', 'cuEd', 'stock', 'goods', 'rep', 'hist', 'inv', 'sh', 'phq', 'chat', 'att', 'hrs', 'chg', 'bkp', 'ip'];
 const DEF_STAFF = ['add', 'edit', 'split', 'track', 'close', 'debt', 'export', 'doc', 'docEd', 'cuEd', 'rep', 'hist', 'sh', 'chat'];
 const PMARK = ['v2', 'v3', 'v4'];
 /* v124.0: بخش‌های داخل زبانه‌های نوار پایین = کلیدهای «پنهان» (x:…): نبودن کلید یعنی آن بخش را می‌بیند؛ مدیر هیچ‌وقت ندارد.
@@ -1327,6 +1327,75 @@ function visibleWdPeers(c,access){
   }
   return [...keys]
 }
+// نمونهٔ ۱۴۰٫۱، خواسته صاحب اپ، مجوز حواله پولی به ماندهٔ صفر در تراکنش همگام‌سازی.
+// مانده پیش از ثبت، بدون سند معکوس خود ردیف در ویرایش، مستقل از ترتیب ارسال دو حساب
+function zeroCashCheck(P,blocked){
+  const original=new Map(),latest=new Map();
+  function read(k){
+    if(!latest.has(k)){
+      const row=q.getDoc.get('custs',k);
+      latest.set(k,row&&!row.deleted?JSON.parse(row.data):null)
+    }
+    return latest.get(k)
+  }
+  const prior=k=>original.has(k)?original.get(k):read(k);
+  const live=c=>Array.isArray(c?.txs)?c.txs.filter(t=>t&&!t.del):[];
+  const rows=t=>Array.isArray(t?.pays)?t.pays.filter(p=>p&&p.m==='cust'&&p.cuId!=null):[];
+  const linked=(t,id,tx)=>t.lk&&String(t.lk.cu)===id&&String(t.lk.tx)===String(tx);
+  function r(t){
+    switch(t.type){
+      case 'inv':return -(+t.total||0)+(+t.gc?.r||0)+(t.pays||[]).reduce((a,p)=>a+(+p.amount||0),0);
+      case 'buy':case 'pin':return +t.amount||0;
+      case 'sell':case 'pout':return -(+t.amount||0);
+      case 'xf':case 'cv':return +t.r||0;
+      default:return 0
+    }
+  }
+  const key=p=>JSON.stringify([String(p.cuId),Number(p.amount),String(p.xfId)]);
+  function check(id,previous,after){
+    if(!after||after.del||after.sys||after.grp==='بانک')return '';
+    const old=new Map(live(previous).map(t=>[String(t.id),t]));
+    for(const t of live(after)){
+      if(t.type!=='inv'||t.draft)continue;
+      const direct=rows(t),mirrors=t.lk&&(t.pays||[]).filter(p=>p.m==='lnk'&&p.lm==='cust');
+      if(!direct.length&&!mirrors?.length)continue;
+      const same=old.get(String(t.id));
+      if(same&&eq(same.pays,t.pays)&&eq(same.lk,t.lk))continue;
+      const prev=same||(t.edOf!=null&&old.get(String(t.edOf)));
+      const remaining=rows(prev);
+      for(const p of direct){
+        const k=String(p.cuId),base=prior(k),dest=read(k);
+        if((base||dest)?.grp==='بانک')continue;
+        const i=remaining.findIndex(o=>key(o)===key(p));
+        if(i!==-1){remaining.splice(i,1);continue}
+        const before=live(base).filter(x=>!prev||!linked(x,id,prev.id));
+        if(Math.round(before.reduce((s,x)=>s+r(x),0))!==0)continue;
+        const oldIndex=remaining.findIndex(o=>String(o.cuId)===k&&Number(o.amount)===Number(p.amount));
+        if(oldIndex!==-1)remaining.splice(oldIndex,1);
+        else if(!P.has('zeroCash')||!P.has('debt')||!P.has(prev?'docEd':'doc'))return 'دسترسی حواله پولی با مانده صفر فعال نیست';
+        if(id===k||!dest||dest.del||dest.sys||blocked(dest)||!Number.isSafeInteger(+p.amount)||!+p.amount)return 'طرف یا مبلغ حواله پولی معتبر نیست';
+        const peer=live(dest).filter(x=>linked(x,id,t.id)&&String(x.id)===String(p.xfId));
+        if(peer.length!==1||r(peer[0])!==-Number(p.amount)||!peer[0].pays?.some(z=>z.m==='lnk'&&z.lm==='cust'&&String(z.cuId)===id&&+z.amount===-Number(p.amount)))return 'سند مقابل حواله پولی با مانده صفر کامل نیست'
+      }
+      if(mirrors?.length&&Math.round(live(previous).reduce((s,x)=>s+r(x),0))===0){
+        const owner=read(String(t.lk.cu)),source=live(owner).find(x=>String(x.id)===String(t.lk.tx));
+        if(!source||mirrors.some(p=>!rows(source).some(o=>String(o.cuId)===id&&String(o.xfId)===String(t.id)&&+o.amount===-Number(p.amount))))return 'سند اصلی حواله پولی با مانده صفر کامل نیست'
+      }
+    }
+    return ''
+  }
+  return {
+    before(id,c){if(!original.has(id))original.set(id,c)},
+    verify(rejected){
+      for(const [id,before] of original){
+        const why=check(id,before,read(id));
+        if(why){rejected.push({coll:'custs',id,why});return false}
+      }
+      return true
+    }
+  }
+}
+
 function doSync(user, body, allRequired=false) {
   const notices=new Map();
   const access = accountAccess(user);
@@ -1366,6 +1435,7 @@ function doSync(user, body, allRequired=false) {
     });
     payments.prepare(changes);
     const checkTransfer=pendingTransferCheck(changes);
+    const zeroCheck=zeroCashCheck(P,access.blocked);
     const incomplete=new Set(),conflicts=invoiceConflicts(changes,user,access,incomplete);
     let usedNumbers, maxNumber = 0;
     function assignNumber(record, previous) {
@@ -1390,6 +1460,7 @@ function doSync(user, body, allRequired=false) {
       const coll = String(ch && ch.coll || ''), id = String(ch && ch.id != null ? ch.id : '');
       if (!COLLS.has(coll) || !id || id.length > 80) continue;
       const cur = q.getDoc.get(coll, id), theirs = cur && !cur.deleted ? JSON.parse(cur.data) : null;
+      if(coll==='custs')zeroCheck.before(id,theirs);
       const deleting = ch.data === null || ch.data === undefined;
       // v132.4 خواسته صاحب اپ، منع تغییر مجوزها و حساب بسته از راه همگام‌سازی
       const why = coll==='custs' && (ch.data?.sys==='gacHidden' || deleting && theirs?.sys==='stockMove' || access.blocked(theirs) ||
@@ -1470,7 +1541,7 @@ function doSync(user, body, allRequired=false) {
       touched.add(coll + '\u0000' + id);
     }
     payments.commit();
-    if(allRequired&&rejected.length||!checkNewPayouts(changes,rejected)){
+    if(allRequired&&rejected.length||!zeroCheck.verify(rejected)||!checkNewPayouts(changes,rejected)){
       db.exec('ROLLBACK TO wdVerify');VER=startVersion;notices.clear();
       const reported=new Set(rejected.map(x=>x.coll+'/'+x.id));
       for(const ch of changes){

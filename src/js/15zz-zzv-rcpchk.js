@@ -165,13 +165,39 @@ function rcvStamp(q){
   return JSON.stringify([q.b.id,q.i,q.b.items.map(x=>[x.id,x.amount,x.st,x.tn,x.name,ib.get(String(x.id))||x.iban,itImgs(q.b,x)])])
 }
 function rcvRun(eid,keys,urls){if(!keys||!keys.length||!can('track'))return;const tag=JSON.stringify([eid,keys]);if(rcvPending.has(tag))return;
-  if(RCVB){if(!RCVQ.some(a=>JSON.stringify(a.slice(0,2))===tag))RCVQ.push([eid,keys,urls]);return}rcvPending.add(tag);RCVB=1;rcvGo(eid,keys,urls).catch(e=>{rcvPill('');if(typeof toastBg==='function')toastBg('بررسی رسید انجام نشد',true)}).finally(()=>{rcvPending.delete(tag);RCVB=0;const n=RCVQ.shift();if(n)rcvRun(...n)})}
-function rcvPill(s,u){let p=$('rcvp');if(!s){if(p)p.remove();return}if(!p){p=document.createElement('div');p.id='rcvp';p.setAttribute('role','status');document.body.appendChild(p)}
-  /* v123.4: عکسی که الان بررسی می‌شود، کنار نوار؛ زدن = بزرگ */p.innerHTML=`${u?`<button type="button" class="rcvpi" data-act="rcvZoom" data-z="${rcvZk(u)}" style="background-image:url(${u})" aria-label="دیدن عکس رسید"></button>`:''}<i class="rcvsp"></i><span>${s}</span>`}
-async function rcvGo(eid,keys,urls){const q0=rcvQ(eid);if(!q0)return;const stamp=rcvStamp(q0),nm=q0.it.name||'';const out=[];
-  for(let i=0;i<keys.length;i++){const lab='بررسی رسید «'+esc(nm)+'»'+(keys.length>1?' · '+toFa(i+1)+' از '+toFa(keys.length):'');rcvPill(lab+'…',urls[i]);
-    const r=await rcvOne(urls[i],(t,P,F)=>{const q=rcvQ(eid);return q?rcvEval(q,t,P,F):{t:'unk',a:0,c:0}},n=>rcvPill(lab+(n?' · چرخاندن عکس':'')+'…',urls[i]));out.push({k:keys[i],u:urls[i],r})}
-  rcvPill('');const q=rcvQ(eid);if(!q||stamp!==rcvStamp(q)||!keys.every(k=>itImgs(q.b,q.it).includes(k)))return toastBg('واریزی یا عکس تغییر کرد. رسید را دوباره بررسی کنید');
+  if(RCVB){if(!RCVQ.some(a=>JSON.stringify(a.slice(0,2))===tag))RCVQ.push([eid,keys,urls]);return}rcvPending.add(tag);RCVB=1;rcvGo(eid,keys,urls).catch(e=>{if(typeof toastBg==='function')toastBg('بررسی رسید انجام نشد',true)}).finally(()=>{rcvPending.delete(tag);RCVB=0;const n=RCVQ.shift();if(n)rcvRun(...n)})}
+// v140.1 خواسته صاحب اپ، عمر اعلان از بررسی مستقل است. چرخش و عکس بعدیِ همان بررسی آن را برنمی‌گرداند.
+function rcvPill(){
+  const p=document.createElement('div');
+  p.id='rcvp';p.setAttribute('role','status');p.dataset.act='rcvPillHide';
+  p.innerHTML='<i class="rcvsp"></i><button type="button" class="rcvHide" aria-label="رد کردن اعلان بررسی رسید"><span></span></button>';
+  let hidden=false,last;
+  p.dismiss=()=>{hidden=true;p.remove()};
+  return {end:p.dismiss,show(label,u){
+    if(hidden)return;
+    if(!p.isConnected){
+      $('rcvp')?.dismiss();
+      document.body.appendChild(p)
+    }
+    if(last!==u){
+      last=u;p.querySelector('.rcvpi')?.remove();
+      if(u){
+        const photo=document.createElement('button');
+        photo.type='button';photo.className='rcvpi';photo.dataset.act='rcvZoom';
+        photo.dataset.z=rcvZk(u);photo.style.backgroundImage='url("'+u+'")';
+        photo.setAttribute('aria-label','دیدن عکس رسید');p.prepend(photo)
+      }
+    }
+    p.querySelector('span').textContent=label
+  }}
+}
+ACT.rcvPillHide=()=>$('rcvp')?.dismiss();
+async function rcvGo(eid,keys,urls){const q0=rcvQ(eid);if(!q0)return;const stamp=rcvStamp(q0),nm=q0.it.name||'';const out=[],notice=rcvPill();
+  try{
+  for(let i=0;i<keys.length;i++){const lab='بررسی رسید «'+nm+'»'+(keys.length>1?' · '+toFa(i+1)+' از '+toFa(keys.length):'');notice.show(lab+'…',urls[i]);
+    const r=await rcvOne(urls[i],(t,P,F)=>{const q=rcvQ(eid);return q?rcvEval(q,t,P,F):{t:'unk',a:0,c:0}},n=>notice.show(lab+(n?' · چرخاندن عکس':'')+'…',urls[i]));out.push({k:keys[i],u:urls[i],r})}
+  }finally{notice.end()}
+  const q=rcvQ(eid);if(!q||stamp!==rcvStamp(q)||!keys.every(k=>itImgs(q.b,q.it).includes(k)))return toastBg('واریزی یا عکس تغییر کرد. رسید را دوباره بررسی کنید');
   rcvDecide(eid,out)}
 /* تصمیم: ثبت نتیجه هر عکس در it.rv، بعد تأیید / هشدار / سپردن به کاربر */
 function rcvDecide(eid,out){const q=rcvQ(eid);if(!q)return;const it=q.it,A=+it.amount||0,rv=it.rv&&typeof it.rv==='object'?it.rv:{},now=new Date().toISOString();

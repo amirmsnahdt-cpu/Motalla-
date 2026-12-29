@@ -153,14 +153,15 @@ function depSearchHistory(query,archive){
       html+=`<div class="fday sticky pd hit"><span>${esc(dates(k).fa)}</span><small>حواله‌ها</small></div><div class="ldg"><div class="ldcul">`;
       last=k
     }
-    html+=ldPaymentRow(o)
+    // نمونهٔ ۱۴۰٫۱، خواسته صاحب اپ، نتیجهٔ جستجو ابتدا جزئیات همان واریزی را باز کند
+    html+=ldPaymentRow(o,!archive)
   }
   if(html)html+='</div></div>';
   if(hits.length>limit)html+=`<button class="btn sec" data-act="${archive?'arcMore':'findMore'}">نمایش بیشتر · ${fmt(hits.length-limit)} حواله</button>`;
   return {ix,Q,html,ids}
 }
 
-function ldPaymentRow({r,z,manual,from,to,owner,doc}){
+function ldPaymentRow({r,z,manual,from,to,owner,doc},searchResult=false){
       const w=z.st==='wait',bank=stlBkC(z),avatar=bank&&bkAvH(bank)||esc(userInit(from));
       if(bank&&!manual){
         const x={...r,bankShow:r.bankShow||ibanBank(r.iban)||r.bank||'',rem:false};
@@ -177,7 +178,7 @@ function ldPaymentRow({r,z,manual,from,to,owner,doc}){
       const photo=!bank&&(manual?can('debt'):can('edit')&&z.id!=null)?trPhotoButton(attrs,manual?xrPh(manual.p):stImgs(z),from):'';
       // v138.8 خواسته صاحب اپ، تیک ابتدای ردیف سمت راست باشد و نام دو طرف خوانا بماند.
       const check=!bank&&(manual?can('debt')&&cuSeen(manual.c):z.id!=null)?trOkButton(attrs,w):'';
-      return `<div class="fcard trRow${manual?' ldManual':''}${check?' trAwait':''}">${check}${account}<button type="button" class="txr bxtx ldcu${w?' way':''}" ${manual?`aria-label="سند و رسید ${esc(toFa(manual.t.no))} از ${esc(from)} به ${esc(to)}، ثبت دستی ${fmt(z.amount)} تومان" `:''}data-act="${manual?'depDocGo':'openEnt'}" data-id="${esc(r.id)}">
+      return `<div class="fcard trRow${manual?' ldManual':''}${check?' trAwait':''}">${check}${account}<button type="button" class="txr bxtx ldcu${w?' way':''}" ${manual?`aria-label="${searchResult?'جزئیات واریزی سند':'سند و رسید'} ${esc(toFa(manual.t.no))} از ${esc(from)} به ${esc(to)}، ثبت دستی ${fmt(z.amount)} تومان" `:''}data-act="${manual&&!searchResult?'depDocGo':'openEnt'}" data-id="${esc(r.id)}">
         ${manual?'':`<span class="bri bxbi ${w?'t-pend':'t-pin'}">${avatar}</span>`}
         <span class="tx"><b class="ldPair">${title}</b><small>${sub}</small></span>
         <span class="txv txv2"><b class="${w?'w':'b'}"><span><bdi dir="ltr">${fmt(+z.amount||0)}</bdi> <i>تومان</i></span><small>${bank?(w?'در انتظار تأیید':'تأیید شد'):trReceiptBadge(w,z.okBy)}</small></b></span></button>${photo}</div>`

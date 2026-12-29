@@ -107,6 +107,8 @@ function cuReopen(frame){
   if(!frame||cur!==frame.from||frame.user!==ME?.id)return;
   if(frame.due&&dueCan()&&$('ov').classList.contains('hide'))dueOpen(frame.due);
   // نمونهٔ ۱۳۸٫۶، خواسته صاحب اپ. بازگشت از حساب به همان جست‌وجوی شماره‌ها.
+  // v140.1 خواسته صاحب اپ، برگشت از سند به همان گزارش خرید و فروش.
+  if(frame.trade&&cur==='custs')tradeRestore(frame.trade);
   if(frame.phoneBook&&cur==='custs'&&$('ov').classList.contains('hide'))cuPhoneBookOpen(frame.phoneBook);
   if(frame.buyList&&cur==='audit'&&hsPayCan()&&$('ov').classList.contains('hide')){
     const {day,top,inner}=frame.buyList;
@@ -205,7 +207,7 @@ function cuBrowserBack(e){
     }
   }
   const s=$('sheet'),layer=$('cntp')&&CUNT||!$('ov').classList.contains('hide')&&(
-    s.querySelector('.hsBuyList,.gaHead,.cntsh,.wdw,.cibw2,.ivKinds,.cuf2,.cufs,#bkDestSheet,[data-act=ckDiscardBack],[data-act=pickupBack],[data-act=pickupCancel]')||s.querySelector('.calg')&&cal.o?.onBack);
+    s.querySelector('.myTrade,.hsBuyList,.gaHead,.cntsh,.wdw,.cibw2,.ivKinds,.cuf2,.cufs,#bkDestSheet,[data-act=ckDiscardBack],[data-act=pickupBack],[data-act=pickupCancel]')||s.querySelector('.calg')&&cal.o?.onBack);
   if(layer){
     // این پنجره‌ها جای صفحه را نگرفته‌اند. پلهٔ صفحه را پیش از بستن پنجره برگردان.
     const state=cuHistoryState();
