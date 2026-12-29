@@ -45,6 +45,15 @@ function tradeBreakdown(S){
   if(!S.rows.length)return '';
   return `<section class="tradeBreak"><div class="tradeGrid"><b>به تفکیک پرسنل</b><span class="trade-b">خرید</span><span class="trade-s">فروش</span></div>${tradePeople(S).map(g=>`<button type="button" class="tradeGrid" data-act="tradePerson" data-owner="${esc(g.key)}"><span>${esc(g.name)}<small>${fmt(g.count)} سند</small></span><b class="trade-b">${fmt(g.b)}</b><b class="trade-s">${fmt(g.s)}</b>${ic('back')}</button>`).join('')}</section>`
 }
+// v140.0 خواسته صاحب اپ، در ریز خرید و فروش ساعت ثبت اولیهٔ فاکتور، حتی پس از ویرایش.
+const tradeHour=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Tehran',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+function tradeTime(t){
+  const at=t.at0||t.at;
+  if(!at||typeof at==='string'&&!/[T ]\d{2}:\d{2}/.test(at))return '';
+  const d=new Date(at);
+  if(!Number.isFinite(d.getTime()))return '';
+  return `<time dir="ltr" datetime="${d.toISOString()}" title="ساعت ثبت به وقت تهران" class="tradeTime">${toFa(tradeHour.format(d))}${ic('clock')}</time>`
+}
 function myTradeHTML(S){
   const {day,tab,all,person}=S;
   const rows=person?S.rows?.filter(r=>r.ownerKey===person.key):S.rows;
@@ -66,7 +75,7 @@ function myTradeHTML(S){
     const sides=tiles.filter(([k])=>tab?k===tab:match(r,k));
     const badge=sides.length===1?sides[0]:['both','خرید و فروش','myTrade'];
     const values=sides.map(([k,label])=>`<b class="trade-${k}"><small>${label}</small> ${fmt(r[k])}</b>`).join('');
-    return `<${el} class="tradeRow"${doc?` data-act="tradeDoc" data-cu="${esc(c.id)}" data-tx="${esc(t.id)}"`:''}><i class="tradeIcon trade-${badge[0]}" aria-hidden="true">${ic(badge[2])}</i><span class="tradePerson">${esc(cuName(c))}<small>${ic('inv')}${t.no?'سند '+esc(toFa(t.no)):'ثبت قدیمی'}${r.discount&&tab!=='b'?' · تخفیف '+fmt(r.discount):''}</small>${all&&!person?`<small class="tradeAuthor">${ic('user')}${esc(r.author||'ثبت‌کننده نامشخص')}</small>`:''}</span><span class="tradeValue">${values}</span>${doc?ic('back'):''}</${el}>`
+    return `<${el} class="tradeRow"${doc?` data-act="tradeDoc" data-cu="${esc(c.id)}" data-tx="${esc(t.id)}"`:''}><i class="tradeIcon trade-${badge[0]}" aria-hidden="true">${ic(badge[2])}</i><span class="tradePerson">${esc(cuName(c))}<small>${ic('inv')}${t.no?'سند '+esc(toFa(t.no)):'ثبت قدیمی'}${tradeTime(t)}${r.discount&&tab!=='b'?' · تخفیف '+fmt(r.discount):''}</small>${all&&!person?`<small class="tradeAuthor">${ic('user')}${esc(r.author||'ثبت‌کننده نامشخص')}</small>`:''}</span><span class="tradeValue">${values}</span>${doc?ic('back'):''}</${el}>`
   }).join('');
   return wrap(`${person?tradeBreakdown(S):''}<div class="tradeTotals">${cards}</div>${person?'':tradeBreakdown(S)}<div class="tradeTitle"><b>${ic('list')}${tab==='s'?'فروش‌ها':tab==='b'?'خریدها':'همه معاملات'} · ${fmt(chosen.length)} سند</b>${tab?`<button data-act="tradeTab" data-k="">${ic('x')} نمایش همه</button>`:''}</div>${list||`<p class="tradeEmpty">${ic('inv')}برای این روز معامله‌ای ثبت نشده است.</p>`}${S.ambiguous?'<p>اسناد قدیمیِ بدون شناسه به دلیل تشابه نام نمایش داده نمی‌شوند.</p>':''}${S.missing?'<p>بعضی سندهای شما هنوز همگام نشده‌اند. پس از همگام‌سازی دوباره گزارش بگیرید.</p>':''}`)
 }

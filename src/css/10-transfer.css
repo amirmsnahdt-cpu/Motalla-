@@ -158,3 +158,8 @@
 #stPk .remitList .cuL .c6r{padding-bottom:10px}
 /* v139.9 خواسته صاحب اپ، ارتفاع واقعی کارت‌های حواله مانع جابه‌جایی هدف لمس در فهرست بلند است. */
 #stPk .docCash .swr{content-visibility:visible}
+
+/* v140.0 خواسته صاحب اپ، ساعت کنار شمارهٔ سند در ریز خرید و فروش */
+.tradePerson .tradeTime{display:inline-flex;align-items:center;gap:3px}
+/* v140.0 خواسته صاحب اپ، فلش سفید «بعدی» در وزن حوالهٔ طلای پرداختی */
+#qa.d6q .fsearch.st3.goldOutWeight .stnx:not(.go) svg{color:inherit}
