@@ -193,8 +193,8 @@ const listCard=d=>{const D=dates(d.iso),pc=d.R.length?d.ok.length/d.R.length*100
 /* v62.6 (خواسته صاحب اپ): جستجوی «لیست‌های واریز» مثل جستجوی صفحه اول — تاریخ لیست‌ها را فیلتر می‌کند،
    هر عبارت دیگر (نام، فاکتور، تلفن، مبلغ، شبا، کارت، منبع، پیگیری…) واریزی‌ها را با همان تطبیق صفحه اول نشان می‌دهد */
 let arcN=120;
-function arcRows(q0){const q=toEn(String(q0||'').trim()).toLowerCase(),qd=q.replace(/\D/g,'');if(!q)return [];AM=AM||allocMap();const BI=new Map();batches.forEach(b=>b.items.forEach(it=>{if(!BI.has(it.id))BI.set(it.id,{b,it})}));
-  return validated().filter(x=>{const H=findHayC(x,AM.get(x.id),BI);return H.t.includes(q)||(!/\d/.test(q)&&srHitS(H.sr||(H.sr=srN(H.t)),srQ(q0)))||(qd.length>=2&&/^[\d\s,.\-\/+]+$/.test(q)&&H.d.some(v=>v.includes(qd)))})
+function arcRows(q0,history){const q=toEn(String(q0||'').trim()).toLowerCase(),qd=q.replace(/\D/g,'');if(!q)return [];AM=AM||allocMap();const BI=new Map();batches.forEach(b=>b.items.forEach(it=>{if(!BI.has(it.id))BI.set(it.id,{b,it})}));
+  return validated().filter(x=>{const H=findHayC(x,AM.get(x.id),BI);return history?.Q&&depTextHit([...depSearchFields(x,history.ix),AM.get(x.id)?.src,AM.get(x.id)?.tn],history.Q)||H.t.includes(q)||(!/\d/.test(q)&&srHitS(H.sr||(H.sr=srN(H.t)),srQ(q0)))||(qd.length>=2&&/^[\d\s,.\-\/+]+$/.test(q)&&H.d.some(v=>v.includes(qd)))})
    .sort((a,b)=>{const ka=PD(a),kb=PD(b);return ka<kb?1:ka>kb?-1:(b.id-a.id)})}
 function arcRowsHTML(all){if(!all.length)return `<div class="bempty">${ic('search')}<b>چیزی پیدا نشد</b><span>نام، فاکتور، تلفن، مبلغ یا بخشی از شبا را امتحان کنید</span></div>`;
   const AN=liteCap(all.length,arcN,12),L=all.slice(0,AN);let h=`<div class="spsec"><div><b>نتیجه جستجو</b><small>${fmt(all.length)} واریزی · ${fmt(sum(all))} تومان</small></div></div>`,last=null;
@@ -212,7 +212,11 @@ function arcMonthsHTML(LF){const cm=arcMK(todayISO()),G=[];LF.forEach(d=>{const 
   return G.map(g=>{if(g.k>=cm)return g.L.map(listCard).join('');
     const jy=Math.floor(g.k/100),jm=g.k%100,R=g.L.flatMap(d=>d.R),dn=g.L.filter(d=>d.done).length,all=dn===g.L.length,op=arcMo.has(g.k),pc=R.length?R.filter(r=>stOf(r.id)==='ok'||r.full).length/R.length*100:0;
     return `<div class="armo${op?' open':''}${all?' ok':''}" data-mo="${g.k}"><button class="armh" data-act="arcMo" data-mo="${g.k}" aria-expanded="${op}"><span class="cal2"><b>${JM[jm-1]}</b><small>${toFa(jy)}</small></span><span class="tx"><b>واریزهای ${JM[jm-1]} ${toFa(jy)}</b><small>${fmt(g.L.length)} لیست · ${fmt(R.length)} واریزی</small><span class="ptbar" style="width:100%;margin-top:6px"><i class="ok" style="width:${pc}%"></i></span></span><span class="v">${fmt(sum(R))}<small>${all?'تسویه کامل ✓':fmt(g.L.length-dn)+' در جریان'}</small></span><i class="chev">${ic('back')}</i></button><div class="armb"><div class="armi">${op?g.L.map(listRowM).join(''):''}</div></div></div>`}).join('')}
-function arcBody(){const aq=arcD||qDate(arcQ),tq=!aq&&arcQ.trim()?arcQ:'';if(tq)return arcRowsHTML(arcRows(tq));/* v99.1: جستجوی متنی به فهرست لیست‌ها نیازی ندارد (قبلاً هر بار ساخته می‌شد) */
+function arcBody(){const aq=arcD||qDate(arcQ),tq=!aq&&arcQ.trim()?arcQ:'';if(tq){
+    // v139.9 خواسته صاحب اپ، جست‌وجوی داخل لیست‌ها مانند جست‌وجوی کلی.
+    const history=depSearchHistory(tq,true),rows=arcRows(tq,history).filter(x=>!history?.ids.has(String(x.id)));
+    return (history?.html||'')+(rows.length||!history?.html?arcRowsHTML(rows):'')
+  }
   const L=listsData(true),card=listCard,LF=aq?L.filter(d=>d.iso===aq||d.eds.includes(aq)):L,open=LF.filter(d=>!d.done),done=LF.filter(d=>d.done);
   const top=`${tq?arcRowsHTML(arcRows(tq)):''}${tq?'':aq?`<div class="fdate">${ic('cal')} لیست‌های ${esc(relDay(aq))}، ${esc(dates(aq).fa)}<button data-act="arcClr" aria-label="حذف">×</button></div>`:''}${aq&&!LF.length?'<div class="spempty" style="padding:20px 8px"><b>برای این تاریخ لیستی نیست</b></div>':''}`;
   if(tq)return top;

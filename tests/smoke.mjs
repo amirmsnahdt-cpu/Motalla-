@@ -119,6 +119,28 @@ try {
       panel.open=false;ACT.ckK({k:'c'});ok(keys.offsetTop===top,'پاک کردن مبلغ');
     }finally{closeSheet();({custs,entries,sv,CK}=saved);memoClear()}
   });
+  // v139.9 خواسته صاحب اپ، دو پرداخت دستی در یک سند، بدون برگشت به صف پرداخت.
+  if(!STYLES)await page.evaluate(()=>{
+    const saved={entries,custs,drafts,batches,fQ,fS,fD,fT,fP,fF,ldQ,ldKey,arcQ,arcD};
+    try{
+      const day='2025-03-22',amount=300000000,name='گیرنده نمونه',no=5252;
+      const t={id:522,no,type:'inv',dk:'buy',date:day,at:day+'T05:10:00Z',total:-amount,items:[],
+        xr:[{t:'buy',a:'gold',w:1,ay:735,cat:'متفرقه',amount,amT:amount,pg:amount}],
+        pays:[{m:'nm',cuName:'فرستنده 35271',amount:-105000000,okAt:day,tn:'91234678'},
+              {m:'nm',cuName:'فرستنده 35196',amount:-195000000,okAt:day}]};
+      custs=[{id:512,name,cno:1856,grp:'مشتری',txs:[t]}];
+      entries=[{id:517,name,amount,iban:'IR800120000000000000000111',entryDate:day,payDate:day,settles:[],wd:{cu:512,no,amt:amount}}];
+      batches=[];drafts={};ldKey=day;fS=fD=fT=fP=arcD='';fF='all';memoClear();
+      for(const [q,n] of [['گیرنده',2],['۵۲۵۲',2],['۳۵۱۹۶',1],['۱۰۵٬۰۰۰٬۰۰۰',1],['91234678',1]]){
+        ldQ=fQ=arcQ=q;
+        for(const render of [findHTML,arcBody,vLday]){
+          const div=document.createElement('div');div.innerHTML=render();
+          if(div.querySelectorAll('.ldManual').length!==n)throw Error('جست‌وجوی حواله '+q+' '+render.name)
+        }
+      }
+      if(validated().length||wdClosedList().length!==1||t.pays.length!==2)throw Error('دوباره‌شماری حواله');
+    }finally{({entries,custs,drafts,batches,fQ,fS,fD,fT,fP,fF,ldQ,ldKey,arcQ,arcD}=saved);memoClear()}
+  });
   // v138.3 خواسته صاحب اپ، جلوگیری از دوباره‌شماری خرید، به‌ویژه پس از تخصیص و اصلاح مبلغ
   if (!STYLES) await page.evaluate(() => {
     const saved={entries,custs,drafts,batches};
@@ -665,9 +687,9 @@ try {
           ok(!box.querySelector('.ckPages,[data-act=ckPage]')&&box.querySelectorAll('.cko3').length===1,'فهرست واحد تسویه');
           return [...box.querySelectorAll('.cko3 .ckti')].map(e=>e.dataset.m).join(',')
         };
-        ok(ckRest()===210700000&&ckGold()===-6.039&&settleMethods()==='pos,hav,dep,cash,gx,off,rg,gd,gp,amn','ده گزینه تسویه');
+        ok(ckRest()===210700000&&ckGold()===-6.039&&settleMethods()==='pos,hav,dep,ghv,cash,gx,off,rg,gd,gp,amn','یازده گزینه تسویه');
         sv.xr.push(xrNew('out','ربع',{q:'2'}),xrNew('in','USD',{q:'100'}));
-        ok(settleMethods()==='pos,hav,dep,cash,gx,off,rg,gd,gp,x:ربع,xp:ربع,x:USD,xp:USD,amn','تسویه سکه و ارز');
+        ok(settleMethods()==='pos,hav,dep,ghv,cash,gx,off,rg,gd,gp,x:ربع,xp:ربع,x:USD,xp:USD,amn','تسویه سکه و ارز');
       }finally{sv=prior.sv;CK=prior.CK;custs.length=nc;memoClear()}
   });
   if(!STYLES)await page.evaluate(()=>{
@@ -1754,18 +1776,27 @@ try {
     try{
       custs=[self,credit,debt,c('تسویه',0,0),c('بانک',-10,-50,'بانک')];memoClear();sv=svBlank(self.id);
       for(const dir of ['in','out']){
-        const x=xrNew(dir,'gold',{hv:1,cat:'حواله'}),list=ghvOpts('',x),incoming=dir==='in';
-        if(list.length!==1||list[0].v!==(incoming?debt:credit).id||list[0].cls!==(incoming?'c':'d')||
-           list[0].cls===list[0].cls2||!list[0].lab.includes(incoming?'بدهکاریم':'طلبکاریم'))throw Error('جهت حواله '+dir);
-        const first=ghvSteps(x)[0];
-        if(!first.goldPeer)throw Error('جدایی رنگ حوالهٔ طلا');
-        root.style.setProperty('--blu','var(--red)');root.innerHTML='<div class="goldPeer">'+stPvH(list[0])+'</div>';
+        const x=xrNew(dir,'gold',{hv:1,cat:'حواله'}),list=remitPeers('',dir);
+        if(list.length!==3||!list.some(o=>o.c===credit&&o.g===-10&&o.r===800)||
+            !list.some(o=>o.c===debt&&o.g===6.696&&o.r===-5100)||!list.some(o=>!o.r&&!o.g))throw Error('فهرست حواله '+dir);
+        if(ghvSteps(x)[0].remit!==dir)throw Error('جهت حواله '+dir);
+        root.style.setProperty('--blu','var(--red)');root.innerHTML='<div id="stPk">'+remitList('',dir)+'</div>';
         const color=s=>getComputedStyle(root.querySelector(s)).color;
-        if(color('.c b')===color('.d b')||color('.c b')!==color('.c small')||color('.d b')!==color('.d small'))throw Error('رنگ حواله '+dir);
+        if(root.querySelectorAll('.cashPeer .remitLine').length!==3||!root.querySelector('.remitLine.zr')||
+           color('.kg.c b')===color('.kg.d b')||color('.kg.c b')!==color('.kr.c b')||color('.kg.d b')!==color('.kr.d b'))throw Error('رنگ حواله '+dir);
       }
+      const zero=custs.find(o=>o.name==='تسویه');
+      for(const dir of ['in','out']){
+        sv.xr=[xrNew(dir,'gold',{hv:1,cuId:zero.id,w:12,ay:750})];
+        if(ckPeerReview(self))throw Error('محدودیت مانده صفر طلا '+dir);
+        sv.pays=[{m:'cust',amount:dir==='in'?2000000:-2000000,cuId:zero.id}];
+        if(!ckPeerReview(self))throw Error('محدودیت پولی رعایت نشد '+dir);
+        sv.pays=[];sv.xr=[]
+      }
+      if(peerInOpts("تسویه").length||peerInOpts("بدهی طلا").length||!peerInOpts("طلب طلا").some(o=>o.v===credit.id))throw Error("جهت حواله پولی");
       const x=xrNew('out','gold',{hv:1,cuId:credit.id,w:10,ay:750});
       sv.xr.push(x);
-      if(ghvOpts('',{t:'out'}).length||!ghvOpts('',{t:'out',i:0}).length)throw Error('مانده پس از حوالهٔ طلا');
+      if(remitPeers('','out').find(o=>o.c===credit).g!==0||remitPeers('','out',0).find(o=>o.c===credit).g!==-10)throw Error('مانده پس از حوالهٔ طلا');
       ivOpen({p:'sale'});
       if(IS.sec!=='menu'||!ivMenu().includes('هنگام خرید')||!ivMenu().includes('هنگام فروش'))throw Error('تنظیم جداگانهٔ ردیف‌ها');
       IS.sec='sellEntry';const X=ivPreviewDoc(),before=JSON.stringify(X.t);

@@ -312,8 +312,8 @@ function oweSplit(c,a,skip){const R=[];let r=Math.round(a);const f=Math.min(r,cu
 /* گزینه‌های پله «طرف حواله» وقتی مشتری سند پول را به شخص دیگری داده (dir:'in') */
 // v139.7 خواسته صاحب اپ، «حواله به» هنگام تایپ فقط از بین طرف‌های مجاز همان ردیف جست‌وجو شود.
 // برای همهٔ حساب‌ها و واریزی‌ها یک بار وضعیت مالی را بخوان، نه برای هر نام مشابه.
-function peerInOpts(q,skip){
-  const I=oweIx(),accounts=oweAccts('',skip,I),free=oweDeps('',skip,I);
+function peerInOpts(q,skip,I=oweIx()){
+  const accounts=oweAccts('',skip,I),free=oweDeps('',skip,I);
   const query=toEn(q||'').replace(/(\d)[.\-/](?=\d)/g,'$1');
   const match=ckQM(query),digits=pDig(query),name=nzName(query),rows=[];
   const depositHit=(x,amount,c)=>!match||match(
@@ -327,7 +327,7 @@ function peerInOpts(q,skip){
     if(!hit&&!deposits.length)continue;
     const multiple=o.D.length>1||o.D.length&&o.f>0;
     if(hit||!multiple)rows.push({v:c.id,t:cuName(c),sub:[oweSub(o).replace(/<[^>]+>/g,''),cuIbTx(c)].filter(Boolean).join(' · '),amt:fmt(o.a),lab:'بدهکاریم',ico:'user',cls:'c'});
-    if(multiple)for(const [x,l] of deposits)rows.push({v:'d'+x.id,t:cuName(c)+' · واریزی '+ddLab(ddK(x)),sub:[ddBk(x),o.D.length>1&&fullName(x)!==cuName(c)?fullName(x):''].filter(Boolean).join('، ')||'واریزی ارسال‌نشده',amt:fmt(l),lab:'بدهکاریم',ico:'bank',bk:x.iban?ibanBank(x.iban):'',cls:'c'})
+    if(multiple)for(const [x,l] of deposits)rows.push({peer:c.id,v:'d'+x.id,t:cuName(c)+' · واریزی '+ddLab(ddK(x)),sub:[ddBk(x),o.D.length>1&&fullName(x)!==cuName(c)?fullName(x):''].filter(Boolean).join('، ')||'واریزی ارسال‌نشده',amt:fmt(l),lab:'بدهکاریم',ico:'bank',bk:x.iban?ibanBank(x.iban):'',cls:'c'})
   }
   free.sort((a,b)=>ddK(a[0])<ddK(b[0])?-1:ddK(a[0])>ddK(b[0])?1:0);
   for(const [x,r] of free)if(depositHit(x,r))rows.push({v:'d'+x.id,t:fullName(x),sub:['واریزی '+payLab(PD(x)),ddBk(x)].filter(Boolean).join('، '),amt:fmt(r),lab:'بدهکاریم',ico:'bank',bk:x.iban?ibanBank(x.iban):'',cls:'c'});
@@ -455,3 +455,60 @@ ACT.xfGo=d=>{const Y=custs.find(z=>String(z.id)===String(d.cu));if(!Y){toast('ح
 /* سند طرف مقابل → سند اصلی */
 ACT.lkGo=d=>{const c=custs.find(z=>String(z.id)===String(d.fc)),t=c&&(c.txs||[]).find(z=>String(z.id)===String(d.tx));if(t&&t.lk){const C=custs.find(z=>String(z.id)===String(t.lk.cu));if(C)invOpen(C.id,t.lk.tx)}};
 ACT.xfInv=d=>{closeSheet();invOpen(isNaN(+d.cu)?d.cu:+d.cu,isNaN(+d.tx)?d.tx:+d.tx)};
+
+// v139.9 خواسته صاحب اپ، در ردیف سند همهٔ مشتری‌های مجاز دیده شوند؛ فقط سهم آزاد را می‌توان انتخاب کرد.
+function docCashList(s){
+  const a=sv.qa,p=a.p,q=clean(a.sq||''),name=nzName(toEn(q)),digits=pDig(q),match=ckQM(q);
+  const incoming=p.dir==='in',ix=incoming?oweIx():null,PW=pendMap();
+  cuWPRe();
+  const accounts=[],extra=[],grouped=new Map(),hits=new Set();
+  if(incoming)for(const opt of peerInOpts(q,p.i,ix)){
+    if(opt.peer==null){if(String(opt.v)[0]==='d')extra.push(opt);else hits.add(String(opt.v));continue}
+    const k=String(opt.peer);
+    if(!grouped.has(k))grouped.set(k,[]);
+    grouped.get(k).push(opt);hits.add(k)
+  }
+  for(const c of CU()){
+    if(!ckEligiblePeer(c))continue;
+    const k=String(c.id),raw=cuBal(c),exact=!!name&&String(c.cno)===name;
+    const free=incoming?cuFree(c,p.i,ix):ckOpenClaim(c,p.i),deps=incoming?cuDeps(c,p.i,ix):[];
+    const cap=free+(deps.length===1&&!free?deps[0][1]:0),options=grouped.get(k)||[];
+    const available=cap||options.length;
+    const state=[cuWA.get(k)?'تخصیص خورده':'',cuWF.get(k)?'در لیست منتظر تخصیص تخصیص نخورده':'',PW.get(k)?'در انتظار تایید':'',available?'مانده آزاد':'بدون مانده آزاد',cuZero(raw)?'تسویه':''].join(' ');
+    if(match&&!exact&&!hits.has(k)&&!ckCuQ(c,match,Math.abs(raw.R-cuDisplayWait(c)))&&!cuHit(c,name,digits)&&!match(state,String(cap)))continue;
+    accounts.push({c,raw,exact,cap,options,available})
+  }
+  accounts.sort((a,b)=>b.exact-a.exact||Number(!!b.available)-Number(!!a.available)||b.cap-a.cap||String(b.c.lastAt||'').localeCompare(String(a.c.lastAt||''))||(+a.c.cno||0)-(+b.c.cno||0));
+  const n=a.cashQuery===q?a.cashLimit||30:30;
+  const dep=o=>`<button type="button" class="cashDep" data-act="stPickV" data-v="${esc(o.v)}"><span>${esc(o.t)}<small>${esc(o.sub)}</small></span><b>${o.amt} تومان</b></button>`;
+  const card=(o,i)=>{
+    const {c,raw,cap,options}=o;
+    const label=cap?'قابل حواله '+fmt(cap)+' تومان':options.length?'واریزی را انتخاب کنید':'بدون مبلغ آزاد برای این حواله';
+    const at=cap?' data-v="'+esc(c.id)+'"':' aria-disabled="true"';
+    const info=`<span class="cashCap${cap?' open':''}">${label}</span>`;
+    const content=cuRowH(c,raw,i,PW,{asAccount:true,sw:false,act:cap?'stPickV':'cashInfo',at});
+    return `<div class="cashPeer">${content.replace('</button>',info+'</button>')}${options.map(dep).join('')}</div>`
+  };
+  const rows=accounts.slice(0,n).map(card).join('');
+  const more=accounts.length>n?`<button class="remitMore" type="button" data-act="docCashMore">نمایش ${fmt(accounts.length-n)} حساب دیگر</button>`:'';
+  const empty=!rows&&!extra.length?'<div class="remitNone">حسابی پیدا نشد</div>':'';
+  const add=stAddOk(s)&&!accounts.some(o=>nzName(toEn(cuName(o.c)))===name)?pkAddRow(s.add.t,q,'stPkAdd'):'';
+  return `<div class="docCash cuLs"><div class="c6l c6lb cuL">${rows}</div>${more}${extra.length?'<div class="c6gh">واریزی‌های بدون حساب</div>'+extra.map(dep).join(''):''}${empty}${add}</div>`
+}
+ACT.docCashMore=()=>{
+  const el=$('stPk'),a=sv?.qa,box=el?.querySelector('.docCash');
+  if(!a?.p||!box)return;
+  const s=stSteps()[a.st||0];if(!s?.docCash)return;
+  const top=box.scrollTop,q=clean(a.sq||'');
+  a.cashLimit=(a.cashQuery===q?a.cashLimit||30:30)+30;a.cashQuery=q;
+  el.innerHTML=docCashList(s);el.querySelector('.docCash').scrollTop=top
+};
+ACT.cashInfo=()=>toast('برای این جهت حواله مبلغ آزاد وجود ندارد یا باید واریزی را انتخاب کنید');
+function docCashCap(p){
+  if(p.m==='dep'){
+    const x=validated().find(r=>String(r.id)===String(p.entId));
+    return ckAvailableDeposit(x,oweIx())?depLeft(x,p.i):0
+  }
+  const c=CU().find(z=>String(z.id)===String(p.cuId));
+  return !ckEligiblePeer(c)?0:p.dir==='in'?cuFree(c,p.i):ckOpenClaim(c,p.i)
+}

@@ -378,12 +378,13 @@ function cuListHTML(data=cuFilterData()){
    o.act/o.k = کار زدن ردیف (پیش‌فرض باز کردن حساب)، o.sw=false یعنی بدون کشیدن */
 // v137.6 خواسته صاحب اپ، ردیف بدون مانده فقط مشخصات را نشان می‌دهد.
 // v81.0 (خواسته صاحب اپ): حذف حساب فقط از داخل خود حساب (مشخصات مشتری)
+// v139.9 خواسته صاحب اپ، کارت حوالهٔ پولی سند با همان مانده و وضعیت فهرست مشتریان.
 function cuRowH(c,b,ri,PW,o){o=o||{};const identity=!!o.identity,rawR=b.R;
   // v138.7 خواسته صاحب اپ، فقط در فهرست حساب‌ها، بدون تغییر انتخاب پرداخت‌کننده.
-  if(!identity){const w=o.act?cuWait(c).v:cuDisplayWait(c);if(w)b={...b,R:Math.round((+b.R||0)-w)}}/* v104.1: حواله‌های در انتظار تأیید (زرد، pendMap) */const pw=PW&&PW.get(String(c.id)),wp=cuWP.get(String(c.id))||0,z=identity||cuZero(b)&&!pw&&!wp,nT=identity?0:(b.G?1:0)+(b.R||pw||wp?1:0)+Object.keys(b.X||{}).filter(k=>b.X[k]).length;cbLst=1;const mismatch=wp>0&&wp>Math.max(0,rawR);
+  if(!identity){const w=o.act&&!o.asAccount?cuWait(c).v:cuDisplayWait(c);if(w)b={...b,R:Math.round((+b.R||0)-w)}}/* v104.1: حواله‌های در انتظار تأیید (زرد، pendMap) */const pw=PW&&PW.get(String(c.id)),wp=cuWP.get(String(c.id))||0,z=identity||cuZero(b)&&!pw&&!wp,nT=identity?0:(b.G?1:0)+(b.R||pw||wp?1:0)+Object.keys(b.X||{}).filter(k=>b.X[k]).length;cbLst=1;const mismatch=wp>0&&wp>Math.max(0,rawR);
   // v138.7 خواسته صاحب اپ، رنگ معمول بدهکاریم در فهرست برای حواله‌ای که قبلاً از مانده کم شده است.
   // برچسب لیست، هشدار سایر پرداخت‌های معلق و وضعیت تأیید داخل حساب حفظ می‌شوند.
-  const postedOnly=!o.act&&b.R>0&&pw>0&&cuWait(c).v===-pw&&cuBookedIn(cuWait(c))===pw;
+  const postedOnly=(!o.act||o.asAccount)&&b.R>0&&pw>0&&cuWait(c).v===-pw&&cuBookedIn(cuWait(c))===pw;
   const bp=z?'':mismatch?balPills({...b,R:0},0,wp,0)+wdAlertH(rawR,wp,0,true):balPills(b,postedOnly?0:pw,wp,cuWA.get(String(c.id))||0);cbLst=0;
   if(c.grp==='بانک'&&cuBkM())return swW(bkCardH(c,'sm',` data-act="${o.act||'cuOpen'}"${o.k?` data-k="${o.k}"`:''}${o.at||''} data-id="${c.id}"`),o.sw===false?{r:[],l:[],data:{id:c.id}}:{r:[['cuEdit','ویرایش','edit','#3b6fd6']],l:[],data:{id:c.id}})/* v86.0: زبانه بانک = کارت بانکی */;
   const bkL=c.grp==='بانک'&&bkLogo(bkOfCu(c));return swW(`<button class="c6r${z?' zr':''}${nT<=1?' one':''}${o.cls?' '+o.cls:''}${bkL?' bkrw':''}" data-act="${o.act||'cuOpen'}"${o.k?` data-k="${o.k}"`:''}${o.at||''} data-id="${c.id}">${bkL?bkWmH(c)+bkAvH(c):`<span class="c6a cul${c.av?' cav':''}" style="--h:${cuHue(c)}">${c.av?`<img data-ik="${esc(c.av)}" alt="">`:''}${esc(userInit(c.name))}</span>`}<span class="tx">${cuNoH(c)}<b>${esc(cuName(c))}</b><small>${[c.phone?'<bdi dir="ltr">'+esc(toFa(c.phone))+'</bdi>':'',c.grp?'<em>'+cuGroupTag(c)+'</em>':'',o.note?'<i class="c6nt">'+esc(o.note)+'</i>':'',identity?'':amnRowPH(c)].filter(Boolean).join(' · ')}${!identity&&typeof cuIbRow==='function'?cuIbRow(c,b):''}</small></span>${identity?'':z?cuZTag(ri):`<span class="c6v c6vb${Object.keys(b.X||{}).some(k=>b.X[k])?' nx':''}" style="--r:${Math.min(ri,8)};--n:${nT}">${bp}</span>`}</button>`,o.sw===false?{r:[],l:[],data:{id:c.id}}:{r:[['cuEdit','ویرایش','edit','#3b6fd6']],l:[],data:{id:c.id}})}

@@ -569,7 +569,7 @@ function qaBind(){const K=$('qK'),a=sv.qa,keep=()=>{qaRead();svKeep()};try{qfTop
   if($('qa')&&$('qa').querySelector('.stw')){stBind();return}
   if(a.p){pyBind();return}if(a.x){xrBind();return}
   /* v61.2: فهرست تشخیص/نوع با لمس فیلد باز و با ترک آن (اگر خالی است) بسته می‌شود */
-  if(K&&!a.k){const B=K.closest('.dkbox');if(B){K.onfocus=()=>{dkOpen=true;B.classList.add('open')};K.onblur=null}}
+  if(K&&!a.k){const B=K.closest('.dkbox');if(B){if(a.d==='in'||a.d==='out')pxManualTouch(B,'[data-act=dkF][data-id="h:g"]');K.onfocus=()=>{dkOpen=true;B.classList.add('open')};K.onblur=null}}
   /* v61.59: فهرست باز → زدن = کیبورد؛ فهرست بسته → زدن = باز شدن فهرست (kb2 در 15j) */
   if(K){const B=K.closest('.dkbox');kb2(K,()=>!!(B&&B.classList.contains('open')),()=>dkShow())}
   /* v90.9 (گزارش صاحب اپ با ویدیو: «لگ هنگام وارد کردن کالای جدید»): با هر حرف کل فهرست دوباره ساخته می‌شد و ردیف‌ها (از جمله «کالای تازه …») هر بار انیمیشن ورود را
@@ -658,6 +658,7 @@ ACT.xrSave=()=>{xrRead();const x=sv.qa.x;if(!x||!docRowOK('xr',x)||!stMeasureOK(
   /* v128.7 خواسته صاحب اپ: اصلاح طلا فقط روی مانده، با وزن مثبت و بدون اجرت */ if(x.ga&&!clean(x.why||'')){toast('علت کسر یا اضافه را انتخاب کنید',true);return}
   if((x.hv||x.ga)&&(!(C.q>0)||!Number.isFinite(C.q)||!(+x.ay>0&&+x.ay<=1000))){toast('وزن و عیار معتبر وارد کنید',true);return}
   if(x.hv&&String(x.cuId)===String(sv.cuId)){toast('طرف حواله باید حساب دیگری باشد',true);return}
+  if(x.hv&&!x.hm&&x.cuId!=null&&x.cuId!==''&&!ckEligiblePeer(ghvCu(x)))return toast('طرف حواله طلا در دسترس نیست',true);
   if(x.hv&&(x.cuId==null||x.cuId==='')){toast(x.t==='in'?'حواله طلا به چه کسی؟ حساب را انتخاب کنید':'حواله طلا از چه کسی؟ حساب را انتخاب کنید',true);return}
   if(!C.n){toast(g?'وزن را بزنید':'تعداد را بزنید',true);const f=$('xrW')||$('xrQ');if(f)f.focus();return}if(g&&!ayValid(x.ay)){toast(ayMsg,true);fcs('xrY');return}
   if(m&&!C.pg){toast(g?'مظنه یا نرخ گرم را بالای سند بزنید':'نرخ هر واحد را بزنید',true);const f=g&&!x.pgM?$('svM'):$('xrG');if(f)f.focus();return}
@@ -799,6 +800,11 @@ ACT.pySave=()=>{pyRead();const p=sv.qa.p;if(!p||!docRowOK('py',p))return;const a
   if(!(amt>0)){toast('مبلغ را وارد کنید',true);const a=$('pyA');if(a)a.focus();return}
   if(p.m==='chk'){const e=chkErr(p);if(e){toast(e,true);return}}
   /* v120.4: همه بررسی‌ها پیش از دروازه عکس (اجرای آزمایشی پیش از باز شدن دوربین هیچ چیز را عوض نمی‌کند) */if((p.m==='pos'||p.m==='hav')&&p.bk&&p.cuId&&String(p.cuId)===String(sv.cuId)){toast('حساب دیگری انتخاب کنید',true);return}if(p.m==='dep'&&!p.entId){toast('واریزی این حواله پیدا نشد؛ ردیف را حذف و دوباره اضافه کنید',true);return}
+  // v139.9 خواسته صاحب اپ، قبل از ثبت ردیف دوباره سقف همان حساب یا واریزی کنترل شود.
+  if(!dkBk()&&!p.bk&&(p.m==='cust'||p.m==='dep')){
+    const cap=docCashCap(p);
+    if(!cap||amt>cap)return toast(cap?'حداکثر مبلغ آزاد '+fmt(cap)+' تومان است':'این حساب یا واریزی دیگر مبلغ آزاد ندارد',true)
+  }
   if(bphGate(p,'py'))return;
   const sg=p.dir==='out'&&p.m!=='pos'?-1:1,o={m:p.m,amount:sg*amt};if(payOnCustomerPos(p))o.why=POS_PAY;if(p.ds)o.ds=p.ds;if(p.pv&&p.m==='prev')o.pv=p.pv;if(p.m==='chk')chkPut(o,p,amt);
   if((p.m==='pos'||p.m==='hav')&&p.bk&&p.cuId){Object.assign(o,{cuId:p.cuId,cuName:p.cuName||'',bk:1});if(p.m==='hav')o.tn=p.tn||'';ls.set('m_bk_cu',p.cuId)}
@@ -1169,12 +1175,10 @@ function svConflict(c){
 // v137.1 خواسته صاحب اپ، حوالهٔ قبلی بدون تغییر قابل ویرایش بماند.
 function ckPeerReview(c){
   const old=sv.edit&&(c.txs||[]).find(t=>String(t.id)===String(sv.edit.tx)&&!t.del);
-  const oldCash=new Map(),oldGold=new Map(),newCash=new Map(),newGold=new Map();
+  const oldCash=new Map(),newCash=new Map();
   const inc=(m,id,v)=>m.set(String(id),(m.get(String(id))||0)+v);
   for(const p of old?.pays||[])if(p.m==='cust'&&!p.bk)inc(oldCash,p.cuId,pAmt(p));
   for(const p of sv.pays||[])if(p.m==='cust'&&!p.bk)inc(newCash,p.cuId,pAmt(p));
-  for(const x of old?.xr||[])if(x?.hv&&!x.hm&&x.xfId!=null)inc(oldGold,x.cuId,Math.round((+x.e||0)*1000));
-  for(const x of sv.xr||[])if(x?.hv&&!x.hm)inc(newGold,x.cuId,Math.round(xrCalc(x,sv.rate).e*1000));
   const exceeds=(v,n,o)=>v>Math.max(n,o,0)||v<Math.min(n,o,0);
   for(const [id,v] of newCash){
     const dst=CU().find(z=>String(z.id)===id);
@@ -1184,11 +1188,8 @@ function ckPeerReview(c){
     const balance=cuBal(dst).R+cuOwnLk(dst);
     if(exceeds(v,v>0?balance-cuDepPend(dst):balance,prev))return 'مبلغ حواله از ماندهٔ قابل استفاده بیشتر است'
   }
-  for(const [id,v] of newGold){
-    const dst=CU().find(z=>String(z.id)===id),prev=oldGold.get(id)||0;
-    if(!ckEligiblePeer(dst))return 'طرف حواله طلا در دسترس نیست';
-    if(exceeds(v,Math.round(cuBal(dst).G*1000)+prev,prev))return 'وزن حواله از ماندهٔ طلای طرف حساب بیشتر است'
-  }
+  // v139.9 خواسته صاحب اپ، فقط طلا می‌تواند از ماندهٔ صفر عبور کند.
+  for(const x of sv.xr||[])if(x?.hv&&!x.hm&&!ckEligiblePeer(ghvCu(x)))return 'طرف حواله طلا در دسترس نیست';
   return ''
 }
 function svErr(checkout=false){const c=svCu();if(svConflict(c))return svConflict(c);if(sv.cashPlan&&cashError(c))return cashError(c);if(sv.pickPlan&&pickupError(c))return pickupError(c);if(!c)return 'مشتری سند انتخاب نشده';if(!svRows())return 'سند ردیفی ندارد';if(svHasG()&&!sv.rate)return 'مظنه یا نرخ گرم زده نشده';

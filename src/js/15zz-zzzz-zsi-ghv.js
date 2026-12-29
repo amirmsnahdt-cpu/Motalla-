@@ -7,29 +7,8 @@
    طلا وارد مغازه نمی‌شود: موجودی کالا، تکه‌های کالا و گزارش‌های کالا آن را حساب نمی‌کنند (x.hv)؛ اجرت و سود ندارد؛ عکس اجباری ندارد.
    ویرایش و حذف از سند اصلی؛ «حذف از هر دو طرف» از هر دو سند. */
 const ghvCu=x=>x&&x.cuId!=null&&x.cuId!==''?custs.find(z=>String(z.id)===String(x.cuId)&&!z.del):null;
-// v135.7 خواسته صاحب اپ، در پرداخت فقط از طلب طلا و در دریافت فقط به حسابی که طلا بدهکاریم
-function ghvOpts(q,x){
-  const incoming=x.t==='in',digits=pDig(q),name=nzName(toEn(q||'')),delta=new Map();
-  // سند قبلی و ردیف در حال ویرایش دوبار شمرده نشوند.
-  const prev=sv.edit&&svCu()?.txs?.find(t=>String(t.id)===String(sv.edit.tx)&&!t.del);
-  const add=(id,v)=>delta.set(String(id),(delta.get(String(id))||0)+v);
-  for(const z of prev?.xr||[])if(z?.hv&&!z.hm&&z.xfId!=null)add(z.cuId,+z.e||0);
-  (sv.xr||[]).forEach((z,i)=>{
-    if(z?.hv&&!z.hm&&z!==x&&String(x.i)!==String(i))add(z.cuId,-xrCalc(z,sv.rate).e)
-  });
-  return CU().filter(c=>String(c.id)!==String(sv.cuId)&&c.grp!=='بانک'&&cuSeen(c)&&(!name||cuHit(c,name,digits)||String(c.cno??'')===name))
-    .map(c=>[c,Math.round((cuBal(c).G+(delta.get(String(c.id))||0))*1000)/1000])
-    .filter(([,g])=>incoming?g>0:g<0)
-    .sort((a,b)=>Math.abs(b[1])-Math.abs(a[1]))
-    .map(([c,g])=>({v:c.id,t:cuName(c),sub:[c.grp||'',c.cno?'کد '+toFa(c.cno):'',c.phone?toFa(c.phone):''].filter(Boolean).join('، ')||'حساب مشتری',ico:'user',...balPv(c,'g',g)}))
-}
-function ghvSteps(x){return [stS('cuId',x.t==='in'?'حواله به':'حواله از','','pick',()=>x.cuId,v=>{
-    const row=ghvOpts('',x).find(o=>String(o.v)===String(v));
-    if(!row){toast('مانده یا دسترسی حساب تغییر کرده است. دوباره انتخاب کنید',true);return false}
-    x.cuId=row.v;x.cuName=row.t
-  },{search:1,goldPeer:true,ph:x.t==='in'?'به چه کسی طلا بدهکاریم؟':'از چه کسی طلا طلبکاریم؟',opts:q=>ghvOpts(q,x),
-    empty:x.t==='in'?'حسابی که به آن طلا بدهکاریم پیدا نشد':'حسابی که از آن طلا طلبکاریم پیدا نشد',
-    lab0:v=>((CU().find(c=>String(c.id)===String(v))||{}).name)}),
+// v139.9 خواسته صاحب اپ، انتخاب از همهٔ مشتری‌ها در تسویهٔ طلا و ویرایش حواله.
+function ghvSteps(x){return [remitParty(x),
   stS('w','وزن','گرم','dec',()=>x.w,v=>x.w=v,{pzc:1}),stDsS(x),stS('ay','عیار','','int',()=>x.ay??750,stAyX(x))]}
 /* سند طرف مقابل در حساب دیگر (از svCommit بعد از حواله‌های تومانی) */
 function ghvMirror(c,t,x,no,now){const Y=custs.find(z=>String(z.id)===String(x.cuId));if(!Y||Y===c||Y.del)return null;
@@ -70,3 +49,86 @@ function ghvDelBoth(t,mc){if(!t||!t.lk||t.del)return false;
     logA('cust','حذف حواله طلا از هر دو طرف',msg,{cu:C.id,tx:R.t.id});
     if(cur==='inv')back();else{const v=$('view'),y=v?v.scrollTop:0;render();if(v)v.scrollTop=y}toast('حواله طلا از هر دو طرف حذف شد · سند «'+cuName(C)+'» به‌روز شد')});
   return true}
+
+// v139.9 خواسته صاحب اپ، فقط انتخابگر حوالهٔ طلا با ماندهٔ حساب‌های مجاز.
+// v139.9 خواسته صاحب اپ، جست‌وجو در همهٔ حساب‌های مجاز پیش از محدودکردن تعداد کارت‌ها.
+function remitFilter(q,PW){
+  const key=nzName(toEn(q)).replace(/٫/g,'.').replace(/(\d)[,٬،](?=\d)/g,'$1');
+  if(!key)return null;
+  const day=cuQDate(key),digits=pDig(key),match=ckQM(key);
+  const number=key.replace(/^#|\s/g,''),numeric=/^\d+(?:\.\d+)?$/.test(number);
+  const code=/^(?:کد|شماره مشتری)\s*[:#]?\s*(\d+)$/.exec(key);
+  const inv=/^(?:(?:شماره |کد )?(?:سند|فاکتور)\s*[:#]?\s*|#)(\d+)$/.exec(key);
+  const typed=CUFB.find(([k,t])=>k&&nzName(t)===key);
+  return (c,r,g,x)=>{
+    const id=String(c.id),account={R:Math.round(r-cuDisplayWait(c)),G:g,X:x};
+    const hasTx=fn=>(c.txs||[]).some(t=>!t.del&&!t.draft&&!t.review&&fn(t));
+    if(code)return String(c.cno||'').startsWith(code[1]);
+    if(inv)return hasTx(t=>t.type==='inv'&&String(t.no??'').startsWith(inv[1]));
+    if(day)return cuJarExact(c,key)||hasTx(t=>t.date===day);
+    if(typed)return cuFOk(typed[0],account,c,PW);
+    const allocated=cuWA.get(id)||0,free=cuWF.get(id)||0,wait=PW.get(id)||0;
+    if(/^تخصیص ?(?:یافته|شده|خورده)$/.test(key))return !!allocated;
+    if(/^(?:منتظر تخصیص|تخصیص ?(?:نیافته|نشده|نخورده))$/.test(key))return !!free;
+    if(cuHit(c,key,digits))return true;
+    const values=[account.R,g,...Object.values(x),allocated,free,wait];
+    if(numeric&&values.some(v=>v&&String(Math.abs(v)).includes(number)))return true;
+    if(!key.includes('.')&&ckCuQ(c,match,Math.abs(account.R)))return true;
+    const names=[account.R&&'تومان',g&&'طلا گرم',...Object.keys(x).filter(k=>x[k]).map(k=>XA[k]?.t||k),
+      ...[account.R,g,...Object.values(x)].filter(Boolean).map(ourLab),
+      allocated&&'تخصیص شده تخصیص خورده',free&&'در لیست منتظر تخصیص تخصیص نخورده',wait&&'در انتظار تایید'];
+    if(!numeric&&match&&match([cuName(c),c.grp,...names].filter(Boolean).join(' '),
+        [c.cno,c.phone,...values.filter(Boolean).map(Math.abs)].join('|')))return true;
+    return hasTx(t=>numeric&&String(t.no??'').startsWith(number)||t.date&&cuTxHit(t,key,digits))
+  }
+}
+function remitPeers(q,dir,skipGold,PW=pendMap()){
+  cuWPRe();
+  const name=nzName(toEn(clean(q||''))),match=remitFilter(name,PW);
+  const changes=new Map();
+  const adjust=(id,r,g)=>{
+    const key=String(id),v=changes.get(key)||{r:0,g:0};v.r+=r;v.g+=g;changes.set(key,v)
+  };
+  // ابتدا اثر نسخهٔ قبلی سند را برگردان، سپس سهم ردیف‌های دیگر همین پیش‌نویس را کم کن.
+  const prev=sv.edit&&svCu()?.txs?.find(t=>String(t.id)===String(sv.edit.tx)&&!t.del);
+  for(const x of prev?.xr||[])if(x?.hv&&!x.hm&&x.xfId!=null)adjust(x.cuId,0,+x.e||0);
+  (sv.xr||[]).forEach((x,i)=>{if(x?.hv&&!x.hm&&i!==skipGold)adjust(x.cuId,0,-xrCalc(x,sv.rate).e)});
+  (sv.pays||[]).forEach((p,i)=>{if(p.m==='cust')adjust(p.cuId,-pAmt(p),0)});
+  const rows=[];
+  for(const c of CU()){
+    if(!ckEligiblePeer(c))continue;
+    const d=changes.get(String(c.id)),b=cuBal(c);
+    const r=Math.round(b.R+cuOwnLk(c)+(d?.r||0)),g=Math.round((b.G+(d?.g||0))*1000)/1000;
+    const exact=!!name&&String(c.cno??'')===name;
+    if(match&&!exact&&!match(c,r,g,b.X))continue;
+    const relevant=dir==='in'?g>0:g<0;
+    rows.push({c,r,g,x:b.X,exact,relevant})
+  }
+  return rows.sort((a,b)=>b.exact-a.exact||b.relevant-a.relevant||(+a.c.cno||0)-(+b.c.cno||0))
+}
+// v139.9 خواسته صاحب اپ، کارت مشترک حوالهٔ پولی و طلایی، بدون سقف پولی برای وزن.
+function remitList(q,dir){
+  const form=sv.qa||{},PW=pendMap(),rows=remitPeers(q,dir,form.x?.i,PW);
+  const limit=form.peerQuery===q?form.peerLimit||50:50;
+  const opts=rows.slice(0,limit).map(({c,r,g,x},i)=>{
+    const card=cuRowH(c,{R:r,G:g,X:x},i,PW,{asAccount:true,sw:false,act:'stPickV',
+      cls:'remitLine',at:` data-v="${esc(c.id)}"`});
+    return `<div class="cashPeer">${card}</div>`
+  });
+  const more=rows.length>limit?`<button type="button" class="remitMore" data-act="remitMore">نمایش بیشتر · ${fmt(rows.length-limit)} حساب دیگر</button>`:'';
+  return `<div class="remitList docCash cuLs"><div class="c6l c6lb cuL">${opts.join('')||'<div class="remitNone">حسابی پیدا نشد</div>'}</div>${more}</div>`
+}
+ACT.remitMore=()=>{
+  const el=$('stPk'),a=sv?.qa;if(!el||!a?.x?.hv)return;
+  const q=a.sq||'',pos=el.querySelector('.remitList')?.scrollTop||0;
+  a.peerLimit=(a.peerQuery===q?a.peerLimit||50:50)+50;a.peerQuery=q;
+  el.innerHTML=remitList(q,a.x.t);el.querySelector('.remitList').scrollTop=pos
+};
+function remitParty(x){
+  const dir=x.t;
+  return stS('cuId',dir==='in'?'حواله به':'حواله از','','pick',()=>x.cuId,v=>{
+    const c=CU().find(z=>String(z.id)===String(v));
+    if(!ckEligiblePeer(c)){toast('طرف حواله دیگر در دسترس نیست',true);return false}
+    x.cuId=c.id;x.cuName=cuName(c)
+  },{search:1,remit:dir,ph:'نام، کد، تلفن، بانک، سند، وزن…',lab0:()=>x.cuName||''})
+}
