@@ -5,7 +5,7 @@
    • errCard(m) — همه پیام‌های خطای برنامه (toast با bad) دیگر نوار کوچک بالای صفحه نیستند؛ همین کارت با دکمه «متوجه شدم» (خودش هم بعد از چند ثانیه می‌رود).
      کارهای پس‌زمینه (همگام‌سازی، render خودکار: window.__audbg) همان نوار قبلی می‌مانند تا وسط کار پنجره نپرد. */
 let WRN=null,WRNT=0;
-function warnClose(now){clearTimeout(WRNT);const P=$('wrnp'),B=$('wrnbd');if(!P&&!B)return;const rm=()=>{if(P)P.remove();if(B)B.remove()};
+function warnClose(now){clearTimeout(WRNT);const P=$('wrnp'),B=$('wrnbd');if(!P&&!B)return;P?.cuDetach?.();const rm=()=>{if(P)P.remove();if(B)B.remove()};
   if(now||RM()||!P||!P.animate){rm();return}P.id='';if(B)B.id='';P.animate([{opacity:1,transform:'translate(-50%,0) scale(1)'},{opacity:0,transform:'translate(-50%,-8px) scale(.96)'}],{duration:160,easing:'ease-in',fill:'forwards'});if(B)B.animate([{opacity:1},{opacity:0}],{duration:160,fill:'forwards'});setTimeout(rm,170)}
 function askWarn(o){o=o||{};warnClose(1);WRN={go:o.go||null,focus:o.focus||''};const k=o.kind==='warn'?'wrw':o.kind==='ok'?'wrk':o.kind==='info'?'wri':'wre';/* نام کلاس کوتاه مثل er/wr با کلاس‌های قدیمی برنامه قاطی می‌شود */
   const bd=document.createElement('div');bd.className='cntbd wrnbd';bd.id='wrnbd';bd.onclick=()=>ACT.warnX();document.body.appendChild(bd);

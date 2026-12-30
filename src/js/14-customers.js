@@ -689,12 +689,33 @@ function cuBind(){cuHero();phPaint($('sheet'));const N=$('cuN'),P=$('cuP'),M=$('
   G.addEventListener('input',cuHero);[N,P].forEach(el=>el.addEventListener('input',cuHero));
   ['cuNo','cuQlk','cuN','cuP','cuM','cuBirth','cuG','cuBI','cuBK','cuAcct','cuBH','cuA'].forEach((id,i,A)=>{const el=$(id);el.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();const nx=A.slice(i+1).map(x=>$(x)).find(x=>x&&x.offsetParent);if(nx)nx.focus();else el.blur()}})});CU0=cuSnap()}
 ACT.cuEdit=d=>{const c=custs.find(x=>String(x.id)===String(d.id));if(!c)return;sheet(cuFormHTML(c));cuBind()};
+// v140.4 خواسته صاحب اپ، در خطای حساب تا بسته شدن هشدار، صفحه‌کلید دوباره باز نشود.
+function cuFieldError(message,id){
+  const field=$(id);
+  if(document.activeElement?.closest('.cuf2'))document.activeElement.blur();
+  toast(message,true);
+  const card=$('wrnp'),v=window.visualViewport;
+  if(!card||!WRN)return;
+  WRN.focus=field;
+  if(!v||card.cuDetach)return;
+  // روی آیفون بخش قابل دیدن صفحه ممکن است هنگام جمع شدن صفحه‌کلید جابه‌جا شود.
+  const layout=()=>{
+    if(!card.isConnected)return;
+    const min=v.offsetTop+14;
+    card.style.maxHeight='min(72vh,'+Math.max(1,v.height-28)+'px)';
+    const max=v.offsetTop+v.height-card.offsetHeight-14;
+    card.style.top='clamp('+min+'px,max(72px,calc(env(safe-area-inset-top,0px) + 16vh)),'+max+'px)'
+  };
+  layout();
+  for(const event of ['scroll','resize'])v.addEventListener(event,layout);
+  card.cuDetach=()=>{for(const event of ['scroll','resize'])v.removeEventListener(event,layout)}
+}
 ACT.cuSave=d=>{const birthDate=cuBirthISO($('cuBirth').value);
-  if(birthDate===null){toast('تاریخ تولد شمسی معتبر و تا امروز وارد کنید، مثل ۱۳۷۵/۰۶/۱۵',true);$('cuBirth').focus();return}
+  if(birthDate===null){return cuFieldError('تاریخ تولد شمسی معتبر و تا امروز وارد کنید، مثل ۱۳۷۵/۰۶/۱۵','cuBirth')}
   const name=clean($('cuN').value),phone=cuPhoneKey($('cuP').value),nidv=toEn($('cuM').value).replace(/\D/g,''),note=clean($('cuA').value||''),grp=clean($('cuG').value||'');
-  if(!name){toast('نام مشتری را وارد کنید',true);$('cuN').focus();return}
-  const noV=+toEn(($('cuNo')||{}).value||'').replace(/\D/g,'')||0;if(phone&&!phoneOk(phone)){toast('شماره تماس درست نیست',true);$('cuP').focus();return}if(nidv&&!nidOk(nidv)){toast('کد ملی معتبر نیست',true);$('cuM').focus();return}
-  const bI=dg(($('cuBI')||{}).value||'').slice(0,24),bK=dg(($('cuBK')||{}).value||'').slice(0,16),bH=clean(($('cuBH')||{}).value||'');if(bI&&(bI.length!==24||!ibanOk('IR'+bI))){toast('شماره شبا درست نیست',true);$('cuBI').focus();return}
+  if(!name){return cuFieldError('نام مشتری را وارد کنید','cuN')}
+  const noV=+toEn(($('cuNo')||{}).value||'').replace(/\D/g,'')||0;if(phone&&!phoneOk(phone)){return cuFieldError('شماره تماس درست نیست','cuP')}if(nidv&&!nidOk(nidv)){return cuFieldError('کد ملی معتبر نیست','cuM')}
+  const bI=dg(($('cuBI')||{}).value||'').slice(0,24),bK=dg(($('cuBK')||{}).value||'').slice(0,16),bH=clean(($('cuBH')||{}).value||'');if(bI&&(bI.length!==24||!ibanOk('IR'+bI))){return cuFieldError('شماره شبا درست نیست','cuBI')}
   // v140.2 خواسته صاحب اپ، تمام خطاها را پیش از ذخیره و حتی برای ورودیِ پیشنهادشده نشان بده.
   const conflicts=[];
   for(const [k,v,input] of [['nid',nidv,'cuM'],['phone',phone,'cuP'],['cno',noV||'','cuNo'],['qlkCode',grp==='قلک'?$('cuQlk').value:'','cuQlk']]){
@@ -707,8 +728,7 @@ ACT.cuSave=d=>{const birthDate=cuBirthISO($('cuBirth').value);
   }
   if(conflicts.length){
     const {msg,input}=conflicts[0];
-    toast(conflicts.length===1?msg:fmt(conflicts.length)+' مشخصهٔ تکراری است. موارد قرمز را اصلاح کنید',true);
-    $(input).focus();return
+    return cuFieldError(conflicts.length===1?msg:fmt(conflicts.length)+' مشخصهٔ تکراری است. موارد قرمز را اصلاح کنید',input)
   }
   if(d.id==='new'){
     const hit=CU().find(x=>cuSeen(x)&&nzName(x.name)===nzName(name));
@@ -716,7 +736,7 @@ ACT.cuSave=d=>{const birthDate=cuBirthISO($('cuBirth').value);
   }
   // v133.1 خواسته صاحب اپ، مجوز تکی اجازهٔ انتقال یا ساخت در گروه بسته نمی‌دهد.
   if(gacMe().has(grp||'-')&&!CU().some(c=>String(c.id)===String(d.id)&&gacK(c)===(grp||'-')&&cuSeen(c)))return toast('ساخت حساب در این گروه برای شما بسته است',true);
-  {const o=d.id==='new'?null:custs.find(x=>String(x.id)===String(d.id));if((!o||cuAddK(o.grp)!==cuAddK(grp))&&!cuAddOk(grp)){toast(o?'عوض کردن نوع حساب به «'+(grp||'مشتری')+'» برای شما باز نیست':cuAddNo(grp),true);const G=$('cuG');if(G)G.focus();return}}
+  {const o=d.id==='new'?null:custs.find(x=>String(x.id)===String(d.id));if((!o||cuAddK(o.grp)!==cuAddK(grp))&&!cuAddOk(grp)){return cuFieldError(o?'عوض کردن نوع حساب به «'+(grp||'مشتری')+'» برای شما باز نیست':cuAddNo(grp),'cuG')}}
   const isShop=grp==='بانک',acct=isShop?shopAccountInput($('cuAcct')):'';
   if(acct===null)return;
   if(grp)addGroup(grp);const now=new Date().toISOString();let c;
@@ -1323,14 +1343,52 @@ function cuExportPdf({iso,scope,rows},pics=[]){
   }
   const txt=v=>esc(String(v??''));
   const line=(k,v,ltr=false)=>v?`<span><small>${k}</small> <bdi dir="${ltr?'ltr':'auto'}">${txt(v)}</bdi></span>`:'';
-  const amount=(v,g)=>v==null?'<small>—</small>':v?`<bdi dir="ltr">${g?wFmt(Math.abs(v)):fmt(Math.abs(v))}</bdi><small class="${v<0?'minus':'plus'}">${ourLab(v)}</small>`:'<small class="settled">تسویه</small>';
+  // v140.4 خواسته صاحب اپ، ستون مستقل برای هر ارز و سکهٔ دارای مانده در همین خروجی.
+  const keys=new Set();
+  let count=0;
+  for(const {bal} of rows){
+    if(!bal)continue;
+    count++;
+    for(const [k,v] of Object.entries(bal.X||{}))if(v)keys.add(k)
+  }
+  const rank=k=>XA[k]?.k==='f'?0:XA[k]?.k==='c'?1:2;
+  const assets=[...keys].sort((a,b)=>rank(a)-rank(b)||Object.keys(XA).indexOf(a)-Object.keys(XA).indexOf(b));
+  const columns=assets.map(k=>({title:XA[k]?.t||k,unit:XA[k]?.k==='f'?k:XA[k]?.u||'',value:b=>b.X?.[k]||0,scale:100,format:qFmt}));
+  columns.push({title:'طلا',unit:'گرم',value:b=>b.G,scale:1000,format:wFmt},
+    {title:'مبلغ',unit:'تومان',value:b=>b.R,scale:1,format:fmt});
+  const amount=(v,col)=>v==null?'<small>—</small>':v?
+    `<span class="balance ${v<0?'minus':'plus'}"><bdi dir="ltr">${col.format(Math.abs(v))}</bdi><small>${ourLab(v)}</small></span>`:
+    '<span class="settled">تسویه</span>';
+  // جمع در واحد صحیح هر ستون، بدون تبدیل ارز یا جمع کردن انواع سکه با هم.
+  const sums=columns.map(col=>{
+    let due=0,owe=0;
+    for(const {bal} of rows)if(bal){
+      const units=Math.round(col.value(bal)*col.scale);
+      if(units<0)due-=units;else owe+=units
+    }
+    return {due:due/col.scale,owe:owe/col.scale,net:(owe-due)/col.scale}
+  });
+  const n=assets.length,wide=n>1,span=4+columns.length;
+  const widths=!n?[6,24,13,18,16,23]:n===1?[5,19,10,16,14,13,23]:
+    [4,16,9,12,...assets.map(k=>XA[k]?.k==='f'?11:8),11,17];
+  const totalWidth=widths.reduce((a,b)=>a+b,0);
+  // v140.4 خواسته صاحب اپ، جمع‌های انتهای جدول دقیقاً در سلول‌های همان ستون‌ها بمانند.
+  const totalRow=(key,label,cls)=>`<tr class="${cls}"><td class="label" colspan="4">${label}</td>${columns.map((col,i)=>{
+    const v=sums[i][key];
+    return `<td class="num">${key==='net'?amount(v,col):`<bdi dir="ltr">${col.format(v)}</bdi>`}</td>`
+  }).join('')}</tr>`;
+  const totals=count?`<tbody class="totals">
+    <tr class="summary"><td colspan="4">جمع کل <small>${count===rows.length?fmt(count)+' حساب':'ماندهٔ '+fmt(count)+' از '+fmt(rows.length)+' حساب'}</small></td>
+      ${columns.map(col=>`<td>${txt(col.title)}</td>`).join('')}</tr>
+    ${totalRow('due','طلب ما','minus')}${totalRow('owe','بدهی ما','plus')}${totalRow('net','ماندهٔ خالص','net')}
+  </tbody>`:'';
   const entries=rows.map((row,i)=>{
-    const {c,code,name,group,birth,bk,bal:b,extra}=row;
+    const {c,code,name,group,birth,bk,bal:b}=row;
     const iban=dg(bk.iban||''),card=dg(bk.card||'');
     const notes=String(c.note||'').match(/[\s\S]{1,480}/gu)||[];
     const bank=[line('بانک',BANKS[iban.slice(2,5)]),line('صاحب حساب',bk.holder),line('شبا',iban.length===24?'IR '+ibanGroups(iban):bk.iban,true),
       line('کارت',card.length===16?grp4(card):bk.card,true),line('شماره حساب',bk.acct,true)].join('');
-    const details=[line('تولد',toFa(birth||''),true),line('سکه و ارز',extra),line('نشانی و توضیحات',notes.shift())].join('');
+    const details=[line('تولد',toFa(birth||''),true),line('نشانی و توضیحات',notes.shift())].join('');
     const photos=(media.get(row)||[]).join('');
     const more=!!(bank||details||photos);
     return `<tbody class="bl${i%2?' tint':''}" data-c="${txt(code)}"><tr>
@@ -1338,12 +1396,12 @@ function cuExportPdf({iso,scope,rows},pics=[]){
       <td class="name"><b>${txt([c.title,name].filter(Boolean).join(' '))}</b><small>شماره ${txt(toFa(code))}</small></td>
       <td>${txt(group)}${c.qlkCode?`<small>کد قلک <bdi dir="ltr">${txt(toFa(c.qlkCode))}</bdi></small>`:''}</td>
       <td class="id"><bdi dir="ltr">${txt(c.phone||'—')}</bdi><small><bdi dir="ltr">${txt(c.nid||'—')}</bdi></small></td>
-      <td class="num">${amount(b?.G,true)}</td><td class="num">${amount(b?.R,false)}</td></tr>
-      ${more?`<tr><td class="detail" colspan="5">${bank?`<div>${bank}</div>`:''}${details?`<div>${details}</div>`:''}${photos}</td></tr>`:''}</tbody>`+
-      notes.map(note=>`<tbody class="bl"><tr><td class="idx">${fmt(i+1)}</td><td colspan="5" class="detail">${line('ادامهٔ توضیحات '+txt(name),note)}</td></tr></tbody>`).join('')
+      ${columns.map(col=>`<td class="num">${amount(b?col.value(b):null,col)}</td>`).join('')}</tr>
+      ${more?`<tr><td class="detail" colspan="${span-1}">${bank?`<div>${bank}</div>`:''}${details?`<div>${details}</div>`:''}${photos}</td></tr>`:''}</tbody>`+
+      notes.map(note=>`<tbody class="bl"><tr><td class="idx">${fmt(i+1)}</td><td colspan="${span-1}" class="detail">${line('ادامهٔ توضیحات '+txt(name),note)}</td></tr></tbody>`).join('')
   }).join('');
   return `<!doctype html><html dir="rtl" lang="fa"><head><meta charset="utf-8"><title>فهرست حساب مشتریان · ${dates(iso).fa}</title>${PDF_FONT}
-  <style>@page{size:210mm 297mm;margin:9mm}*{box-sizing:border-box;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+  <style>@page{size:${wide?'297mm 210mm':'210mm 297mm'};margin:9mm}*{box-sizing:border-box;print-color-adjust:exact;-webkit-print-color-adjust:exact}
   body{margin:0;direction:rtl;font:13px/1.6 Vazirmatn,sans-serif;color:#142744}
   table{width:100%;border-spacing:0;border-collapse:separate;table-layout:fixed;direction:rtl}
   thead{display:table-header-group}thead,tbody,tr{break-inside:avoid;page-break-inside:avoid}
@@ -1359,16 +1417,33 @@ function cuExportPdf({iso,scope,rows},pics=[]){
   .tint td{background:#f6f9fd}td{font-weight:600}td small{display:block;color:#536783;font-weight:500;font-size:11px}
   .name{text-align:right;padding-inline:10px}.name b{font-size:14px}.idx{color:#667993;font-size:12px}
   .id,.num{font-variant-numeric:tabular-nums}.num{font-weight:800;font-size:13px}.num small{font-size:11px;font-weight:700}
-  .minus{color:#a7293d}.plus{color:#184eb1}.settled{color:#177650}
+  .minus{color:#a7293d}.plus{color:#184eb1}
+  .settled{color:#177650;display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600}
+  .settled:before{content:"";width:9px;height:5px;border:solid currentColor;border-width:0 0 1.8px 1.8px;transform:translateY(-1px) rotate(-45deg)}
+  td.num{padding:4px 5px}
+  .balance{display:block;font-size:14px;font-weight:900;line-height:1.55;border-radius:7px;padding:3px 1px}
+  .balance.minus{background:#ffedef}.balance.plus{background:#e8f0ff}
+  .balance small{color:inherit;font-weight:600}
+  tbody:has(+.totals),tbody:has(+.totals)>tr:last-child{break-after:avoid;page-break-after:avoid}
+  .totals td{padding:6px 4px;font-weight:800}
+  .totals .summary td{background:#142b4c;border-top:3px solid #ca9f52;color:white;padding-block:8px}
+  .summary small{display:inline;color:#dbe7fd;margin-inline-start:6px}
+  .summary td:first-child{text-align:right;padding-inline-start:15px}
+  .totals .label{text-align:left;padding-inline-end:15px;border-right:1px solid #d5deeb}
+  .totals .net td{background:#e8eff8;color:#142744}
+  .net .balance{background:transparent;padding:0}
+  .dense :is(td.num,th,.summary td){padding-inline:2px}
+  .dense .balance,.dense .num{font-size:12px}
+  .dense .settled,.dense .balance small{font-size:10px;gap:3px}
   .detail{text-align:right;font-size:11.5px;padding:5px 10px 7px;line-height:1.85}
   .detail span{display:inline-block;margin-inline-end:15px;max-width:100%;white-space:pre-wrap}
   .detail span small{display:inline;color:#516785;margin-left:4px}
   figure{display:inline-block;margin:4px 0 0 12px;text-align:center;vertical-align:top}
   img{width:90px;height:66px;object-fit:contain;display:block}figcaption{font-size:10px;color:#465c79}
-  </style></head><body data-directory="table"><table><colgroup>${[6,24,13,18,16,23].map(n=>`<col style="width:${n}%">`).join('')}</colgroup>
-  <thead><tr><th class="mast" colspan="6"><header><i>م</i><div><strong>فهرست حساب مشتریان</strong><em>مطلا · ${txt(scope)}</em></div><aside>${fmt(rows.length)} حساب<em>${dates(iso).fa}</em></aside></header></th></tr>
-  <tr><th>ردیف</th><th>نام مشتری<small>شماره مشتری</small></th><th>گروه</th><th>شماره تماس<small>کد ملی</small></th><th>مانده طلا<small>گرم</small></th><th>مانده مبلغ<small>تومان</small></th></tr></thead>
-  ${entries}</table></body></html>`
+  </style></head><body data-directory="table"><table class="${n>4?'dense':''}"><colgroup>${widths.map(width=>`<col style="width:${100*width/totalWidth}%">`).join('')}</colgroup>
+  <thead><tr><th class="mast" colspan="${span}"><header><i>م</i><div><strong>فهرست حساب مشتریان</strong><em>مطلا · ${txt(scope)}</em></div><aside>${fmt(rows.length)} حساب<em>${dates(iso).fa}</em></aside></header></th></tr>
+  <tr><th>ردیف</th><th>نام مشتری<small>شماره مشتری</small></th><th>گروه</th><th>شماره تماس<small>کد ملی</small></th>${columns.map(col=>`<th>مانده ${txt(col.title)}<small>${txt(col.unit)}</small></th>`).join('')}</tr></thead>
+  ${entries}${totals}</table></body></html>`
 }
 
 ACT.cuExport=()=>{

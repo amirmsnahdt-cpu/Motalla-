@@ -246,6 +246,7 @@ function ckBankEmpty(q){
   return `<div class="ckb0" role="status">${ic('bank')} ${msg}</div>${!denied&&!SY.bankRefresh?`<button type="button" class="ckbr" data-act="ckBankRetry">${ic('refresh')}دریافت دوبارهٔ حساب‌ها</button>`:''}`
 }
 function ckRefreshBanks(){
+  docBankRefresh();
   if(!CK||!['pos','hav'].includes(CK.m)||!$('sheet')?.querySelector('.ckw'))return;
   const list=ckBkL(),selected=list.find(c=>String(c.id)===String(CK.srcId));
   // v136.3 خواسته صاحب اپ، مجوز مشخصات حواله هنگام همگام‌سازی هم بررسی شود.

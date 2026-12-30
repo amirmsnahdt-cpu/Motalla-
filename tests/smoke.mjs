@@ -559,6 +559,24 @@ try {
       return [...document.querySelectorAll('body *')].map(el => { const c = getComputedStyle(el); return el.tagName + '.' + el.className + '|' + props.map(p => c.getPropertyValue(p)).join(';'); });
     });
   }
+  // v140.4 خواسته صاحب اپ، جمع آخر PDF فقط از مانده‌های قابل نمایش همان ردیف‌های خروجی است.
+  if(!STYLES)await page.evaluate(()=>{
+    const row=(code,bal)=>({code,c:{},bk:{},name:'نمونه',group:'قلک',bal});
+    const rows=[row('1',{G:.101,R:500}),row('2',{G:-.012,R:-500}),row('3',{G:.002,R:0}),row('4',null)];
+    const check=(items,expected)=>{
+      const html=cuExportPdf({iso:todayISO(),scope:'آزمون',rows:items});
+      const doc=new DOMParser().parseFromString(html,'text/html');
+      const values=[...doc.querySelectorAll('.totals .num')].map(e=>toEn(e.textContent).replace(/[,،\s]/g,''));
+      if(doc.querySelectorAll('.totals .summary').length!==Number(!!expected.length)||
+         doc.querySelectorAll('tbody[data-c]').length!==items.length||JSON.stringify(values)!==JSON.stringify(expected))throw Error('جمع فهرست '+JSON.stringify(values))
+    };
+    check(rows,['0.012','500','0.103','500','0.091بدهکاریم','تسویه']);
+    check(rows.slice(1,2),['0.012','500','0','0','0.012طلبکاریم','500طلبکاریم']);
+    check([row('5',{G:0,R:0})],['0','0','0','0','تسویه','تسویه']);
+    const fx=(id,USD,coin=0)=>row(id,{G:0,R:0,X:{USD,'ربع':coin,EUR:0}});
+    check([fx('1',.1,-2),fx('2',.2),fx('3',-.3),row('4',null)],['0.3','2','0','0','0.3','0','0','0','تسویه','2طلبکاریم','تسویه','تسویه']);
+    check(rows.slice(-1),[]);
+  });
   // v139.7 خواسته صاحب اپ، در ویرایش سند، جست‌وجوی «حواله به» به تعداد اسم‌های مشابه دوباره مبلغ‌ها را محاسبه نکند.
   if(!STYLES)await page.evaluate(()=>{
     const saved={custs,entries,drafts,batches,sv},index=oweIx;
@@ -2521,6 +2539,13 @@ try {
     for(const [name,title,expected] of [
       ['حسین نمونه','','جناب آقای حسین نمونه'],['خدیجه نمونه','','سرکار خانم خدیجه نمونه'],
       ['آقای حسن نمونه','جناب آقای','جناب آقای حسن نمونه'],['خانم نمونه','','سرکار خانم نمونه'],
+      // v140.4 خواسته صاحب اپ، نمونهٔ مهلا با و بدون عنوان در تمام قالب‌های چاپ
+      ['مهلا نمونه','','سرکار خانم مهلا نمونه'],['مَهـلا نمونه','','سرکار خانم مَهـلا نمونه'],
+      ['مه‌لا نمونه','','سرکار خانم مه‌لا نمونه'],['مهلا‌نمونه','','سرکار خانم مهلا‌نمونه'],
+      ['کیان نمونه','','جناب آقای کیان نمونه'],['كيان نمونه','','جناب آقای كيان نمونه'],
+      ['خانم مهلا نمونه','سرکار خانم','سرکار خانم مهلا نمونه'],['جناب آقای آقای کیان نمونه','','جناب آقای کیان نمونه'],
+      ['نام آزمایشی','خانم','سرکار خانم نام آزمایشی'],['نام آزمایشی','آقای','جناب آقای نام آزمایشی'],
+      ['مهلا نمونه','دکتر','دکتر مهلا نمونه'],['نام نامشخص','','نام نامشخص'],
       ['رجب پاکزاد','','جناب آقای رجب پاکزاد'],['آرزو نمونه','','سرکار خانم آرزو نمونه'],
       ['سرکار خانوم مریم نمونه','خانم','سرکار خانم مریم نمونه'],['آقاي رجب پاکزاد','','جناب آقای رجب پاکزاد'],
       ['فروشگاه نمونه','','فروشگاه نمونه']]){
@@ -2795,6 +2820,27 @@ try {
     check(sv.pays[0]?.cuId==='0054'&&!svErr(),'تسویه با بانک محدود');
     const {t}=svCommit();
     check(t.pays[0].amount===2800000&&t.pays[0].settleOnly&&!hidden.txs.length,'ثبت بدون تغییر حساب پنهان');
+    // v140.4 خواسته صاحب اپ، حساب تسویهٔ محدود هنگام ویرایش رسید سند هم قابل انتخاب است.
+    closeSheet();CK=null;
+    for(const m of ['hav','pos']){
+      sv=invSv(c,t);
+      const old={m,bk:1,cuId:hidden.id,cuName:hidden.payBank,amount:46300000,img:'old',imgs:['old']};
+      sv.pays=[old];render();ACT.svPayEdit({i:0});ACT.stGo({i:0});
+      const selector='#stPk [data-act="stPickV"][data-v="0054"]';
+      const pick=()=>document.querySelector(selector);
+      check(pick()?.classList.contains('on')&&!pick().querySelector('.stpv')&&
+        document.querySelector('#qa .stp b')?.textContent===hidden.payBank,'نام بانک انتخاب‌شده بدون مانده');
+      const p=sv.qa.p;p.imgs=[...p.imgs,'new'];
+      ME.perms.push('x:payBank');ckRefreshBanks();ACT.pySave();
+      check(!pick()&&sv.qa.p===p&&sv.pays[0]===old&&xrPh(old).length===1,'مجوز لغوشده در حین افزودن عکس');
+      warnClose(1);ME.perms.pop();ckRefreshBanks();
+      check(pick()&&sv.qa.p===p&&p.amount===46300000,'بازگشت مقصد بدون از دست دادن عکس و مبلغ');
+      ACT.stPickV({v:hidden.id});ACT.pySave();
+      const saved=sv.pays[0];
+      check(saved!==old&&saved.m===m&&saved.cuId===hidden.id&&saved.amount===46300000&&
+        xrPh(saved).join(',')==='old,new'&&!hidden.txs.length,'ثبت عکس قبلی و جدید با همان حساب محدود')
+    }
+
   });
   if (STYLES) fs.writeFileSync(STYLES, JSON.stringify(out));
 } catch (e) { fail.push(String(e && e.stack || e)); }

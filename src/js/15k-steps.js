@@ -205,7 +205,7 @@ function stFields(){const a=sv.qa,K=stKind();
       stS('g','طلا','گرم','dec',()=>p.g,v=>p.g=v,{opt:1,nopt:1,pzc:1,ph:'طلا (گرم ۷۵۰)'})];
     if(p.m==='adj'||p.m==='bkx'&&(BKX[p.k]||[])[2])R.push(adjReason(p));
     /* v83.2 (خواسته صاحب اپ): کارتخوان و حواله بانکی = یکی از حساب‌های نوع «بانک» (در حساب‌های مشتری)؛ سند دوطرفه در همان حساب بانک (xf) */
-    if(p.m==='pos'||p.m==='hav')R.push(stS('cuId',payOnCustomerPos(p)?'حساب مبدأ':p.m==='pos'?'حساب کارتخوان':'حساب بانک','','pick',()=>p.bk?p.cuId:(p.srcId!=null&&p.srcId!==''?'s'+p.srcId:p.chId?'c'+p.chId:''),v=>{const c=bkCus().find(z=>String(z.id)===String(v));if(!c){toast('حساب بانک را دوباره انتخاب کنید',true);return false}p.cuId=c.id;p.cuName=cuName(c);p.bk=1;delete p.srcId;p.chId=''},{search:1,opts:q=>bkCuOpts(q),lab0:v=>{v=String(v||'');if(v[0]==='s')return (sources.find(z=>String(z.id)===v.slice(1))||{}).name||'';if(v[0]==='c')return (CH('pos').find(z=>String(z.id)===v.slice(1))||{}).name||'';return cuName(CU().find(z=>String(z.id)===v)||{})},add:{t:'حساب بانک',fn:n=>bkCuNew(n)}}));
+    if(p.m==='pos'||p.m==='hav')R.push(stS('cuId',payOnCustomerPos(p)?'حساب مبدأ':p.m==='pos'?'حساب کارتخوان':'حساب بانک','','pick',()=>p.bk?p.cuId:(p.srcId!=null&&p.srcId!==''?'s'+p.srcId:p.chId?'c'+p.chId:''),v=>{const c=docBankById(v);if(!c){toast('حساب بانک را دوباره انتخاب کنید',true);return false}p.cuId=c.id;p.cuName=cuName(c);p.bk=1;delete p.srcId;p.chId=''},{search:1,bankPick:1,opts:bkCuOpts,lab0:v=>{v=String(v||'');if(v[0]==='s')return (sources.find(z=>String(z.id)===v.slice(1))||{}).name||'';if(v[0]==='c')return (CH('pos').find(z=>String(z.id)===v.slice(1))||{}).name||'';return esc(docBankById(v)?.name||'')},add:{t:'حساب بانک',fn:n=>bkCuNew(n)}}));
     /* v61.47 (خواسته صاحب اپ): مانده هر مشتری با رنگ (قرمز طلبکاریم، آبی بدهکاریم)؛ مبلغ خودکار = مانده سند/حساب،
        اگر صفر بود مانده همان مشتری انتخاب‌شده؛ عدد دلخواه که زده شود همان کسر می‌شود */
     if((p.m==='cust'||p.m==='dep')&&p.dir==='in'&&!dkBk())R.push(stS('cuId','حواله به','','pick',()=>p.m==='dep'?'d'+p.entId:p.cuId,v=>peerInSet(p,v),{search:1,docCash:1,opts:q=>peerInOpts(q,p.i),lab0:v=>String(v||'')[0]==='d'?(p.entName||depName(p)):((CU().find(c=>String(c.id)===String(v))||{}).name),add:{t:'مشتری',form:1}}));
@@ -351,7 +351,20 @@ const stPvH=o=>o.amt==null?'':o.amt2!=null?`<span class="stpv2">${stPv1(o.amt,o.
 // v135.8 خواسته صاحب اپ، فقط حوالهٔ طلا ماندهٔ طلای سند باز را می‌فرستد
 const balPv=(c,f,gold)=>{const b=cuBal(c),r=Math.round(b.R||0),g=gold??Math.round((b.G||0)*1000)/1000,R=r?{a:fmt(Math.abs(r)),l:'تومان · '+ourLab(r),c:r<0?'d':'c'}:null,G=g?{a:wFmt(Math.abs(g))+(gold==null?' گ':' گرم'),l:'طلا · '+ourLab(g),c:g<0?'d':'c'}:null,L=(f==='g'?[G,R]:[R,G]).filter(Boolean);
   if(!L.length)return {amt:'۰',lab:'تسویه',cls:'z'};const o={amt:L[0].a,lab:L[0].l,cls:L[0].c};if(L[1]){o.amt2=L[1].a;o.lab2=L[1].l;o.cls2=L[1].c}return o};
+// v140.4 خواسته صاحب اپ، به‌روز شدن حساب‌های بانک بدون تعویض فرم یا از دست رفتن رسید.
+function docBankRefresh(){
+  const p=sv?.qa?.p;
+  if(cur!=='sell'||!p||!['hav','pos'].includes(p.m)||!$('stI'))return;
+  const step=stSteps()[sv.qa.st||0],el=$('stPk');
+  if(step?.bankPick&&el){
+    const html=stPick(step);
+    if(html!==el.innerHTML)el.innerHTML=html
+  }
+  const b=document.querySelector('#qa .stp b');
+  if(b&&p.bk)b.textContent=docBankById(p.cuId)?.name||'…'
+}
 function stPick(s){if(s.docCash)return docCashList(s);if(s.remit)return remitList(sv.qa.sq||'',s.remit);const q=sv.qa.sq||'',qn=nzName(toEn(clean(q))),L0=s.opts(q),L=s.search||!qn?L0:L0.filter(o=>srHit(o.t+' '+(o.sub||''),q)),v=s.get();
+  if(s.bankPick&&!L.length&&!stAddOk(s))return ckBankEmpty(qn);
   if(s.add){const ex=qn&&L.some(o=>nzName(toEn(o.t))===qn);return `<div class="bzsug cbl dkl">${L.map(o=>`<button type="button" class="bzsr dkrw${String(o.v)===String(v)?' on':''}" data-act="${o.act||'stPickV'}" data-v="${esc(o.v)}"><span class="av">${o.bk?bankBadge(o.bk):ic(o.ico||'check')}</span><span class="tx"><b>${esc(o.t)}</b><small class="${o.cls||''}">${esc(o.sub||'')}</small></span>${stPvH(o)}</button>`).join('')}${ex||!stAddOk(s)?'':pkAddRow(s.add.t,clean(q),'stPkAdd')}</div>`}
   if(!L.length&&L0.length)return '<div class="eh" style="padding:8px">چیزی پیدا نشد</div>';if(!L.length)return `<div class="eh" style="padding:8px">${s.k==='chId'?'کارتخوانی تعریف نشده؛ نامش را بنویسید و «افزودن» بزنید':s.goldPeer?s.empty:'موردی نیست'}</div>${s.k==='chId'?`<div class="fsearch sm chadd">${ic('plus')}<input id="pyCn" placeholder="نام کارتخوان تازه" autocomplete="off"><button class="lnk" data-act="stChAdd">افزودن</button></div>`:''}`;
   if(s.tbl)return `<div class="bzsug cbl dkl stpg sktw">${s.tbl(L,v)}</div>`;/* v121.5: فهرست جدول‌وار (آبشده موجود) */
@@ -376,9 +389,10 @@ function stBind(){phPaint($('qa'));const I=$('stI'),a=sv.qa;if(!I)return;const S
   // v139.8 خواسته صاحب اپ، لمس نتیجهٔ «حواله به» هنگام تایپ در وب‌کیت گاهی کلیک نمی‌سازد.
   if(s.docCash&&$('stPk'))pxManualTouch($('stPk'),'[data-act="stPickV"],[data-act="docCashMore"],[data-act="cashInfo"]');
   // نمونهٔ ۱۴۰٫۱، خواسته صاحب اپ، لمس فرم اضافه و حواله پولی زیر صفحه‌کلید وب‌کیت
-  if(adjPair(a.p)||a.p?.m==='cust'&&!a.p.bk&&!dkBk()){
+  const bankForm=['hav','pos'].includes(a.p?.m);
+  if(bankForm||adjPair(a.p)||a.p?.m==='cust'&&!a.p.bk&&!dkBk()){
     const panel=I.closest('.stw');
-    if(panel)pxManualTouch(panel,'[data-act="stGo"],[data-act="stFin"],[data-act="stNext"],[data-act="pzcOpen"]'+(adjPair(a.p)?',[data-act="stPickV"],[data-act="stPkAdd"]':''))
+    if(panel)pxManualTouch(panel,'[data-act="stGo"],[data-act="stFin"],[data-act="stNext"],[data-act="pzcOpen"]'+(s.bankPick||adjPair(a.p)?',[data-act="stPickV"],[data-act="stPkAdd"]':''))
   }
   if(a.x?.hv){
     const panel=I.closest('.stw');

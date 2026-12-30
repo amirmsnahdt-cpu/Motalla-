@@ -754,12 +754,22 @@ ACT.offOk=()=>{const I=$('offA');if(I){const raw=String(I.value||'').trim();OFF.
 /* v83.2: حساب‌های بانکی = حساب‌های نوع «بانک»؛ مانده بانک = −R (پولی که در بانک داریم) */
 const bkCus=()=>CU().filter(c=>c.grp==='بانک');
 const bkCuBal=c=>-Math.round(cuBal(c).R||0);
-function bkCuOpts(q){const nq=nzName(toEn(q||'')),me=String(sv&&sv.cuId);return bkCus().filter(c=>String(c.id)!==me&&(!nq||nzName(toEn(cuName(c))).includes(nq))).map(c=>{const b=bkCuBal(c);return {v:c.id,t:cuName(c),sub:'حساب بانک',ico:'bank',amt:(b<0?'−':'')+fmt(Math.abs(b)),lab:'مانده',cls:'bkm'}})}
+// v140.4 خواسته صاحب اپ، انتخاب و ویرایش رسید سند با همان حساب‌های مجاز تسویه.
+const docBankById=id=>ckBkL().find(c=>String(c.id)===String(id));
+function bkCuOpts(q){
+  const nq=nzName(toEn(clean(q||'')));
+  return ckBkL().filter(c=>!nq||nzName(toEn(cuName(c))).includes(nq)).map(c=>{
+    const row={v:c.id,t:cuName(c),sub:'حساب بانک',ico:'bank'};
+    if(c.settleOnly)return row;
+    const b=bkCuBal(c);
+    return {...row,amt:(b<0?'−':'')+fmt(Math.abs(b)),lab:'مانده',cls:'bkm'}
+  })
+}
 function bkCuNew(n){n=clean(n||'');if(!n)return null;const ex=bkCus().find(c=>cuName(c)===n);if(ex)return ex.id;if(!cuAddOk('بانک')){toast(cuAddNo('بانک'),true);return null}const c=cuMakeBy({name:n},'سند');c.grp='بانک';{const b=bkNameBank(n);if(b)c.bank=b}saveCu();toast('حساب بانک «'+n+'» ساخته شد');return c.id}
 // v135.1 خواسته صاحب اپ، در صورت تعدد حساب‌ها، فرم کارتخوان و حواله منتظر انتخاب کاربر بماند.
 function pyAcc(p){
   if(!['pos','hav'].includes(p.m)||p.cuId||p.srcId!=null&&p.srcId!==''||p.chId)return;
-  const L=bkCus().filter(c=>String(c.id)!==String(sv?.cuId));
+  const L=ckBkL();
   if(L.length===1){const z=L[0];p.cuId=z.id;p.cuName=cuName(z);p.bk=1}
   if(!L.length&&p.m==='hav'){
     const own=ownL();
@@ -808,7 +818,10 @@ ACT.pyChAdd=()=>{pyRead();const p=sv.qa.p,n=$('pyCn'),name=clean((n&&n.value)||'
 const s=srcQuick(name);if(s){p.srcId=s.id;p.chId='';svKeep();qaRe();toast('حساب «'+name+'» اضافه شد')}};
 ACT.pySave=()=>{pyRead();const p=sv.qa.p;if(!p||!docRowOK('py',p))return;const amt=+p.amount||0;
   if(p.m==='disc'){if(BPHDRY)return;sv.disc=amt;if(amt)toast('تخفیف '+fmt(amt)+' تومان ثبت شد');qaDone();return}
-  if((p.m==='hav'||p.m==='pos')&&p.bk&&!bkCus().some(z=>String(z.id)===String(p.cuId)))return toast('حساب بانک را دوباره انتخاب کنید',true);
+  if((p.m==='hav'||p.m==='pos')&&p.bk){
+    const target=docBankById(p.cuId);
+    if(!target||p.cuName&&p.cuName!==target.name)return toast('حساب بانک را دوباره انتخاب کنید',true)
+  }
   if(p.m==='pos'&&!p.bk&&!p.chId&&(p.srcId==null||p.srcId==='')){toast('حساب کارتخوان را انتخاب کنید',true);return}if(p.m==='hav'&&!p.bk&&(p.srcId==null||p.srcId==='')&&!p.chId){toast('حساب را انتخاب یا اضافه کنید',true);return}
   if(p.m==='cust'&&String(p.cuId)===String(sv.cuId)){toast('طرف حواله باید حساب دیگری باشد',true);return}if(p.m==='cust'&&!p.cuId){toast('حساب مشتری را انتخاب کنید',true);return}if((p.m==='adj'||p.m==='bkx'&&(BKX[p.k]||[])[2])&&!clean(p.why||'')){toast('علت را انتخاب کنید یا بنویسید',true);return}if(p.m==='nm'&&!clean(p.cuName||'')){toast('نام طرف حواله را بنویسید',true);return}
   // نمونهٔ ۱۴۰٫۱، خواسته صاحب اپ، اعتبارسنجی هر دو مقدار قبل از افزودن به سند
@@ -829,7 +842,7 @@ ACT.pySave=()=>{pyRead();const p=sv.qa.p;if(!p||!docRowOK('py',p))return;const a
   }
   if(bphGate(p,'py'))return;
   const sg=p.dir==='out'&&p.m!=='pos'?-1:1,o={m:p.m,amount:sg*amt};if(payOnCustomerPos(p))o.why=POS_PAY;if(p.ds)o.ds=p.ds;if(p.pv&&p.m==='prev')o.pv=p.pv;if(p.m==='chk')chkPut(o,p,amt);
-  if((p.m==='pos'||p.m==='hav')&&p.bk&&p.cuId){Object.assign(o,{cuId:p.cuId,cuName:p.cuName||'',bk:1});if(p.m==='hav')o.tn=p.tn||'';ls.set('m_bk_cu',p.cuId)}
+  if((p.m==='pos'||p.m==='hav')&&p.bk&&p.cuId){Object.assign(o,{cuId:p.cuId,cuName:p.cuName||docBankById(p.cuId).name,bk:1});if(p.m==='hav')o.tn=p.tn||'';ls.set('m_bk_cu',p.cuId)}
   else if(p.m==='pos'){if(p.srcId!=null&&p.srcId!==''){o.srcId=p.srcId;ls.set('m_src_pos',p.srcId)}else o.chId=p.chId}
   else if(p.m==='hav'){if(p.srcId!=null&&p.srcId!==''){o.srcId=p.srcId;ls.set('m_src_hav',p.srcId)}else o.chId=p.chId;o.tn=p.tn||''}
   const pk=xrPh(p);if(pk.length&&!PHNO.includes(p.m)){o.imgs=pk;o.img=pk[0]}if(typeof prvKeep==='function')prvKeep(o,p);

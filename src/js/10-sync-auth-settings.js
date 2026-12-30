@@ -267,7 +267,11 @@ function applyRemote(res,sent,checkOnly=false){
     if(c!=null&&!cuSeen(custs.find(x=>String(x.id)===String(c)))){
       if(cur==='sell'){sv=null;draftLS.set('m_svd',null)}
       closeSheet();go('custs',true);toast('دسترسی این حساب بسته شد',true)
-    }else if(cur==='custs'&&res.peerScope)closeSheet()
+    }else if(cur==='custs'){
+      // v140.4 خواسته صاحب اپ، هنگام تغییر دامنهٔ حساب‌ها، داده‌های قبلی را کنار بگذار و گزارش مجاز را دوباره بگیر.
+      if(tradeVisible()&&myTradeActive(myTradeState))tradeRefreshScope();
+      else if(res.peerScope)closeSheet()
+    }
   }
   SY.since=res.ver;bookSet('m_pend',SY.pend);rawSet('m_since',SY.since);
   /* v118.1: آخرین متن رکوردها برای تاریخچه فقط برای همان رکوردهای رسیده تازه می‌شود (نه کل مجموعه) */

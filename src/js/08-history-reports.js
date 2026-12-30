@@ -286,12 +286,19 @@ function closeSheet(){window.__navT=performance.now();const o=$('ov'),s=$('sheet
   document.addEventListener('touchstart',e=>{const s=$('sheet');if(e.touches.length!==1||!s||$('ov').classList.contains('hide')||!s.contains(e.target))return;
     const head=e.target.closest('.sh-h')||e.touches[0].clientY-s.getBoundingClientRect().top<34;/* v66.5 (خواسته صاحب اپ: «اسکرول‌ها درست کار نمی‌کند»): هر فهرست داخل پنجره که خودش اسکرول می‌خورد و بالای خودش نیست،
        انگشت را برای خودش نگه می‌دارد (قبلاً فقط چند فهرست نام‌برده مستثنا بودند و بقیه با کشیدن به پایین پنجره را می‌بستند) */
+    // v140.4 خواسته صاحب اپ، کشیدن فهرست معاملات برای اسکرول، پنجره را نبندد.
+    if(!head&&e.target.closest('.myTrade'))return;
     const sc=!head&&inScr(e.target,s);if(!head&&(s.scrollTop>0||(sc&&sc.scrollTop>0)||e.target.closest('input,textarea,select,.chps,.d6kd,.acpick,.wheels,.swr')))return;
     g={y:e.touches[0].clientY,x:e.touches[0].clientX,t:performance.now(),lk:null,d:0,head:!!head}},{passive:true});
   tmAdd(e=>{if(!g)return;const s=$('sheet'),t=e.touches[0],dy=t.clientY-g.y,dx=t.clientX-g.x;
     if(!g.lk){if(Math.abs(dy)<6&&Math.abs(dx)<6)return;g.lk=dy>0&&dy>Math.abs(dx)*1.1&&(g.head||s.scrollTop<=0)?'v':'x';if(g.lk==='v'){s.classList.add('drag');s.classList.remove('snap')}}
     if(g.lk!=='v')return;e.preventDefault();g.d=Math.max(0,dy);const v=g.d<0?g.d*.3:g.d;s.style.transform=`translateY(${v}px)`;g.v=(g.d)/(performance.now()-g.t)});
-  const end=()=>{if(!g)return;const z=g;g=null;const s=$('sheet');if(z.lk!=='v')return;s.classList.remove('drag');
+  const end=e=>{if(!g)return;const z=g;g=null;const s=$('sheet');if(z.lk!=='v')return;s.classList.remove('drag');
+    if(s.querySelector('.myTrade')){
+      if(e.type==='touchcancel')z.d=0;
+      // با رها کردن دست، حرکت ورود از پایین دوباره شروع نشود.
+      s.getAnimations?.().find(a=>a.animationName==='shUp')?.finish()
+    }
     if(z.d>Math.min(140,s.offsetHeight*.35)||(z.v>.6&&z.d>40)){if(typeof ACT!=='undefined'&&ACT.close)ACT.close();else closeSheet()}
     else{s.classList.add('snap');s.style.transform='';setTimeout(()=>s.classList.remove('snap'),430)}};
   document.addEventListener('touchend',end,{passive:true});document.addEventListener('touchcancel',end,{passive:true})})();

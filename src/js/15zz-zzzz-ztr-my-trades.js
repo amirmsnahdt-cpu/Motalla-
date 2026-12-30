@@ -95,9 +95,12 @@ function myTradeHTML(S){
 function tradeVisible(){
   return !$('ov').classList.contains('hide')&&$('sheet').querySelector('.myTrade')
 }
+// v140.4 خواسته صاحب اپ، انتخاب تاریخِ گزارش را در همان پنجره انجام بده.
+const tradeCalendar=()=>cal.o?.inPlace&&!$('ov').classList.contains('hide')&&$('sheet').querySelector('.calg');
+const tradePoolValid=p=>p&&p.source===custs&&p.version===DVN.m_custs&&p.user===ME;
 function tradeDraw(S,top=0,hold=0){
   const box=$('sheet'),html=myTradeHTML(S);
-  if(!tradeVisible())sheet(html);
+  if(!tradeVisible()&&!tradeCalendar())sheet(html);
   else{
     // sheetKeep برای هر بار تعویض، scrollTop همهٔ فرزندان را می‌خواند.
     box.classList.remove('swap');
@@ -110,6 +113,13 @@ function tradeDraw(S,top=0,hold=0){
   }
   box.scrollTop=top
 }
+// v140.4 خواسته صاحب اپ، حفظ تاریخ، فیلتر و جای فهرست پس از بازبینی دسترسی.
+function tradeRefreshScope(){
+  const S=myTradeState,box=$('sheet'),group=box.querySelector('.tradeBreak');
+  const pos={top:box.scrollTop,folded:group?!group.open:!!S.folded,owner:S.person?.key};
+  S.pool=null;
+  return myTradeShow(S.day,S.all,S.tab,null,pos)
+}
 function tradeRestore(pos){
   if(!myTradeAllowed()||cur!=='custs'||!$('ov').classList.contains('hide'))return;
   if(pos.all&&!myTradeAll())return myTradeShow(pos.day);
@@ -118,16 +128,15 @@ function tradeRestore(pos){
 async function myTradeShow(day,all=false,tab='',person=null,restore=null){
   if(!myTradeAllowed()||cur!=='custs'||all&&!myTradeAll())return;
   const prev=myTradeState,box=$('sheet'),open=tradeVisible();
-  const hold=open?Math.min(open.offsetHeight,box.offsetHeight-open.offsetTop):restore?.height;
+  const hold=open?Math.min(open.offsetHeight,box.offsetHeight-open.offsetTop):tradeCalendar()?cal.o.height:restore?.height;
   const S=myTradeState={uid:ME.id,day,all,tab,person:all?person:null,rows:null,folded:!!restore?.folded};
   const active=()=>myTradeActive(S)&&tradeVisible();
   tradeDraw(S,0,hold);
   try{
     if(pendN())await syncNow();
     if(!active())return;
-    const valid=p=>p&&p.source===custs&&p.version===DVN.m_custs&&p.user===ME;
     const scope=all?'all':'mine';
-    const pool=S.pool=open&&prev?.day===day&&valid(prev.pool)?prev.pool:
+    const pool=S.pool=open&&prev?.day===day&&tradePoolValid(prev.pool)?prev.pool:
       {source:custs,version:DVN.m_custs,user:ME,rows:myTradeRows(day),pending:{}};
     // در لمس‌های سریع فقط درخواست در حال اجرای همان محدوده را به اشتراک بگذار.
     if(!pool.pending[scope]){
@@ -140,7 +149,7 @@ async function myTradeShow(day,all=false,tab='',person=null,restore=null){
     if(res.scope!==scope)throw Error('گزارش در دسترس نیست.');
     if(all&&(!Array.isArray(res.ownerKeys)||!Array.isArray(res.authors)||res.ownerKeys.length!==res.docs.length||res.authors.length!==res.docs.length))throw Error('اطلاعات ثبت‌کننده کامل نیست.');
     const ids=new Map(res.docs.map((pair,i)=>[JSON.stringify(pair),i]));
-    const candidates=valid(pool)?pool.rows:myTradeRows(day);
+    const candidates=tradePoolValid(pool)?pool.rows:myTradeRows(day);
     const rows=[];
     for(const r of candidates){
       const i=ids.get(myTradeKey(r.c,r.t));
@@ -159,7 +168,7 @@ async function myTradeShow(day,all=false,tab='',person=null,restore=null){
   if(S.error)S.retry=restore;
   tradeDraw(S,restore?.top||0);
   // جای خود سند را نگه دار، حتی وقتی ردیفی بالاتر از آن اضافه یا حذف شده است.
-  if(restore&&S.rows){
+  if(restore?.tx!=null&&S.rows){
     const row=Array.from(box.querySelectorAll('[data-act=tradeDoc]')).find(el=>el.dataset.cu===restore.cu&&el.dataset.tx===restore.tx);
     if(row)box.scrollTop=row.offsetTop-restore.offset
   }
@@ -177,14 +186,24 @@ ACT.tradeScope=d=>{
   return myTradeShow(S.day,d.s==='all',S.tab)
 };
 ACT.tradeRetry=()=>{const S=myTradeState;if(myTradeActive(S))return myTradeShow(S.day,S.all,S.tab,S.person,S.retry)};
-ACT.tradeDay=d=>{const S=myTradeState;if(myTradeActive(S))return myTradeShow(isoAdd(todayISO(),d.n==='-1'?-1:0),S.all,'',S.person)};
+function tradeChooseDay(S,day){
+  if(!myTradeActive(S)){if(tradeCalendar())closeSheet();return}
+  if(day>todayISO()){toast('امروز یا یکی از روزهای گذشته را انتخاب کنید',true);day=S.day}
+  // همان روز و همان محدوده فقط اگر داده و دسترسی تغییر نکرده باشد.
+  if(day===S.day&&S.rows&&tradePoolValid(S.pool)&&!pendN()&&S.rows.every(r=>cuSeen(r.c))){
+    S.tab='';tradeDraw(S);return
+  }
+  return myTradeShow(day,S.all,'',S.person)
+}
+ACT.tradeDay=d=>tradeChooseDay(myTradeState,isoAdd(todayISO(),d.n==='-1'?-1:0));
 ACT.tradeCal=()=>{
-  const S=myTradeState;if(!myTradeActive(S))return;
-  openCal(S.day,day=>{
-    if(!myTradeActive(S))return;
-    if(day>todayISO()){toast('امروز یا یکی از روزهای گذشته را انتخاب کنید',true);day=S.day}
-    myTradeShow(day,S.all,'',S.person)
-  },{title:'تاریخ سند',sub:S.all?'خرید و فروش همه':'خرید و فروش من',q:[[0,'امروز'],[-1,'دیروز'],[-7,'هفته پیش']]})
+  const S=myTradeState,body=tradeVisible();
+  if(!myTradeActive(S)||!body)return;
+  const height=Math.min(body.offsetHeight,$('sheet').offsetHeight-body.offsetTop);
+  openCal(S.day,day=>tradeChooseDay(S,day),{
+    inPlace:true,height,title:'تاریخ سند',sub:S.all?'خرید و فروش همه':'خرید و فروش من',
+    q:[[0,'امروز'],[-1,'دیروز'],[-7,'هفته پیش']]
+  })
 };
 ACT.tradeTab=d=>{
   const S=myTradeState;if(!myTradeActive(S)||!S.rows)return;
