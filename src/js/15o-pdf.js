@@ -85,11 +85,27 @@ async function pdfMake(html,title,keep){
          فایل اشتراک (j، fz) رنگی و دست‌نخورده می‌ماند؛ چاپ آیفون (pdfShare(1))، چاپ اندروید (pdfPrintAnd) و چاپ مستقیم همین نسخه را می‌گیرند. */
       let pn='',ft=null;if(SHM){const D=x.getImageData(0,0,cv.width,cv.height);prTone(D.data);x.putImageData(D,0,0);if(keep)pn=cv.toDataURL('image/png');ft=await pdfFlateD(D.data,cv.width,cv.height)}
       imgs.push({b:fz||Uint8Array.from(atob(j.split(',')[1]),c=>c.charCodeAt(0)),fl:!!fz,bt:ft,w:cv.width,h:cv.height,hp,j:keep?j:'',pn,pt:SHM?1:0})};
-    for(const [a,b] of pages){const P=B.cloneNode(true),E2=[...P.querySelectorAll('*')];
+    // v140.2 خواسته صاحب اپ، سرستون و شماره صفحه برای جدول حساب‌ها؛ فقط ردیف‌های همین صفحه را رسم کن.
+    const directory=B.dataset.directory==='table'?Array.from(B.querySelectorAll('tbody'),(node,i)=>{
+      const rect=d.body.querySelector('table').tBodies[i].getBoundingClientRect();
+      return {node,y:rect.top-T,end:rect.bottom-T}
+    }):null;
+    let pageNo=0;
+    for(const [a,b] of pages){
+      const P=B.cloneNode(!directory);
+      if(directory){
+        const table=B.querySelector('table'),part=table.cloneNode(false);
+        part.append(table.querySelector('colgroup').cloneNode(true),table.tHead.cloneNode(true));
+        part.querySelector('aside em').append(' · صفحه '+fmt(++pageNo)+' از '+fmt(pages.length));
+        for(const {node,y,end} of directory)if(end>a+1&&y<b-1)part.append(node.cloneNode(true));
+        P.append(part)
+      }else{
+      const E2=[...P.querySelectorAll('*')];
       /* همان ترتیب عنصرها در iframe و در نسخه (اسکریپت‌ها و دکمه‌ها قبلاً از نسخه برداشته شده‌اند؛ با ترتیب نسبی تطبیق داده می‌شود) */
       let k=0;EL.forEach((el,i)=>{if(el.matches('script,.pb,.pb0')||el.closest('.pb,.pb0'))return;const e2=E2[k++];if(!e2)return;const r=RC[i];if(!r.h||r.abs)return;
         if(r.th){const tr=r.th.getBoundingClientRect();if(tr.bottom-T>a+1&&tr.top-T<b-1)return}/* سرستون جدولی که در این صفحه هست */
         if(r.b<=a+1||r.t>=b-1)e2.style.setProperty('display','none','important')});
+      }
       const xml=new XMLSerializer().serializeToString(P).replace(/^<body/,'<div class="__pb"').replace(/<\/body>$/,'</div>');
       const hp=SHS.length?H:FIT?Math.ceil(total+8):Math.min(H,Math.max(1,Math.ceil(b-a+(a?headH(a):0)+8)));
       await draw(`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${hp}"><foreignObject x="0" y="0" width="${W}" height="${hp}"><div xmlns="http://www.w3.org/1999/xhtml" style="width:${W}px;margin:0;background:#fff;direction:rtl"><style>${cssE}</style>${xml}</div></foreignObject></svg>`,hp)}

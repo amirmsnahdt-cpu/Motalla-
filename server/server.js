@@ -94,7 +94,7 @@ try { db.exec('ALTER TABLE sessions ADD COLUMN pv INTEGER NOT NULL DEFAULT 0'); 
 /* ---------- دسترسی‌ها: مدیر همه را دارد؛ کارمند فقط آنچه مدیر روشن کرده ---------- */
 /* v123.2: دسترسی بخش‌های تنظیمات (sh آبشده شرطی، phq عکس اجباری، chat پیام‌رسان، att حضور و غیاب همه، hrs ساعت کاری، chg تغییرات شبا و مبلغ، bkp پشتیبان، ip آی‌پی و لینک نصب).
    کاربران و بازگردانی پشتیبان همیشه فقط مدیر */
-const PERMS = ['add', 'edit', 'del', 'split', 'track', 'close', 'unsend', 'debt', 'src', 'bank', 'undo', 'export', 'doc', 'docEd', 'quoteSelf', 'zeroCash', 'tradeAll', 'docDel', 'cuEd', 'stock', 'goods', 'rep', 'hist', 'inv', 'sh', 'phq', 'chat', 'att', 'hrs', 'chg', 'bkp', 'ip'];
+const PERMS = ['add', 'edit', 'del', 'split', 'track', 'close', 'unsend', 'debt', 'src', 'bank', 'undo', 'export', 'doc', 'docEd', 'quoteSelf', 'zeroCash', 'growCash', 'zeroGold', 'growGold', 'tradeAll', 'docDel', 'cuEd', 'stock', 'goods', 'rep', 'hist', 'inv', 'sh', 'phq', 'chat', 'att', 'hrs', 'chg', 'bkp', 'ip'];
 const DEF_STAFF = ['add', 'edit', 'split', 'track', 'close', 'debt', 'export', 'doc', 'docEd', 'cuEd', 'rep', 'hist', 'sh', 'chat'];
 const PMARK = ['v2', 'v3', 'v4'];
 /* v124.0: بخش‌های داخل زبانه‌های نوار پایین = کلیدهای «پنهان» (x:…): نبودن کلید یعنی آن بخش را می‌بیند؛ مدیر هیچ‌وقت ندارد.
@@ -430,26 +430,39 @@ function quoteGuard(user,P,prior,c){
   }
 }
 // v138.5 خواسته صاحب اپ، مقایسه در تراکنش خود سرور، مستقل از گروه‌های قابل مشاهده روی گوشی.
-const accountIds=db.prepare(`SELECT id,json_extract(data,'$.phone') AS phone,json_extract(data,'$.nid') AS nid
+const accountIds=db.prepare(`SELECT id,json_extract(data,'$.phone') AS phone,json_extract(data,'$.nid') AS nid,
+ json_extract(data,'$.cno') AS cno,json_extract(data,'$.grp') AS grp,json_extract(data,'$.qlkCode') AS qlkCode
  FROM docs WHERE coll='custs' AND deleted=0 AND NOT coalesce(json_extract(data,'$.del'),0)
  AND coalesce(json_extract(data,'$.sys'),'')=''`);
-function accountIdentity(value,k){
-  const d=String(value??'').replace(/[۰-۹]/g,c=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(c)).replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(/\D/g,'');
+// v140.2 خواسته صاحب اپ، تشخیص تکرار پس از ادغام و داخل تراکنش، حتی در گروه‌های بسته.
+function accountIdentity(c,k){
+  if(k==='qlkCode'&&c?.grp!=='قلک')return '';
+  const text=String(c?.[k]??'').replace(/[۰-۹]/g,c=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(c)).replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c));
+  if(k==='qlkCode')return text.toLowerCase().replace(/ي/g,'ی').replace(/ك/g,'ک').replace(/[\s‌‎‏]+/g,'');
+  const d=text.replace(/\D/g,'');
+  if(k==='cno')return d.replace(/^0+/,'');
   if(k==='phone')return d.replace(/^(?:(?:00)?98|0)?(9\d{9})$/,'0$1');
-  return d&&d.length<=10?d.padStart(10,'0'):d
+  return d?d.padStart(10,'0'):''
 }
 function accountDuplicate(id,old,c){
   if(c.sys||c.del)return '';
-  const fields=['nid','phone'].filter(k=>{
-    const v=accountIdentity(c[k],k);
-    return v&&(old?.del||old?.sys||v!==accountIdentity(old?.[k],k))
-  });
+  const labels={nid:'کد ملی',phone:'شماره موبایل',qlkCode:'کد قلک',cno:'شماره مشتری'};
+  const fields=[];
+  for(const k of Object.keys(labels)){
+    // شمارهٔ خودکار دو گوشی طبق روال قبلی در assignNumber یکتا می‌شود.
+    if(k==='cno'&&!old&&!c.manualCno)continue;
+    if(!c[k]&&!(k==='qlkCode'&&c.grp==='قلک'))continue;
+    if(old&&!old.del&&!old.sys&&old[k]===c[k]&&(k!=='qlkCode'||old.grp===c.grp))continue;
+    const value=accountIdentity(c,k);
+    if(value&&(old?.del||old?.sys||value!==accountIdentity(old,k)))fields.push([k,value])
+  }
   if(!fields.length)return '';
-  for(const o of accountIds.iterate())if(String(o.id)!==String(id))for(const k of fields){
-    if(accountIdentity(c[k],k)===accountIdentity(o[k],k))return (k==='nid'?'کد ملی':'شماره موبایل')+' قبلاً در حساب دیگری ثبت شده است'
+  for(const o of accountIds.iterate())if(String(o.id)!==String(id))for(const [k,value] of fields){
+    if(value===accountIdentity(o,k))return labels[k]+' قبلاً در حساب دیگری ثبت شده است'
   }
   return ''
 }
+
 // v138.5 خواسته صاحب اپ، در همگام‌سازی همکار، فی دستی و مظنهٔ بالای حد خام سند باید از مسیر درخواست بیایند.
 const quotePolicy=db.prepare(`SELECT json_extract(data,'$.docRules') rules FROM docs WHERE coll='custs'
  AND deleted=0 AND json_extract(data,'$.sys')='cfg' AND NOT coalesce(json_extract(data,'$.del'),0) LIMIT 1`);
@@ -484,9 +497,9 @@ function highPurchase(t){
   return false
 }
 
-function guardDoc(user, P, coll, theirs, merged) {
+function guardDoc(user, P, coll, theirs, merged, id) {
   if(coll==='custs'){
-    const reason=accountDuplicate(merged.id,theirs,merged)||quoteGuard(user,P,theirs,merged);
+    const reason=accountDuplicate(id,theirs,merged)||quoteGuard(user,P,theirs,merged);
     if(reason)return reason
   }
   if (coll==='entries' && !theirs && !merged.del && merged.splitOf==null && merged.wd &&
@@ -1329,7 +1342,7 @@ function visibleWdPeers(c,access){
 }
 // نمونهٔ ۱۴۰٫۱، خواسته صاحب اپ، مجوز حواله پولی به ماندهٔ صفر در تراکنش همگام‌سازی.
 // مانده پیش از ثبت، بدون سند معکوس خود ردیف در ویرایش، مستقل از ترتیب ارسال دو حساب
-function zeroCashCheck(P,blocked){
+function docTransferCheck(P,blocked){
   const original=new Map(),latest=new Map();
   function read(k){
     if(!latest.has(k)){
@@ -1340,7 +1353,6 @@ function zeroCashCheck(P,blocked){
   }
   const prior=k=>original.has(k)?original.get(k):read(k);
   const live=c=>Array.isArray(c?.txs)?c.txs.filter(t=>t&&!t.del):[];
-  const rows=t=>Array.isArray(t?.pays)?t.pays.filter(p=>p&&p.m==='cust'&&p.cuId!=null):[];
   const linked=(t,id,tx)=>t.lk&&String(t.lk.cu)===id&&String(t.lk.tx)===String(tx);
   function r(t){
     switch(t.type){
@@ -1351,39 +1363,111 @@ function zeroCashCheck(P,blocked){
       default:return 0
     }
   }
-  const key=p=>JSON.stringify([String(p.cuId),Number(p.amount),String(p.xfId)]);
+  // v140.2 خواسته صاحب اپ، دو جهت را مستقل جمع بزن تا تهاتر یا چند ردیف سقف تسویه را دور نزند.
+  const units=n=>Math.round(Number(n||0)*1000);
+  function g(t){
+    switch(t.type){
+      case 'gin':return +t.weight||0;
+      case 'gout':return -(+t.weight||0);
+      case 'inv':return (+t.ge||0)-(+t.gc?.g||0);
+      case 'xf':case 'cv':return +t.g||0;
+      default:return 0
+    }
+  }
+  function transfers(t,mirror=false){
+    if(t?.type!=='inv'||t.draft||t.del)return [];
+    const cash=(t.pays||[]).filter(p=>p&&!p.del&&(mirror?p.m==='lnk'&&p.lm==='cust':p.m==='cust'&&!p.bk));
+    const gold=(t.xr||[]).filter(x=>x&&!x.del&&x.hv&&!!x.hm===mirror);
+    return [...cash.map(p=>({p,gold:false,v:+p.amount})),...gold.map(p=>{
+      const n=Math.round(+p.w*(+p.ay||750)/750*1000),v=p.t==='in'?n:-n;
+      const ok=p.a==='gold'&&['in','out'].includes(p.t)&&n>0&&+p.ay>0&&+p.ay<=1000&&units(p.e)===v;
+      return {p,gold:true,v:ok?v:NaN}
+    })]
+  }
+  const rowKey=({p,gold,v})=>JSON.stringify([String(p.cuId),gold,v,String(p.xfId)]);
+  const groupKey=({p,gold,v})=>JSON.stringify([String(p.cuId),gold,Math.sign(v)]);
+  const linkKey=(id,tx)=>JSON.stringify([id,String(tx)]);
+  const pieces=payoutPieces(),held=new Map(),used=new Map();
+  // وجه مربوط به واریزی تا ثبت سهم پرداختی آن در حساب، وجه آزاد نیست.
+  function reserved(id,c){
+    if(!held.has(id)){
+      const docs=new Map(live(c).filter(t=>t.type==='inv').map(t=>[String(t.no),t]));
+      let total=0;
+      for(const row of db.prepare("SELECT data FROM docs WHERE coll='entries' AND deleted=0 AND CAST(json_extract(data,'$.wd.cu') AS TEXT)=? AND json_extract(data,'$.splitOf') IS NULL").iterate(id)){
+        const e=JSON.parse(row.data);
+        if(e.del||e.closed)continue;
+        const t=docs.get(String(e.wd.no)),prior=priorTransfer(e,t,pieces);
+        const ids=new Set([e.id,...pieces(e.id).map(x=>x.id)].map(String));
+        const full=Number(e.amount)+pieces(e.id).reduce((a,p)=>a+Number(p.amount),0);
+        const done=(t?.pays||[]).filter(p=>p.m==='wd'&&!p.del&&(ids.has(String(p.wk).slice(2))||String(p.wk).startsWith('wds'+e.id+'.'))).reduce((s,p)=>s-(+p.amount||0),0);
+        total+=Math.max(0,full-(prior?.valid?prior.manual:0)-done)
+      }
+      held.set(id,total)
+    }
+    return held.get(id)
+  }
   function check(id,previous,after){
     if(!after||after.del||after.sys||after.grp==='بانک')return '';
-    const old=new Map(live(previous).map(t=>[String(t.id),t]));
+    const old=new Map(live(previous).filter(t=>!t.draft).map(t=>[String(t.id),t]));
+    const edited=new Set(),active=new Set(live(after).map(t=>String(t.id)));
     for(const t of live(after)){
       if(t.type!=='inv'||t.draft)continue;
-      const direct=rows(t),mirrors=t.lk&&(t.pays||[]).filter(p=>p.m==='lnk'&&p.lm==='cust');
-      if(!direct.length&&!mirrors?.length)continue;
       const same=old.get(String(t.id));
-      if(same&&eq(same.pays,t.pays)&&eq(same.lk,t.lk))continue;
-      const prev=same||(t.edOf!=null&&old.get(String(t.edOf)));
-      const remaining=rows(prev);
-      for(const p of direct){
-        const k=String(p.cuId),base=prior(k),dest=read(k);
-        if((base||dest)?.grp==='بانک')continue;
-        const i=remaining.findIndex(o=>key(o)===key(p));
-        if(i!==-1){remaining.splice(i,1);continue}
-        const before=live(base).filter(x=>!prev||!linked(x,id,prev.id));
-        if(Math.round(before.reduce((s,x)=>s+r(x),0))!==0)continue;
-        const oldIndex=remaining.findIndex(o=>String(o.cuId)===k&&Number(o.amount)===Number(p.amount));
-        if(oldIndex!==-1)remaining.splice(oldIndex,1);
-        else if(!P.has('zeroCash')||!P.has('debt')||!P.has(prev?'docEd':'doc'))return 'دسترسی حواله پولی با مانده صفر فعال نیست';
-        if(id===k||!dest||dest.del||dest.sys||blocked(dest)||!Number.isSafeInteger(+p.amount)||!+p.amount)return 'طرف یا مبلغ حواله پولی معتبر نیست';
-        const peer=live(dest).filter(x=>linked(x,id,t.id)&&String(x.id)===String(p.xfId));
-        if(peer.length!==1||r(peer[0])!==-Number(p.amount)||!peer[0].pays?.some(z=>z.m==='lnk'&&z.lm==='cust'&&String(z.cuId)===id&&+z.amount===-Number(p.amount)))return 'سند مقابل حواله پولی با مانده صفر کامل نیست'
+      if(same&&eq(same.pays,t.pays)&&eq(same.xr,t.xr)&&eq(same.lk,t.lk)&&same.ge===t.ge)continue;
+      const mirrors=transfers(t,true);
+      if(mirrors.length&&!t.lk)return 'پیوند سند مقابل حواله کامل نیست';
+      if(mirrors.length){
+        const src=String(t.lk.cu),source=live(read(src)).find(z=>String(z.id)===String(t.lk.tx));
+        if(!source||mirrors.length!==1||mirrors.some(m=>String(m.p.cuId)!==src||
+          !transfers(source).some(o=>o.gold===m.gold&&String(o.p.cuId)===id&&String(o.p.xfId)===String(t.id)&&o.v===-m.v)||
+          (m.gold?units(g(t)):r(t))!==m.v))return 'سند اصلی حواله کامل نیست'
       }
-      if(mirrors?.length&&Math.round(live(previous).reduce((s,x)=>s+r(x),0))===0){
-        const owner=read(String(t.lk.cu)),source=live(owner).find(x=>String(x.id)===String(t.lk.tx));
-        if(!source||mirrors.some(p=>!rows(source).some(o=>String(o.cuId)===id&&String(o.xfId)===String(t.id)&&+o.amount===-Number(p.amount))))return 'سند اصلی حواله پولی با مانده صفر کامل نیست'
+      const direct=transfers(t);
+      if(!direct.length)continue;
+      const prev=same||(t.edOf!=null&&old.get(String(t.edOf)));
+      if(prev&&!same){
+        if(active.has(String(prev.id))||edited.has(String(prev.id)))return 'نسخهٔ قبلی سند حواله هنوز فعال است';
+        edited.add(String(prev.id))
+      }
+      const was=transfers(prev),before=new Map(),groups=new Map(),linkedIds=new Set();
+      for(const o of was)before.set(groupKey(o),(before.get(groupKey(o))||0)+o.v);
+      for(const o of direct){
+        const {p,gold,v}=o,k=String(p.cuId),base=prior(k),dest=read(k);
+        if(!gold&&(base||dest)?.grp==='بانک')continue;
+        if(!dest||dest.del||dest.sys||blocked(dest)||id===k||dest.grp==='بانک'||!Number.isSafeInteger(v)||!v)return 'طرف یا مقدار حواله معتبر نیست';
+        const peer=live(dest).filter(x=>linked(x,id,t.id)&&String(x.id)===String(p.xfId));
+        const mirror=transfers(peer[0],true);
+        if(peer.length!==1||mirror.length!==1||mirror[0].gold!==gold||mirror[0].v!==-v||
+           String(mirror[0].p.cuId)!==id||(gold?units(g(peer[0])):r(peer[0]))!==-v||linkedIds.has(linkKey(k,p.xfId))){
+          if(same&&was.some(z=>rowKey(z)===rowKey(o))&&p.xfId==null)continue;
+          return 'سند مقابل حواله کامل نیست'
+        }
+        linkedIds.add(linkKey(k,p.xfId));
+        const key=groupKey(o);
+        groups.set(key,{k,gold,v:(groups.get(key)?.v||0)+v})
+      }
+      for(const [key,{k,gold,v}] of groups){
+        const oldV=before.get(key)||0;
+        if(oldV===v)continue;
+        const base=prior(k),initial=live(base).filter(x=>!prev||!linked(x,id,prev.id));
+        const b=gold?units(initial.reduce((s,x)=>s+g(x),0)):Math.round(initial.reduce((s,x)=>s+r(x),0));
+        const label=gold?'طلا':'پولی';
+        if(!P.has('debt')||!P.has(prev?'docEd':'doc'))return 'دسترسی ثبت یا ویرایش سند فعال نیست';
+        if(!b){
+          if(!P.has(gold?'zeroGold':'zeroCash')||!gold&&reserved(k,base))return 'دسترسی حواله '+label+' با مانده صفر فعال نیست'
+        }else if(Math.sign(b)!==Math.sign(v)){
+          if(!P.has(gold?'growGold':'growCash'))return 'دسترسی افزایش طلب یا بدهی '+label+' فعال نیست'
+        }else{
+          const free=Math.abs(b)-(!gold&&b>0?reserved(k,base):0);
+          const delta=Math.abs(v)-Math.abs(oldV);
+          if(Math.abs(v)+(used.get(key)||0)>free)return 'حواله '+label+' بیشتر از ماندهٔ آزاد است';
+          used.set(key,(used.get(key)||0)+Math.max(0,delta))
+        }
       }
     }
     return ''
   }
+
   return {
     before(id,c){if(!original.has(id))original.set(id,c)},
     verify(rejected){
@@ -1435,16 +1519,16 @@ function doSync(user, body, allRequired=false) {
     });
     payments.prepare(changes);
     const checkTransfer=pendingTransferCheck(changes);
-    const zeroCheck=zeroCashCheck(P,access.blocked);
+    const transferGrants=docTransferCheck(P,access.blocked);
     const incomplete=new Set(),conflicts=invoiceConflicts(changes,user,access,incomplete);
     let usedNumbers, maxNumber = 0;
     function assignNumber(record, previous) {
-      const proposed = Number(record.cno), old = Number(previous?.cno);
+      const proposed = Number(accountIdentity(record,'cno')), old = Number(accountIdentity(previous,'cno'));
       if (!Number.isSafeInteger(proposed) || proposed <= 0 || proposed === old) return;
       if (!usedNumbers) {
         usedNumbers = new Set();
         for (const {n} of customerNumbers.iterate()) {
-          const number = Number(n);
+          const number = Number(accountIdentity({cno:n},'cno'));
           if (!Number.isSafeInteger(number) || number <= 0) continue;
           usedNumbers.add(number);
           maxNumber = Math.max(maxNumber, number);
@@ -1460,7 +1544,7 @@ function doSync(user, body, allRequired=false) {
       const coll = String(ch && ch.coll || ''), id = String(ch && ch.id != null ? ch.id : '');
       if (!COLLS.has(coll) || !id || id.length > 80) continue;
       const cur = q.getDoc.get(coll, id), theirs = cur && !cur.deleted ? JSON.parse(cur.data) : null;
-      if(coll==='custs')zeroCheck.before(id,theirs);
+      if(coll==='custs')transferGrants.before(id,theirs);
       const deleting = ch.data === null || ch.data === undefined;
       // v132.4 خواسته صاحب اپ، منع تغییر مجوزها و حساب بسته از راه همگام‌سازی
       const why = coll==='custs' && (ch.data?.sys==='gacHidden' || deleting && theirs?.sys==='stockMove' || access.blocked(theirs) ||
@@ -1531,7 +1615,7 @@ function doSync(user, body, allRequired=false) {
         )) {
           rejected.push({coll,id,why:'تغییر حساب بسته یا دسترسی همکاران مجاز نیست'});touched.add(coll+'\u0000'+id);continue;
         }
-        const g = (coll==='custs'&&user.role!=='admin'&&purchaseRemoved(theirs,merged)&&'حذف خرید فقط برای مدیر مجاز است') || guardDoc(user, P, coll, theirs, merged) || checkTransfer(coll,theirs,merged,id) || (coll==='custs' && (guardScrap(user,id,theirs,merged) || payments.plan(theirs,merged,ch))); if (g) { rejected.push({ coll, id, why: g }); touched.add(coll + '\u0000' + id); continue; }
+        const g = (coll==='custs'&&user.role!=='admin'&&purchaseRemoved(theirs,merged)&&'حذف خرید فقط برای مدیر مجاز است') || guardDoc(user, P, coll, theirs, merged, id) || checkTransfer(coll,theirs,merged,id) || (coll==='custs' && (guardScrap(user,id,theirs,merged) || payments.plan(theirs,merged,ch))); if (g) { rejected.push({ coll, id, why: g }); touched.add(coll + '\u0000' + id); continue; }
         if (coll === 'custs' && !merged.sys) assignNumber(merged, theirs);
         logChanges(user, coll, id, theirs, merged, splitIds);
         if (coll === 'custs' && theirs && txGone(theirs, merged).length) q.keepOldDoc.run(coll, id, cur.data, now(), user.name, 'tx-removed');
@@ -1541,7 +1625,7 @@ function doSync(user, body, allRequired=false) {
       touched.add(coll + '\u0000' + id);
     }
     payments.commit();
-    if(allRequired&&rejected.length||!zeroCheck.verify(rejected)||!checkNewPayouts(changes,rejected)){
+    if(allRequired&&rejected.length||!transferGrants.verify(rejected)||!checkNewPayouts(changes,rejected)){
       db.exec('ROLLBACK TO wdVerify');VER=startVersion;notices.clear();
       const reported=new Set(rejected.map(x=>x.coll+'/'+x.id));
       for(const ch of changes){

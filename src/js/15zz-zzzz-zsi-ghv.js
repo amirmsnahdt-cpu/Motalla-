@@ -52,10 +52,10 @@ function ghvDelBoth(t,mc){if(!t||!t.lk||t.del)return false;
 
 // v139.9 خواسته صاحب اپ، فقط انتخابگر حوالهٔ طلا با ماندهٔ حساب‌های مجاز.
 // v139.9 خواسته صاحب اپ، جست‌وجو در همهٔ حساب‌های مجاز پیش از محدودکردن تعداد کارت‌ها.
-function remitFilter(q,PW){
+function remitFilter(q,PW,data){
   const key=nzName(toEn(q)).replace(/٫/g,'.').replace(/(\d)[,٬،](?=\d)/g,'$1');
   if(!key)return null;
-  const day=cuQDate(key),digits=pDig(key),match=ckQM(key);
+  const day=cuQDate(key),digits=pDig(key),match=ckQM(key,data);
   const number=key.replace(/^#|\s/g,''),numeric=/^\d+(?:\.\d+)?$/.test(number);
   const code=/^(?:کد|شماره مشتری)\s*[:#]?\s*(\d+)$/.exec(key);
   const inv=/^(?:(?:شماره |کد )?(?:سند|فاکتور)\s*[:#]?\s*|#)(\d+)$/.exec(key);
@@ -74,11 +74,19 @@ function remitFilter(q,PW){
     const values=[account.R,g,...Object.values(x),allocated,free,wait];
     if(numeric&&values.some(v=>v&&String(Math.abs(v)).includes(number)))return true;
     if(!key.includes('.')&&ckCuQ(c,match,Math.abs(account.R)))return true;
-    const names=[account.R&&'تومان',g&&'طلا گرم',...Object.keys(x).filter(k=>x[k]).map(k=>XA[k]?.t||k),
-      ...[account.R,g,...Object.values(x)].filter(Boolean).map(ourLab),
-      allocated&&'تخصیص شده تخصیص خورده',free&&'در لیست منتظر تخصیص تخصیص نخورده',wait&&'در انتظار تایید'];
-    if(!numeric&&match&&match([cuName(c),c.grp,...names].filter(Boolean).join(' '),
-        [c.cno,c.phone,...values.filter(Boolean).map(Math.abs)].join('|')))return true;
+    if(!numeric&&match){
+      let info=data?.labels.get(c);
+      if(!info){
+        const names=[account.R&&'تومان',g&&'طلا گرم',...Object.keys(x).filter(k=>x[k]).map(k=>XA[k]?.t||k),
+          ...[account.R,g,...Object.values(x)].filter(Boolean).map(ourLab),
+          allocated&&'تخصیص شده تخصیص خورده',free&&'در لیست منتظر تخصیص تخصیص نخورده',wait&&'در انتظار تایید'];
+        info={text:[cuName(c),c.grp,...names].filter(Boolean).join(' '),
+          digits:[c.cno,c.phone,...values.filter(Boolean).map(Math.abs)].join('|')};
+        data?.labels.set(c,info)
+      }
+      if(match(info.text,info.digits))return true
+    }
+    if(!numeric&&key.length<2&&!digits.qd)return false;
     return hasTx(t=>numeric&&String(t.no??'').startsWith(number)||t.date&&cuTxHit(t,key,digits))
   }
 }
@@ -108,12 +116,24 @@ function remitPeers(q,dir,skipGold,PW=pendMap()){
 }
 // v139.9 خواسته صاحب اپ، کارت مشترک حوالهٔ پولی و طلایی، بدون سقف پولی برای وزن.
 function remitList(q,dir){
-  const form=sv.qa||{},PW=pendMap(),rows=remitPeers(q,dir,form.x?.i,PW);
+  const form=sv.qa||{},data=docSearchIndex(form,'gold:'+dir+':'+form.x?.i,()=>{
+    const PW=pendMap();
+    return {PW,labels:new WeakMap(),base:remitPeers('',dir,form.x?.i,PW)}
+  });
+  const {PW,base}=data,name=nzName(toEn(clean(q||''))),match=remitFilter(name,PW,data);
+  docSearchWarm(data,base,true);
+  const exact=c=>String(c.cno??'')===name;
+  const rows=!match?base:base.filter(({c,r,g,x})=>exact(c)||match(c,r,g,x));
+  if(match)rows.sort((a,b)=>exact(b.c)-exact(a.c));
   const limit=form.peerQuery===q?form.peerLimit||50:50;
   const opts=rows.slice(0,limit).map(({c,r,g,x},i)=>{
-    const card=cuRowH(c,{R:r,G:g,X:x},i,PW,{asAccount:true,sw:false,act:'stPickV',
-      cls:'remitLine',at:` data-v="${esc(c.id)}"`});
-    return `<div class="cashPeer">${card}</div>`
+    const rule=peerGoldRule(c,dir,form.x?.i),open=rule.extra||rule.cap;
+    const card=cuRowH(c,{R:r,G:g,X:x},i,PW,{asAccount:true,sw:false,act:open?'stPickV':'goldInfo',
+      cls:'remitLine',at:open?' data-v="'+esc(c.id)+'"':' aria-disabled="true"'});
+    const label=rule.extra==='zeroGold'?'حواله با مانده صفر':rule.extra==='growGold'?'افزایش '+(dir==='in'?'طلب':'بدهی')+' طلا':
+      open?'قابل حواله '+wFmt(rule.cap/1000)+' گرم ۷۵۰':'بدون دسترسی یا ماندهٔ آزاد برای این حواله';
+    const info='<span class="cashCap'+(open?' open':'')+'">'+label+'</span>';
+    return '<div class="cashPeer">'+card.replace('</button>',info+'</button>')+'</div>'
   });
   const more=rows.length>limit?`<button type="button" class="remitMore" data-act="remitMore">نمایش بیشتر · ${fmt(rows.length-limit)} حساب دیگر</button>`:'';
   return `<div class="remitList docCash cuLs"><div class="c6l c6lb cuL">${opts.join('')||'<div class="remitNone">حسابی پیدا نشد</div>'}</div>${more}</div>`
@@ -124,11 +144,14 @@ ACT.remitMore=()=>{
   a.peerLimit=(a.peerQuery===q?a.peerLimit||50:50)+50;a.peerQuery=q;
   el.innerHTML=remitList(q,a.x.t);el.querySelector('.remitList').scrollTop=pos
 };
+ACT.goldInfo=()=>toast(peerGoldBlocked,true);
 function remitParty(x){
   const dir=x.t;
   return stS('cuId',dir==='in'?'حواله به':'حواله از','','pick',()=>x.cuId,v=>{
     const c=CU().find(z=>String(z.id)===String(v));
     if(!ckEligiblePeer(c)){toast('طرف حواله دیگر در دسترس نیست',true);return false}
+    const rule=peerGoldRule(c,dir,x.i);
+    if(!rule.extra&&!rule.cap){toast(peerGoldBlocked,true);return false}
     x.cuId=c.id;x.cuName=cuName(c)
   },{search:1,remit:dir,ph:'نام، کد، تلفن، بانک، سند، وزن…',lab0:()=>x.cuName||''})
 }

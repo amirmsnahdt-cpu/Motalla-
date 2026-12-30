@@ -357,7 +357,7 @@ function wdBank(c){
 function wdOpen(iban,ibanFrom){const c=svCu();if(!c)return;const free=wdFree();if(!free){toast('برای این حساب ماندهٔ آزاد قابل واریز وجود ندارد',true);return}
   const o=iban===undefined?wdBank(c):iban?cibHistory(c).find(z=>z.d===iban&&cibValid(z)):null;
   if(iban&&!o)return toast('شبای انتخاب‌شده دیگر در حساب مشتری نیست',true);
-  WD={cu:c.id,amount:free,max:free,...wdRecipient(c,o),pay:payDef(),tg:CK&&CK.tg,ibanFrom,top:$('sheet').scrollTop};
+  WD={cu:c.id,amount:free,max:free,...wdRecipient(c,o),pay:payDef(),tg:CK&&CK.tg,unit:CK?.unit,ibanFrom,top:$('sheet').scrollTop};
   wdShow()}
 function wdRead(){if(!WD)return;const g=id=>{const e=$(id);return e?e.value:undefined};if($('wdA'))WD.amount=num(g('wdA'));if($('wdI'))WD.iban=dg(g('wdI')).slice(0,24);if($('wdK'))WD.card=dg(g('wdK')).slice(0,16);if($('wdH'))WD.holder=clean(g('wdH')||'');if($('wdM'))WD.hnid=toEn(g('wdM')).replace(/\D/g,'')}
 function wdShow(){const c=svCu();if(!c||!WD)return;if(WD.hnA&&hnz(WD.holder||'')!==WD.hnF){WD.hnid='';WD.hnA=0}/* v125.6: کد ملی خودکار مال صاحب حساب قبلی بود */const no=sv.edit?sv.edit.no:invNext(),T=wdDocInfo(c);
@@ -404,9 +404,10 @@ function wdDocInfo(c){const X=(sv&&sv.xr)||[],rate=sv?sv.rate:0,items=[];let gw=
 ACT.wdBack=()=>{
   if(!WD||!$('wdA'))return;
   if($('wdPast')&&!$('wdPast').hidden){ACT.wdHis();return}
-  const {tg,top,ibanFrom}=WD;WD=null;
+  // v140.2 خواسته صاحب اپ، بازگشت از واریز به همان نوع مانده.
+  const {tg,unit,top,ibanFrom}=WD;WD=null;
   if(ibanFrom&&cuTop()?.draft===sv){closeSheet();leaveTo();return}
-  ckOpen(tg);$('sheet').scrollTop=top||0
+  ckOpen(tg,unit);$('sheet').scrollTop=top||0
 };
 ACT.wdCal=()=>{
   if(!WD)return;wdRead();
@@ -475,7 +476,7 @@ ACT.wdSave=()=>{wdRead();const c=svCu();if(!c||!WD)return;if(WD.cu!=null&&String
   const ne=wdAppend(c,X,WD),iban=ne.iban;
   const source=cuTop();
   if(WD.ibanFrom&&source?.draft===sv){svtKeepOld(source.old);delete source.old;delete source.draft;delete source.iban}
-  const tg=WD.tg;WD=null;/* v81.7: اول خود دکمه «✓ ارسال شد» می‌شود، بعد پنجره تسویه (WD=null جلوی ثبت دوباره را می‌گیرد) */{const B=document.querySelector('#sheet .sh-h .xtop');if(B&&typeof btnOk==='function')btnOk(B,'ارسال شد')}setTimeout(()=>{render();if(wdAllGone(tg))svGoDoc();else ckOpen(tg)},RM()?0:650);toast(fmt(X)+' تومان رفت به لیست واریزی '+(payLab(ne.payDate)||dates(ne.payDate).fa)+(iban?'':' (بدون شبا؛ خطادار)'),!iban,'دیدن واریزی',()=>ACT.depGo({e:ne.id}))};
+  const {tg,unit}=WD;WD=null;/* v81.7: اول خود دکمه «✓ ارسال شد» می‌شود، بعد پنجره تسویه (WD=null جلوی ثبت دوباره را می‌گیرد) */{const B=document.querySelector('#sheet .sh-h .xtop');if(B&&typeof btnOk==='function')btnOk(B,'ارسال شد')}setTimeout(()=>{render();if(wdAllGone(tg))svGoDoc();else ckOpen(tg,unit)},RM()?0:650);toast(fmt(X)+' تومان رفت به لیست واریزی '+(payLab(ne.payDate)||dates(ne.payDate).fa)+(iban?'':' (بدون شبا؛ خطادار)'),!iban,'دیدن واریزی',()=>ACT.depGo({e:ne.id}))};
 ACT.svWdRow=()=>toast('این ردیف از تأیید واریزی در بانک ساخته شده؛ برای تغییر، خود واریزی را عوض کنید')
 
 /* ---- v98.6 پنجره «مبلغ واریزی» (wdAmt): مبلغ در راه یک واریزی سند را مستقیم عوض می‌کند (wdAdj) — سقف = بدهی ما − واریزی‌های دیگر، کف = بخش ارسال‌شده و تسویه‌های در انتظار */

@@ -70,7 +70,8 @@ ACT.cuStl=d=>{const c=curCu(),v=+d.v||0;if(!c||!v||!can('debt'))return;if(d.k===
   ACT.svNew({cu:c.id,fresh:1});
   if(cur!=='sell'||!sv||svCu()!==c)return;
   const current=docFormGuard();
-  requestAnimationFrame(()=>{if(current())d.k==='g'?ACT.svBal({k:'g',w:'f'}):ckOpen('f')});
+  // v140.2 خواسته صاحب اپ، همان تفکیک مانده در حساب مشتری و سند.
+  requestAnimationFrame(()=>{if(current())d.k==='g'?ACT.svBal({k:'g',w:'f'}):ckOpen('f','r')});
   return
 }CBS={k:d.k,v,a:Math.abs(v)};sheet(cbsHTML());cbsBind()};
 ACT.cbsAmt=d=>{if(!CBS)return;CBS.a=+d.v;const e=$('cbsA');if(e)e.value=CBS.k==='r'?CBS.a.toLocaleString('en-US'):String(CBS.a);cbsLive()};

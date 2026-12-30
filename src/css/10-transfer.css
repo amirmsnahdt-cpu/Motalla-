@@ -236,3 +236,47 @@
 /* v140.1 خواسته صاحب اپ، رد اعلان بررسی رسید با لمس متن یا کشیدن از روی عکس */
 #rcvp{touch-action:none;user-select:none;-webkit-user-select:none}
 #rcvp .rcvHide{display:flex;min-width:0;border:0;background:none;color:inherit;padding:0;cursor:pointer}
+
+/* v140.2 خواسته صاحب اپ، نوار میانبرهای حساب و تفکیک گروه در گزارش طلب */
+.cusr .cuTools:empty{display:none}
+.cusr .cuTools{flex-wrap:nowrap;gap:0;align-items:center;padding:4px;background:var(--card);border:1px solid var(--line);border-radius:19px;box-shadow:0 2px 6px color-mix(in srgb,var(--ink) 4%,transparent)}
+.cusr .cuTools button{display:inline-flex;flex:1 1 auto;min-width:0;min-height:46px;justify-content:center;align-items:center;gap:6px;position:relative;padding:3px 4px;line-height:1.55;border:0;border-radius:14px;color:var(--ink);font-weight:770;font-size:12px;background:none;box-shadow:none;white-space:nowrap;transition:background .16s,transform .16s}
+.cusr .cuTools button+button:before{content:'';position:absolute;inset-inline-start:0;height:24px;width:1px;background:var(--line)}
+.cusr .cuTools i{width:32px;height:32px;border-radius:11px;display:grid;place-items:center;background:var(--blu2);color:var(--blu)}
+.cusr .cuTools [data-act="myTrade"] i{color:var(--card);background:var(--blu)}
+.cusr .cuTools button svg{width:20px;height:20px;flex-shrink:0;stroke-width:1.85}
+.cusr .cuTools .culast>svg{color:var(--blu)}
+.cusr .cuTools .culast>span{display:flex;flex-direction:column;gap:2px;align-items:start}
+.cusr .cuTools .culast small{color:var(--mut);font-size:10px}
+.cusr .cuTools .culast b{font-size:13px;font-weight:850;padding:0;color:var(--ink);background:none}
+.dueScope{display:grid;grid-template-columns:minmax(0,1fr) max-content;gap:8px;margin:12px 0}
+.dueScope button{display:flex;align-items:center;justify-content:center;gap:7px;min-width:0;min-height:44px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:15px;padding:7px 12px;font-size:13px;font-weight:700}
+.dueScope b{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:start}
+.dueScope svg,.dueGH svg{width:18px;height:18px;color:var(--blu);flex-shrink:0}
+.dueScope .on{background:var(--blu2);color:var(--blu);border-color:var(--blu)}
+.duepage .dueGH{margin:18px 0 4px;display:flex;gap:6px;justify-content:space-between;align-items:center;flex-wrap:wrap;font-size:12px;color:var(--blu)}
+.dueGH b{display:flex;align-items:center;gap:6px;overflow-wrap:anywhere}
+.dueGH span{font-size:12px;color:var(--ink)}
+.duepage #dueBody .rprw .rpt small{overflow-wrap:anywhere}
+.duepage #dueBody .followTag{white-space:normal;max-width:100%}
+.cusr .cuTools button:active,.dueScope button:active{background:var(--blu2);transform:scale(.97)}
+@media(max-width:370px){.cusr .cuTools button{gap:4px;padding-inline:2px;font-size:11.5px}.cusr .cuTools i{width:28px;height:28px;border-radius:10px}}
+@media(max-width:345px){.cusr .cuTools .culast>svg{display:none}.cusr .cuTools button{font-size:11px}.dueScope button{font-size:12px;padding:6px}}
+@media(prefers-reduced-motion:reduce){.cusr .cuTools button,.dueScope button{transition:none!important;transform:none!important}}
+
+/* v140.2 خواسته صاحب اپ، جای ردیف ششم تسویه هنگام اضافه شدن قلک. */
+@media(min-height:706px){
+ #sheet .ckw.cko .ckt.cko3.ckLong:has([data-m="qlk"]):has(>:nth-child(11)):not(:has(>:nth-child(13))){flex-basis:330px;grid-auto-rows:minmax(44px,58px);row-gap:6px!important}
+}
+/* v140.2 خواسته صاحب اپ، دو گزینهٔ پولی کردن کنار هم و جا برای ردیف هفتم در گوشی بلند. */
+@media(min-height:780px){
+ #sheet .ckw.cko .ckt.cko3.ckLong:has([data-m="qgp"]):has(>:nth-child(13)):not(:has(>:nth-child(15))){flex-basis:338px;grid-auto-rows:minmax(44px,58px);row-gap:4px!important;padding-block:3px!important}
+}
+/* v140.2 خواسته صاحب اپ، در تسویهٔ قلک عددهای مانده با اضافه شدن ردیف هفتم بریده نشوند. */
+#sheet .ckw.cko:has(.q-qgp) .ckob{flex-shrink:0}
+@media(min-height:756px) and (max-height:884px) and (max-width:560px){
+ #sheet:has(>.ckw.cko.fix .q-qgp):has(.ckt.cko3>:nth-child(13)){height:calc(100dvh - 16px);max-height:calc(100dvh - 16px)}
+}
+/* v140.2 خواسته صاحب اپ، انتخاب مانده با همان ظاهر و رنگ کارت */
+#sheet .ckw.cko button.ckobv{width:100%;padding:0;border:0;background:none;color:inherit}
+#sheet .ckw.cko button.ckoc{border:0}

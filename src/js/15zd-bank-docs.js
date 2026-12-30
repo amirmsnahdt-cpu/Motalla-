@@ -82,7 +82,15 @@ const bdCu=id=>id!=null&&id!==''?CU().find(z=>String(z.id)===String(id))||null:n
 const bdCuN=id=>{const c=bdCu(id);return c?cuName(c):''};
 const bdSk=e=>{const S=bdSteps(e);return (S[Math.min(e.st||0,S.length-1)]||S[0]).k};
 function bdCuList(){const e=BD.e,q0=clean(e.sq||''),q=nzName(toEn(q0)),out=bdK(e.k)[2]<0;
-  let L=CU().filter(c=>!q||nzName(toEn(cuName(c)+' '+(c.grp||'')+' '+(c.cno||''))).includes(q));
+  // v140.2 خواسته صاحب اپ، کلید جستجوی حساب سند بانک همراه نمایهٔ مشتری‌ها منقضی می‌شود.
+  const keys=sxGet().bd??=new WeakMap();
+  let L=CU().filter(c=>{
+    if(!q)return true;
+    const raw=cuName(c)+' '+(c.grp||'')+' '+(c.cno||'');
+    let key=keys.get(c);
+    if(key?.raw!==raw){key={raw,text:nzName(toEn(raw))};keys.set(c,key)}
+    return key.text.includes(q)
+  });
   L.sort((a,b)=>(String(b.id)===String(e.cu))-(String(a.id)===String(e.cu))||(out?(b.grp==='هزینه')-(a.grp==='هزینه'):0)||String(b.lastAt||'').localeCompare(String(a.lastAt||'')));
   const ex=q&&L.some(c=>nzName(toEn(cuName(c)))===q);L=L.slice(0,q?20:12);
   const row=c=>{const B=cuBal(c);return `<button type="button" class="bzsr dkrw${String(c.id)===String(e.cu)?' on':''}" data-act="bdCuP" data-id="${esc(c.id)}"><span class="av">${esc(userInit(cuName(c)))}</span><span class="tx"><b>${esc(cuName(c))}</b><small>${esc([c.grp||'مشتری',B.R?fmt(Math.abs(B.R))+' تومان '+ourLab(B.R):''].filter(Boolean).join(' · '))}</small></span></button>`};

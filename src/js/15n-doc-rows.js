@@ -312,10 +312,10 @@ function oweSplit(c,a,skip){const R=[];let r=Math.round(a);const f=Math.min(r,cu
 /* گزینه‌های پله «طرف حواله» وقتی مشتری سند پول را به شخص دیگری داده (dir:'in') */
 // v139.7 خواسته صاحب اپ، «حواله به» هنگام تایپ فقط از بین طرف‌های مجاز همان ردیف جست‌وجو شود.
 // برای همهٔ حساب‌ها و واریزی‌ها یک بار وضعیت مالی را بخوان، نه برای هر نام مشابه.
-function peerInOpts(q,skip,I=oweIx()){
-  const accounts=oweAccts('',skip,I),free=oweDeps('',skip,I);
+function peerInOpts(q,skip,I=oweIx(),data){
+  const accounts=data?.owing||oweAccts('',skip,I),free=data?.freeDeps||oweDeps('',skip,I);
   const query=toEn(q||'').replace(/(\d)[.\-/](?=\d)/g,'$1');
-  const match=ckQM(query),digits=pDig(query),name=nzName(query),rows=[];
+  const match=ckQM(query,data),digits=pDig(query),name=nzName(query),rows=[];
   const depositHit=(x,amount,c)=>!match||match(
     [c&&cuName(c),fullName(x),x.holder,ddBk(x),x.bank,ddLab(ddK(x))].filter(Boolean).join(' '),
     [x.iban,x.card,x.code,x.wd?.no,amount,x.phone,c?.phone,c?.cno].map(s=>toEn(String(s||'')).replace(/\D/g,'')).join('|')
@@ -326,7 +326,7 @@ function peerInOpts(q,skip,I=oweIx()){
     const deposits=hit?o.D:o.D.filter(([x,l])=>depositHit(x,l,c));
     if(!hit&&!deposits.length)continue;
     const multiple=o.D.length>1||o.D.length&&o.f>0;
-    if(hit||!multiple)rows.push({v:c.id,t:cuName(c),sub:[oweSub(o).replace(/<[^>]+>/g,''),cuIbTx(c)].filter(Boolean).join(' · '),amt:fmt(o.a),lab:'بدهکاریم',ico:'user',cls:'c'});
+    if(hit||!multiple)rows.push(data?{v:c.id}:{v:c.id,t:cuName(c),sub:[oweSub(o).replace(/<[^>]+>/g,''),cuIbTx(c)].filter(Boolean).join(' · '),amt:fmt(o.a),lab:'بدهکاریم',ico:'user',cls:'c'});
     if(multiple)for(const [x,l] of deposits)rows.push({peer:c.id,v:'d'+x.id,t:cuName(c)+' · واریزی '+ddLab(ddK(x)),sub:[ddBk(x),o.D.length>1&&fullName(x)!==cuName(c)?fullName(x):''].filter(Boolean).join('، ')||'واریزی ارسال‌نشده',amt:fmt(l),lab:'بدهکاریم',ico:'bank',bk:x.iban?ibanBank(x.iban):'',cls:'c'})
   }
   free.sort((a,b)=>ddK(a[0])<ddK(b[0])?-1:ddK(a[0])>ddK(b[0])?1:0);
@@ -336,7 +336,7 @@ function peerInOpts(q,skip,I=oweIx()){
 // v135.1 خواسته صاحب اپ، انتخاب منقضی یا مبهم نباید واریزی دیگری را جایگزین کند.
 function peerInSet(p,v){const s=String(v||'');if(s[0]==='d'){const x=validated().find(z=>String(z.id)===s.slice(1));if(!ckAvailableDeposit(x,oweIx())||!(depLeft(x,p.i)>0)){toast('واریزی را دوباره انتخاب کنید',true);return false}if(String(p.entId)!==String(x.id))delete p.stlId;p.m='dep';p.entId=x.id;p.entName=fullName(x);delete p.cuId;delete p.cuName;const r=depLeft(x,p.i);p.amount=Math.min(pyLeft(p)||r,r);return}
   const c=CU().find(z=>String(z.id)===s&&cuSeen(z)&&String(z.id)!==String(sv.cuId));if(!c){toast('حساب را دوباره انتخاب کنید',true);return false}const I=oweIx(),f=cuFree(c,p.i,I),D=cuDeps(c,p.i,I);
-  if(!ckEligiblePeer(c)||!f&&!D.length&&!zeroCashPeer(c,I)){toast('مانده یا دسترسی حساب تغییر کرد. دوباره انتخاب کنید',true);return false}
+  if(!ckEligiblePeer(c)||!f&&!D.length&&!peerCashExtra(c,"in",I)){toast('مانده یا دسترسی حساب تغییر کرد. دوباره انتخاب کنید',true);return false}
   if(!(f>0)&&D.length>1){toast('این حساب چند واریزی دارد. واریزی مورد نظر را از زیر نام حساب انتخاب کنید');return false}
   /* طلب آزاد ندارد ولی واریزی ارسال‌نشده دارد → همان واریزی (یک ردیف = یک طرف؛ بقیه در ردیف بعدی) */
   if(!(f>0)&&D.length){const [x,l]=D[0];if(String(p.entId)!==String(x.id))delete p.stlId;p.m='dep';p.entId=x.id;p.entName=fullName(x);delete p.cuId;delete p.cuName;p.amount=Math.min(pyLeft(p)||l,l);if(D.length>1||D.reduce((a,z)=>a+z[1],0)<pyLeft(p))toast('حواله روی واریزی «'+fullName(x)+'» نشست؛ بقیه را در ردیف بعد بزنید');return}
@@ -466,25 +466,34 @@ function zeroCashPeer(c,I,PW){
   return !cuWA.get(k)&&!cuWF.get(k)
 }
 function docCashList(s){
-  const a=sv.qa,p=a.p,q=clean(a.sq||''),name=nzName(toEn(q)),digits=pDig(q),match=ckQM(q);
-  const incoming=p.dir==='in',ix=incoming?oweIx():null,PW=pendMap();
-  cuWPRe();
+  const a=sv.qa,p=a.p,q=clean(a.sq||''),name=nzName(toEn(q)),digits=pDig(q);
+  const incoming=p.dir==='in',data=docSearchIndex(a,'cash:'+p.dir+':'+p.i,()=>{
+    const PW=pendMap(),ix=incoming?oweIx():null,base=[],owing=[];
+    cuWPRe();
+    for(const c of CU()){
+      if(!ckEligiblePeer(c))continue;
+      const raw=cuBal(c),free=incoming?cuFree(c,p.i,ix):ckOpenClaim(c,p.i),deps=incoming?cuDeps(c,p.i,ix):[];
+      const cap=free+(deps.length===1&&!free?deps[0][1]:0);
+      const total=free+deps.reduce((s,z)=>s+z[1],0);
+      if(incoming&&total>0)owing.push({c,f:free,D:deps,a:total});
+      base.push({c,raw,cap,extra:!cap&&peerCashExtra(c,p.dir,ix,PW),amt:Math.abs(raw.R-cuDisplayWait(c))})
+    }
+    return {PW,ix,base,owing,freeDeps:incoming?oweDeps('',p.i,ix):[]}
+  });
+  const {base,PW,ix}=data,match=ckQM(q,data);
+  docSearchWarm(data,base,false);
   const accounts=[],extra=[],grouped=new Map(),hits=new Set();
-  if(incoming)for(const opt of peerInOpts(q,p.i,ix)){
+  if(incoming)for(const opt of peerInOpts(q,p.i,ix,data)){
     if(opt.peer==null){if(String(opt.v)[0]==='d')extra.push(opt);else hits.add(String(opt.v));continue}
     const k=String(opt.peer);
     if(!grouped.has(k))grouped.set(k,[]);
     grouped.get(k).push(opt);hits.add(k)
   }
-  for(const c of CU()){
-    if(!ckEligiblePeer(c))continue;
-    const k=String(c.id),raw=cuBal(c),exact=!!name&&String(c.cno)===name;
-    const free=incoming?cuFree(c,p.i,ix):ckOpenClaim(c,p.i),deps=incoming?cuDeps(c,p.i,ix):[];
-    const cap=free+(deps.length===1&&!free?deps[0][1]:0),options=grouped.get(k)||[];
-    const zero=!cap&&!options.length&&zeroCashPeer(c,ix,PW);
-    const available=cap||options.length;
+  for(const {c,raw,cap,extra:grant,amt} of base){
+    const k=String(c.id),exact=!!name&&String(c.cno)===name,options=grouped.get(k)||[];
+    const zero=!options.length&&grant,available=cap||options.length;
     const state=[cuWA.get(k)?'تخصیص خورده':'',cuWF.get(k)?'در لیست منتظر تخصیص تخصیص نخورده':'',PW.get(k)?'در انتظار تایید':'',available?'مانده آزاد':'بدون مانده آزاد',cuZero(raw)?'تسویه':''].join(' ');
-    if(match&&!exact&&!hits.has(k)&&!ckCuQ(c,match,Math.abs(raw.R-cuDisplayWait(c)))&&!cuHit(c,name,digits)&&!match(state,String(cap)))continue;
+    if(match&&!exact&&!hits.has(k)&&!ckCuQ(c,match,amt)&&!cuHit(c,name,digits)&&!match(state,String(cap)))continue;
     accounts.push({c,raw,exact,cap,options,available,zero})
   }
   accounts.sort((a,b)=>b.exact-a.exact||Number(!!b.available)-Number(!!a.available)||b.cap-a.cap||String(b.c.lastAt||'').localeCompare(String(a.c.lastAt||''))||(+a.c.cno||0)-(+b.c.cno||0));
@@ -492,7 +501,7 @@ function docCashList(s){
   const dep=o=>`<button type="button" class="cashDep" data-act="stPickV" data-v="${esc(o.v)}"><span>${esc(o.t)}<small>${esc(o.sub)}</small></span><b>${o.amt} تومان</b></button>`;
   const card=(o,i)=>{
     const {c,raw,cap,options,zero}=o,selectable=cap||zero;
-    const label=zero?'حواله با مانده صفر':cap?'قابل حواله '+fmt(cap)+' تومان':options.length?'واریزی را انتخاب کنید':'بدون مبلغ آزاد برای این حواله';
+    const label=zero==='growCash'?'افزایش '+(incoming?'طلب':'بدهی')+' پولی':zero?'حواله با مانده صفر':cap?'قابل حواله '+fmt(cap)+' تومان':options.length?'واریزی را انتخاب کنید':'بدون مبلغ آزاد برای این حواله';
     const at=selectable?' data-v="'+esc(c.id)+'"':' aria-disabled="true"';
     const info=`<span class="cashCap${selectable?' open':''}">${label}</span>`;
     const content=cuRowH(c,raw,i,PW,{asAccount:true,sw:false,act:selectable?'stPickV':'cashInfo',at});

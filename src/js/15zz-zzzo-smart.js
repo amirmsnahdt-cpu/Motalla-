@@ -19,8 +19,18 @@ function smAcc(c){const h=cuHayC(c);if(h.L===undefined){h.L=smL(h.s);h.L0=h.L.re
     const W=new Set();N.forEach(n=>{const T=smL(String(n||'').replace(/[()«»\-_.،,]/g,' ')).split(/\s+/).filter(w=>w.length>1&&!/^\d+$/.test(w));T.forEach((w,i)=>{W.add(w);if(T[i+1])W.add(w+T[i+1])})});h.W=[...W]}
   return h}
 /* لایه ۱ و ۲: هر کلمه جستجو (شُل) جایی در متن حساب باشد، به هر ترتیب؛ یا کل جستجو بدون فاصله */
-function smHit(c,q){const L=smL(q);if(!L||/^\d+$/.test(L.replace(/\s/g,'')))return false;const h=smAcc(c),T=L.split(/\s+/).filter(Boolean);
-  return T.every(t=>h.L.includes(t))||(L.length>2&&h.L0.includes(L.replace(/\s+/g,'')))}
+// v140.2 خواسته صاحب اپ، پردازش عبارت یک بار برای کل فهرست
+let smLastQuery;
+function smHit(c,q){
+  if(!smLastQuery||smLastQuery.q!==q){
+    const L=smL(q),joined=L.replace(/\s+/g,'');
+    smLastQuery={q,L,joined,terms:!L||/^\d+$/.test(joined)?null:L.split(/\s+/).filter(Boolean)}
+  }
+  const {terms,L,joined}=smLastQuery;
+  if(!terms)return false;
+  const h=smAcc(c);
+  return terms.every(t=>h.L.includes(t))||(L.length>2&&h.L0.includes(joined))
+}
 /* فاصله ویرایش با جابه‌جایی دو حرف کنار هم (OSA)، با حد بالا */
 function smDist(a,b,k){const n=a.length,m=b.length;if(Math.abs(n-m)>k)return k+1;let p2=null,p=Array.from({length:m+1},(_,j)=>j);
   for(let i=1;i<=n;i++){const r=[i];let mn=i;for(let j=1;j<=m;j++){let v=Math.min(p[j]+1,r[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));if(p2&&i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1])v=Math.min(v,p2[j-2]+1);r[j]=v;if(v<mn)mn=v}if(mn>k)return k+1;p2=p;p=r}return p[m]}

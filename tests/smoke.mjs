@@ -682,14 +682,70 @@ try {
         custs.push(c);memoClear();CK={tg:'f',m:''};
         sv=svBlank(c.id);sv.rate=24623000;
         sv.xr=[xrNew('sell','gold',{cat:'دستبند',w:'8.5',ay:750,amT:210700000}),xrNew('in','gold',{cat:'آبشده',w:'6.039',ay:750})];
+        // v140.2 خواسته صاحب اپ، با حذف هر روش، گزینهٔ بعدی بدون خانهٔ خالی در ترتیب قبلی بنشیند.
         const settleMethods=()=>{
           box.innerHTML=ckHTML();
           ok(!box.querySelector('.ckPages,[data-act=ckPage]')&&box.querySelectorAll('.cko3').length===1,'فهرست واحد تسویه');
-          return [...box.querySelectorAll('.cko3 .ckti')].map(e=>e.dataset.m).join(',')
+          const grid=box.querySelector('.cko3'),tiles=[...grid.querySelectorAll('.ckti')];
+          ok(+grid.style.getPropertyValue('--ckRows')===Math.min(5,Math.ceil(tiles.length/2))&&grid.classList.contains('ckLong')===(tiles.length>10),'تعداد واقعی ردیف‌های تسویه');
+          ok(tiles.every((t,i)=>CK.unit&&tiles.length%2&&i===tiles.length-1&&t.dataset.m!=='amn'?t.style.gridColumnEnd==='-1':!t.style.gridColumnStart),'بدون پرش به ردیف بعدی');
+          ok(!grid.querySelector('[data-m=amn]')?.style.gridColumn,'امانت نباید هر دو ستون را بگیرد');
+          return tiles.map(e=>e.dataset.m).join(',')
         };
-        ok(ckRest()===210700000&&ckGold()===-6.039&&settleMethods()==='pos,hav,dep,ghv,cash,gx,off,rg,gd,gp,amn','یازده گزینه تسویه');
+        ok(ckRest()===210700000&&ckGold()===-6.039&&settleMethods()==='pos,hav,ghv,dep,off,cash,gx,gd,rg,qlk,gp,qgp,amn','سیزده گزینه تسویه با پولی کردن قلک');
         sv.xr.push(xrNew('out','ربع',{q:'2'}),xrNew('in','USD',{q:'100'}));
-        ok(settleMethods()==='pos,hav,dep,ghv,cash,gx,off,rg,gd,gp,x:ربع,xp:ربع,x:USD,xp:USD,amn','تسویه سکه و ارز');
+        ok(settleMethods()==='pos,hav,ghv,dep,off,cash,gx,gd,rg,qlk,gp,qgp,x:ربع,xp:ربع,x:USD,xp:USD,amn','تسویه سکه و ارز');
+        // v140.2 با انتخاب یک نوع مانده، فقط روش‌های همان دارایی در سند چندمانده‌ای بماند.
+        const priorScope=CK;
+        CK={m:'',unit:'g',tg:'f'};
+        ok(settleMethods()==='ghv,gd,gp,qgp','طلای انتخابی بدون تبدیل از تومان');
+        CK.unit='r';
+        ok(settleMethods()==='pos,hav,dep,off,cash,gx,rg,qlk,amn','تومان انتخابی بدون پولی کردن طلا');
+        CK.unit='USD';
+        ok(settleMethods()==='x:USD,xp:USD','تسویه فقط ارز انتخابی');
+        CK.unit='ربع';
+        ok(settleMethods()==='x:ربع,xp:ربع','تسویه فقط سکه انتخابی');
+        CK=priorScope;
+        // v140.2 خواسته صاحب اپ، سقف خرید قلک همان مانده نهایی مثبت طلای مشتری است.
+        sv=svBlank(c.id);sv.rate=24200000;sv.mz=mzOf(sv.rate);
+        sv.xr=[xrNew('sell','gold',{cat:'متفرقه',w:'1',ay:750,amT:24200000})];
+        sv.pays=[{m:'cash',amount:20200000}];
+        const hasJar=()=>{box.innerHTML=ckHTML();return !!box.querySelector('[data-act=ckM][data-m=qlk]')};
+        ok(ckRest()===4000000&&!hasJar(),'بدون طلای مشتری');
+        ok(settleMethods()==='pos,hav,ghv,dep,off,cash,gx,rg,amn','چیدمان دریافت بدون مانده طلا');
+        const priorGold={id:139602,type:'gin',weight:.165,date:todayISO(),at:ns()};
+        c.txs.push(priorGold);memoClear();
+        ok(hasJar()&&ckJarGold()===.165,'طلای قبلی مشتری');
+        const j=xrNew('buy','gold',{pul:true,cat:'قلک',ay:750,am:4000000,_jarBuy:1});
+        ok(!ckJarWeightError(j,xrCalc(j,sv.rate)),'خرید به اندازه موجودی');
+        ok(!!ckJarWeightError(j,xrCalc(j,20000000)),'خرید بیش از موجودی');
+        sv.xr.push(j);
+        ok(!ckJarGold()&&!ckRest()&&!hasJar(),'تسویه کامل پول و طلا');
+        ok(!ckJarWeightError({...j,i:1},xrCalc(j,sv.rate)),'ویرایش همان ردیف');
+        sv.rate=20000000;ok(!!svErr()?.includes('قلک'),'تغییر نرخ پیش از ثبت نهایی');
+        sv.rate=24200000;sv.xr.pop();priorGold.type='gout';memoClear();
+        ok(!hasJar(),'مشتری بدهکار طلا');
+        ok(settleMethods()==='pos,hav,ghv,dep,off,cash,gx,gd,rg,gp,qgp,amn','پیوستگی روش‌ها بدون تبدیل به قلک');
+        priorGold.type='gin';memoClear();
+        sv.xr.push(xrNew('out','gold',{w:'.165',ay:750}));
+        ok(!hasJar(),'مصرف طلای قبلی در سند جاری');
+        sv.xr.pop();c.txs=[];memoClear();
+        sv.xr.push(xrNew('in','gold',{w:'.165',ay:750}));
+        ok(hasJar(),'طلای دریافت شده در سند جاری');
+        sv.pays[0].amount=28200000;sv.xr.pop();
+        ok(ckOut()&&hasJar(),'فروش قلک بدون مانده قبلی');
+        ok(settleMethods()==='pos,hav,ghv,cust,off,cash,wd,rg,qlk','چیدمان پرداخت بدون مانده طلا');
+        // v140.2 خواسته صاحب اپ، پولی کردن قلک از خود مانده طلا حتی با مانده نقدی صفر.
+        const hasCashJar=()=>{box.innerHTML=ckHTML();return !!box.querySelector('[data-m=qgp]')};
+        ok(!hasCashJar(),'طلای صفر');
+        sv.pays[0].amount=24200000;sv.xr.push(xrNew('in','gold',{w:'.165',ay:750}));
+        ok(ckRest()===0&&hasCashJar()&&!hasJar(),'پولی کردن قلک مستقل از تومان');
+        CK.tg='p';ok(!hasCashJar(),'مانده قبلی صفر');
+        CK.tg='d';ok(hasCashJar(),'مانده طلای سند');
+        c.txs=[{...priorGold,type:'gout',weight:.065}];memoClear();
+        ok(ckJarCashWeight(ckGold())===.1,'مانده خالص پس از کسر بدهی قبلی');
+        c.txs[0].weight=.165;memoClear();ok(!hasCashJar(),'طلای مصرف شده');
+        CK.tg='f';c.txs[0].weight=.33;memoClear();ok(hasCashJar()&&ckGold()===.165,'پولی کردن بدهی طلا');
       }finally{sv=prior.sv;CK=prior.CK;custs.length=nc;memoClear()}
   });
   if(!STYLES)await page.evaluate(()=>{
@@ -1042,11 +1098,12 @@ try {
       }
       if(homeDeadlines().some(a=>test(a)&&a.c.grp==='همکار'))throw Error('colleague alert');
       // v131.9 خواسته صاحب اپ، تفکیک داخل فهرست و تگ زیر نام
-      const prior=[followGroup,dueAsset];
+      // v140.2 خواسته صاحب اپ، گروه واقعی در طلب و حفظ قواعد تحویل.
+      const prior=[followGroup,dueAsset,dueGroupKey,dueByGroup,RPT.q];RPT.q='';
       try{
         dueAsset='r';
         for(const [g,n] of [['customer',4],['peer',1],['all',5]]){
-          followGroup=g;
+          followGroup=g;dueGroupKey=g==='all'?'':g==='peer'?'همکار':'مشتری';
           for(const k of ['pickup','dues']){
             const rows=followRows(k).filter(test);
             if(rows.length!==n||rows.some(a=>g!=='all'&&(a.c.grp==='همکار')!==(g==='peer')))throw Error('balance group '+g+' '+k);
@@ -1057,7 +1114,12 @@ try {
             }
           }
         }
-      }finally{[followGroup,dueAsset]=prior}
+        const sample=custs[start],orig=sample.grp;
+        sample.grp='قلک';sample.qlkCode='01461';dueGroupKey='قلک';dueByGroup=true;
+        const el=document.createElement('div');el.innerHTML=RPF.dues();
+        if(followRows('dues').filter(test).length!==1||!el.querySelector('[data-id="follow0"] .followTag')?.innerText.includes('قلک')||!el.querySelector('.dueGH'))throw Error('jar in balances');
+        sample.grp=orig;delete sample.qlkCode
+      }finally{[followGroup,dueAsset,dueGroupKey,dueByGroup,RPT.q]=prior}
       const mixed={...custs[start],txs:[{...custs[start].txs[0],ge:-1}]};
       if(dueInfo(mixed,{R:-250,G:-1},false,'g').day)throw Error('cash date applied to gold');
       const trade=myTradeRows(today,new Set([JSON.stringify(['follow0','100'])]));
@@ -1797,6 +1859,8 @@ try {
           ME={...current,role:'staff',perms:['debt','doc','v2','v3','v4']};
           if(!ckPeerReview(self))throw Error('محدودیت پولی رعایت نشد '+dir);
           ME.perms.push('zeroCash');
+          if(!ckPeerReview(self))throw Error('مجوز پول نباید طلا را باز کند '+dir);
+          ME.perms.push('zeroGold');
           if(ckPeerReview(self))throw Error('مجوز حواله با مانده صفر '+dir);
           sv.pays[0].cuId=dir==='in'?credit.id:debt.id;
           if(!ckPeerReview(self))throw Error('مجوز مانده صفر نباید سقف غیرصفر را حذف کند '+dir);
@@ -2445,6 +2509,8 @@ try {
     for(const [name,title,expected] of [
       ['حسین نمونه','','جناب آقای حسین نمونه'],['خدیجه نمونه','','سرکار خانم خدیجه نمونه'],
       ['آقای حسن نمونه','جناب آقای','جناب آقای حسن نمونه'],['خانم نمونه','','سرکار خانم نمونه'],
+      ['رجب پاکزاد','','جناب آقای رجب پاکزاد'],['آرزو نمونه','','سرکار خانم آرزو نمونه'],
+      ['سرکار خانوم مریم نمونه','خانم','سرکار خانم مریم نمونه'],['آقاي رجب پاکزاد','','جناب آقای رجب پاکزاد'],
       ['فروشگاه نمونه','','فروشگاه نمونه']]){
       for(const prof of ['buy','sale','ab','pul','rcp']){
         const {c,t}=invSample(prof);c.name=name;c.title=title;

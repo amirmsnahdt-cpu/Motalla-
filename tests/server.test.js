@@ -2249,3 +2249,46 @@ test('گزارش شخصی و همه، اعطا و لغو مجوز، تشابه �
   assert.equal((await request(token,'all')).status,403);
  }finally{await sync([put(old,cfg)])}
 });
+
+// v140.2 خواسته صاحب اپ، دو ثبت، ویرایش، بازیابی، و یک بستهٔ همگام‌سازی.
+test('یکی بودن هر شناسه به تنهایی جلوی ثبت دوبارهٔ حساب را می‌گیرد',async()=>{
+  async function send(items){
+    const res=await api('/api/sync',{method:'POST',token:admin,body:{since:0,changes:items.map(([data,base=null])=>({coll:'custs',id:String(data.id),data,base}))}});
+    assert.equal(res.status,200);return res.j.rejected
+  }
+  for(const [id,k,x,y,label] of [[987100,'nid','0013546210','۱۳۵۴۶۲۱۰','کد ملی'],[987110,'phone','09123456182','٠٠٩٨ ٩١٢٣٤٥٦١٨٢','شماره موبایل'],[987120,'qlkCode','008321','۰۰۸۳۲۱','کد قلک'],[987130,'cno',998275,'۹۹۸۲۷۵','شماره مشتری']]){
+    const a={id,name:'هم‌نام آزمایشی',grp:'قلک',txs:[],[k]:x,...(k==='cno'?{manualCno:true}:{})};
+    const b={...a,id:id+1,[k]:y,grp:k==='qlkCode'?'قلک':'همکار'};
+    const result=await Promise.all([send([[a]]),send([[b]])]);
+    assert.equal(result.flat().length,1,k);
+    assert.ok(result.flat()[0].why.includes(label),k);
+    const win=result[0].length?b:a;
+    assert.deepEqual(await send([[{...win,note:'یادداشت'},win]]),[]);
+    const z={id:id+2,name:'هم‌نام آزمایشی',grp:'قلک',txs:[]};
+    assert.deepEqual(await send([[z]]),[]);
+    assert.equal((await send([[{...a,id:z.id},z]])).length,1,k);
+    const gone={...a,id:id+3,del:true,...(k==='cno'?{cno:998276}:{})};
+    assert.deepEqual(await send([[gone]]),[]);
+    assert.equal((await send([[{...a,id:gone.id,del:false},gone]])).length,1,k)
+  }
+  const p={id:987160,name:'آزمایشی',grp:'قلک',qlkCode:'۰۰۷۹۵۱',txs:[]};
+  const errs=await send([[p],[{...p,id:p.id+1,qlkCode:'007951'}]]);
+  assert.equal(errs.length,1);assert.match(errs[0].why,/کد قلک/);
+  const c={...p,id:p.id+2,grp:'مشتری'};
+  assert.deepEqual(await send([[c]]),[]);
+  assert.equal((await send([[{...c,grp:'قلک'},c]])).length,1);
+  assert.deepEqual(await send([[{...p,id:p.id+3,qlkCode:'7951'}]]),[]);
+})
+test('کلید ذخیرهٔ حساب در تشخیص تکرار ملاک است و یک کد ملی با تلفن متفاوت دوباره ثبت نمی‌شود',async()=>{
+  const send=async(id,data)=>{
+    const res=await api('/api/sync',{method:'POST',token:admin,body:{since:0,changes:[{coll:'custs',id:String(id),base:null,data}]}});
+    assert.equal(res.status,200);return res.j.rejected
+  };
+  const x={id:988162,name:'حساب آزمایشی یک',nid:'0013546279',phone:'09120001234',grp:'قلک',txs:[]};
+  assert.deepEqual(await send(x.id,x),[]);
+  const y={...x,name:'حساب آزمایشی دو',phone:'09120001235',grp:'مشتری',nid:'۰۰۱۳۵۴۶۲۷۹'};
+  for(const id of [x.id,x.id+1]){
+    const rejected=await send(x.id+1,{...y,id});
+    assert.equal(rejected.length,1);assert.match(rejected[0].why,/کد ملی/)
+  }
+})

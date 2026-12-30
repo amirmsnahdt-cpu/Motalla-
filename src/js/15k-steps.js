@@ -212,7 +212,7 @@ function stFields(){const a=sv.qa,K=stKind();
     // v139.9 خواسته صاحب اپ، پرداخت حواله در سند با فهرست کامل و کنترل مبلغ آزاد.
     else if(p.m==='cust'&&!dkBk())R.push(stS('cuId','حواله از','','pick',()=>p.cuId,v=>{
       const c=CU().find(z=>String(z.id)===String(v)),cap=ckOpenClaim(c,p.i);
-      if(!cap&&!zeroCashPeer(c)){toast('مانده یا دسترسی حساب تغییر کرد. دوباره انتخاب کنید',true);return false}
+      if(!cap&&!peerCashExtra(c,"out")){toast('مانده یا دسترسی حساب تغییر کرد. دوباره انتخاب کنید',true);return false}
       p.cuId=c.id;p.cuName=cuName(c);p.amount=cap?Math.min(pyLeft(p)||cap,cap):p.amount||pyLeft(p)
     },{search:1,docCash:1,lab0:v=>((CU().find(c=>String(c.id)===String(v))||{}).name),add:{t:'مشتری',form:1}}));
     else if(p.m==='cust')R.push(stS('cuId',dkBk()?'حساب':'حواله از','','pick',()=>p.cuId,v=>{const c=CU().find(z=>String(z.id)===String(v)&&cuSeen(z)&&String(z.id)!==String(sv.cuId));
@@ -384,10 +384,15 @@ function stBind(){phPaint($('qa'));const I=$('stI'),a=sv.qa;if(!I)return;const S
     const panel=I.closest('.stw');
     if(panel)pxManualTouch(panel,'.remitLine,.remitMore,[data-act="stGo"],[data-act="stFin"],[data-act="stNext"]')
   }
-  if(s.type==='pick'){I.oninput=()=>{a.sq=I.value;const P=$('stPk');if(P)P.innerHTML=stPick(s)};/* v121.6: پله انتخابی با ent (تاریخ چک، بانک): Enter = همان متن نوشته‌شده */if(s.remit)I.onkeydown=e=>{
-    if(e.key==='Enter'&&clean(I.value)){e.preventDefault();const rows=$('stPk')?.querySelectorAll('[data-act="stPickV"]');
+  if(s.type==='pick'){const current=docFormGuard();I.oninput=()=>{
+    a.sq=I.value;
+    const P=$('stPk');
+    if(s.remit||s.docCash)docSearchPaint(I,P,()=>{if(current())P.innerHTML=stPick(s)});
+    else if(P)P.innerHTML=stPick(s)
+  };/* v121.6: پله انتخابی با ent (تاریخ چک، بانک): Enter = همان متن نوشته‌شده */if(s.remit)I.onkeydown=e=>{
+    if(e.key==='Enter'&&clean(I.value)){e.preventDefault();I._docPaint?.();const rows=$('stPk')?.querySelectorAll('[data-act="stPickV"]');
       const first=rows?.[0],acct=first&&CU().find(c=>String(c.id)===first.dataset.v);
-      if(rows?.length===1||acct&&String(acct.cno)===toEn(clean(I.value)))first.click()}
+      if(first&&($('stPk').querySelectorAll('.remitLine').length===1||acct&&String(acct.cno)===toEn(clean(I.value))))first.click()}
   };else if(s.ent)I.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();ACT.stNext()}};return}
   // v138.0 خواسته صاحب اپ، جای فیلد شرح پیش از گرفتن فوکوس و باز شدن کیبورد نهایی شود.
   if(I.closest(".tkSteps"))qaPin();

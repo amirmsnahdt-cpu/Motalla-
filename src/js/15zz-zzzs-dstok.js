@@ -38,6 +38,8 @@ function tkMiscEnter(o){
   return `<div class="stlbs${tkFixed(o)?' tkStable':''}">${tkManageH(o,L)}${T.map(n=>C(n,1)).join('')}${rest.slice(0,60).map(n=>C(n,0)).join('')}${add?`<button type="button" class="stlbc nw" data-act="stTkAdd">${ic('plus')}<span>افزودن «${esc(qc)}»</span></button>`:''}${!L.length&&!T.length&&!Q?'<span class="stlbe">شرح تازه بنویسید و بعدی بزنید</span>':''}</div>`}
 // v138.0 خواسته صاحب اپ، لمس گزینه‌های شرح و دکمه‌های همین پله در سافاری
 function tkNativeTap(e,b){
+  // v140.2 خواسته صاحب اپ، لمس بعدی و تیک ردیف تبدیل به قلک با صفحه‌کلید باز.
+  if(e.pointerType==='touch'&&ckJarEditors.has(sv?.qa?.x))return true;
   // v139.5 خواسته صاحب اپ، در پلهٔ موجودی، لمس ورودی سکه یا بعدیِ وزن و تعداد در سافاری به کلیک برسد.
   if(e.pointerType==='touch'&&b.matches('.lotRow,.lotMore,.stnx,.stp')&&b.closest('.stw')?.querySelector('.docStock'))return true;
   // v139.0 خواسته صاحب اپ، در ماندهٔ قبلی لمس «بعدی» و تأیید شرح در سافاری به کلیک برسد.

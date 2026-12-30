@@ -37,7 +37,7 @@ function dayExcelStyles(ns){
     <cellXfs count="${formats.length}">${formats.map(([font,fill,num=0,align='center',dir=2],i)=>`<xf xfId="0" fontId="${font}" fillId="${fill}" numFmtId="${num}" borderId="${i?1:0}" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1" applyNumberFormat="1"><alignment horizontal="${align}" vertical="center" wrapText="1" readingOrder="${dir}"/></xf>`).join('')}</cellXfs>
     <cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`
 }
-function dayXlsx(iso,G=dayGroups(iso),FS=fullSettled(iso),pics=[]){
+function dayXlsx(iso,G=dayGroups(iso),FS=fullSettled(iso),pics=[],custom=null){
   const D=dates(iso),files=[],names=new Set(),sheets=[],types=[],links=[];
   const base='http://schemas.openxmlformats.org/',ns=base+'spreadsheetml/2006/main',rel=base+'officeDocument/2006/relationships';
   const xml=v=>esc(v).replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\ufffe\uffff]/g,'');
@@ -82,6 +82,8 @@ function dayXlsx(iso,G=dayGroups(iso),FS=fullSettled(iso),pics=[]){
       ${images?'<drawing r:id="rId1"/>':''}</worksheet>`);
     if(images)relations('xl/worksheets/_rels/sheet'+id+'.xml.rels',[['drawing','../drawings/drawing1.xml']])
   }
+  if(custom)custom(add);
+  else{
   const stat=rows=>bStat({items:rows}),all=stat(G.flatMap(g=>g.rows));
   add('خلاصه',['منبع','تعداد','جمع (تومان)','موفق','ناموفق','تاریخ شمسی','تاریخ میلادی'],[30,12,24,12,12,21,18],
     G.map(g=>{const c=stat(g.rows);return [g.name,c.all,c.sum,c.ok,c.fail,D.fa,D.iso]}),
@@ -93,8 +95,11 @@ function dayXlsx(iso,G=dayGroups(iso),FS=fullSettled(iso),pics=[]){
   if(FS.length)add('تسویه با مشتری',['ردیف','نام','شماره فاکتور','مبلغ کل (تومان)','نوع تسویه','نحوه تسویه'],[9,28,17,23,28,60],
     FS.map((x,i)=>[i+1,x.name,String(x.code??''),+x.total,setType(x),(x.settles||[]).map(setLine).join('\n')]),
     ['','جمع','',FS.reduce((s,x)=>s+ +x.total,0)],{money:3,ltr:[2]});
+  }
   if(pics.length){
-    add('رسیدها',['عکس رسید','نام','شماره فاکتور','مبلغ (تومان)','منبع','شماره پیگیری'],[32,32,17,23,26,25],
+    if(custom)add('تصاویر مشتریان',['عکس','نام','شماره مشتری','گروه','نوع تصویر'],[32,32,17,24,28],
+      pics.map(({ref:r})=>['',r.name,r.code,r.group,r.kind]),null,{images:true,ltr:[2]});
+    else add('رسیدها',['عکس رسید','نام','شماره فاکتور','مبلغ (تومان)','منبع','شماره پیگیری'],[32,32,17,23,26,25],
       pics.map(({ref:r})=>['',r.name,String(r.code??''),+r.amount,r.src,String(r.tn??'')]),null,{images:true,money:3,ltr:[2,5]});
     const anchors=pics.map(({v,w,h},i)=>{
       const k=Math.min(192/w,192/h),emu=px=>Math.round(px*9525);

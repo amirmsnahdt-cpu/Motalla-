@@ -354,12 +354,17 @@ function pyNextSave(){
   go('ent');
   requestAnimationFrame(()=>{if(cur==='ent')$('py7')?.scrollIntoView({block:'center'})})
 }
-function entPay(x){const F=famOf(x),e=entries.find(z=>z.id===x.id)||x,S=e.settles||[],ed=can('edit'),A=allocMap(),sent=F.some(r=>r.sentBid),tot=(wdCoverageOf(e)?.left??(+e.amount||0))+(x.id===famRoot(x)?F.filter(r=>r.id!==e.id).reduce((a,r)=>a+(+r.amount||0),0):0);
+// v140.2 خواسته صاحب اپ، «کل خرید» و جمع پایین واریزی از یک محاسبه و با احتساب پرداخت‌های سند.
+function depPaySummary(x){const F=famOf(x),e=entries.find(z=>z.id===x.id)||x,tot=(wdCoverageOf(e)?.left??(+e.amount||0))+(x.id===famRoot(x)?F.filter(r=>r.id!==e.id).reduce((a,r)=>a+(+r.amount||0),0):0);
+  // v138.4 خواسته صاحب اپ، نمودار فقط سهم‌های واقعی همین واریزی را می‌شمارد.
+  const doc=depDocPay(x),DP=depPayoutRows(doc),T2=tot+(DP?.paid||0);
+  return {F,e,tot,doc,DP,T2}
+}
+function entPay(x,summary=depPaySummary(x)){
+  const {F,e,tot,doc,DP,T2}=summary,S=e.settles||[],ed=can('edit'),A=allocMap(),sent=F.some(r=>r.sentBid);
   const open=!x.full&&x.amount>0&&!(x.sentBid&&stOf(x.id)==='ok'),canAdd=ed&&open;if(!S.length&&!tot&&!x.manualOnly)return '';
   const SC=S.filter(z=>!stlBkC(z)),cOk=SC.filter(z=>z.st!=='wait').reduce((a,z)=>a+(+z.amount||0),0),cW=SC.filter(z=>z.st==='wait').reduce((a,z)=>a+(+z.amount||0),0);
   const bk=F.length>1?F.map(r=>({r,s:famSrc(r,A)})):[{r:x,s:famSrc(x,A)}],bOk=bk.filter(o=>o.s&&o.s.sent&&o.s.st==='ok').reduce((a,o)=>a+(+o.r.amount||0),0),bAll=Math.max(0,tot-cOk-cW);/* bAll شامل تسویه‌های بانکی هم هست (SC فقط مشتری) */
-  // v138.4 خواسته صاحب اپ، نمودار فقط سهم‌های واقعی همین واریزی را می‌شمارد.
-  const doc=depDocPay(x),DP=depPayoutRows(doc),T2=tot+(DP?.paid||0);
   // نمایش سهم پرداخت‌کنندهٔ قبلی بدون تغییر مبلغ واریزی یا افزودن پرداخت
   const prior=DP?DP.L.filter(({p,v})=>p.m==='wd'&&p.nm&&v<0):[];
   const posted=prior.reduce((a,{v})=>a-v,0),queued=prior.reduce((a,{v,p})=>p.w?a-v:a,0);

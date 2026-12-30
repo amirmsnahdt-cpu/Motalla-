@@ -191,12 +191,16 @@ function invSwapPrice(x,S){
 function invCustomerName(c){
   const name=clean(cuName(c)),title=clean(c.title||'');
   if(!name||c.grp==='بانک'||c.sys)return [title,name].filter(Boolean).join(' ');
-  const prefix=/^(جناب آقای|سرکار خانم|سرکار خانوم|آقای|آقا|خانم|خانوم)(?:\s+|$)/;
-  const expand=t=>/^(آقا|آقای)$/.test(t)?'جناب آقای':/^(خانم|خانوم|سرکار خانوم)$/.test(t)?'سرکار خانم':t;
-  const first=prefix.exec(name);
+  // فقط برای چاپ. عنوان ثبت‌شده و خطاب موجود در نام بر تشخیص از روی نام اول مقدم‌اند.
+  const prefix=/^(?:(?:جناب[\s‌]+)?آقا(?:[یي])?|(?:سرکار[\s‌]+)?خانو?م)(?:[\s‌]+|$)/;
+  const expand=t=>/خان/.test(t)?'سرکار خانم':'جناب آقای';
   if(title&&!prefix.test(title))return name===title||name.startsWith(title+' ')?name:title+' '+name;
-  const label=expand(title||first?.[1]||honor(name));
-  return [label,name.replace(prefix,'')].filter(Boolean).join(' ')
+  const first=prefix.exec(name),plain=first?name.slice(first[0].length):name;
+  const key=plain.replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[ـً-ْ‌]/g,'').split(/\s+/)[0];
+  const known=/^(رجب|رجبعلی|رجبعلیخان|رحمتعلی|نعمتالله|فرامرز|افشین|فرشاد|فریدون|شهرام|هوشنگ|جمشید|بهمن|فرهاد|پویان)$/.test(key)?'جناب آقای':
+    /^(آرزو|آزاده|الهه|نیایش|فاطیما|مونا|مهتاب|سحر|نیکا|بهاره|بهناز|سپیده|پریسا|پریا|روژین|تارا|شیرین|سودابه|آناهیتا)$/.test(key)?'سرکار خانم':'';
+  const label=title||first?expand(title||first[0]):honor(key)||known;
+  return [label,plain].filter(Boolean).join(' ')
 }
 function invDoc(c,t,o){o=o||{};const PF=o.prof||invProf(t),S=o.S?invClean({...INVD,...(INVT[PF]||{}),...o.S}):invCfg(PF);
   // v135.5 خواسته صاحب اپ، اندازهٔ کاغذ و شکل نرخ فقط از تنظیمات فاکتور می‌آیند، روی همهٔ دستگاه‌ها.

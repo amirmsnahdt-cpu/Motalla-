@@ -4,11 +4,15 @@ IC.myTrade='<path d="M3 9h11l1 11H2L3 9Zm2.5 2V7a3 3 0 0 1 6 0v4M15 4h3l4 4-5 5"
 const myTradeAllowed=()=>!!ME&&can('debt')&&secOk('x:myTrade');
 // v138.8 خواسته صاحب اپ، مدیر کل و افراد مجاز بین خودم و همه جابه‌جا می‌شوند.
 const myTradeAll=()=>myTradeAllowed()&&can('tradeAll');
+// v140.2 خواسته صاحب اپ، میانبرهای هم‌تراز در نوار حساب‌ها با عنوان خوانا.
+IC.tradeDay='<rect x="3" y="5" width="18" height="16" rx="4"/><path d="M7.5 3v4m9-4v4M3 10h18M8 17v-2m4 2v-4m4 4v-3"/>';
+IC.cuOut='<path d="M12 3v11m-4-4 4 4 4-4M4 13v4a4 4 0 0 0 4 4h8a4 4 0 0 0 4-4v-4"/>';
 function myTradeActions(){
-  const last=cuLastBtn();
-  if(!myTradeAllowed())return last;
-  return `<div class="myTradeActions"><button type="button" class="tradeShortcut" data-act="myTrade" aria-label="خرید و فروش من" title="خرید و فروش من">${ic('myTrade')}</button>${last}</div>`
+  const trade=myTradeAllowed()?`<button type="button" data-act="myTrade" aria-label="معاملات روز، خرید و فروش من"><i>${ic('tradeDay')}</i>معاملات روز</button>`:'';
+  const out=cuExportAllowed()?`<button type="button" data-act="cuExport" aria-label="خروجی مشتریان، اکسل و PDF"><i>${ic('cuOut')}</i>خروجی</button>`:'';
+  return `<div class="myTradeActions cuTools" role="group" aria-label="کارهای حساب مشتریان">${trade}${out}${cuLastBtn()}</div>`
 }
+
 let myTradeState=null;
 const myTradeKey=(c,t)=>JSON.stringify([String(c.id),String(t.id)]);
 function myTradeRows(day,allowed){

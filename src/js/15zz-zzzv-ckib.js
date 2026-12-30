@@ -10,13 +10,41 @@
 const ckDayW=g=>g==='پس‌فردا'?'پسفردا':g;
 /* v121.3: هر کلمه از وسط هم (srN)، جز روزها: «فردا» با «پس‌فردا» جور نمی‌شود */
 const CKDW=new Set(['فردا','دیروز','امروز']);
-function ckQM(q0){const T=srN(String(q0||'')).replace(/پس ?فردا/g,'پسفردا').split(' ').filter(Boolean).map(w=>w.replace(/^ir(?=\d)/,''))/* v124.2: «IR57…» = رقم‌های شبا */;if(!T.length)return null;const z=T.join('');
-  return (tx,dg)=>{const S=' '+srN(tx||'').replace(/پس ?فردا/g,'پسفردا')+' ',D=String(dg||'');
-    if(T.every(w=>/^\d+$/.test(w)?(w.length>=3?D.includes(w):S.includes(w)||D.includes(w)):CKDW.has(w)?S.includes(' '+w):S.includes(w)||smL(S).includes(smL(w))))return true;
-    return !/\d/.test(z)&&z.length>2&&!T.some(w=>CKDW.has(w))&&S.replace(/ /g,'').includes(z)}}
-/* جستجو روی خود حساب: تلفن، گروه، شماره مشتری، مبلغ؛ و (جز noIb) بانک/شبا/کارت/صاحب حساب‌هایش */
-function ckCuQ(c,QM,amt,noIb){if(!QM)return true;const A=noIb?[]:cuIbL(c);
-  return QM([cuName(c),c.grp||'',...A.map(o=>[ibBk(o),'بانک '+ibBk(o),o.h||''].join(' '))].join(' '),[c.phone,c.cno,amt,...A.map(o=>o.d+'|'+(o.cd||''))].map(z=>toEn(String(z||'')).replace(/\D/g,'')).join('|'))}
+function ckSearchText(tx,index){
+  let row=index?.text.get(tx);
+  if(!row){
+    row={S:' '+srN(tx||'').replace(/پس ?فردا/g,'پسفردا')+' '};
+    index?.text.set(tx,row)
+  }
+  return row
+}
+function ckQM(q0,index){const T=srN(String(q0||'')).replace(/پس ?فردا/g,'پسفردا').split(' ').filter(Boolean).map(w=>w.replace(/^ir(?=\d)/,''))/* v124.2: «IR57…» = رقم‌های شبا */;if(!T.length)return null;const z=T.join('');
+  const loose=T.map(w=>smL(w)),join=!/\d/.test(z)&&z.length>2&&!T.some(w=>CKDW.has(w));
+  const qm=(tx,dg)=>{
+    const row=ckSearchText(tx,index);
+    const {S}=row,D=String(dg||'');
+    if(T.every((w,i)=>/^\d+$/.test(w)?(w.length>=3?D.includes(w):S.includes(w)||D.includes(w)):CKDW.has(w)?S.includes(' '+w):S.includes(w)||(row.loose??=smL(S)).includes(loose[i])))return true;
+    return join&&(row.flat??=S.replace(/ /g,'')).includes(z)
+  };
+  qm.index=index;qm.digits=T.some(w=>/^\d+$/.test(w));
+  return qm
+}
+/* v140.2 خواسته صاحب اپ، مشخصات جستجو یک بار در هر فرم، مبلغ هر گزینه مستقل است. */
+const ckDigits=z=>toEn(String(z||'')).replace(/\D/g,'');
+function ckAccountKey(c,noIb,index){
+  const found=index?.bank.get(c);
+  if(found&&found.noIb===!!noIb)return found;
+  const A=noIb?[]:cuIbL(c);
+  const h={noIb:!!noIb,tx:[cuName(c),c.grp||'',...A.map(o=>[ibBk(o),'بانک '+ibBk(o),o.h||''].join(' '))].join(' '),
+    head:[c.phone,c.cno].map(ckDigits).join('|')+'|',tail:A.map(o=>'|'+ckDigits(o.d+'|'+(o.cd||''))).join('')};
+  index?.bank.set(c,h);
+  return h
+}
+function ckCuQ(c,QM,amt,noIb){
+  if(!QM)return true;
+  const h=ckAccountKey(c,noIb,QM.index);
+  return QM(h.tx,QM.digits===false?'':h.head+ckDigits(amt)+h.tail)
+}
 const ckIbA=c=>c?cuIbL(c):[];
 /* حساب‌های بانکی یک ردیف/شخص: cu = همه شباهای حساب؛ dep = شبای خود واریزی */
 function ckIbOf(k,id){if(k==='cu'){const c=CU().find(q=>String(q.id)===String(id));return {A:ckIbA(c),n:c?cuName(c):''}}
