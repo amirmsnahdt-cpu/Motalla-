@@ -5136,9 +5136,6 @@ html.iosbr #sheet:has(>.ckw.cko.fix){padding-bottom:calc(8px + env(safe-area-ins
 #sheet .ckw.cko .ckSummary{display:contents}
 #sheet .ckw.cko .ckInfo{flex:0 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;margin-inline:-3px;padding-inline:3px}
 #sheet .ckw.cko .ckInfo:empty{display:none}
-@media(max-height:755px) and (max-width:560px){
- #sheet:has(>.ckw.cko.fix){height:calc(100dvh - 16px);max-height:calc(100dvh - 16px)}
-}
 @media(max-height:705px){
  #sheet .ckw.cko .ckSummary{display:block;flex:0 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;margin-inline:-6px;padding-inline:6px}
  #sheet .ckw.cko .ckInfo{overflow:visible}

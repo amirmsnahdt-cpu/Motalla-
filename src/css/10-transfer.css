@@ -274,9 +274,10 @@
 }
 /* v140.2 خواسته صاحب اپ، در تسویهٔ قلک عددهای مانده با اضافه شدن ردیف هفتم بریده نشوند. */
 #sheet .ckw.cko:has(.q-qgp) .ckob{flex-shrink:0}
-@media(min-height:756px) and (max-height:884px) and (max-width:560px){
- #sheet:has(>.ckw.cko.fix .q-qgp):has(.ckt.cko3>:nth-child(13)){height:calc(100dvh - 16px);max-height:calc(100dvh - 16px)}
-}
 /* v140.2 خواسته صاحب اپ، انتخاب مانده با همان ظاهر و رنگ کارت */
 #sheet .ckw.cko button.ckobv{width:100%;padding:0;border:0;background:none;color:inherit}
 #sheet .ckw.cko button.ckoc{border:0}
+/* v140.3 خواسته صاحب اپ، پنجره‌های تسویه و واریز در گوشی تا لبهٔ امن بالای صفحه باز شوند. */
+@media(max-width:560px){
+ #sheet:has(>.ckw.cko.fix,>.ckw.ckfo,>.ckw.gkw,>.wdw){height:calc(100dvh - env(safe-area-inset-top,0px));max-height:100%}
+}

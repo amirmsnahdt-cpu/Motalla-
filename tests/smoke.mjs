@@ -734,7 +734,11 @@ try {
         ok(hasJar(),'طلای دریافت شده در سند جاری');
         sv.pays[0].amount=28200000;sv.xr.pop();
         ok(ckOut()&&hasJar(),'فروش قلک بدون مانده قبلی');
-        ok(settleMethods()==='pos,hav,ghv,cust,off,cash,wd,rg,qlk','چیدمان پرداخت بدون مانده طلا');
+        // v140.3 خواسته صاحب اپ، واریز به حساب مشتری در ابتدای منوی عمومی و ماندهٔ تومانی.
+        ok(settleMethods()==='wd,pos,hav,ghv,cust,off,cash,rg,qlk','واریز در ابتدای تسویهٔ پرداخت');
+        CK={...CK,unit:'r'};
+        ok(settleMethods()==='wd,pos,hav,cust,off,cash,rg,qlk','واریز در ابتدای تسویهٔ تومان');
+        CK=priorScope;
         // v140.2 خواسته صاحب اپ، پولی کردن قلک از خود مانده طلا حتی با مانده نقدی صفر.
         const hasCashJar=()=>{box.innerHTML=ckHTML();return !!box.querySelector('[data-m=qgp]')};
         ok(!hasCashJar(),'طلای صفر');
@@ -828,6 +832,14 @@ try {
       }
       const tiles=[...$('sheet').querySelectorAll('.cko3 .ckti')];
       ok(tiles.length>=8&&ckRest()===110000000,'checkout');
+      // v140.3 خواسته صاحب اپ، پنجرهٔ تسویه در گوشی از بالاترین نقطهٔ امن باز شود.
+      if(innerWidth<=560){
+        const probe=document.createElement('div');
+        probe.style.height='calc(100dvh - env(safe-area-inset-top,0px))';
+        document.body.append(probe);
+        const available=probe.offsetHeight;probe.remove();
+        ok(Math.abs($('sheet').offsetHeight-available)<=1,'ارتفاع پنجرهٔ تسویه در گوشی');
+      }
       const grid=tiles[0].parentNode;
       ok(getComputedStyle(grid).gridTemplateColumns.split(' ').length===2&&tiles.every(t=>getComputedStyle(t).flexDirection==='row'),'دو ستون و آیکون کنار نام روش');
       ok(grid.scrollHeight<=grid.clientHeight+1&&grid.scrollWidth<=grid.clientWidth+1,'fixed settlement grid');
