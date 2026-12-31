@@ -35,6 +35,8 @@ const INVD={pickMsg:'',paper:'b14',bg:'c',ink:'c',frame:'g',copy:0,
   rh:5.5,fs:0,cap:'a',sum:1,ex:1,py:1,tn:1,fill:'b',
   acc:1,ap:1,ad:1,ag:'y',ax:'a',an:1,lg:1,wr:'w',wds:1,/* v125.5 شبای مقصد در خط واریزی */wdi:1,wdt:'',/* v117.8 ساعت تماس و متن جمله پیگیری (خالی = متن همیشگی) */wdh:'',wdx:'',/* v112.4 عکس طلاهای خریداری‌شده/دریافتی از مشتری زیر فاکتور */bph:1,
   /* v100.5 (صاحب اپ: «سود بیشتر از ۷ مثلاً ۷٫۰۱ ذخیره می‌شود؛ همان ۷ بزند») درصد سود در چاپ بدون اعشار (فقط نوشته؛ مبلغ‌ها دست نمی‌خورد) */ppi:1,/* v107.8: کنار ردیف تخفیف «از سود کم شد · سود نهایی n٪» (ردیف کالا دست نمی‌خورد) */dpf:1,/* v110.4 (صاحب اپ: «کنار ریز طلا و مبلغ، بدهکار/بستانکار») کنار مبلغ هر ردیف (و وزن ۷۵۰ ردیفی که به حساب طلا می‌نشیند) طرف حساب نوشته می‌شود */rsd:1,
+  // نمونهٔ ۱۴۰٫۵، خواستهٔ صاحب اپ، عنوان ردیف‌های سند و فاکتور، مستقل از جدول مانده‌ها.
+  rowSide:1,rowWords:'c',
   /* v99.3 «تنظیم جای چاپ روی کاغذ»، جدا برای هر راه چاپ (a = اپ اندروید، i = آیفون، w = کامپیوتر/مرورگر): psk؟ = اندازه ٪، psx؟ = جابه‌جایی به راست (میلی‌متر، منفی = چپ)،
      psy؟ = جابه‌جایی به پایین. فقط هنگام چاپ اعمال می‌شود (prCal)، نه در خود برگه. نام‌ها عمداً بلندند: py از قبل «هر پرداخت یک ردیف / یک ردیف جمع» است */pska:100,psxa:0,psya:0,pski:100,psxi:0,psyi:0,pskw:100,psxw:0,psyw:0,
   /* v99.4 کشیدن جدا: psw؟ = چند درصد به عرض چاپ اضافه/کم شود، psh؟ = به ارتفاع (روی اندازه psk؟ می‌نشیند؛ ۰ = بدون کشیدگی) */pswa:0,psha:0,pswi:0,pshi:0,psww:0,pshw:0,
@@ -66,7 +68,7 @@ function invOxCSS(S){const T='color:transparent!important',B='border-color:trans
 /* پیش‌فرض ویژه هر قالب: آبشده اجرت و مالیات ندارد و آزمایشگاه و انگش ستون جدا می‌گیرد */
 const INVT={ab:{clab:'a',cang:'a',caj:'n',ctx:'n'}};
 // v137.5 خواسته صاحب اپ، نگهداری انتخاب قیمت ترازویی و ۷۵۰ در تنظیمات تعویض.
-const INVE={pulRate:['a','y','n'],swapRate:['buy','scale','750','off'],buyAy:['coins','diff','off'],rowWeight:['a','y','n'],rowFinal:['a','y','n'],rowRaw:['a','y','n'],paper:['a5','b14','a4','a42'],bg:['c','w'],ink:['c','m'],frame:['g','l','n'],lp:['c','r','n'],aj:['p','o','t','b'],pp:['p','o','t','b'],rt:['m','g'],cap:['a','y','n'],fill:['b','l','r'],ag:['y','a','n'],ax:['a','n'],wr:['w','c']},INVN={rh:[4.6,9],fs:[-1,2],pska:[85,115],psxa:[-25,25],psya:[-25,25],pski:[85,115],psxi:[-25,25],psyi:[-25,25],pskw:[85,115],psxw:[-25,25],psyw:[-25,25],pswa:[-12,12],psha:[-12,12],pswi:[-12,12],pshi:[-12,12],psww:[-12,12],pshw:[-12,12],psra:[-3,3],psri:[-3,3],psrw:[-3,3],pskd:[85,115],psxd:[-25,25],psyd:[-25,25],pswd:[-12,12],pshd:[-12,12],psrd:[-3,3]};
+const INVE={pulRate:['a','y','n'],swapRate:['buy','scale','750','off'],buyAy:['coins','diff','off'],rowWeight:['a','y','n'],rowFinal:['a','y','n'],rowRaw:['a','y','n'],paper:['a5','b14','a4','a42'],bg:['c','w'],ink:['c','m'],frame:['g','l','n'],lp:['c','r','n'],aj:['p','o','t','b'],pp:['p','o','t','b'],rt:['m','g'],cap:['a','y','n'],fill:['b','l','r'],ag:['y','a','n'],ax:['a','n'],wr:['w','c'],rowWords:['c','w']},INVN={rh:[4.6,9],fs:[-1,2],pska:[85,115],psxa:[-25,25],psya:[-25,25],pski:[85,115],psxi:[-25,25],psyi:[-25,25],pskw:[85,115],psxw:[-25,25],psyw:[-25,25],pswa:[-12,12],psha:[-12,12],pswi:[-12,12],pshi:[-12,12],psww:[-12,12],pshw:[-12,12],psra:[-3,3],psri:[-3,3],psrw:[-3,3],pskd:[85,115],psxd:[-25,25],psyd:[-25,25],pswd:[-12,12],pshd:[-12,12],psrd:[-3,3]};
 const INVCOL=[['w','وزن / تعداد'],['ay','عیار'],['w7','وزن ۷۵۰'],['lab','آزمایشگاه'],['ang','انگ'],['rt','نرخ'],['gv','مبلغ طلا'],['aj','اجرت'],['pp','سود درصدی'],['ppT','سود تومانی'],['qlRate','فی تمام‌شده هر گرم'],['tx','مالیات']];
 const WDTX='جهت پیگیری واریزی‌های انجام‌شده و دریافت رسید';
 function invClean(o){const r={};for(const k in INVD){const d=INVD[k],v=o?o[k]:undefined;
@@ -82,6 +84,12 @@ function invClean(o){const r={};for(const k in INVD){const d=INVD[k],v=o?o[k]:un
 const invOwn=k=>k==='pulRate'||k==='ttl'||k==='note'||k==='aj'||k==='pp'||k==='rt'||/^c(w|ay|w7|lab|ang|rt|gv|aj|pp|ppT|tx)$/.test(k);
 function invShOf(inv){inv=inv||{};const o={};if(inv.all){for(const k in inv.all)if(k in INVD&&!invOwn(k))o[k]=inv.all[k];return o}
   for(const p of ['rcp','buy','ab','sale']){const c=inv[p]||{};for(const k in c)if(k in INVD&&!invOwn(k))o[k]=c[k]}return o}
+// علامت اثر مالی از دید مطلاست. فقط نام طرف حساب برای نمایش تغییر می‌کند.
+const invRowWord=(v,mode)=>mode==='w'?ourLab(v):v<0?'بدهکار':v>0?'بستانکار':'تسویه';
+function docRowSide(v){
+  const inv=cfgRec()?.inv,S=inv?.all||invShOf(inv);
+  return (S.rowSide??INVD.rowSide)?invRowWord(v,S.rowWords??INVD.rowWords):''
+}
 function invCfg(k){const inv=(cfgRec()||{}).inv||{},c=inv[k]||{},own={};for(const q in c)if(invOwn(q))own[q]=c[q];return invClean({...INVD,...(INVT[k]||{}),...own,...(own.cpp==='n'&&own.cppT==null?{cppT:'n'}:{}),...invShOf(inv)})}
 /* قالب سند: فروش دارد → اگر همه کالاهای فروخته‌شده آبشده‌اند «آبشده» وگرنه «فروش طلا»؛ فقط خرید → «خرید» (خرید فقط آبشده هم «آبشده»)؛ بدون کالا → «رسید» */
 /* v107.6: جمع تخفیف یک سند (ردیف «تخفیف» در دریافت، تخفیف قدیمی off و t.disc) — برای سود واقعی در فاکتور و گزارش‌ها */
@@ -221,7 +229,9 @@ function invDoc(c,t,o){o=o||{};const PF=o.prof||invProf(t),S=o.S?invClean({...IN
     /* v102.9 (خواسته صاحب اپ): مظنه‌ای که ردیف‌ها واقعاً با آن حساب شده‌اند؛ اگر همه ردیف‌های طلای قیمت‌دار یک مظنه داشته باشند (مثلاً مظنه دستی همان ردیف)
        همان روی فاکتور می‌آید و «هر گرم ۱۸» از همان ساخته می‌شود، نه مظنه روزِ سربرگ سند */
     eMzL=[...new Set([...its.map(it=>+it.mz||hMz),...xs.filter(x=>x.a==='gold'&&(x.t==='sell'||x.t==='buy')&&!x.pgM).map(mzOf2)].filter(Boolean))],
-    eMz=eMzL.length===1?eMzL[0]:hMz,eOwn=eMz!==hMz,eG18=eOwn?Math.round(eMz/MZK):+t.rate||0,un=x=>g0(x)?'گرم':(XA[x.a]||{}).u||'';
+    // نمونهٔ ۱۴۰٫۵، خواسته صاحب اپ، در سربرگ فقط یک مظنه چاپ شود. برای چند نرخ از مظنهٔ خود سند استفاده کن.
+    saleQuotes=its.length>0&&eMzL.length>0,
+    eMz=eMzL.length===1?eMzL[0]:hMz||(saleQuotes?eMzL[0]:0),eOwn=eMz!==hMz,eG18=eOwn?Math.round(eMz/MZK):+t.rate||0,un=x=>g0(x)?'گرم':(XA[x.a]||{}).u||'';
   /* واژه‌های دو طرف حساب: از دید مطلا (طلبکاریم/بدهکاریم) یا از دید مشتری (بدهکار/بستانکار) */
   // v135.6 خواسته صاحب اپ، فی هر ردیف با تنظیمات همان کالا حتی در فاکتور ترکیبی
   const gramRates=xs.map(x=>xrGramRates(x,x,t.rate,S));
@@ -250,7 +260,7 @@ function invDoc(c,t,o){o=o||{};const PF=o.prof||invProf(t),S=o.S?invClean({...IN
     return [nm(price.final)+(unit?' <u class="priceUnit">'+esc(unit)+'</u>':'')]
   };
 
-  const WR=S.wr==='c'?['تسویه','بدهکار','بستانکار']:['تسویه','طلبکاریم','بدهکاریم'],side=v=>!v?WR[0]:v<0?WR[1]:WR[2],cls=v=>v<0?'vd':v>0?'vc':'vz',nm=v=>'<bdi dir="ltr">'+fmt(Math.abs(Math.round(v)))+'</bdi>',sdH=v=>`<em class="sdw ${cls(v)}">${side(v)}</em>`,amS=(r,a)=>S.rsd&&r&&r.sd&&!r.dl?a+sdH(r.sd):a,pctT=v=>toFa(String(Math.round(v*100)/100))+'٪',/* v117.9 (صاحب اپ: «سود بیشتر از ۷٪ همان ۷ نوشته شود؛ کمتر از ۷٪ سود واقعی») — سقف، نه گرد کردن: ۶٫۷۱ → ۶٫۷۱، ۷٫۰۱ و ۸ → ۷ */ppN=v=>{const r=Math.round((+v||0)*100)/100,cap=PROFIT_DEF();return S.ppi&&r>cap?cap:r},ppT=v=>toFa(String(ppN(v)))+'٪';
+  const WR=S.wr==='c'?['تسویه','بدهکار','بستانکار']:['تسویه','طلبکاریم','بدهکاریم'],side=v=>!v?WR[0]:v<0?WR[1]:WR[2],cls=v=>v<0?'vd':v>0?'vc':'vz',nm=v=>'<bdi dir="ltr">'+fmt(Math.abs(Math.round(v)))+'</bdi>',sdH=v=>`<em class="sdw ${cls(v)}">${invRowWord(v,S.rowWords)}</em>`,amS=(r,a)=>S.rsd&&r&&r.sd&&!r.dl?a+sdH(r.sd):a,pctT=v=>toFa(String(Math.round(v*100)/100))+'٪',/* v117.9 (صاحب اپ: «سود بیشتر از ۷٪ همان ۷ نوشته شود؛ کمتر از ۷٪ سود واقعی») — سقف، نه گرد کردن: ۶٫۷۱ → ۶٫۷۱، ۷٫۰۱ و ۸ → ۷ */ppN=v=>{const r=Math.round((+v||0)*100)/100,cap=PROFIT_DEF();return S.ppi&&r>cap?cap:r},ppT=v=>toFa(String(ppN(v)))+'٪';
   /* رنگ‌ها: رنگی (کاغذ کرم یا سفید) یا سیاه‌وسفید برای چاپگر لیزری */
   /* v92.1 (صاحب اپ: «سیاه‌وسفید نمی‌خواهم؛ همان رنگ‌ها، فقط خط‌ها و نوشته‌ها پررنگ‌تر»): طلایی و رنگ‌های برگه می‌مانند ولی پرمایه‌تر؛ خط‌ها ضخیم‌تر (مو .۲۲، کادر .۳، طلایی .۳۵/.۶ میلی‌متر)،
      نوشته پایه نیمه‌ضخیم و برچسب‌ها و واحدها ضخیم. border-box است، پس ضخامت خط ارتفاع ردیف‌ها را عوض نمی‌کند */
@@ -273,7 +283,7 @@ function invDoc(c,t,o){o=o||{};const PF=o.prof||invProf(t),S=o.S?invClean({...IN
     return parts.length?parts:[''];
   };
   its.forEach(it=>{const J=ajPT(it),ay=+it.ay||750,mz=mzOf2(it),/* v125.2 (صاحب اپ: «۲۶,۰۴۰ زدم با ۱٪، این‌جا چیز دیگری زده»): «فی هر گرم» = قیمت هر گرم ۱۸ که در سند زده شد (همان ستون «وزن ۷۵۰» × فی = مبلغ)، نه قیمت هر گرمِ همان عیار */pg0=Math.round(mz/MZK),ajE=[J.P?toFa(String(J.P))+'٪':'',J.T?fmt(J.T):''].filter(Boolean).join(' + '),w7=r3((+it.w||0)*ay/750),pg=abUnit(it.ab,it.tot,w7,pg0);
-    GR.s.push({wv:+it.w||0,w7v:w7,prv:+it.prv||0,pb:(+it.gold||0)+(+it.ajv||0),desc:!!dsOf(it),n:esc(it.k+dsP(it)),e:[+it.cnt?qFmt(it.cnt)+' عدد':'',it.sh===1?'شرطی':'',amnOn(it)?'امانت نزد مغازه':''],contact:it.ab&&invLabContact(it).assayContact?.phone,lab:it.lab?esc(it.lab):'',ang:it.ang?esc(toFa(it.ang)):'',w7d:Math.abs(w7-(+it.w||0))>.0005,rv:S.rt==='g'?pg:mz,sd:-1,am:nm(it.tot),av:+it.tot||0,
+    GR.s.push({quote:mz,raw18:pg0,wv:+it.w||0,w7v:w7,prv:+it.prv||0,pb:(+it.gold||0)+(+it.ajv||0),desc:!!dsOf(it),n:esc(it.k+dsP(it)),e:[+it.cnt?qFmt(it.cnt)+' عدد':'',it.sh===1?'شرطی':'',amnOn(it)?'امانت نزد مغازه':''],contact:it.ab&&invLabContact(it).assayContact?.phone,lab:it.lab?esc(it.lab):'',ang:it.ang?esc(toFa(it.ang)):'',w7d:Math.abs(w7-(+it.w||0))>.0005,rv:S.rt==='g'?pg:mz,sd:-1,am:nm(it.tot),av:+it.tot||0,
       c:{w:[wFmt(it.w)+' <u>گرم</u>'],ay:[toFa(ay)],w7:[wFmt(w7)],rt:[fmt(S.rt==='g'?pg:mz)],gv:[+it.gold?fmt(it.gold):''],
         /* v91.5 (خواسته صاحب اپ): «فقط درصد» — اگر اجرت/سود تومانی وارد شده، درصدش از روی مبلغ طلا حساب می‌شود */
         aj:S.aj==='p'?entered(J.P,J.T,it.ajv):!ajE&&!+it.ajv?['']:S.aj==='o'?[+it.gold&&+it.ajv?pctT(it.ajv/it.gold*100):ajE]:S.aj==='t'?[+it.ajv?fmt(it.ajv):'']:S.aj==='b'&&J.P&&+it.ajv?[ajE,fmt(it.ajv)]:[ajE],
@@ -297,7 +307,7 @@ function invDoc(c,t,o){o=o||{};const PF=o.prof||invProf(t),S=o.S?invClean({...IN
     // v138.9 خواسته صاحب اپ، تغییر فی پولی نمایش خودکار ستون نرخ را عوض نکند.
     const showRate=PF==='pul'&&x.pul&&x.cat!=='قلک'?S.buyRate&&gr&&gr.view!=='note'&&gr.view!=='off':price&&!note;
     const gk=x.t==='sell'?'s':x.t==='buy'?'b':x.t==='in'?'v':'u',gq=g&&!m&&!jam&&!pv,xsd=x.t==='sell'||x.t==='out'?-1:1,xgs=pv||!g?0:x.pul?-xsd:!m?xsd:0;if(!pv&&FST[gk]==null)FST[gk]=xi;
-    (pv?XP:GR[gk]).push({xi,showRate,priceNote:note?(price.mode==='unit'?esc(price.label):'فی تمام‌شده هر گرم')+' '+fmt(price.final)+' تومان':'',sw:dkOfX(x)==='swap',wv:g?+q||0:0,w7v:g?(gq?wA:w7):0,kd:g?'g':(XA[x.a]||{}).k==='c'?'c':'f',g7:g&&!m&&!pv?wA:0,gq,desc:!!(dsOf(x)||x.ga&&x.why),n:esc(nl(xrLab(x))+dsP(x))+ayNote,sdw:pv?sd:0,e:pv?[]:[gr&&gr.manual&&gr.pp&&gr.withProfit!==gr.final?'مبلغ دستی':'',x.sh===1?'شرطی':'',coinWeight,+x.cnt?qFmt(x.cnt)+' عدد':'',(m&&x.pul)||jam?acc:'',amnOn(x)&&amnOk(x,'xr')?'امانت نزد مغازه':''],contact:g&&['sell','out'].includes(x.t)&&invLabContact(x).assayContact?.phone,lab:x.lab?esc(x.lab):'',ang:x.ang?esc(toFa(x.ang)):'',w7d,eqA:!gq&&aj&&Math.abs(wA-w7)>.0005,eq:gq?(aj&&Math.abs(wA-w7)>.0005?'با اجرت و سود ':w7d?'معادل ':'')+wFmt(wA)+' گرم ۷۵۰':aj&&Math.abs(wA-w7)>.0005?'با اجرت و سود '+wFmt(wA)+' گرم ۷۵۰':w7d&&(x.pul||!m)?'معادل '+wFmt(w7)+' گرم ۷۵۰':'',rv,
+    (pv?XP:GR[gk]).push({xi,quote:g&&m&&!x.pgM?mzOf2(x):0,raw18:g&&m&&!x.pgM?rOfMz(mzOf2(x)):0,showRate,priceNote:note?(price.mode==='unit'?esc(price.label):'فی تمام‌شده هر گرم')+' '+fmt(price.final)+' تومان':'',sw:dkOfX(x)==='swap',wv:g?+q||0:0,w7v:g?(gq?wA:w7):0,kd:g?'g':(XA[x.a]||{}).k==='c'?'c':'f',g7:g&&!m&&!pv?wA:0,gq,desc:!!(dsOf(x)||x.ga&&x.why),n:esc(nl(xrLab(x))+dsP(x))+ayNote,sdw:pv?sd:0,weightSide:xgs,e:pv?[]:[gr&&gr.manual&&gr.pp&&gr.withProfit!==gr.final?'مبلغ دستی':'',x.sh===1?'شرطی':'',coinWeight,+x.cnt?qFmt(x.cnt)+' عدد':'',(m&&x.pul)||jam?acc:'',amnOn(x)&&amnOk(x,'xr')?'امانت نزد مغازه':''],contact:g&&['sell','out'].includes(x.t)&&invLabContact(x).assayContact?.phone,lab:x.lab?esc(x.lab):'',ang:x.ang?esc(toFa(x.ang)):'',w7d,eqA:!gq&&aj&&Math.abs(wA-w7)>.0005,eq:gq?(aj&&Math.abs(wA-w7)>.0005?'با اجرت و سود ':w7d?'معادل ':'')+wFmt(wA)+' گرم ۷۵۰':aj&&Math.abs(wA-w7)>.0005?'با اجرت و سود '+wFmt(wA)+' گرم ۷۵۰':w7d&&(x.pul||!m)?'معادل '+wFmt(w7)+' گرم ۷۵۰':'',rv,
       sd:m||jam?xsd:0,c:{w:[(g?wFmt(q):qFmt(q))+' <u>'+esc(u)+'</u>'],ay:[g&&(!buy||S.cay==='y')&&(!buy||x.sh!==1&&ayValid(x.ay))?toFa(ay):''],w7:[g?wFmt(gq?wA:w7)+(S.rsd&&xgs?' '+sdH(xgs):''):''],rt:[rv?fmt(rv):''],qlRate:printPrice(price,x),gv:[''],aj:aj&&S.aj==='p'?entered(x.ajP,jam):[aj?[+x.ajP?toFa(String(+x.ajP))+'٪':'',jam?fmt(jam):''].filter(Boolean).join(' + '):''],pp:[(aj||x.pul&&x.t==='sell')&&+x.pp?toFa(String(+x.pp))+'٪':''],tx:['']},am:m||jam?nm(x.amount):gq?'—':acc,av:m||jam?+x.amount||0:0,dl:!m&&!jam});
     /* v112.4 (صاحب اپ: «عکس طلاهایی که از مشتری خریده می‌شود در فاکتور چاپ شود»): عکس ردیف‌های خرید و دریافت طلا (پیش‌بارگذاری‌شده در INVIMG) */
     if(S.bph&&!pv&&(x.t==='buy'||x.t==='sell'||(x.t!=='sell'&&g)))xrPh(x).forEach(k=>{const im=INVIMG.get(k);if(im)PHL.push({im,f:x.t==='buy'?'b':x.t==='in'?'r':x.t==='sell'?'s':'o',n:esc(nl(xrLab(x))+dsP(x)),w:(g?wFmt(q):qFmt(q))+' '+esc(u)})})});
@@ -358,6 +368,10 @@ function invDoc(c,t,o){o=o||{};const PF=o.prof||invProf(t),S=o.S?invClean({...IN
   let UC=INVCOL.map(x=>x[0]).filter(f=>f==='qlRate'?has(f):S['c'+f]==='y'||(S['c'+f]==='a'&&has(f))),fz=1+S.fs*.08;
   // فقط در صورت فعال بودن، وزن معادل تحویل‌های بدون قیمت را کنار مبلغ تراز کن.
   const show750=UC.includes('w7'),G7=show750&&ALLR.some(r=>r.gq);if(G7){UC=UC.filter(f=>f!=='w7');UC.push('w7');const i=KD.findIndex(K=>K.k==='g');if(i>=0&&i<KD.length-2)KD.splice(KD.length-2,0,KD.splice(i,1)[0])}
+  // نمونهٔ ۱۴۰٫۵، خواستهٔ صاحب اپ، اگر ستون وزن ۷۵۰ خاموش است، جهت طلا کنار وزن موجود باشد.
+  if(S.rsd&&!show750&&UC.includes('w'))for(const r of ALLR){
+    if(r.weightSide&&r.c.w?.[0])r.c.w[0]+=' '+sdH(r.weightSide)
+  }
   // v137.1 خواسته صاحب اپ، تنها متن قابل چاپ در عرض ستون اثر دارد
   const tw=s=>{
     let w=0,txt=String(s||'');
@@ -366,8 +380,8 @@ function invDoc(c,t,o){o=o||{};const PF=o.prof||invProf(t),S=o.S?invClean({...IN
   const nW=(s,pt)=>{let w=0;for(const ch of String(s))w+=/[۰-۹]/.test(ch)?2.05:1.05;return w*pt/8.9},KR=KD[KD.length-1],fT=KR.F(KR.v[2]);
   const HN=Object.fromEntries(INVCOL);
   if(!gramColumn&&colPrices.length)HN.qlRate=new Set(colPrices.map(p=>p.unit)).size===1?esc(colPrices[0].label):'فی تمام‌شده';
-  HN.rt=S.rt==='g'?(gramRates.some(Boolean)?'فی خام هر گرم':'فی هر گرم'):'نرخ';
-  let CW,AMW,FPT,NMW,KW;const SDW=S.rsd&&ALLR.some(r=>r.sd&&!r.dl)?+(Math.max(...[WR[1],WR[2]].map(w=>w.length))*1.4*6.2/8.9*Math.max(1,fz)+2).toFixed(1):0;const TBW=185.6,MN={w:19,ay:10.5,w7:15,lab:17,ang:13,rt:21,qlRate:27,gv:22,aj:13,pp:15,ppT:20,tx:16},MX={w:30,ay:13,w7:24,lab:34,ang:26,rt:31,qlRate:36,gv:34,aj:34,pp:24,ppT:34,tx:31};
+  HN.rt=saleQuotes&&S.rt==='m'&&!xs.length?'مظنه':S.rt==='g'?(gramRates.some(Boolean)?'فی خام هر گرم':'فی هر گرم'):'نرخ';
+  let CW,AMW,FPT,NMW,KW;const SDW=S.rsd&&ALLR.some(r=>r.sd&&!r.dl)?+(Math.max(...[-1,1].map(v=>invRowWord(v,S.rowWords).length))*1.4*6.2/8.9*Math.max(1,fz)+2).toFixed(1):0;const TBW=185.6,MN={w:19,ay:10.5,w7:15,lab:17,ang:13,rt:21,qlRate:27,gv:22,aj:13,pp:15,ppT:20,tx:16},MX={w:30,ay:13,w7:24,lab:34,ang:26,rt:31,qlRate:36,gv:34,aj:34,pp:24,ppT:34,tx:31};
   const lay=()=>{CW={};UC.forEach(f=>{const m=Math.max(tw(HN[f])*.8,...ALLR.map(r=>{const v=(r.c&&r.c[f])||[];return Math.max(tw(v[0]),v[1]?tw(v[1])*.8:0)}),...(f==='w'&&S.sum?[...'sbiouv'].map(k=>{const w=(GR[k]||[]).reduce((a,r)=>a+(r.wv||0),0);return w?tw(wFmt(Math.round(w*1000)/1000)+' گرم')*1.1:0}):f==='w7'&&S.sum?[...'sbiouv'].map(k=>{const w=(GR[k]||[]).reduce((a,r)=>a+(r.w7v||0),0);return w?tw(wFmt(r3(w)))*1.1:0}):[]));CW[f]=Math.min(MX[f]*fz,Math.max(MN[f]*Math.min(1,fz),Math.ceil((m*fz+4.4)*2)/2))});
     /* ستون مبلغ (و ستون تومانِ «حساب مشتری» که درست زیر آن است) به اندازه بلندترین عدد؛ مانده نهایی درشت نوشته می‌شود و اگر خیلی بلند باشد یک پله ریزتر */
     FPT=([12.2,11,10,9].find(pt=>nW(fT,pt*fz)<=37.4)||8.4)*fz;AMW=SDW+Math.min(41,Math.max(30,Math.ceil(Math.max(S.acc?nW(fT,FPT):0,...[...ALLR.map(r=>r.av||0),...GM.map(g=>sum(g[0])),S.acc?KR.v[0]:0,S.acc?KR.v[1]:0,gcr,oth+gcr,pvS].map(v=>nW(fmt(Math.abs(Math.round(v))),8.9*fz)))+3.6)));
@@ -386,13 +400,19 @@ function invDoc(c,t,o){o=o||{};const PF=o.prof||invProf(t),S=o.S?invClean({...IN
   ALLR.forEach(r=>{
     const E=(r.e||[]).filter(v=>v&&(S.ex||r.py!=null||/^در حساب |^امانت نزد مغازه$/.test(v)));
     if(r.priceNote)E.unshift(r.priceNote);
+    // نمونهٔ ۱۴۰٫۵، خواسته صاحب اپ، فقط اختلاف با مظنهٔ چاپ‌شدهٔ سربرگ را در شرح بنویس، آن هم اگر در ستون نیامده باشد.
+    if(saleQuotes&&r.quote){
+      const inRate=v=>requested.includes('rt')&&r.rv===v;
+      if(eMzL.length>1&&S.g18&&!inRate(r.raw18))E.unshift('هر گرم ۱۸ '+fmt(r.raw18));
+      if(S.mz&&r.quote!==eMz&&!inRate(r.quote))E.unshift('مظنه '+fmt(r.quote))
+    }
     for(const k of overflow){
       const val=(r.c[k]||[]).filter(Boolean).join(' + ');
       if(val)E.push(HN[k]+' '+val)
     }
     if(S.ex&&show750&&r.eqA&&r.eq)E.push(r.eq);
     if(S.labPhone&&S.clab!=='n'&&r.contact)E.push('تلفن آزمایشگاه <bdi dir="ltr">'+esc(r.contact)+'</bdi>');
-    r.x=(S.rsd&&r.sdw?`<em class="${cls(r.sdw)}">${side(r.sdw)}</em>`:'')+E.join(' · ');
+    r.x=(S.rsd&&r.sdw?`<em class="${cls(r.sdw)}">${invRowWord(r.sdw,S.rowWords)}</em>`:'')+E.join(' · ');
     r.full=UC.some(f=>r.c[f]&&r.c[f][0]);r.two=!!r.priceNote||UC.some(f=>r.c[f]&&r.c[f][1])
   });
   /* v119.4 (صاحب اپ، عکس فاکتور: «مانده قبلی طلا (مانده از فاکتو…» — «توضیحات فاکتور درست نوشته شود»): نام ردیفی که در ستونش جا نمی‌شود دیگر با «…» بریده نمی‌شود؛
@@ -554,7 +574,7 @@ function invDoc(c,t,o){o=o||{};const PF=o.prof||invProf(t),S=o.S?invClean({...IN
   const ttlH=calOK?Math.min(16,+(16*(S.lp==='r'?62:68)/invCalW(TTL,16,TTL[0]==='صورت'?110:230)).toFixed(2)):0;
   const TT=calOK?invCal(TTL,ttlH,TTL[0]==='صورت'?110:230):`<b class="tp${TTL.join(' ').length>14?' sm':''}">${esc(TTL.join(' '))}</b>`,LG=S.lp==='n'?'':'<span class="lg" role="img" aria-label="طلای مطلا"></span>',cn=S.cn&&typeof cnOf==='function'?cnOf(c,t):null;
   const CUN=invCustomerName(c),cuX=[S.cno&&c.cno?`<span class="ph">شماره ${toFa(c.cno)}</span>`:'',S.ph&&c.phone?`<span class="ph">${telH(c.phone)}</span>`:'',S.nid&&c.nid?`<span class="ph">کد ملی <bdi dir="ltr">${esc(toFa(c.nid))}</bdi></span>`:''].join('');
-  /* v128.5 خواسته صاحب اپ: نرخ سربرگ مستقل از ستون فی هر گرم */ const G18=!!S.g18,RT=(t.rate||eOwn)&&(S.mz||G18)?`<div class="f rt">${G18?`<small>هر گرم ۱۸ عیار</small><b>${fmt(eG18)}</b>`:''}${S.mz?`<small${G18?' class="s2"':''}>${eOwn?'مظنه':'مظنه روز'}</small><b>${fmt(eMz)}</b>`:''}</div>`:'';
+  /* v128.5 خواسته صاحب اپ: نرخ سربرگ مستقل از ستون فی هر گرم */ const G18=!!S.g18,RT=(t.rate||eOwn||saleQuotes)&&(S.mz||G18)?`<div class="f rt">${G18?`<small>هر گرم ۱۸ عیار</small><b>${fmt(eG18)}</b>`:''}${S.mz?`<small${G18?' class="s2"':''}>${eOwn||saleQuotes&&its.some(i=>+i.mz>0)?'مظنه':'مظنه روز'}</small><b>${fmt(eMz)}</b>`:''}</div>`:'';
   const cuAv=184-13-(S.cno&&c.cno?17:0)-(S.ph&&c.phone?27:0)-(S.nid&&c.nid?34:0)-(RT?(S.mz?41:0)+(G18?46:0)+6:0),cuW=tw(CUN)*1.22,cuC=cuW<=cuAv?'':cuW*.87<=cuAv?' class="l1"':' class="l2"';
   const CP=S.paper==='a42'||S.copy?['نسخه مشتری','نسخه فروشگاه']:[''];
   const pg=(s,si,cp)=>{const last=si===NP-1;let HT=last?ZN-LGH-WDH-PHB:ZN,FL=HT-.4-s.h-(last?ACH:0)-(si===PHI?PHH:0);if(S.fill==='r'){const n=Math.max(0,Math.floor((FL+.01)/RH));HT-=Math.max(0,FL-n*RH);FL=n*RH}else if(FL<3){HT-=Math.max(0,FL);FL=0}

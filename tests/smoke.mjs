@@ -706,7 +706,7 @@ try {
           ok(!box.querySelector('.ckPages,[data-act=ckPage]')&&box.querySelectorAll('.cko3').length===1,'فهرست واحد تسویه');
           const grid=box.querySelector('.cko3'),tiles=[...grid.querySelectorAll('.ckti')];
           ok(+grid.style.getPropertyValue('--ckRows')===Math.min(5,Math.ceil(tiles.length/2))&&grid.classList.contains('ckLong')===(tiles.length>10),'تعداد واقعی ردیف‌های تسویه');
-          ok(tiles.every((t,i)=>CK.unit&&tiles.length%2&&i===tiles.length-1&&t.dataset.m!=='amn'?t.style.gridColumnEnd==='-1':!t.style.gridColumnStart),'بدون پرش به ردیف بعدی');
+          ok(tiles.every(t=>!t.style.gridColumnStart&&!t.style.gridColumnEnd),'همهٔ روش‌ها حتی روش تکی در یک ستون');
           ok(!grid.querySelector('[data-m=amn]')?.style.gridColumn,'امانت نباید هر دو ستون را بگیرد');
           return tiles.map(e=>e.dataset.m).join(',')
         };
@@ -730,6 +730,11 @@ try {
         sv.pays=[{m:'cash',amount:20200000}];
         const hasJar=()=>{box.innerHTML=ckHTML();return !!box.querySelector('[data-act=ckM][data-m=qlk]')};
         ok(ckRest()===4000000&&!hasJar(),'بدون طلای مشتری');
+        // نمونهٔ ۱۴۰٫۵، حوالهٔ پولی بدون فروش، آخرین دکمهٔ «تبدیل به طلا» نباید تمام‌عرض شود.
+        const held=sv;
+        sv=svBlank(c.id);sv.pays=[{m:'cust',amount:-100000000}];CK.unit='r';
+        ok(settleMethods()==='pos,hav,dep,off,cash,gx,rg','هفت روش ماندهٔ صد میلیون تومانی');
+        sv=held;delete CK.unit;
         ok(settleMethods()==='pos,hav,ghv,dep,off,cash,gx,rg,amn','چیدمان دریافت بدون مانده طلا');
         const priorGold={id:139602,type:'gin',weight:.165,date:todayISO(),at:ns()};
         c.txs.push(priorGold);memoClear();
@@ -2560,6 +2565,17 @@ try {
       p.value=v;
       if(cuMobileInput(p)!=='09120000000'||p.value!=='0912-000-0000')throw Error('تلفن حساب')
     }
+    // v140.5 خواسته صاحب اپ، اولین ورودی تلفن حساب، اصلاح و حفظ تشخیص تکراری.
+    p.value='';
+    const enter=v=>{p.value=v;cuMobileInput(p,{data:v,inputType:'insertFromPaste'})};
+    enter('تاریخ ۱۴۰۵/۰۵/۰۵ تلفن ۰۹۳۷ ۰۰۰ ۸۲۰۳ کد ۱۲۳۴');
+    if(p.value!=='0937-000-8203'||p.cuPhoneError)throw Error('متن مخاطب');
+    enter('12345678901234567890123');
+    if(!p.cuPhoneError||p.value!=='0937-000-8203')throw Error('عدد طولانی');
+    enter('09370008203 و 09120000000');
+    if(!p.cuPhoneError)throw Error('چند تلفن');
+    enter('+98 912 000 0000');
+    if(p.value!=='0912-000-0000'||p.cuPhoneError)throw Error('اصلاح تلفن');
   });
   // v135.3 خواسته صاحب اپ، اثر مالی فقط با تیک تأیید مدیر و اصلاح در همان سند
   if(!STYLES)await page.evaluate(()=>{

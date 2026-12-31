@@ -412,12 +412,12 @@ function xrDet(x,C,rate){const g=x.a==='gold',m=x.t==='sell'||x.t==='buy',u=g?'�
     // v135.6 خواسته صاحب اپ، فی خرید از مشتری جدا از فی خام و وزن معادل
     rates&&(opts?opts.final:rates.view!=='off')?(rates.label||'فی تمام‌شده هر گرم')+': '+dtT(rates.final):'',
     g&&opts?.weight!==false?'وزن ۷۵۰: '+wFmt(C.q0!=null?C.q0:q)+' گرم':'',
-    m?'مبلغ: '+dtT(C.amount):'',!m&&C.amount&&!aj?'مبلغ: '+dtT(C.amount)+' '+ourLab(xrR(x,C.amount)):'',C.fx||(+x.amT>0&&!+x.am)?'مبلغ دستی':'',
+    m?'مبلغ: '+dtT(C.amount):'',!m&&C.amount&&!aj?'مبلغ: '+dtT(C.amount)+' '+docRowSide(xrR(x,C.amount)):'',C.fx||(+x.amT>0&&!+x.am)?'مبلغ دستی':'',
     m&&g&&opts?.raw!==false&&r&&!pM?'مظنه: '+fmt(Math.round(r*MZK))+' تومان':'',
     cost?'وزن تمام‌شده: '+wFmt(cost.g)+' گرم':'',
     cost?.sum?'معادل با نرخ سند: '+dtT(cost.sum)+' · '+ajCostText(cost.sum,costWeight750(C.n,x.ay),x.cnt):'',
-    aj&&!m&&C.amount?'اثر بر تومان: '+dtT(C.amount)+' '+ourLab(xrR(x,C.amount)):'',
-    C.e?'اثر بر '+(g?'طلا':esc((XA[x.a]||{t:x.a}).t))+': '+(g?wFmt(Math.abs(C.e))+' گرم ۱۸':qFmt(Math.abs(C.e))+' '+u)+' '+ourLab(C.e):'',shEff(x),
+    aj&&!m&&C.amount?'اثر بر تومان: '+dtT(C.amount)+' '+docRowSide(xrR(x,C.amount)):'',
+    C.e?'اثر بر '+(g?'طلا':esc((XA[x.a]||{t:x.a}).t))+': '+(g?wFmt(Math.abs(C.e))+' گرم ۱۸':qFmt(Math.abs(C.e))+' '+u)+' '+docRowSide(C.e):'',shEff(x),
     x.lab?'آزمایشگاه '+esc(x.lab):'',x.ang?'انگ '+esc(x.ang):'',x.note?'توضیح: '+esc(x.note):''].filter(Boolean).join(' · ')}
 // v133.8 خواسته صاحب اپ، اطلاعات ثبت فقط زیر جزئیات نمایش داده می‌شود.
 function pyDet(p,txId){if(p.m==='dep')return depSub(p,txId);if(p.m==='chk')return chkDet(p);{const cd=cwDet(p,txId);if(cd)return cd}const a=pAmt(p),out=a<0,M=PM[p.m]||PM.cash,ch=p.chId&&custs.find(z=>String(z.id)===String(p.chId)),Y=p.cuId&&custs.find(z=>String(z.id)===String(p.cuId));

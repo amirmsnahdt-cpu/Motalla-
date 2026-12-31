@@ -91,10 +91,23 @@ ACT.drList=()=>{
   sheet(`<div class="sh-h"><b>سندهای نیازمند اصلاح · ${fmt(L.length)}</b><button class="x" data-act="close" aria-label="بستن">${ic('x')}</button></div>
     <div class="drList">${L.map(quoteListItem).join('')||`<div>${ic('check')} سند موقتی برای اصلاح ندارید</div>`}</div>`)
 };
+// فهرست اصلاح و خود پنجره جداگانه اسکرول می‌شوند.
+function drPosition(){
+  const s=$('sheet');
+  return {top:s.scrollTop,list:s.querySelector('.drList')?.scrollTop||0}
+}
+function drRestore(pos){
+  if(!isAdmin())return closeSheet();
+  ACT.drList();
+  const s=$('sheet');
+  s.scrollTop=pos?.top||0;s.querySelector('.drList').scrollTop=pos?.list||0
+}
 ACT.drOpen=d=>{
   const r=docReviewList().find(({c,t})=>String(c.id)===d.cu&&t&&String(t.id)===d.tx);
   if(!r)return toast('سند تغییر کرده است. فهرست را دوباره باز کنید',true);
-  invOpen(r.c.id,r.t.id);PARENT.inv='settings'
+  // نمونهٔ ۱۴۰٫۵، خواستهٔ صاحب اپ، بازگشت از سند ثبت‌شده به فهرست اصلاح.
+  const pos=drPosition();
+  invOpen(r.c.id,r.t.id);PARENT.inv='settings';invV.reviewPos=pos
 };
 
 // v138.5 خواسته صاحب اپ، تأیید همکار مجاز صرفاً برای ثبت خودش است. فقط توقفِ خرید طلای بالای خام.
@@ -112,7 +125,7 @@ function quoteProof(t){
 function quoteListItem({c,t,r}){
   const a=r||t.review,price=quoteOnly(a.issues),tag=r?'درخواست '+r.by:'سند '+fmt(t.no)+' · '+payLab(t.date);
   const attr=`data-cu="${esc(c.id)}" ${r?'data-req="'+esc(r.id)+'"':'data-tx="'+esc(t.id)+'"'}`;
-  return `<div class="qCard"><button data-act="${r?'qCheck':'drOpen'}" ${attr}>${ic(r?'clock':'alert')}<span><b>${esc(cuName(c))}</b><small>${esc(tag)}</small><small>${esc(a.issues[0].text)}</small></span>${ic('chev')}</button>
+  return `<div class="qCard"><button data-act="${r?'qRead':'drOpen'}" ${attr}>${ic(r?'clock':'alert')}<span><b>${esc(cuName(c))}</b><small>${esc(tag)}</small><small>${esc(a.issues[0].text)}</small><small class="qReadLink">${ic('inv')}مشاهده سند</small></span>${ic('chev')}</button>
     ${price?`<div class="qActions"><button data-act="qCheck" ${attr}>${ic('check')}بررسی و تأیید قیمت</button>${r?`<button data-act="qRefuse" ${attr}>${ic('x')}رد</button>`:''}</div>`:''}</div>`
 }
 function quoteCustomerStatus(c){
@@ -123,6 +136,34 @@ function quoteFind(d){
   if(!isAdmin())return;
   return docReviewList().find(o=>String(o.c.id)===String(d.cu)&&(d.req?o.r&&String(o.r.id)===String(d.req):o.t&&String(o.t.id)===String(d.tx)))
 }
+// نمونهٔ ۱۴۰٫۵، خواستهٔ صاحب اپ، مشاهدهٔ اصل درخواست پیش از تصمیم و مستقل از اعتبارسنجی تأیید.
+ACT.qRead=d=>{
+  const found=quoteFind(d);
+  if(!found?.r?.doc)return quoteChanged();
+  const {c,r}=found,prev=sv,before=CK,pos=drPosition();
+  let t;
+  try{
+    sv=quoteDraft(r.doc);CK={tg:r.transfer?.tg||'d'};
+    if(svCu()!==c)return quoteChanged();
+    t=svDraftTx().t
+  }finally{sv=prev;CK=before}
+  t.id='request-'+r.id;t.by=r.by;t.at=r.at;
+  if(!r.doc.edit)t.no='';
+  const buys=t.xr.filter(x=>x.t==='buy'&&!x.pv&&!x.ga&&x.amount>0);
+  const title=t.no?'پیش‌نمایش اصلاح سند '+fmt(t.no):'پیش‌نمایش سند';
+  sheet(`<div class="sh-h"><b>${title}</b><button class="shbk" data-act="qReadBack" aria-label="بازگشت به سندهای نیازمند اصلاح">${ic('back')}</button></div>
+    <div id="quoteRead"><div class="qrInfo"><b>${esc(cuName(c))}</b><small>${payLab(t.date)} · درخواست ${esc(r.by)}</small>
+    <strong>در انتظار تأیید · ${t.no?'اصلاحات ثبت نشده':'هنوز ثبت نشده'}</strong>
+    ${t.rate?`<span>نرخ خام سند <b>${fmt(t.rate)} تومان</b></span>`:''}
+    ${buys.length>1?`<span>جمع خرید <b>${fmt(buys.reduce((s,x)=>s+x.amount,0))} تومان</b></span>`:''}
+    ${r.transfer?.amount?`<span>واریز درخواستی <b>${fmt(r.transfer.amount)} تومان</b></span>`:''}
+    </div>${ivDet(c,t,true)}</div>`);
+  const preview=$('quoteRead'),rows=preview.querySelectorAll('.d6r');
+  preview.reviewPos=pos;
+  if(rows.length===1){rows[0].classList.add('op');rows[0].querySelector('.drOpen').setAttribute('aria-expanded','true')}
+  $('sheet').scrollTop=0;phPaint($('sheet'))
+};
+ACT.qReadBack=()=>drRestore($('quoteRead')?.reviewPos);
 ACT.qCheck=d=>{
   const o=quoteFind(d);if(!o||!quoteOnly((o.r||o.t.review).issues))return quoteChanged();
   quoteDialog({ref:d})

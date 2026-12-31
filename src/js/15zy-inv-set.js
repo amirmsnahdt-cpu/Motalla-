@@ -21,7 +21,7 @@ function ivDoc(){if(IS.p==='stm')return IS.smp.stm||(IS.smp.stm=stmSample());con
 const IVICO={
   paper:'inv',ink:'edit',bg:'eye',frame:'copy',copy:'copy',lp:'gal',cal:'edit',cn:'inv',wd:'cal',ph:'phone',cno:'user',nid:'card',mz:'drTrend',g18:'coin',
   w:'skScale',ay:'ring',w7:'skScale',lab:'skBox',ang:'bcd',rt:'tag',gv:'coin',aj:'calc',pp:'drPercent',ppT:'cash',tx:'list',
-  pulRate:'tag',qlRate:'qlk',buyRate:'tag',swapRate:'swap',buyGramUnit:'skScale',buyAy:'ring',labPhone:'phone',rsd:'swap',ppi:'drPercent',dpf:'tag',fs:'edit',cap:'list',sum:'calc',ex:'info',py:'cash',tn:'bcd',fill:'list',
+  pulRate:'tag',qlRate:'qlk',buyRate:'tag',swapRate:'swap',buyGramUnit:'skScale',buyAy:'ring',labPhone:'phone',rsd:'print',rowWords:'swap',rowSide:'inv',ppi:'drPercent',dpf:'tag',fs:'edit',cap:'list',sum:'calc',ex:'info',py:'cash',tn:'bcd',fill:'list',
   acc:'user',ap:'clock',ad:'inv',ag:'coin',ax:'cash',an:'list',lg:'info',wr:'swap',bph:'cam',wds:'clock',wdi:'bank',
   sgc:'edit',sgs:'edit',by:'user',th:'chat',shp:'pinL',cdv:'cal',cbl:'calc',csl:'list',cby:'users',cin:'arD',cout:'arU',
   gd:'coin',gdv:'coin',cx:'cash',s1:'skBox',s2:'bank',da:'cal',tot:'calc',fb:'calc',fbs:'info',fr:'list',grp:'users',cnt:'inv',lgd:'info',sg:'edit',
@@ -339,7 +339,13 @@ function ivSecHTML(){
   if(IS.sec==='entry')return ivEntryRows();
   if(IS.p==='stm')return stmSecHTML();
   const S=IS.W[IS.p],k=IS.sec,pn=INVP.find(x=>x[0]===IS.p)[1];let h='';
-  if(k==='paper')h=ivPick('paper','اندازه کاغذ','برای دسته‌فاکتور، ۲۱ × ۱۴ و برای چاپ مشتری و فروشگاه روی یک برگه، A4 دو نسخه را انتخاب کنید.',[['a5','A5 افقی'],['b14','۲۱ × ۱۴ سانت'],['a4','A4 افقی'],['a42','A4 · دو نسخه']])
+  // نمونهٔ ۱۴۰٫۵، خواستهٔ صاحب اپ، دید مشترک ردیف‌ها و تیک جدا برای برنامه و کاغذ.
+  if(k==='sides')h=ivPick('rowWords','عنوان ردیف‌های سند','این انتخاب روی ماندهٔ پایین سند و مبلغ‌ها اثری ندارد.',[['c','بدهکار / بستانکار'],['w','طلبکاریم / بدهکاریم']])
+    +ivSw('rowSide','نمایش در سند','کنار مبلغ، وزن و تعداد در سند جدید و ثبت‌شده')
+    +ivSw('rsd','نمایش در چاپ و PDF','کنار مبلغ و وزن مؤثر در حساب طلا')
+    +ivRow('فروش و پرداخت','',`<b>${invRowWord(-1,S.rowWords)}</b>`)
+    +ivRow('خرید و دریافت','',`<b>${invRowWord(1,S.rowWords)}</b>`);
+  else if(k==='paper')h=ivPick('paper','اندازه کاغذ','برای دسته‌فاکتور، ۲۱ × ۱۴ و برای چاپ مشتری و فروشگاه روی یک برگه، A4 دو نسخه را انتخاب کنید.',[['a5','A5 افقی'],['b14','۲۱ × ۱۴ سانت'],['a4','A4 افقی'],['a42','A4 · دو نسخه']])
     +(S.paper==='a42'?'':ivSw('copy','نسخه فروشگاه','یک برگه دوم با همان محتوا و برچسب «نسخه فروشگاه»'))
     +ivPick('ink','رنگ چاپ','سیاه‌وسفید برای چاپگر لیزری: طلایی‌ها خاکستری تیره و رنگ طلبکار/بدهکار مشکی می‌شود',[['c','رنگی'],['m','سیاه‌وسفید']])
     +(S.ink==='m'?'':ivPick('bg','رنگ کاغذ','',[['c','کرم'],['w','سفید']]))
@@ -397,17 +403,18 @@ function ivSecHTML(){
 const IVTABS=()=>[...INVP,['stm','صورت‌حساب']];
 const STMSEC=[['cols','ستون‌ها'],['rows','ردیف‌ها'],['fin','مانده نهایی'],['head','سربرگ'],['paper','کاغذ'],['foot','پانویس']];
 // v138.7 خواسته صاحب اپ، گزینه‌های مربوط به چاپ پولی، بدون فرم‌های ورود کالای ساخته و تعویض
-const ivSecs=()=>IS.p==='stm'?STMSEC:IS.p==='pul'?IVSEC.slice(3):[...IVSEC,['swapPrice','فی تعویض']],ivCl=S=>IS.p==='stm'?stmClean(S):invClean(S),ivDf=()=>IS.p==='stm'?STMD:INVD;
+const IVSIDE=['sides','بدهکار و بستانکار'];
+const ivSecs=()=>IS.p==='stm'?STMSEC:IS.p==='pul'?[...IVSEC.slice(3),IVSIDE]:[...IVSEC,IVSIDE,['swapPrice','فی تعویض']],ivCl=S=>IS.p==='stm'?stmClean(S):invClean(S),ivDf=()=>IS.p==='stm'?STMD:INVD;
 // v135.7 خواسته صاحب اپ، کاشی‌های کوچک خود برنامه برای تمام بخش‌های فاکتور و صورت‌حساب
 const IVTILE={
   entry:['dIn','b'],sellEntry:['dSell','r'],price:['tag','g'],swapPrice:['swap','g'],cols:['skBar','v'],
-  head:['inv','b'],cust:['user','t'],rows:['list','v'],acc:['calc','e'],
+  sides:['swap','b'],head:['inv','b'],cust:['user','t'],rows:['list','v'],acc:['calc','e'],
   paper:['copy','b'],printer:['print','t'],pre:['edit','a'],foot:['clip2','m'],fin:['calc','e']
 };
 function ivMenu(){
   const groups=IS.p==='stm'?[['صورت‌حساب مشتری',STMSEC]]:IS.p==='pul'?[
-    ['ردیف‌های فاکتور',[IVSEC[3],IVSEC[6]]],['اطلاعات فاکتور',[IVSEC[4],IVSEC[5],IVSEC[7]]],['چاپ و برگه',IVSEC.slice(8)]]:[
-    ['ردیف‌های سند',IVSEC.slice(0,4)],['اطلاعات فاکتور',IVSEC.slice(4,8)],['چاپ و برگه',IVSEC.slice(8)]];
+    ['ردیف‌های فاکتور',[IVSEC[3],IVSEC[6],IVSIDE]],['اطلاعات فاکتور',[IVSEC[4],IVSEC[5],IVSEC[7]]],['چاپ و برگه',IVSEC.slice(8)]]:[
+    ['ردیف‌های سند',[...IVSEC.slice(0,4),IVSIDE]],['اطلاعات فاکتور',IVSEC.slice(4,8)],['چاپ و برگه',IVSEC.slice(8)]];
   return groups.map(([title,items])=>`<h3 class="ivTitle">${title}</h3><div class="eqcard">${EQG(items.map(([key,label])=>{
     const [icon,color]=IVTILE[key];
     return EQT('ivSec',icon,label,color,` data-s="${key}"`)
@@ -571,7 +578,14 @@ ACT.ivSave=()=>{if(!IS||!can('inv'))return;
   r.inv=inv;r.shop={nm:IS.shop.nm,ad:IS.shop.ad,tel:IS.shop.tel,ig:IS.shop.ig};saveCu();IS.sig0=ivSig();logA('cust','تنظیمات فاکتور','قالب‌های فاکتور و صورت‌حساب ذخیره شد');toast('تنظیمات فاکتور ذخیره شد');
   /* v91.5 (خواسته صاحب اپ: «ذخیره که خورد انیمیشن درست انجام شود، ذخیره شود و بیرون بیاید»): «✓ ذخیره شد» روی خود دکمه، بعد برگشت به تنظیمات */
   setTimeout(()=>{if(cur==='invset'&&!ivDirty())leaveTo()},850)};
-ACT.ivCol=d=>{if(!IS)return;const S=IS.W[IS.p],k='c'+d.f;S[k]=S[k]==='n'?'a':'n';IS.W[IS.p]=invClean(S);ivRe()};
+ACT.ivCol=d=>{
+  if(!IS)return;
+  const S=IS.W[IS.p],k='c'+d.f;
+  // نمونهٔ ۱۴۰٫۵، خواسته صاحب اپ، روشن کردن ستون مظنه در فروش همهٔ ردیف‌ها را نشان دهد. انتخاب خودکار همچنان در دسترس است.
+  const enabled=IS.p==='sale'&&d.f==='rt'&&S.rt==='m'?'y':'a';
+  S[k]=S[k]==='n'?enabled:'n';
+  IS.W[IS.p]=invClean(S);ivRe()
+};
 
 /* v100.0 جهت جابه‌جایی/چرخش: عدد را قرینه می‌کند؛ وقتی عدد صفر است فقط جهت انتخاب‌شده برای عدد بعدی یادش می‌ماند */
 ACT.ivSgn=d=>{if(!IS)return;const S=IS.W[IS.p],k=d.k,v=+S[k]||0;IS.sg=IS.sg||{};IS.sg[k]=-(+d.v||1);if(v){S[k]=-v;IS.W[IS.p]=ivCl(S)}ivRe({noPrev:1})};

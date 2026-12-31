@@ -8,7 +8,7 @@ function vEnt(){const x=entRow();if(!x){setTimeout(()=>{if(cur==='ent')go('home'
     const A=allocMap(),free=F.filter(z=>{if(entSt(z)&&entSt(z)[1]==='ok')return false;const s=famSrc(z,A);return !s||s.st==='fail'}).reduce((a,z)=>a+(+z.amount||0),0);
     return {F,bank,okB,rem:bank-okB,free,way:Math.max(0,bank-okB-free),set:+x.settled||0,tot:bank+(+x.settled||0)}})();
   // v137.6 خواسته صاحب اپ، در تسویهٔ ترکیبی مبلغ اصلی خرید و سهم هر دو پرداخت دیده شود.
-  const review=wdReviewOf(x),manual=wdCoverageOf(x)?.covered||0,summary=depPaySummary(x);
+  const review=wdReviewOf(x),manual=wdCoverageOf(x)?.covered||0,summary=depPaySummary(x),purchase=entPurchase(x);
   // v140.2 خواسته صاحب اپ، سهم حواله‌ها فقط یک بار در کل خرید، بدون تغییرِ مانده بانکی یا مبلغ ذخیره‌شده.
   const gross=x.settled&&summary.DP&&famRoot(x)===x.id?summary.T2:x.total+manual;
   const st=rowSt(FM?{...x,_fam:FM.F}:x),t=entSt(FM?{...x,_fam:FM.F}:x),si=x.sentBid?srcInfo(x.id):null,D=dates(x.entryDate),al0=allocMap().get(x.id);
@@ -27,8 +27,8 @@ function vEnt(){const x=entRow();if(!x){setTimeout(()=>{if(cur==='ent')go('home'
     (x.settled||st==='ok')?(z=>kv(z?'مانده':'مانده بانکی',`<span class="rmd${z?' z':''}"><span class="ermv" data-k="r" data-v="${x.settled?gross:x.amount}" data-to="${z?0:x.amount}">${fmt(z?0:x.amount)}</span>${z?ic('check'):''}</span> <i>تومان</i>`))(x.full||st==='ok'):'',
     x.code?kv('فاکتور',`<span class="ltr">${esc(toEn(x.code))}</span>`,toEn(x.code)):'',
     (e=>e&&e.sno?kv('شماره سیستمی',`<span class="ltr">${toFa(e.sno)}</span>`,String(e.sno)):'')(entries.find(z=>z.id===x.id)),
-    x.weight?kv('وزن',esc(toFa(x.weight))+' <i>گرم</i>'):'',
-    x.weight&&ppgOf(x.total||x.amount,x.weight)?kv('هر گرم تمام‌شده',fmt(x.ppg||ppgOf(x.total||x.amount,x.weight))+' <i>تومان</i>'):'',
+    purchase?(purchase.weight?kv('وزن',wFmt(purchase.weight)+' <i>گرم</i>'):''):x.weight?kv('وزن',esc(toFa(x.weight))+' <i>گرم</i>'):'',
+    purchase?(purchase.avg?kv(purchase.label,fmt(purchase.avg)+' <i>تومان</i>'):''):x.weight&&ppgOf(x.total||x.amount,x.weight)?kv('هر گرم تمام‌شده',fmt(x.ppg||ppgOf(x.total||x.amount,x.weight))+' <i>تومان</i>'):'',
     ].join(''),rows3=[x.phone?kv('شماره تماس',telP(x.phone),x.phone):'',
     x.nid?kv('کد ملی',`<span class="ltr">${esc(x.nid)}</span>`,x.nid):'',
     kv('تاریخ واریز',x.payDate?esc(payLab(x.payDate))+(['امروز','دیروز','فردا','پس‌فردا'].includes(payLab(x.payDate))?'، '+esc(dates(x.payDate).fa):''):'تعیین نشده',null,can('edit')?'entPay':null),
@@ -51,9 +51,54 @@ function vEnt(){const x=entRow();if(!x){setTimeout(()=>{if(cur==='ent')go('home'
     {const DP=summary.DP;if(DP)return `<div class="eamw"><span>کل خرید</span><s>${fmt(DP.G)}</s><small>تومان</small></div><div class="erem${wy?' wy':''}"><small>${wy||'مبلغ واریز بانکی'}</small><b><span>${fmt(x.amount)}</span><i>تومان</i></b><em>${fmt(DP.paid)} تومان پرداخت در سند · ${pd}</em></div>`}
     return `<div class="erem${wy?' wy':''}"><small>${wy||'مبلغ واریز بانکی'}</small><b><span>${fmt(x.amount)}</span><i>تومان</i></b><em>${pd}</em></div>`})()}<span class="est ${st}">${review?'توقف ارسال':st==='bad'?'خطادار':t?t[0]:'ثبت شده'}</span></div>
   ${st==='bad'&&x.issues&&x.issues.length?`<div class="msg bad">${esc(x.issues.join('، '))}</div>`:''}${buyLinkNotice(x)}${entDocLink(x)}${mgPeerHTML(x)}
-  <div class="kvh">حساب بانکی</div><div class="kvs">${rows}</div><div class="kvh">مبلغ</div><div class="kvs">${rows2}</div><div class="kvh">سایر</div><div class="kvs">${rows3}</div>${chgEntH(x)/* v120.8 سابقه تغییر شبا و مبلغ (مدیر) */}${mgBuysHTML(x)||entItems(x)}${review?'':depAccH(x)}${entPay(x,summary)||entTrack(x)}
+  <div class="kvh">حساب بانکی</div><div class="kvs">${rows}</div><div class="kvh">مبلغ</div><div class="kvs">${rows2}</div><div class="kvh">سایر</div><div class="kvs">${rows3}</div>${chgEntH(x)/* v120.8 سابقه تغییر شبا و مبلغ (مدیر) */}${mgBuysHTML(x)||(purchase?entPurchaseHTML(purchase):entItems(x))}${review?'':depAccH(x)}${entPay(x,summary)||entTrack(x)}
   <div class="esec enote"><b>یادداشت</b><textarea id="enote" rows="2" placeholder="یادداشت برای این واریزی…"${can('edit')?'':' disabled'}>${esc(eD&&eD.note!=null?eD.note:(x.note||''))}</textarea></div>`}
 /* ---- اقلام خرید در جزئیات ---- */
+// نمونهٔ ۱۴۰٫۵، خواستهٔ صاحب اپ، مشخصات، عیار و فی از همان ردیف سند؛ مبلغ پرداخت و مانده جدا می‌مانند.
+function entPurchase(x){
+  const e=entries.find(z=>!z.del&&String(z.id)===String(famRoot(x)))||x;
+  const D=depDoc(e);
+  if(!D||!cuSeen(D.c)||e.buys?.length>1)return null;
+  const X=D.t.xr||[],linked=depLine(e,D)?new Set(depRowsIx(e,D)):null;
+  const rows=X.filter((v,i)=>(!linked||linked.has(i))&&v.t==='buy'&&!v.pv&&!v.ga&&+v.amount>0)
+    .map(v=>{
+      const C=savedXrCalc(v),gold=v.a==='gold';
+      const price=gold?docGoldRate(v,C,D.t.rate):buyUnitPrice(v,C);
+      return {v,C,gold,price,sub:xrDet(v,C,D.t.rate)}
+    });
+  const G=rows.filter(z=>z.gold&&!z.v.pul);
+  const sum=(L,f)=>L.reduce((s,z)=>s+(+f(z)||0),0);
+  const weight=Math.round(sum(G,z=>z.C.n)*1000)/1000,total=sum(rows,z=>z.C.amount);
+  // میانگین فقط بین ردیف‌های طلا با مبنای یکسان. فی تکی عین فی سند است.
+  const first=G[0]?.price,same=first&&G.every(z=>z.price?.mode===first.mode);
+  const avg=!same?0:G.length===1?first.final:Math.round(sum(G,z=>z.C.amount)/sum(G,z=>z.price.basis));
+  const label=!same?'':G.length===1?first.label:'میانگین هر '+first.unit;
+  return {rows,weight,total,avg,label,origin:rowDocOrigin(D.c,D.t),id:e.id}
+}
+function entPurchaseHTML({rows,weight,total,avg,label,origin,id}){
+  if(!rows.length)return '';
+  const prev=document.querySelector('#view .docBuy');
+  const opened=prev?.dataset.entry===String(id)?prev.querySelectorAll('details'):null;
+  return `<div class="esec eit docBuy" data-entry="${esc(id)}"><b>اقلام خرید</b><small class="emeta">${fmt(rows.length)} قلم · جمع ${fmt(total)} تومان</small>
+    <div class="eitl">${rows.map(({v,C,gold,price,sub},i)=>{
+      const a=XA[v.a],unit=gold?'گرم':a?.u||'واحد';
+      const q=+C.n?(gold?wFmt(C.n):qFmt(C.n))+' '+esc(unit):'';
+      const kind=gold?0:a?.k==='f'?2:1;
+      const name=xrLab(v).replace(/^خرید /,'');
+      const photos=xrPh(v);
+      const fee=gold&&price&&!xrSwap740(v)?'تمام‌شده هر '+price.unit:price?.label;
+      return `<details${opened?.[i]?.open?' open':''}><summary class="eitr k${kind}">
+        <span class="ei">${gold?'◆':v.a==='USD'?'$':v.a==='EUR'?'€':'●'}</span>
+        <span class="tx"><b>${esc(name)}</b><small>${q}${gold&&+C.n?' · عیار '+fmt(+v.ay||750):''}</small></span>
+        <b class="am">${fmt(C.amount)} <i>تومان</i></b>
+        <span class="docFee">${price?`${esc(fee)} <b>${fmt(price.final)} تومان</b>`:'مشخصات سند'}${ic('chev')}</span>
+      </summary><div class="d8s">${d6Spec(sub)}
+        ${photos.length?`<button class="docPhotos" data-act="rowPhS" data-ks="${esc(photos.join(','))}" data-n="${esc(name)}">${ic('cam')} عکس ردیف · ${fmt(photos.length)}</button>`:''}
+        ${rowCredit(v,origin)}
+      </div></details>`
+    }).join('')}</div>
+    <div class="eits">${weight?`<span>وزن طلا <b>${wFmt(weight)} گرم</b></span>`:''}${avg?`<span>${esc(label)} <b>${fmt(avg)} تومان</b></span>`:''}<span class="t">جمع کل <b>${fmt(total)} تومان</b></span></div></div>`
+}
 function entItems(x){const I=(x.items||[]).filter(z=>z.amt);if(!I.length||(I.length===1&&I[0].k==='طلا'&&!I[0].t&&!I[0].r))return '';const tot=I.reduce((s,z)=>s+(+z.amt||0),0),gw=I.filter(z=>z.k==='طلا').reduce((s,z)=>s+(parseFloat(z.q)||0),0),ga=I.filter(z=>z.k==='طلا').reduce((s,z)=>s+(+z.amt||0),0),pg=ppgOf(ga,gw);
   const icn={'طلا':'◆','سکه':'●','دلار':'$','یورو':'€'};
   return `<div class="esec eit"><b>اقلام خرید</b><small class="emeta">${fmt(I.length)} قلم · جمع ${fmt(tot)} تومان</small><div class="eitl">${I.map(z=>{const K=BZK[z.k]||{},q=parseFloat(z.q)||0;return `<div class="eitr k${['طلا','سکه','دلار','یورو'].indexOf(z.k)}"><span class="ei">${icn[z.k]||'•'}</span><span class="tx"><b>${esc(z.k)}${z.t?` <em>${esc(z.t)}</em>`:''}${z.k==='سایر'&&z.n?' · '+esc(z.n):''}</b><small>${q?esc(toFa(z.q))+' '+(K.u||'')+(z.k==='طلا'?'':''):''}${q&&z.r?' × ':''}${z.r?(z.k==='سکه'?'نرخ لحظه ':'نرخ ')+fmt(z.r):''}${!q&&!z.r?'—':''}</small></span><b class="am">${fmt(z.amt)} <i>تومان</i></b></div>`}).join('')}</div>

@@ -594,14 +594,42 @@ function cuMobileText(v){
   if(!/^09\d{0,9}$/.test(v))return v;
   return [v.slice(0,4),v.slice(4,7),v.slice(7)].filter(Boolean).join('-')
 }
-function cuMobileInput(input){
-  const raw=input.value,v=cuPhoneKey(raw),text=cuMobileText(v);
+// v140.5 خواسته صاحب اپ، در تلفن فرم حساب فقط یک شمارهٔ مستقل از متن مخاطب بگیر.
+function cuMobileFromText(raw){
+  const text=toEn(raw).replace(/[\u200c-\u200f\u202a-\u202e\u2066-\u2069]/g,'');
+  const hits=new Set();
+  for(const m of text.matchAll(/(?:^|[^\d+])((?:(?:\+|00)?98[ \t().-]*|0[ \t().-]*)?9(?:[ \t().-]*\d){9})(?!\d)/g)){
+    const phone=cuPhoneKey(m[1]);
+    if(phoneOk(phone))hits.add(phone)
+  }
+  return hits.size===1?[...hits][0]:''
+}
+function cuMobileInput(input,e){
+  const raw=input.value,digitsIn=dg(raw).replace(/^(?:00)?980(?=9\d{9}$)/,'0');
+  // هنگام تایپ ۹۸ و ۰۰۹۸، پیش‌شماره تا رسیدن رقم آخر جزئی از شمارهٔ داخلی نیست.
+  let v=/^989\d{7}$/.test(digitsIn)?digitsIn:cuPhoneKey(digitsIn);
+  const source=input.cuPaste??e?.data;
+  input.cuPaste=null;
+  input.cuPhoneError='';
+  const partial=/^(?:00980?9\d{6,8}|9809\d{8})$/.test(v)&&(!source||source.length===1)&&e?.inputType!=='insertFromPaste';
+  if(e&&v.length>11&&!partial){
+    const text=source&&dg(source).length>=10?source:raw;
+    v=cuMobileFromText(text);
+    if(!v){
+      // از یک عدد بلند، یازده رقم دلخواه را به‌عنوان تلفن ثبت نکن.
+      input.cuPhoneError='فقط یک شمارهٔ موبایل وارد کنید';
+      input.value=input.cuLastPhone||'';
+      return cuPhoneKey(input.value)
+    }
+  }
+  const text=cuMobileText(v);
   if(raw!==text){
     const digits=dg(raw.slice(0,input.selectionStart??raw.length)).length+v.length-dg(raw).length;
     input.value=text;
     const pos=Math.max(0,digits)+(digits>4&&text[4]==='-'?1:0)+(digits>7&&text[8]==='-'?1:0);
     input.setSelectionRange(pos,pos)
   }
+  input.cuLastPhone=text;
   return v
 }
 // v140.2 خواسته صاحب اپ، یک کلید مشترک برای کنترل فرم و گزارش، مستقل از رقم فارسی و عربی.
@@ -650,8 +678,12 @@ function cuBind(){cuHero();phPaint($('sheet'));const N=$('cuN'),P=$('cuP'),M=$('
   const NO=$('cuNo');if(NO){NO.oninput=()=>{const v=toEn(NO.value).replace(/\D/g,'').slice(0,7);NO.value=toFa(v);const o=v&&cuIdentityHit(cuEd,'cno',+v,true);h('cuNov',!v?'خالی بگذارید تا هنگام ثبت شماره بگیرد':o?cuIdentityMsg(o,'cno'):'',o?'bad':'')};NO.oninput()}
   /* v64.2: دکمه «تماس» کنار تلفن در مشخصات حساب (از سرتیتر حساب برداشته شد)؛ با تغییر شماره همراهش عوض می‌شود */
   const PC=$('cuPc');
+  // v140.5 خواسته صاحب اپ، پاک کردن ورودی ردشده در فیلد اختیاری تلفن.
+  const clearPhoneError=()=>{if(P.cuPhoneError&&!P.value)P.oninput()};
+  P.addEventListener('keydown',e=>{if(e.key==='Backspace'||e.key==='Delete')clearPhoneError()});
   // v139.5 خواسته صاحب اپ، حذف از کنار خط تیره هم همان رقم کناری را پاک کند.
   P.addEventListener('beforeinput',e=>{
+    if(e.inputType?.startsWith('delete'))clearPhoneError();
     const i=P.selectionStart;
     if(i!==P.selectionEnd||!e.cancelable)return;
     const back=e.inputType==='deleteContentBackward'&&P.value[i-1]==='-';
@@ -664,7 +696,13 @@ function cuBind(){cuHero();phPaint($('sheet'));const N=$('cuN'),P=$('cuP'),M=$('
   birth.readOnly=true;birth.setAttribute('aria-haspopup','dialog');
   birth.closest('.f6r').onclick=e=>{e.preventDefault();cuBirthPicker(birth)};
   birth.addEventListener('keydown',e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();e.stopImmediatePropagation();cuBirthPicker(birth)}});
-  P.oninput=()=>{const v=cuMobileInput(P);
+  // v140.5 خواسته صاحب اپ، رشتهٔ اصلی را قبل از یک‌خطی شدن در ورودی تلفن بخوان.
+  P.addEventListener('paste',e=>{
+    P.cuPaste=e.clipboardData?.getData('text/plain');
+    setTimeout(()=>{P.cuPaste=null},0)
+  });
+  P.oninput=e=>{const v=cuMobileInput(P,e);
+    if(P.cuPhoneError){cuPhoneCheck('');h('cuPv',P.cuPhoneError,'bad');return}
     if(PC){PC.href=v?telHref(v):'#';PC.classList.toggle('hide',v.length<11)}
     if(cuPhoneCheck(v))return;const d=v.length===11&&cuIdentityHit(cuEd,'phone',v,true);
     h('cuPv',d?cuIdentityMsg(d,'phone'):v.length===11?phoneMsg(v)[0]:'',d||v.length===11&&!phoneOk(v)?'bad':v.length===11?'ok':'')};
@@ -714,6 +752,8 @@ ACT.cuSave=d=>{const birthDate=cuBirthISO($('cuBirth').value);
   if(birthDate===null){return cuFieldError('تاریخ تولد شمسی معتبر و تا امروز وارد کنید، مثل ۱۳۷۵/۰۶/۱۵','cuBirth')}
   const name=clean($('cuN').value),phone=cuPhoneKey($('cuP').value),nidv=toEn($('cuM').value).replace(/\D/g,''),note=clean($('cuA').value||''),grp=clean($('cuG').value||'');
   if(!name){return cuFieldError('نام مشتری را وارد کنید','cuN')}
+  // v140.5 خواسته صاحب اپ، پس از رد ورودی مبهم، تلفن خالی یا قبلی ناخواسته ثبت نشود.
+  if($('cuP').cuPhoneError)return cuFieldError($('cuP').cuPhoneError,'cuP');
   const noV=+toEn(($('cuNo')||{}).value||'').replace(/\D/g,'')||0;if(phone&&!phoneOk(phone)){return cuFieldError('شماره تماس درست نیست','cuP')}if(nidv&&!nidOk(nidv)){return cuFieldError('کد ملی معتبر نیست','cuM')}
   const bI=dg(($('cuBI')||{}).value||'').slice(0,24),bK=dg(($('cuBK')||{}).value||'').slice(0,16),bH=clean(($('cuBH')||{}).value||'');if(bI&&(bI.length!==24||!ibanOk('IR'+bI))){return cuFieldError('شماره شبا درست نیست','cuBI')}
   // v140.2 خواسته صاحب اپ، تمام خطاها را پیش از ذخیره و حتی برای ورودیِ پیشنهادشده نشان بده.

@@ -281,3 +281,21 @@
 @media(max-width:560px){
  #sheet:has(>.ckw.cko.fix,>.ckw.ckfo,>.ckw.gkw,>.wdw){height:calc(100dvh - env(safe-area-inset-top,0px));max-height:100%}
 }
+
+/* نمونهٔ ۱۴۰٫۵، خواستهٔ صاحب اپ، مشاهدهٔ سند درخواست و فی خرید زیر هر قلم واریزی */
+.drList .qCard .qReadLink{display:flex;align-items:center;gap:5px;color:var(--blu);font-weight:800;margin-top:6px}
+.drList .qCard .qReadLink .i{width:16px;height:16px;color:inherit}
+#quoteRead .qrInfo{display:grid;gap:6px;padding:12px 14px;border:1px solid var(--line);border-radius:16px}
+#quoteRead .qrInfo small{color:var(--mut)}
+#quoteRead .qrInfo strong{font-size:13px;color:var(--blu)}
+#quoteRead .qrInfo span{display:flex;gap:6px;flex-wrap:wrap;justify-content:space-between;font-size:13px;border-top:1px solid var(--hair);padding-top:6px}
+.docBuy details+details{border-top:1px solid var(--line)}
+.docBuy summary.eitr{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:5px 8px;cursor:pointer;list-style:none;padding:11px 10px}
+.docBuy summary::-webkit-details-marker{display:none}
+.docBuy .eitr .tx{overflow-wrap:anywhere}
+.docBuy .docFee{display:flex;align-items:center;flex-wrap:wrap;gap:3px 6px;grid-column:1/-1;color:var(--mut);font-size:12px}
+.docBuy .docFee b{font-size:13px;color:var(--blu)}
+.docBuy .docFee .i{margin-inline-start:auto;width:17px;height:17px;color:var(--blu)}
+.docBuy details[open] .docFee .i{transform:rotate(180deg)}
+.docBuy .d8s{background:var(--card);margin:0 6px 8px;overflow-wrap:anywhere}
+.docBuy .docPhotos{display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;background:var(--blu2);color:var(--blu);border-radius:11px;font-size:13px;font-weight:700}

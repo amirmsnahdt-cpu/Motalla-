@@ -119,7 +119,8 @@ function phFix(v){const s=toEn(String(v==null?'':v)),d=s.replace(/\D/g,'');let m
   if((m=d.match(/^(?:00)?980?(9\d{9})$/)))return '0'+m[1];if(/^9\d{9}$/.test(d)&&!/^\D*0/.test(s))return '0'+d;return null}
 const phShow=v=>{const f=phFix(v);return f==null?String(v==null?'':v):f};
 /* همه کادرهای شماره تماس (inputmode=tel): پیش از پردازش خودِ کادر، +98 به 0 تبدیل می‌شود (فاز capture زودتر از oninput اجرا می‌شود) */
-document.addEventListener('input',e=>{const t=e.target;if(!t||t.tagName!=='INPUT'||(t.inputMode!=='tel'&&t.type!=='tel'))return;const f=phFix(t.value);if(f!=null&&f!==t.value){t.value=f;try{t.setSelectionRange(f.length,f.length)}catch(_){}}},true);
+// v140.5 خواسته صاحب اپ، تلفن فرم حساب فقط یک بار در cuMobileInput قالب می‌گیرد.
+document.addEventListener('input',e=>{const t=e.target;if(!t||t.id==='cuP'||t.tagName!=='INPUT'||(t.inputMode!=='tel'&&t.type!=='tel'))return;const f=phFix(t.value);if(f!=null&&f!==t.value){t.value=f;try{t.setSelectionRange(f.length,f.length)}catch(_){}}},true);
 const telHref=p=>'tel:'+toEn(phShow(p)).replace(/[^\d+]/g,'');
 const telA=(p,inner)=>`<a class="tel" href="${telHref(p)}" dir="ltr" aria-label="تماس با ${esc(String(p))}">${inner}</a>`;
 /* کادر سبز تماس: شماره + آیکن تماس سمت چپ؛ با لمس، شماره‌گیر باز می‌شود */

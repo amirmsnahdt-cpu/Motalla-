@@ -280,6 +280,8 @@ function closeSheet(){window.__navT=performance.now();const o=$('ov'),s=$('sheet
         /* شکل پنجره با قاعده‌های «#sheet …» ساخته می‌شود؛ برای همین مکث کوتاه، نسخه تصویری هم همان شناسه را می‌گیرد (بعد از پنجره واقعی در صفحه است، پس $('sheet') و جستجوها اول واقعی را می‌یابند) و همه data-* آن پاک می‌شود */
         gs.id='sheet';g.querySelectorAll('*').forEach(e=>{for(const a of [...e.attributes])if(a.name.slice(0,5)==='data-')e.removeAttribute(a.name)});try{navigator.vibrate&&navigator.vibrate(10)}catch(_){}}}}catch(_){}
     g.classList.add('ghost','out');g.setAttribute('aria-hidden','true');document.body.appendChild(g);gs.scrollTop=s.scrollTop;setTimeout(()=>g.remove(),360+hold)}catch(e){}}
+  // نمونهٔ ۱۴۰٫۵، خواسته صاحب اپ، بستن معاملات نباید فهرست قبلی و شنوندهٔ اسکرول را نگه دارد.
+  if(tradeRowsOff||myTradeState&&(s.querySelector('.myTrade')||tradeCalendar())){tradeUnbindRows();myTradeState=null}
   o.classList.add('hide');s.innerHTML='';s.style.transform='';s.classList.remove('drag','snap','swap');document.documentElement.classList.remove('shopen')}
 /* بستن پنجره با کشیدن به پایین (از سربرگ، یا هر جا وقتی محتوا بالای خودش است) */
 (()=>{let g=null;
@@ -287,7 +289,8 @@ function closeSheet(){window.__navT=performance.now();const o=$('ov'),s=$('sheet
     const head=e.target.closest('.sh-h')||e.touches[0].clientY-s.getBoundingClientRect().top<34;/* v66.5 (خواسته صاحب اپ: «اسکرول‌ها درست کار نمی‌کند»): هر فهرست داخل پنجره که خودش اسکرول می‌خورد و بالای خودش نیست،
        انگشت را برای خودش نگه می‌دارد (قبلاً فقط چند فهرست نام‌برده مستثنا بودند و بقیه با کشیدن به پایین پنجره را می‌بستند) */
     // v140.4 خواسته صاحب اپ، کشیدن فهرست معاملات برای اسکرول، پنجره را نبندد.
-    if(!head&&e.target.closest('.myTrade'))return;
+    // نمونهٔ ۱۴۰٫۵، خواسته صاحب اپ، وسط اسکرول معاملات کشیدن سربرگ ثابت هم پنجره را نبندد.
+    if(s.querySelector('.myTrade')&&(s.scrollTop>0||e.target.closest('.myTrade')))return;
     const sc=!head&&inScr(e.target,s);if(!head&&(s.scrollTop>0||(sc&&sc.scrollTop>0)||e.target.closest('input,textarea,select,.chps,.d6kd,.acpick,.wheels,.swr')))return;
     g={y:e.touches[0].clientY,x:e.touches[0].clientX,t:performance.now(),lk:null,d:0,head:!!head}},{passive:true});
   tmAdd(e=>{if(!g)return;const s=$('sheet'),t=e.touches[0],dy=t.clientY-g.y,dx=t.clientX-g.x;

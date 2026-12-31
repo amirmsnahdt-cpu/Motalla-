@@ -64,7 +64,8 @@ function tradeTime(t){
   if(!Number.isFinite(d.getTime()))return '';
   return `<time dir="ltr" datetime="${d.toISOString()}" title="ساعت ثبت به وقت تهران" class="tradeTime">${toFa(tradeHour.format(d))}${ic('clock')}</time>`
 }
-function myTradeHTML(S){
+// نمونهٔ ۱۴۰٫۵، خواسته صاحب اپ، جمع همهٔ اسناد مجاز حفظ شود و ردیف‌های بلند به‌تدریج ساخته شوند.
+function myTradeHTML(S,page){
   const {day,tab,all,person}=S;
   const rows=person?S.rows?.filter(r=>r.ownerKey===person.key):S.rows;
   if(all&&!myTradeAll())return '';
@@ -81,13 +82,25 @@ function myTradeHTML(S){
     return `<button class="trade-${k}" data-act="tradeTab" data-k="${k}" aria-pressed="${k===tab}"><span><i class="tradeIcon">${ic(icon)}</i>${label}<small>${fmt(list.length)} سند</small></span><b dir="ltr" style="--td:${Math.max(7,total.length*.54)}">${total}</b><i class="tradeWater" aria-hidden="true">${ic(icon)}</i></button>`
   }).join('');
   const chosen=tab?rows.filter(r=>match(r,tab)):rows;
-  const list=chosen.map(r=>{
+  const rowsHTML=list=>list.map(r=>{
     const {c,t}=r,doc=t.type==='inv',el=doc?'button':'div';
     const sides=tiles.filter(([k])=>tab?k===tab:match(r,k));
     const badge=sides.length===1?sides[0]:['both','خرید و فروش','myTrade'];
     const values=sides.map(([k,label])=>`<b class="trade-${k}"><small>${label}</small> <bdi dir="ltr">${fmt(r[k])}</bdi></b>`).join('');
     return `<${el} class="tradeRow"${doc?` data-act="tradeDoc" data-cu="${esc(c.id)}" data-tx="${esc(t.id)}"`:''}><i class="tradeIcon trade-${badge[0]}" aria-hidden="true">${ic(badge[2])}</i><span class="tradePerson"><strong>${esc(cuName(c))}</strong><small class="tradeMeta"><span>${ic('inv')}${t.no?'سند '+esc(toFa(t.no)):'ثبت قدیمی'}</span>${tradeTime(t)}</small>${r.discount&&tab!=='b'?`<small class="tradeDiscount">تخفیف ${fmt(r.discount)}</small>`:''}${all&&!person?`<small class="tradeAuthor">${ic('user')}${esc(r.author||'ثبت‌کننده نامشخص')}</small>`:''}</span><span class="tradeValue">${values}</span>${doc?ic('back'):''}</${el}>`
   }).join('');
+  let end=chosen.length;
+  if(page){
+    const target=page.tx==null?-1:chosen.findIndex(r=>String(r.t.id)===page.tx&&String(r.c.id)===page.cu);
+    end=Math.min(end,Math.max(48,Math.ceil(page.top/54)+24,target+20));
+    if(end<chosen.length)page.append=ledger=>{
+      const next=Math.min(end+32,chosen.length);
+      ledger.insertAdjacentHTML('beforeend',rowsHTML(chosen.slice(end,next)));
+      end=next;
+      if(end===chosen.length)page.append=null
+    }
+  }
+  const list=rowsHTML(chosen.slice(0,end));
   return wrap(`${person?tradeBreakdown(S):''}<div class="tradeTotals">${cards}</div>${person?'':tradeBreakdown(S)}<div class="tradeTitle"><b>${ic('list')}${tab==='s'?'فروش‌ها':tab==='b'?'خریدها':'همه معاملات'} <small>${fmt(chosen.length)} سند</small></b>${tab?`<button data-act="tradeTab" data-k="">${ic('x')} نمایش همه</button>`:''}</div><div class="tradeLedger">${list||`<p class="tradeEmpty">${ic('inv')}برای این روز معامله‌ای ثبت نشده است.</p>`}</div>${S.ambiguous?'<p>اسناد قدیمیِ بدون شناسه به دلیل تشابه نام نمایش داده نمی‌شوند.</p>':''}${S.missing?'<p>بعضی سندهای شما هنوز همگام نشده‌اند. پس از همگام‌سازی دوباره گزارش بگیرید.</p>':''}`)
 }
 // v140.1 خواسته صاحب اپ، پنجره هنگام تعویض خودم و همه جمع نشود.
@@ -98,8 +111,9 @@ function tradeVisible(){
 // v140.4 خواسته صاحب اپ، انتخاب تاریخِ گزارش را در همان پنجره انجام بده.
 const tradeCalendar=()=>cal.o?.inPlace&&!$('ov').classList.contains('hide')&&$('sheet').querySelector('.calg');
 const tradePoolValid=p=>p&&p.source===custs&&p.version===DVN.m_custs&&p.user===ME;
-function tradeDraw(S,top=0,hold=0){
-  const box=$('sheet'),html=myTradeHTML(S);
+function tradeDraw(S,top=0,hold=0,restore){
+  const box=$('sheet'),page={top,tx:restore?.tx,cu:restore?.cu},html=myTradeHTML(S,page);
+  tradeUnbindRows();
   if(!tradeVisible()&&!tradeCalendar())sheet(html);
   else{
     // sheetKeep برای هر بار تعویض، scrollTop همهٔ فرزندان را می‌خواند.
@@ -111,12 +125,27 @@ function tradeDraw(S,top=0,hold=0){
     body.style.minHeight=hold+'px';
     body.style.alignContent='start'
   }
+  if(page.append){
+    const ledger=box.querySelector('.tradeLedger');
+    const more=()=>{
+      if(!ledger.isConnected||!myTradeActive(S)||!page.append){tradeUnbindRows();return}
+      if(box.scrollHeight-box.scrollTop<box.clientHeight*2.5)page.append(ledger)
+    };
+    box.addEventListener('scroll',more,{passive:true});
+    tradeRowsOff=()=>box.removeEventListener('scroll',more)
+  }
   box.scrollTop=top
 }
+let tradeRowsOff=null;
+function tradeUnbindRows(){tradeRowsOff?.();tradeRowsOff=null}
 // v140.4 خواسته صاحب اپ، حفظ تاریخ، فیلتر و جای فهرست پس از بازبینی دسترسی.
 function tradeRefreshScope(){
   const S=myTradeState,box=$('sheet'),group=box.querySelector('.tradeBreak');
   const pos={top:box.scrollTop,folded:group?!group.open:!!S.folded,owner:S.person?.key};
+  // روی سندِ در حال مشاهده برگرد، حتی اگر بالاتر از آن سند دیگری اضافه شده باشد.
+  const rect=box.getBoundingClientRect();
+  const el=document.elementFromPoint(rect.left+rect.width/2,rect.top+rect.height/2)?.closest('[data-act=tradeDoc]');
+  if(el&&box.contains(el))Object.assign(pos,{cu:el.dataset.cu,tx:el.dataset.tx,offset:el.offsetTop-pos.top});
   S.pool=null;
   return myTradeShow(S.day,S.all,S.tab,null,pos)
 }
@@ -131,7 +160,14 @@ async function myTradeShow(day,all=false,tab='',person=null,restore=null){
   const hold=open?Math.min(open.offsetHeight,box.offsetHeight-open.offsetTop):tradeCalendar()?cal.o.height:restore?.height;
   const S=myTradeState={uid:ME.id,day,all,tab,person:all?person:null,rows:null,folded:!!restore?.folded};
   const active=()=>myTradeActive(S)&&tradeVisible();
-  tradeDraw(S,0,hold);
+  // هنگام بازبینی مجوزها، دادهٔ قبلی فوراً حذف شود و قاب در جای قبلی بماند.
+  const y=restore?.top||0;
+  tradeDraw(S,y,hold?hold+y:0);
+  if(y){
+    const status=box.querySelector('.myTrade [role=status]');
+    if(status)status.style.marginBlockStart=y+'px';
+    box.scrollTop=y
+  }
   try{
     if(pendN())await syncNow();
     if(!active())return;
@@ -166,7 +202,7 @@ async function myTradeShow(day,all=false,tab='',person=null,restore=null){
   }catch(e){S.error=e.message||'گزارش دریافت نشد'}
   if(!active())return;
   if(S.error)S.retry=restore;
-  tradeDraw(S,restore?.top||0);
+  tradeDraw(S,restore?.top||0,0,restore);
   // جای خود سند را نگه دار، حتی وقتی ردیفی بالاتر از آن اضافه یا حذف شده است.
   if(restore?.tx!=null&&S.rows){
     const row=Array.from(box.querySelectorAll('[data-act=tradeDoc]')).find(el=>el.dataset.cu===restore.cu&&el.dataset.tx===restore.tx);

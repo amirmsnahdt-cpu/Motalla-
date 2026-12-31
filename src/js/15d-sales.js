@@ -904,7 +904,7 @@ const d6Cell=x=>{if(/مبلغ دستی/.test(x))return `<span class="d8c own">${
   return `<span class="d8c${l.includes('تمام‌شده')||l.startsWith('فی خرید ')||l.startsWith('فی تعویض ')?' gramFinal':''}${String(v).replace(/<[^>]*>/g,'').length>10?' w2':''}">${l?`<small>${rowSpecIcon(l)}${l}</small>`:''}<b>${v}</b></span>`};
 const d6Spec=sub=>String(sub||'').split(' · ').map(x=>x.trim()).filter(Boolean).map(d6Cell).join('');
 /* اثر ردیف در یک قاب: برچسب طلبکاریم/بدهکاریم، عدد (در قاب جا می‌شود) و واحد */
-const d6Eff=(v,k)=>{if(!v)return '';k=k||'r';const n=balV(k,v);return `<span class="d6e ${v<0?'d':'c'}"><small>${ourLab(v)}</small><span class="fz"><b${fitS(n)}>${n}</b></span><i>${esc(k==='r'?'تومان':balU(k))}</i></span>`};
+const d6Eff=(v,k)=>{if(!v)return '';k=k||'r';const n=balV(k,v);return `<span class="d6e ${v<0?'d':'c'}"><small>${docRowSide(v)}</small><span class="fz"><b${fitS(n)}>${n}</b></span><i>${esc(k==='r'?'تومان':balU(k))}</i></span>`};
 const d6Dir=v=>{const m=String(v||'').match(/d6e (d|c)\b/);return m?'r'+m[1]:'rz'};/* v61.59: رنگ کنار ردیف از اثر اول (مبلغ) */
 const DKI={sell:'dSell',buy:'dBuy',swap:'dSwap',in:'dIn',out:'dOut',ret:'dRet'};
 const d6Ico=(k,ico)=>DKI[k]||ico;
@@ -1425,24 +1425,27 @@ function ivMeta(t){const D=dates(t.date),n=t.draft?null:cnOfT(t),C=[[ic('cal'),'
     if(B.e||he)F+=`<span class="iv9a">${ic('refresh')}<small>ویرایش</small>${B.e?`<b>${esc(B.e)}</b>`:''}${tm(he,de)}</span>`}
   return `<div class="iv9m"><div class="iv9g">${C.map(([i,l,v,x])=>`<span class="iv9c"><small>${i}${l}</small><b>${v}</b>${x?`<em>${x}</em>`:''}</span>`).join('')}</div>${F?`<div class="iv9f">${F}</div>`:''}</div>`}
 /* v61.6: باز کردن سند = جزئیات سند و ردیف‌ها (مثل صفحه سند)؛ فاکتور کاغذی فقط با «نمایش فاکتور» */
-function ivDet(c,t){const D=dates(t.date),eff=d6Eff,R=[];
+// نمونهٔ ۱۴۰٫۵، خواستهٔ صاحب اپ، سند و اقلام واریزی با همان مقادیر ذخیره‌شدهٔ ردیف.
+function savedXrCalc(x){return {n:x.n!=null?x.n:(x.a==='gold'?x.w:x.q),pg:x.pg,amount:+x.amount||0,e:+x.e||0,...(x.q0!=null?{q0:+x.q0,ajg:+x.ajg||0,prg:+x.prg||0}:{})}}
+// پیش‌نمایش درخواست همکار فقط ردیف‌ها و عکس‌ها را باز می‌کند.
+function ivDet(c,t,readOnly=false){const D=dates(t.date),eff=d6Eff,R=[];
   // v133.8 خواسته صاحب اپ، نمای ثبت‌شده و تاریخچه از همان اطلاعات ردیف استفاده می‌کنند.
   const doc=rowDocOrigin(c,t);
   let n=0;const row=(ico,tag,b,sub,v,phs,ex,ao,status)=>d6Row({ico,phs,row:ao,doc,status,tag:amnTagW(dkTag(tag,c&&c.grp==='بانک'),ao),b,sub,v,ex,key:'v'+t.id+'.'+n,n:n++}),PG=pvGroups(t.pays||[],t.xr||[]);
-  (t.items||[]).forEach((it,ii)=>R.push(row(d6Ico('sell'),'sell',esc(it.k)+(it.sh===1?' شرطی':'')+dsH(it),itDet(it,t.rate,t.tax,1),eff(-(+it.tot||0)),xrPh(it),t.del||!c?'':amnBarH(it,'it',ii,'v',c.id,t.id,t),it)));
-  (t.xr||[]).forEach((x,xi)=>{if(PG.sx.has(xi))return;const C={n:x.n!=null?x.n:(x.a==='gold'?x.w:x.q),pg:x.pg,amount:+x.amount||0,e:+x.e||0,...(x.q0!=null?{q0:+x.q0,ajg:+x.ajg||0,prg:+x.prg||0}:{})},R0=xrR(x,C.amount),k=dkOfX(x);R.push(row(d6Ico(k,'coin'),k,esc(xrLab(x))+dsH(x)+n7H(x,C),xrDet(x,C,t.rate),eff(R0)+eff(C.e,x.a==='gold'?'g':x.a),xrPh(x),t.del||!c?'':amnBarH(x,'xr',xi,'v',c.id,t.id,t)+ghvBarH(x,c,t),x))});
-/* v103.4: کارت «مبلغ خرید با مبلغ واریزی یکی نیست» بالای ردیف‌ها */const GP=t.del?'':entries.filter(e=>!e.del&&e.splitOf==null&&e.wd&&String(e.wd.cu)===String(c.id)&&String(e.wd.no)===String(t.no)).map(depGapHTML).join('');
+  (t.items||[]).forEach((it,ii)=>R.push(row(d6Ico('sell'),'sell',esc(it.k)+(it.sh===1?' شرطی':'')+dsH(it),itDet(it,t.rate,t.tax,1),eff(-(+it.tot||0)),xrPh(it),readOnly||t.del||!c?'':amnBarH(it,'it',ii,'v',c.id,t.id,t),it)));
+  (t.xr||[]).forEach((x,xi)=>{if(PG.sx.has(xi))return;const C=savedXrCalc(x),R0=xrR(x,C.amount),k=dkOfX(x);R.push(row(d6Ico(k,'coin'),k,esc(xrLab(x))+dsH(x)+n7H(x,C),xrDet(x,C,t.rate),eff(R0)+eff(C.e,x.a==='gold'?'g':x.a),xrPh(x),readOnly||t.del||!c?'':amnBarH(x,'xr',xi,'v',c.id,t.id,t)+ghvBarH(x,c,t),x))});
+/* v103.4: کارت «مبلغ خرید با مبلغ واریزی یکی نیست» بالای ردیف‌ها */const GP=readOnly||t.del?'':entries.filter(e=>!e.del&&e.splitOf==null&&e.wd&&String(e.wd.cu)===String(c.id)&&String(e.wd.no)===String(t.no)).map(depGapHTML).join('');
   // v133.5 خواسته صاحب اپ، تخفیف قدیمی سند هم پس از ردیف‌های تسویه می‌آید.
-  eachDocPay(t.pays,(p,pi)=>{if(PG.sp.has(pi))return;const out=pAmt(p)<0,M=payOnCustomerPos(p)?PM.pos:PM[p.m]||PM.cash;R.push(row(M.i,pyTagK(p),esc(pyLab(p)),pyDet(p,t.id),p.m==='chk'&&!pAmt(p)?chkAmH(p):eff(pAmt(p)),pyPhs(p),p.m==='dep'?depActs(p,'v'+t.id+'.'+pi,c):pyActs(p,c,t.id,t.no),p,pyOkP(p,'v'+t.id+'.'+pi,c)));
-    if(c&&!t.del&&p.m==='dep'&&p.allocBase&&cuSeen(c))R[R.length-1]+=pyReceipts(c,pyChildren(c,p.entId,p.stlId))
+  eachDocPay(t.pays,(p,pi)=>{if(PG.sp.has(pi))return;const out=pAmt(p)<0,M=payOnCustomerPos(p)?PM.pos:PM[p.m]||PM.cash;R.push(row(M.i,pyTagK(p),esc(pyLab(p)),pyDet(p,t.id),p.m==='chk'&&!pAmt(p)?chkAmH(p):eff(pAmt(p)),pyPhs(p),readOnly?'':p.m==='dep'?depActs(p,'v'+t.id+'.'+pi,c):pyActs(p,c,t.id,t.no),p,readOnly?null:pyOkP(p,'v'+t.id+'.'+pi,c)));
+    if(!readOnly&&c&&!t.del&&p.m==='dep'&&p.allocBase&&cuSeen(c))R[R.length-1]+=pyReceipts(c,pyChildren(c,p.entId,p.stlId))
   },()=>{
-    wdRowsHTML(c,t.no,t.id).forEach(h=>R.push(h));
+    if(!readOnly)wdRowsHTML(c,t.no,t.id).forEach(h=>R.push(h));
     PG.L.forEach(G=>R.push(row('clock',G.dir,'مانده قبلی',pvSub(G,t.pays||[],t.xr||[]),pvEffs(G,t.pays||[],t.xr||[],x=>+x.e||0),pvPh(G,t.pays||[],t.xr||[]),'',rowPrev(G,t))));
   });
   if(+t.disc)R.push(row('tag','','تخفیف','از جمع سند کم شد',eff(+t.disc)));
   const E=txD(t),ef=[E.r?eff(E.r):'',E.g?eff(E.g,'g'):'',...Object.keys(E.x||{}).filter(k=>+E.x[k]).map(k=>eff(E.x[k],k))].filter(Boolean);
   return `<div class="ivd6${ivCntId!==String(t.id)?' anim':''}">${GP}
-  ${R.length?`<div class="d6sh"><b>${ic('inv')} ردیف‌های سند</b><small>${toFa(R.length)} ردیف</small></div>${dtbH(n7Iv(t),fvIvH(c,t))}<div class="d6rows d7">${R.join('')}</div>`:''}
+  ${R.length?`<div class="d6sh"><b>${ic('inv')} ردیف‌های سند</b><small>${toFa(R.length)} ردیف</small></div>${readOnly?'':dtbH(n7Iv(t),fvIvH(c,t))}<div class="d6rows d7">${R.join('')}</div>`:''}
   </div>`}
 /* v61.53 (خواسته صاحب اپ): مانده‌های سند پایین صفحه (جای دکمه چاپ)؛ هر جنس یک قاب: نام و واحد کامل کنار هم،
    قبلی · این سند · نهایی در سه ستون، نهایی پررنگ با زمینه رنگی. مبلغ و طلا همیشه، سکه/ارز اگر هست */
@@ -1479,7 +1482,28 @@ function ivBalP(c,t){const P=cuBalBefore(c,t),d=txD(t),K=q8Keys(P,d);
   return now+balGrid(rows,[{lab:'قبلی',w:'p'},{lab:'این سند',w:'d'},{lab:'نهایی',w:'f',m:1}],{an:ivCntId!==String(t.id),act:can('debt')?'invBal':'',hint:can('debt')?'زدن = تسویه · نگه داشتن = جزئیات فاکتور':''})}
 /* v61.67 (خواسته صاحب اپ): در سند ثبت‌شده هم زدن روی مانده = تسویه — سند برای ویرایش باز و پنجره تسویه همان مانده باز می‌شود */
 /* v102.1: پنجره تسویه بلافاصله بعد از رسم صفحه ویرایش باز می‌شود (۴۲۰ میلی‌ثانیه انتظار ثابت برداشته شد) */
-ACT.invBal=d=>{if(!invGet())return;ACT.invEdit();requestAnimationFrame(()=>{if(cur==='sell'&&sv&&sv.edit)ACT.svBal(d)})};
+// نمونهٔ ۱۴۰٫۵، خواستهٔ صاحب اپ، دریافت و پرداخت امروز از ماندهٔ حساب طرف حواله با سند جدید همان حساب.
+function invTransferBalance(d,X=invGet()){
+  const t=X?.t;
+  return !!(d?.k==='r'&&t?.lk&&!t.bd&&!t.bl&&!t.pd&&!X.c.sys&&X.c.grp!=='بانک'&&
+    t.pays?.some(p=>p.m==='lnk'&&p.lm==='cust'))
+}
+ACT.invBal=d=>{
+  const X=invGet();if(!X)return;
+  if(invTransferBalance(d,X)){
+    const c=X.c;
+    if(!can('debt')||!can('doc')||c.del||!cuSeen(c))return toast('دسترسی ثبت سند برای این حساب فعال نیست',true);
+    if(!cuBal(c).R)return toast('ماندهٔ تومانی امروز این حساب تسویه است');
+    svtKeepOld(draftLS.get('m_svd',null));
+    ACT.svNew({cu:c.id,fresh:1});
+    if(cur!=='sell'||!sv||sv.edit||svCu()!==c)return;
+    PARENT.sell='inv';
+    const current=docFormGuard();
+    requestAnimationFrame(()=>{if(current()&&svCu()===c)ACT.svBal({k:'r',w:'f'})});
+    return
+  }
+  ACT.invEdit();requestAnimationFrame(()=>{if(cur==='sell'&&sv&&sv.edit)ACT.svBal(d)})
+};
 /* سند ثبت‌شده به شکل «سند در حال ویرایش» (برای ویرایش و برای پنجره جزئیات فاکتور) */
 // v133.8 خواسته صاحب اپ، ردیف قدیمی فاقد زمان را در ویرایش به کاربر فعلی نسبت نده.
 function invSv(c,t){const items=(t.items||[]).map(it=>{const o={...it,...rowOrigin(it)};['gold','ajv','prv','taxv','tot'].forEach(k=>delete o[k]);return o}),xr=(t.xr||[]).map((x,xi)=>{const o={...x,...rowOrigin(x)};['n','q750','amount','e','q0','ajg','prg','xfId'].forEach(k=>delete o[k]);if(o.a==='gold'&&!o.pgM)o.pg=0;if((o.pgM||o.a!=='gold')&&o.rawPg!=null)o.pg=+o.rawPg;delete o.rawPg;/* v96.1: تکه آبشده قدیمی (بدون pid) شناسه‌اش را با ویرایش سند نگه می‌دارد */if(abIn(o)&&!o.pid)o.pid=abKey(x,t,xi);return o}),pays=(t.pays||[]).map(p=>{const o={...p};delete o.xfId;if(!o.pat)o._ld=1;return o});

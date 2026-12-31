@@ -21,6 +21,8 @@ function cuListRestore(p){
 }
 function cuTravel(n){
   if(n===cur)return null;
+  if(navBack&&cur==='inv'&&n==='settings'&&invV?.reviewPos!=null)
+    return {user:ME?.id,from:n,reviewPos:invV.reviewPos};
   const last=cuTop();
   if(navBack&&last?.child===cur&&last.from===n&&last.user===ME?.id){
     if(last.due?.filter&&dueCan())Object.assign(HS,last.due.filter);
@@ -105,6 +107,8 @@ function cuHistoryPush(frame){
 }
 function cuReopen(frame){
   if(!frame||cur!==frame.from||frame.user!==ME?.id)return;
+  // نمونهٔ ۱۴۰٫۵، خواستهٔ صاحب اپ، بازگشت به همان نقطهٔ فهرست اصلاح سند.
+  if(frame.reviewPos&&isAdmin())return drRestore(frame.reviewPos);
   if(frame.due&&dueCan()&&$('ov').classList.contains('hide'))dueOpen(frame.due);
   // نمونهٔ ۱۳۸٫۶، خواسته صاحب اپ. بازگشت از حساب به همان جست‌وجوی شماره‌ها.
   // v140.1 خواسته صاحب اپ، برگشت از سند به همان گزارش خرید و فروش.
@@ -133,6 +137,7 @@ function cuLayerBack(exit=false){
   if($('cntp')&&CUNT){ACT.cuTypeX();return true}
   const s=$('sheet');
   if(!s||$('ov').classList.contains('hide'))return false;
+  if(s.querySelector('#quoteRead')){s.style.transform='';ACT.qReadBack();return true}
   // v134.0 خواسته صاحب اپ، برگشت در انتخاب پوشه فقط یک سطح بالا می‌رود.
   if(cur==='backups'&&s.querySelector('#bkDestSheet')){
     s.style.transform='';
@@ -207,7 +212,7 @@ function cuBrowserBack(e){
     }
   }
   const s=$('sheet'),layer=$('cntp')&&CUNT||!$('ov').classList.contains('hide')&&(
-    s.querySelector('.myTrade,.hsBuyList,.gaHead,.cntsh,.wdw,.cibw2,.ivKinds,.cuf2,.cufs,#bkDestSheet,[data-act=ckDiscardBack],[data-act=pickupBack],[data-act=pickupCancel]')||s.querySelector('.calg')&&cal.o?.onBack);
+    s.querySelector('#quoteRead,.myTrade,.hsBuyList,.gaHead,.cntsh,.wdw,.cibw2,.ivKinds,.cuf2,.cufs,#bkDestSheet,[data-act=ckDiscardBack],[data-act=pickupBack],[data-act=pickupCancel]')||s.querySelector('.calg')&&cal.o?.onBack);
   if(layer){
     // این پنجره‌ها جای صفحه را نگرفته‌اند. پلهٔ صفحه را پیش از بستن پنجره برگردان.
     const state=cuHistoryState();
