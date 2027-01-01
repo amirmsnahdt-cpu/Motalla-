@@ -6,7 +6,7 @@
   },
   "devDependencies": {
     "playwright": "1.62.1",
-    "vitest": "4.1.12",
+    "vitest": "5.1.2",
     "yaml": "2.8.3"
   }
 }
